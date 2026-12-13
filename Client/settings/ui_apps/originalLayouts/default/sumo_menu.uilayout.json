@@ -71,7 +71,8 @@
       }
     },
     {
-      "appName":"multiplayerchat",
+      "appName":"beammpchat",
+      "appVersion":1,
       "placement":{
         "bottom":"0px",
         "height":"170px",
@@ -80,7 +81,8 @@
       }
     },
     {
-      "appName":"multiplayersession",
+      "appName":"beammpsession",
+      "appVersion":1,
       "placement":{
         "bottom":"",
         "height":"40px",
@@ -119,7 +121,11 @@
       }
     }
   ],
+  "removedApps":{
+    "multiplayerchat":true,
+    "multiplayersession":true
+  },
   "title":"Sumo Menu",
   "type":"sumomenu",
-  "version":0.2
+  "version":0.3
 }
