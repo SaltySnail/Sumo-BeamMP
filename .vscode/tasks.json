@@ -35,6 +35,15 @@
             "options": {
                 "cwd": "export"
             }
+        },
+        {
+            "label": "Deploy package and restart BeamMP server",
+            "type": "shell",
+            "command": "powershell -NoLogo -NoProfile -File deploy.ps1",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
         }
     ]
 }

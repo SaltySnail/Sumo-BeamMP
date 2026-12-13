@@ -1,0 +1,152 @@
+[CmdletBinding()]
+param(
+    [string]$PackagePath,
+    [string]$ServerRoot = 'C:\Users\Julian\Documents\DesktopCleanup\beammp_Server\windows',
+    [switch]$SkipBuild
+)
+
+$ErrorActionPreference = 'Stop'
+
+if (-not $PackagePath) {
+    $PackagePath = Join-Path $PSScriptRoot 'export\BeamMP-Sumo.zip'
+    if (-not $SkipBuild) {
+        # Same steps as the "Compress Release" VS Code task.
+        $sevenZip = Get-Command 7z -ErrorAction SilentlyContinue
+        if (-not $sevenZip) {
+            throw '7z was not found on PATH; it is required to build the release package.'
+        }
+        $exportPath = Join-Path $PSScriptRoot 'export'
+        New-Item -ItemType Directory -Force -Path $exportPath | Out-Null
+        Remove-Item -LiteralPath (Join-Path $exportPath 'Client') -Force -Recurse -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $PackagePath -Force -ErrorAction SilentlyContinue
+
+        Push-Location (Join-Path $PSScriptRoot 'Client')
+        try {
+            & $sevenZip.Source a -tzip ..\export\Client\SumoGamemode.zip . -aoa -r | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "7z failed building the client zip (exit code $LASTEXITCODE)." }
+        } finally {
+            Pop-Location
+        }
+        Push-Location $exportPath
+        try {
+            & $sevenZip.Source a -tzip BeamMP-Sumo.zip Client ..\Server -aoa -r | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "7z failed building the release zip (exit code $LASTEXITCODE)." }
+        } finally {
+            Pop-Location
+        }
+        Write-Host "Built $PackagePath"
+    }
+}
+
+$package = Get-Item -LiteralPath $PackagePath
+if ($package.Extension -ne '.zip') {
+    throw "The packaged mod must be a zip archive: $PackagePath"
+}
+
+$resourcesPath = Join-Path $ServerRoot 'Resources'
+$serverExecutable = Join-Path $ServerRoot 'BeamMP-Server.exe'
+
+if (-not (Test-Path -LiteralPath $resourcesPath -PathType Container)) {
+    throw "BeamMP Resources directory not found: $resourcesPath"
+}
+
+if (-not (Test-Path -LiteralPath $serverExecutable -PathType Leaf)) {
+    throw "BeamMP server executable not found: $serverExecutable"
+}
+
+$destinationPath = Join-Path $resourcesPath $package.Name
+$stagingPath = Join-Path $resourcesPath ".$($package.Name).deploying"
+
+Remove-Item -LiteralPath $stagingPath -Force -ErrorAction SilentlyContinue
+Copy-Item -LiteralPath $package.FullName -Destination $stagingPath
+Move-Item -LiteralPath $stagingPath -Destination $destinationPath -Force
+Write-Host "Deployed $($package.Name) to $resourcesPath"
+
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::OpenRead($destinationPath)
+try {
+    foreach ($entry in $archive.Entries) {
+        $relativePath = $entry.FullName.Replace('/', '\')
+        if (-not ($relativePath.StartsWith('Client\') -or $relativePath.StartsWith('Server\'))) {
+            continue
+        }
+        if (-not $entry.Name) {
+            continue
+        }
+
+        $resourcePath = Join-Path $resourcesPath $relativePath
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $resourcePath) | Out-Null
+        $source = $entry.Open()
+        try {
+            $destination = [IO.File]::Open($resourcePath, [IO.FileMode]::Create, [IO.FileAccess]::Write)
+            try {
+                $source.CopyTo($destination)
+            } finally {
+                $destination.Dispose()
+            }
+        } finally {
+            $source.Dispose()
+        }
+    }
+} finally {
+    $archive.Dispose()
+}
+Write-Host "Unpacked Client and Server resources for BeamMP."
+
+function Get-TargetServerProcesses {
+    Get-Process -Name 'BeamMP-Server' -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.Path -and
+            [string]::Equals(
+                [IO.Path]::GetFullPath($_.Path).TrimEnd('\'),
+                [IO.Path]::GetFullPath($serverExecutable).TrimEnd('\'),
+                [StringComparison]::OrdinalIgnoreCase
+            )
+        }
+}
+
+$previousProcessIds = @((Get-TargetServerProcesses).Id)
+if ($previousProcessIds.Count -eq 0) {
+    Write-Host 'No matching BeamMP server process is running.'
+} else {
+    foreach ($serverProcess in Get-TargetServerProcesses) {
+        $processId = $serverProcess.Id
+        $closed = $serverProcess.CloseMainWindow()
+        if ($closed) {
+            $serverProcess.WaitForExit(5000) | Out-Null
+        }
+
+        $serverProcess.Refresh()
+        if (-not $serverProcess.HasExited) {
+            Stop-Process -Id $processId
+            $serverProcess.WaitForExit(10000) | Out-Null
+        }
+    }
+    Write-Host "Stopped BeamMP server process(es): $($previousProcessIds -join ', ')"
+}
+
+$newServerProcess = $null
+if ($previousProcessIds.Count -gt 0) {
+    $deadline = (Get-Date).AddSeconds(15)
+    do {
+        Start-Sleep -Milliseconds 500
+        $newServerProcess = Get-TargetServerProcesses |
+            Where-Object { $previousProcessIds -notcontains $_.Id } |
+            Select-Object -First 1
+    } while (-not $newServerProcess -and (Get-Date) -lt $deadline)
+}
+
+if (-not $newServerProcess) {
+    $newServerProcess = Start-Process `
+        -FilePath $serverExecutable `
+        -WorkingDirectory $ServerRoot `
+        -PassThru
+    Start-Sleep -Seconds 2
+}
+
+if ($newServerProcess.HasExited) {
+    throw "BeamMP server exited during startup (PID $($newServerProcess.Id))."
+}
+
+Write-Host "BeamMP server is running with PID $($newServerProcess.Id)"
