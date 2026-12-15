@@ -11,3 +11,8 @@ Available Commands:
   - `/sumo arena Containers` (Containers can be any arena listed by `/sumo list arenas`)
   - `/sumo vehicle select true/false`
   - `/sumo arena vote true/false`
+  - `/sumo carstats` / `/sumo carstats Mini Class` / `/sumo carstats reset`
+
+## Car stats
+
+With random vehicles on, every finished round adds to `Server/Sumo/Data/carStats.json`: per class and car config, the rounds played, wins, round points and seconds survived. After each round's scores, chat names the best car of that round. `/sumo carstats` lists the top 5 configs of the current class (or of another class by name) by win rate; a config needs 5 rounds before it can rank above configs with fewer. Rounds stopped with `/sumo stop`, and rounds where only one car was left in play, don't count. Anyone can view the stats; `/sumo carstats reset` is admin-only. Run the stats tests with `lua tests/carStats_test.lua` from the repository root.

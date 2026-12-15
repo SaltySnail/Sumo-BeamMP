@@ -790,6 +790,7 @@ function sumoGameSetup()
 				configFile:close()
 				gameState.players[Name].chosenConfig = Util.JsonDecode(contents) 
 				gameState.players[Name].chosenConfigPath = configPath -- lets admins overwrite the car they got
+				gameState.players[Name].carClass = class
 				waitingForVehicleOf[Name] = true
 				waitingForVehiclesToSpawn = true
 				if chosenConfig then table.remove(possibleConfigs, chosenConfig) end
@@ -855,11 +856,11 @@ function sumoGameEnd(reason)
 				MP.SendChatMessage(-1,"Game over the time limit was reached, the winners are: ")
 				for i=1,#alivePlayers do
 					MP.SendChatMessage(-1, alivePlayers[i])
+					gameState.players[alivePlayers[i]].isRoundWinner = true
 					if scoringSystem then
-						if not gameState.players[alivePlayers[i]].survivedSafezones then gameState.players[alivePlayers[i]].survivedSafezones = 0 end 
-						if not gameState.players[alivePlayers[i]].roundScore then gameState.players[alivePlayers[i]].roundScore = 0 end 
+						if not gameState.players[alivePlayers[i]].survivedSafezones then gameState.players[alivePlayers[i]].survivedSafezones = 0 end
+						if not gameState.players[alivePlayers[i]].roundScore then gameState.players[alivePlayers[i]].roundScore = 0 end
 						gameState.players[alivePlayers[i]].roundScore = gameState.players[alivePlayers[i]].roundScore + gameState.players[alivePlayers[i]].survivedSafezones + 1 -- +1 to make it fair for the +1 below
-						gameState.players[alivePlayers[i]].isRoundWinner = true
 					end
 				end
 			else
@@ -871,16 +872,22 @@ function sumoGameEnd(reason)
 		elseif reason == "last alive" then
 			if #alivePlayers > 0 then
 				MP.SendChatMessage(-1,"Game over, " .. alivePlayers[1] .. " wins!") --FIXME: if MAX_ALIVE is more than 1 this is fucked, don't think you should set it to more though
+				gameState.players[alivePlayers[1]].isRoundWinner = true
 				if scoringSystem then
-					if not gameState.players[alivePlayers[1]].survivedSafezones then gameState.players[alivePlayers[1]].survivedSafezones = 0 end 
-					if not gameState.players[alivePlayers[1]].roundScore then gameState.players[alivePlayers[1]].roundScore = 0 end 
+					if not gameState.players[alivePlayers[1]].survivedSafezones then gameState.players[alivePlayers[1]].survivedSafezones = 0 end
+					if not gameState.players[alivePlayers[1]].roundScore then gameState.players[alivePlayers[1]].roundScore = 0 end
 					gameState.players[alivePlayers[1]].roundScore = gameState.players[alivePlayers[1]].roundScore + gameState.players[alivePlayers[1]].survivedSafezones + 1 -- +1 to not have 0 points when everyone falls off in the first 30 seconds
-					gameState.players[alivePlayers[1]].isRoundWinner = true
 				end
 			else
 				MP.SendChatMessage(-1,"Game over, everyone died!")
 			end
 		end
+	end
+	-- recorded before the scoring below resets roundScore, announced after the scoreboard
+	local statsOk, bestCar = pcall(recordSumoCarStats, reason) -- a stats error must not keep the round from ending
+	if not statsOk then
+		print("Recording car stats failed: " .. tostring(bestCar))
+		bestCar = nil
 	end
 	if not gameState.time then gameState.time = -9 end
 	gameState.endtime = gameState.time + 10
@@ -933,7 +940,52 @@ function sumoGameEnd(reason)
 			saveScores(totalScore)
 		end
 	end
+	if bestCar then
+		MP.SendChatMessage(-1, "Best car this round: " .. SumoCarStats.displayName(bestCar.config) .. " (" .. bestCar.player .. ")")
+	end
 	alivePlayers = {}
+end
+
+-- Adds this round's results to carStats.json and returns the round's best car result (or nil).
+-- Only random-vehicle rounds that were actually played count.
+function recordSumoCarStats(reason)
+	if not gameState.randomVehicles or (reason ~= "time" and reason ~= "last alive") then return nil end
+	local results = {}
+	for playername, player in pairs(gameState.players or {}) do
+		if player.chosenConfigPath and player.carClass then
+			local survivalSeconds = player.diedAt or gameState.time or 0
+			if survivalSeconds < 0 then survivalSeconds = 0 end
+			table.insert(results, {
+				class = player.carClass,
+				config = player.chosenConfigPath,
+				player = playername,
+				won = player.isRoundWinner and true or false,
+				points = player.roundScore or 0,
+				survivalSeconds = survivalSeconds,
+			})
+		end
+	end
+	if #results < 2 then return nil end -- a car alone in the round (others left or never spawned) beat nobody
+	saveCarStats(SumoCarStats.recordRound(loadCarStats(), results))
+	return SumoCarStats.bestOfRound(results)
+end
+
+function showSumoCarStats(playerID, carClass)
+	local stats = loadCarStats()
+	if carClass then -- accept any capitalisation, e.g. "mini class"
+		for className, _ in pairs(stats) do
+			if className:lower() == carClass:lower() then carClass = className end
+		end
+	end
+	local rows = SumoCarStats.ranking(stats, carClass, CAR_STATS_MIN_ROUNDS)
+	if #rows == 0 then
+		MP.SendChatMessage(playerID, "No car stats yet" .. (carClass and (" for " .. carClass) or "") .. ".")
+		return
+	end
+	MP.SendChatMessage(playerID, "Best cars" .. (carClass and (" in " .. carClass) or "") .. " (cars with " .. CAR_STATS_MIN_ROUNDS .. "+ rounds rank first):")
+	for i = 1, math.min(5, #rows) do
+		MP.SendChatMessage(playerID, SumoCarStats.formatRow(rows[i], i) .. (carClass and "" or (" [" .. rows[i].class .. "]")))
+	end
 end
 
 function showSumoPrefabs(player, goals) --shows the prefabs belonging to this map and this arena
@@ -951,7 +1003,8 @@ function sumo(player, argument)
 		sumoAdminLogin(player.playerID, string.sub(argument, 7, 10000))
 		return 1
 	end
-	if argument ~= "help" and argument ~= "list arenas" and not isSumoAdmin(player.playerID) then
+	local viewsCarStats = (argument == "carstats" or string.find(argument, "^carstats ")) and argument ~= "carstats reset" -- read-only, open to everyone
+	if argument ~= "help" and argument ~= "list arenas" and not viewsCarStats and not isSumoAdmin(player.playerID) then
 		MP.SendChatMessage(player.playerID, "Only admins can use this command. Use \"/sumo admin 'password'\" if you know the admin password.")
 		return 1
 	end
@@ -974,6 +1027,8 @@ function sumo(player, argument)
 		MP.SendChatMessage(player.playerID, "\"/sumo reload arenas\" to reload all arena files from the server's Data folder.")
 		MP.SendChatMessage(player.playerID, "\"/sumo vehicle select \'true/false\' \" to let players pick a vehicle of the random class before a round.")
 		MP.SendChatMessage(player.playerID, "\"/sumo arena vote \'true/false\' \" to let players vote for the next arena in auto mode.")
+		MP.SendChatMessage(player.playerID, "\"/sumo carstats \'class\' \" to show which cars do best in random vehicle rounds (defaults to the current class).")
+		MP.SendChatMessage(player.playerID, "\"/sumo carstats reset\" to reset the car stats.")
 	elseif argument == "show all" then
 		onSumoArenaChange()
 		showSumoPrefabs(player, true)
@@ -1127,6 +1182,13 @@ function sumo(player, argument)
 	elseif argument == "stop" then
 		sumoGameEnd("manual")
 		MP.SendChatMessage(-1, "Sumo stopping...")
+	elseif argument == "carstats reset" then
+		saveCarStats({})
+		MP.SendChatMessage(-1, "Car stats have been reset.")
+	elseif argument == "carstats" then
+		showSumoCarStats(player.playerID, class ~= "" and class or nil) -- current class, or all classes before the first round
+	elseif string.find(argument, "^carstats %S") then
+		showSumoCarStats(player.playerID, string.sub(argument, 10))
 	end
 	return 1
 end
@@ -1591,6 +1653,9 @@ function onSumoPlayerExplode(playerID, playerName)
 	if not gameState then print('No gameState onSumoPlayerExplode') return end
 	if not gameState.players then print('No gameState.players onSumoPlayerExplode') return end
 	if not gameState.players[playerName] then print('No gameState onSumoPlayerExplode ' .. playerName) return end
+	if not gameState.players[playerName].dead then
+		gameState.players[playerName].diedAt = gameState.time -- for the car stats survival time
+	end
 	gameState.players[playerName].dead = true
 end
 
@@ -1712,6 +1777,30 @@ function loadScores()
     print("Cannot open file:", path)
   end
 	return {}
+end
+
+local CAR_STATS_FILE = "carStats.json"
+CAR_STATS_MIN_ROUNDS = 5 -- a car needs this many rounds before it can rank above cars with fewer rounds
+
+function loadCarStats()
+	local file = io.open(SUMO_SERVER_DATA_PATH .. CAR_STATS_FILE, "r")
+	if not file then return {} end
+	local content = file:read("*all")
+	file:close()
+	if not content or content == "" then return {} end
+	local data = Util.JsonDecode(content)
+	if type(data) ~= "table" then return {} end
+	return data
+end
+
+function saveCarStats(stats)
+	local file = io.open(SUMO_SERVER_DATA_PATH .. CAR_STATS_FILE, "w")
+	if not file then
+		print("Cannot open file:", SUMO_SERVER_DATA_PATH .. CAR_STATS_FILE)
+		return
+	end
+	file:write(Util.JsonPrettify(Util.JsonEncode(stats)))
+	file:close()
 end
 
 function saveScores(totalScore) -- reads the scores.json file and adds the new scores to it
