@@ -10,5 +10,6 @@
     "arenaVoting":true,
     "arenaVoteOptions":4,
     "playersNeededForGame": 2,
-    "arenaEditors": []
+    "admins": ["Julianstap"],
+    "adminPassword": ""
 }

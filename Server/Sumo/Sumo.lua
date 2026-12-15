@@ -60,6 +60,7 @@ local SUMO_SERVER_DATA_PATH = "Resources/Server/Sumo/Data/" --this is the path f
 local SCORE_FOLDER_OVERWRITE = ""
 local BANNED_PLAYERS_FOLDER_OVERWRITE = ""
 local allowedConfigs = {}
+local fixedClass = "" -- class every round uses, empty for a random class each round
 local amountOfSpawnsOnArena = {}
 local playerJoinsNextRound = {}
 local testingConfigSpawnsTime = 0
@@ -80,7 +81,6 @@ local waitingForVehiclesToSpawn = false
 local vehicleSpawnWaitTime = 0
 local MAX_VEHICLE_SPAWN_WAIT_TIME = 60 -- if after 60 seconds it still didn't spawn your car, stop waiting and remove player from round
 local waitingForVehicleOf = {}
-local arenaEditors = {} -- player names allowed to save arena edits, empty means everyone
 local vehicleSelection = false -- with randomVehicles: let players pick a vehicle of the random class before the round
 local vehicleSelectionTime = 20 -- seconds
 local arenaVoting = false -- with autoStart: let players vote for the next arena while waiting for the next round
@@ -92,6 +92,11 @@ local stage = {name = "idle"}
 local vehicleChoices = {} -- player name -> config path picked during vehicle selection
 local classPreselected = false -- the class was already picked for the vehicle selection
 local vehicleOptionCache = {}
+local sumoAdmins = {} -- player names that are always admin (settings.json "admins")
+local adminPassword = "" -- players can make themselves admin with "/sumo admin <password>" (settings.json "adminPassword")
+local sessionAdmins = {} -- player names that became admin with the password, until the server restarts
+local failedAdminLogins = {} -- player name -> wrong password count
+local MAX_FAILED_ADMIN_LOGINS = 5
 local randomVehicleStartWaitTime = -45 --should be equal or less than -30, tested a bunch with -45 so leaving it at that, but with some restructuring this could be closer to -10 I believe (doesn't work great on Magneto n)
 
 -- The following line was used to generate the allowedConfigs.json file.
@@ -189,13 +194,64 @@ function broadcastSumoArenas()
 	end
 end
 
-local function canEditSumoArenas(playerID)
-	if #arenaEditors == 0 then return true end -- no editors configured, anyone may edit (same as the other /sumo commands)
+-- Admins can use every /sumo command, the admin menu, the World Editor and arena editing.
+-- When no admins and no admin password are configured, everyone that may use chat commands is an admin (how the server behaved before admins existed).
+-- The World Editor stays blocked for them when blockEditor is on, only configured admins get it back.
+local function sumoAdminsConfigured()
+	return #sumoAdmins > 0 or adminPassword ~= ""
+end
+
+local function canUseSumoEditor(playerID)
+	return not blockEditor or (sumoAdminsConfigured() and isSumoAdmin(playerID))
+end
+
+function isSumoAdmin(playerID)
+	if not sumoAdminsConfigured() then return commandsAllowed == true end -- open server: whoever may use chat commands
 	local name = MP.GetPlayerName(playerID)
-	for _, editor in ipairs(arenaEditors) do
-		if editor == name then return true end
+	if not name then return false end
+	if sessionAdmins[name] then return true end
+	for _, admin in ipairs(sumoAdmins) do
+		if admin == name then return true end
 	end
-	MP.SendChatMessage(playerID, "You are not allowed to edit arenas on this server.")
+	return false
+end
+
+-- tells the client whether it is an admin, openMenu opens the admin menu right away
+function sendSumoAdminStatus(playerID, openMenu)
+	MP.TriggerClientEvent(playerID, "setSumoAdmin", Util.JsonEncode({admin = isSumoAdmin(playerID), open = openMenu == true, editor = canUseSumoEditor(playerID)}))
+end
+
+local function sumoAdminLogin(playerID, password)
+	local name = MP.GetPlayerName(playerID)
+	if isSumoAdmin(playerID) then
+		sendSumoAdminStatus(playerID, true)
+		MP.SendChatMessage(playerID, "You are an admin, press ctrl+shift+s to open or close the admin menu.")
+		return
+	end
+	if adminPassword == "" then
+		MP.SendChatMessage(playerID, "This server only allows the admins in its settings.json, ask one of them to add you.")
+		return
+	end
+	if (failedAdminLogins[name] or 0) >= MAX_FAILED_ADMIN_LOGINS then
+		MP.SendChatMessage(playerID, "Too many wrong admin passwords, ask an admin or restart the server.")
+		return
+	end
+	if password ~= adminPassword then
+		failedAdminLogins[name] = (failedAdminLogins[name] or 0) + 1
+		print(name .. " used a wrong admin password (" .. failedAdminLogins[name] .. "/" .. MAX_FAILED_ADMIN_LOGINS .. ")")
+		MP.SendChatMessage(playerID, "Wrong admin password.")
+		return
+	end
+	sessionAdmins[name] = true
+	failedAdminLogins[name] = nil
+	print(name .. " is now a sumo admin")
+	MP.SendChatMessage(playerID, "You are now an admin until the server restarts, press ctrl+shift+s to open or close the admin menu.")
+	sendSumoAdminStatus(playerID, true)
+end
+
+local function canEditSumoArenas(playerID)
+	if isSumoAdmin(playerID) then return true end
+	MP.SendChatMessage(playerID, "Only admins can edit arenas on this server.")
 	return false
 end
 
@@ -236,6 +292,10 @@ function onInit()
 	MP.RegisterEvent("onStopServer", "onStopServer")
 	MP.RegisterEvent("sumoSaveArena", "sumoSaveArena")
 	MP.RegisterEvent("sumoSaveObstacles", "sumoSaveObstacles")
+	MP.RegisterEvent("sumoAdminCommand", "sumoAdminCommand")
+	MP.RegisterEvent("requestSumoAdminState", "requestSumoAdminState")
+	MP.RegisterEvent("sumoClassAction", "sumoClassAction")
+	MP.RegisterEvent("sumoSaveClassCar", "sumoSaveClassCar")
 	MP.RegisterEvent("setSumoJoinNextRound", "setSumoJoinNextRound")
 	MP.RegisterEvent("setSumoList", "setSumoList")
 	MP.RegisterEvent("requestSumoStage", "requestSumoStage")
@@ -425,9 +485,13 @@ local function getSumoParticipants()
 end
 
 local function pickSumoClass()
+	if fixedClass ~= "" and allowedConfigs[fixedClass] and #allowedConfigs[fixedClass] > 0 then -- set in the admin menu
+		class = fixedClass
+		return
+	end
 	local keys = {}
-	for k,_ in pairs(allowedConfigs) do
-		if k ~= class then
+	for k,v in pairs(allowedConfigs) do
+		if k ~= class and #v > 0 then -- classes without cars can't be played
 			table.insert(keys, k)
 		end
 	end
@@ -725,6 +789,7 @@ function sumoGameSetup()
 				local contents = configFile:read("*a")
 				configFile:close()
 				gameState.players[Name].chosenConfig = Util.JsonDecode(contents) 
+				gameState.players[Name].chosenConfigPath = configPath -- lets admins overwrite the car they got
 				waitingForVehicleOf[Name] = true
 				waitingForVehiclesToSpawn = true
 				if chosenConfig then table.remove(possibleConfigs, chosenConfig) end
@@ -874,18 +939,29 @@ end
 function showSumoPrefabs(player, goals) --shows the prefabs belonging to this map and this arena
 	sendSumoObstacles(player.playerID, arena)
 	if not goals then return end
-	for goalID=1,goalPrefabCount do
+	local goalCount = goalPrefabCount -- arriving from the clients after an arena change, so it can still be the previous arena's
+	if arenaData[arena] and arenaData[arena].goals then goalCount = #arenaData[arena].goals end
+	for goalID=1,goalCount do
 		MP.TriggerClientEvent(player.playerID, "spawnSumoGoal", "art/goal" .. goalID .. ".prefab.json")
 	end
 end
 
 function sumo(player, argument)
+	if argument == "admin" or string.find(argument, "^admin ") then
+		sumoAdminLogin(player.playerID, string.sub(argument, 7, 10000))
+		return 1
+	end
+	if argument ~= "help" and argument ~= "list arenas" and not isSumoAdmin(player.playerID) then
+		MP.SendChatMessage(player.playerID, "Only admins can use this command. Use \"/sumo admin 'password'\" if you know the admin password.")
+		return 1
+	end
 	if argument == "help" then
 		MP.SendChatMessage(player.playerID, "Anything between double qoutes; \"\" is a command. \n Anything between single quotes; \'\' is an argument, \n if there is a slash it means those are the argument options for that command.")
 		MP.SendChatMessage(player.playerID, "\"/sumo start\" to start a sumo game.")
 		MP.SendChatMessage(player.playerID, "\"/sumo stop\" to stop a sumo game.")
 		MP.SendChatMessage(player.playerID, "\"/sumo arena \'chosenArena\' \" to choose an arena to play sumo on.")
 		MP.SendChatMessage(player.playerID, "\"/sumo list \'arenas\' \" to list the possible arenas to play sumo on.")
+		MP.SendChatMessage(player.playerID, "\"/sumo admin \'password\' \" to become an admin, admins can use the admin menu (ctrl+shift+s) and every command.")
 		MP.SendChatMessage(player.playerID, "\"/sumo show all\" to show all goals and obstacles in the current arena.")
 		MP.SendChatMessage(player.playerID, "\"/sumo show arena\" to show the current arena.")
 		MP.SendChatMessage(player.playerID, "\"/sumo hide\" to hide all goals and obstacles in the current arena.")
@@ -1374,9 +1450,10 @@ function onPlayerJoin(playerID)
 	if blockConsole then
 		MP.TriggerClientEvent(playerID, "blockConsole", "nil")
 	end
-	if blockEditor then
+	if not canUseSumoEditor(playerID) then -- configured admins keep the World Editor to edit arenas
 		MP.TriggerClientEvent(playerID, "blockEditor", "nil")
 	end
+	sendSumoAdminStatus(playerID, false)
 	MP.TriggerClientEvent(playerID, "setSumoLayout", "nil")
 	requestSumoStage(playerID)
 end
@@ -1389,7 +1466,12 @@ end
 
 --called whenever a player sends a chat message
 function onChatMessage(playerID, playerName, chatMessage)
-	if not commandsAllowed then return end
+	local adminLogin = string.match(chatMessage, "^/[sS][uU][mM][oO] (admin.*)$")
+	if adminLogin and (adminLogin == "admin" or string.find(adminLogin, "^admin ")) then -- works even with chat commands off, and the password never reaches the chat
+		sumoAdminLogin(playerID, string.sub(adminLogin, 7, 10000))
+		return 1
+	end
+	if not commandsAllowed and not isSumoAdmin(playerID) then return end -- configured admins keep their chat commands
 	local player = {}
 	player.playerID = playerID
 	-- print("onChatMessage( " .. dump(player) .. ", " .. chatMessage .. ")")
@@ -1557,18 +1639,19 @@ function loadSettings()
 			playersNeededForGame = tonumber(os.getenv("SUMO_PLAYER_NEEDED_FOR_GAME")) or data["playersNeededForGame"]
 			blockConsole = (os.getenv("SUMO_BLOCK_CONSOLE") and (os.getenv("SUMO_BLOCK_CONSOLE"):lower() == "true")) or data["blockConsole"]
 			blockEditor = (os.getenv("SUMO_BLOCK_EDITOR") and (os.getenv("SUMO_BLOCK_EDITOR"):lower() == "true")) or data["blockEditor"]
-			arenaEditors = data["arenaEditors"] or {}
 			vehicleSelection = (os.getenv("SUMO_VEHICLE_SELECTION") and (os.getenv("SUMO_VEHICLE_SELECTION"):lower() == "true")) or data["vehicleSelection"] or false
 			vehicleSelectionTime = tonumber(os.getenv("SUMO_VEHICLE_SELECTION_TIME")) or tonumber(data["vehicleSelectionTime"]) or vehicleSelectionTime
 			arenaVoting = (os.getenv("SUMO_ARENA_VOTING") and (os.getenv("SUMO_ARENA_VOTING"):lower() == "true")) or data["arenaVoting"] or false
 			arenaVoteOptionCount = tonumber(os.getenv("SUMO_ARENA_VOTE_OPTIONS")) or tonumber(data["arenaVoteOptions"]) or arenaVoteOptionCount
+			sumoAdmins = {}
+			for _, name in ipairs(data["admins"] or {}) do table.insert(sumoAdmins, name) end
+			for _, name in ipairs(data["arenaEditors"] or {}) do table.insert(sumoAdmins, name) end -- older name of "admins"
+			adminPassword = os.getenv("SUMO_ADMIN_PASSWORD") or data["adminPassword"] or ""
 		end
     else
         print("Cannot open file:", path)
     end
-	if randomVehicles then
-		readAllowedConfigs()
-	end
+	readAllowedConfigs() -- also without random vehicles, the admin menu shows and edits the classes
 end
 
 function aqcuireFileLock(lockFileName) --blocking
@@ -1748,6 +1831,261 @@ function sumoSaveObstacles(playerID, data)
 	print(editorName .. " saved " .. objectCount .. " obstacles for arena " .. data.arena)
 	MP.SendChatMessage(-1, editorName .. " updated the obstacles of arena " .. data.arena .. ".")
 	sendSumoObstacles(-1, data.arena, "updateSumoObstacles", editorName) -- live update everyone currently showing this arena
+	warnIfSumoArenaIncomplete(playerID, data.arena)
+end
+
+-- The admin menu runs /sumo commands through this event, so they also work when chat commands are turned off
+function sumoAdminCommand(playerID, argument)
+	if not isSumoAdmin(playerID) then
+		MP.SendChatMessage(playerID, "Only admins can use the admin menu.")
+		sendSumoAdminStatus(playerID, false)
+		return
+	end
+	if type(argument) ~= "string" or argument == "" then return end
+	print(MP.GetPlayerName(playerID) .. " used admin command: " .. argument)
+	sumo({playerID = playerID}, argument)
+	requestSumoAdminState(playerID)
+end
+
+function requestSumoAdminState(playerID)
+	if not isSumoAdmin(playerID) then return end
+	MP.TriggerClientEvent(playerID, "setSumoAdminState", Util.JsonEncode({
+		arena = arena,
+		arenas = arenaNames,
+		gameRunning = gameState and gameState.gameRunning == true,
+		roundMinutes = roundLength / 60,
+		teams = teams == true,
+		autoStart = autoStart == true,
+		randomVehicles = randomVehicles == true,
+		playersNeededForGame = playersNeededForGame,
+		classes = allowedConfigs or {},
+		fixedClass = fixedClass,
+		lastClass = class,
+	}))
+end
+
+-- Vehicle classes: allowedConfigs.json maps a class name to .pc files in Data/vehicles/<model>/.
+-- Admins edit them from the admin menu, cars are added by sending the config of the car they drive.
+local function isValidClassName(name)
+	return type(name) == "string" and #name > 0 and #name <= 40 and name:match("^[%w _%-]+$") ~= nil and name:match("%S") ~= nil
+end
+
+local function isValidConfigPath(path) -- only .pc files inside Data/vehicles
+	return type(path) == "string" and path:match("^vehicles/[%w_%-]+/[%w _%-]+%.pc$") ~= nil
+end
+
+local function sanitizeFileName(name)
+	name = tostring(name or ""):gsub("[^%w _%-]", ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if name == "" then name = "SumoCar" end
+	return name:sub(1, 60)
+end
+
+local function writeAllowedConfigs()
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "allowedConfigs.json", "w")
+	if not file then return false end
+	file:write(Util.JsonPrettify(Util.JsonEncode(allowedConfigs)))
+	file:close()
+	return true
+end
+
+local function fileExists(path)
+	local file = io.open(path, "r")
+	if file then file:close() return true end
+	return false
+end
+
+-- reads allowedConfigs.json again, edits it with change(), writes it back
+local function changeAllowedConfigs(playerID, change)
+	readAllowedConfigs()
+	if type(allowedConfigs) ~= "table" then allowedConfigs = {} end
+	local message = change()
+	if message == false then return end
+	if not writeAllowedConfigs() then
+		MP.SendChatMessage(playerID, "Couldn't write allowedConfigs.json on the server.")
+		return
+	end
+	if message then MP.SendChatMessage(playerID, message) end
+end
+
+-- data: {action = "create"|"delete"|"rename"|"removeCar"|"fixed"|"preview", class = ..., value = ...}
+function sumoClassAction(playerID, data)
+	if not isSumoAdmin(playerID) then
+		MP.SendChatMessage(playerID, "Only admins can edit vehicle classes.")
+		return
+	end
+	data = Util.JsonDecode(data) or {}
+	local action, className, value = data.action, data.class, data.value
+	if action == "fixed" then
+		if className == "" or className == nil then
+			fixedClass = ""
+			MP.SendChatMessage(playerID, "Rounds use a random class again.")
+		elseif allowedConfigs[className] and #allowedConfigs[className] > 0 then
+			fixedClass = className
+			MP.SendChatMessage(playerID, "Rounds now always use the class " .. className .. ".")
+		else
+			MP.SendChatMessage(playerID, "The class " .. tostring(className) .. " has no cars.")
+		end
+	elseif action == "preview" then
+		if not isValidConfigPath(value) then return end
+		local file = io.open(SUMO_SERVER_DATA_PATH .. value, "r")
+		if not file then
+			MP.SendChatMessage(playerID, value .. " was not found on the server.")
+			return
+		end
+		local contents = file:read("*a")
+		file:close()
+		MP.TriggerClientEvent(playerID, "sumoPreviewClassCar", Util.JsonEncode({path = value, config = contents}))
+	elseif not isValidClassName(className) then
+		MP.SendChatMessage(playerID, "Class names can only contain letters, numbers, spaces, - and _.")
+		return
+	elseif action == "create" then
+		changeAllowedConfigs(playerID, function()
+			if allowedConfigs[className] then
+				MP.SendChatMessage(playerID, "The class " .. className .. " already exists.")
+				return false
+			end
+			allowedConfigs[className] = {}
+			return "Created the class " .. className .. ", add cars to it to use it in rounds."
+		end)
+	elseif action == "delete" then
+		changeAllowedConfigs(playerID, function()
+			if not allowedConfigs[className] then return false end
+			allowedConfigs[className] = nil
+			if fixedClass == className then fixedClass = "" end
+			return "Deleted the class " .. className .. " (its .pc files are kept)."
+		end)
+	elseif action == "rename" then
+		if not isValidClassName(value) then
+			MP.SendChatMessage(playerID, "Class names can only contain letters, numbers, spaces, - and _.")
+			return
+		end
+		changeAllowedConfigs(playerID, function()
+			if not allowedConfigs[className] or allowedConfigs[value] then
+				MP.SendChatMessage(playerID, "Can't rename " .. className .. " to " .. value .. ".")
+				return false
+			end
+			allowedConfigs[value] = allowedConfigs[className]
+			allowedConfigs[className] = nil
+			if fixedClass == className then fixedClass = value end
+			return "Renamed the class " .. className .. " to " .. value .. "."
+		end)
+	elseif action == "removeCar" then
+		changeAllowedConfigs(playerID, function()
+			local cars = allowedConfigs[className]
+			if not cars then return false end
+			for i, path in ipairs(cars) do
+				if path == value then
+					table.remove(cars, i)
+					if #cars == 0 and fixedClass == className then fixedClass = "" end
+					return "Removed " .. path .. " from " .. className .. " (the .pc file is kept)."
+				end
+			end
+			return false
+		end)
+	end
+	requestSumoAdminState(playerID)
+end
+
+local function isClassCar(path)
+	for _, cars in pairs(allowedConfigs or {}) do
+		for _, carPath in ipairs(cars) do
+			if carPath == path then return true end
+		end
+	end
+	return false
+end
+
+-- replaces a class car's .pc with the admin's edited version of it, every class that has the car gets the change
+local function overwriteClassCar(playerID, path, config)
+	readAllowedConfigs()
+	if not isValidConfigPath(path) or not isClassCar(path) then
+		MP.SendChatMessage(playerID, "Overwriting failed: " .. tostring(path) .. " is not a car of any class.")
+		return
+	end
+	if path:match("^vehicles/([%w_%-]+)/") ~= config.model then
+		MP.SendChatMessage(playerID, "Overwriting failed: your car is a " .. config.model .. ", " .. path .. " is not.")
+		return
+	end
+	local fullPath = SUMO_SERVER_DATA_PATH .. path
+	local old = io.open(fullPath, "r")
+	if old then -- keep one backup in case the edit goes wrong
+		local previous = old:read("*a")
+		old:close()
+		local backup = io.open(fullPath .. ".bak", "w")
+		if backup then
+			backup:write(previous)
+			backup:close()
+		end
+	end
+	local file = io.open(fullPath, "w")
+	if not file then
+		MP.SendChatMessage(playerID, "Couldn't write " .. path .. " on the server.")
+		return
+	end
+	file:write(Util.JsonPrettify(Util.JsonEncode(config)))
+	file:close()
+	print(MP.GetPlayerName(playerID) .. " overwrote " .. path)
+	MP.SendChatMessage(playerID, "Overwrote " .. path .. " with your car (the old version is kept as .pc.bak).")
+end
+
+-- data: {class = ..., name = ..., config = <.pc table of the admin's car>} adds a car,
+-- {overwrite = <path of a class car>, config = ...} replaces that car
+function sumoSaveClassCar(playerID, data)
+	if not isSumoAdmin(playerID) then
+		MP.SendChatMessage(playerID, "Only admins can edit vehicle classes.")
+		return
+	end
+	data = Util.JsonDecode(data) or {}
+	local config = data.config
+	if type(config) ~= "table" or type(config.model) ~= "string" or not config.model:match("^[%w_%-]+$") then
+		MP.SendChatMessage(playerID, "Saving the car failed: invalid data.")
+		return
+	end
+	if data.overwrite then
+		overwriteClassCar(playerID, data.overwrite, config)
+		requestSumoAdminState(playerID)
+		return
+	end
+	if not isValidClassName(data.class) then
+		MP.SendChatMessage(playerID, "Adding the car failed: invalid data.")
+		return
+	end
+	local name = sanitizeFileName(data.name)
+	local folder = "vehicles/" .. config.model .. "/"
+	pcall(FS.CreateDirectory, SUMO_SERVER_DATA_PATH .. "vehicles")
+	pcall(FS.CreateDirectory, SUMO_SERVER_DATA_PATH .. folder)
+	local path = folder .. name .. ".pc"
+	local number = 2
+	while fileExists(SUMO_SERVER_DATA_PATH .. path) do -- never overwrite a config another class might use
+		path = folder .. name .. " " .. number .. ".pc"
+		number = number + 1
+	end
+	local file = io.open(SUMO_SERVER_DATA_PATH .. path, "w")
+	if not file then
+		MP.SendChatMessage(playerID, "Couldn't write " .. path .. " on the server.")
+		return
+	end
+	file:write(Util.JsonPrettify(Util.JsonEncode(config)))
+	file:close()
+	changeAllowedConfigs(playerID, function()
+		allowedConfigs[data.class] = allowedConfigs[data.class] or {}
+		table.insert(allowedConfigs[data.class], path)
+		return "Added " .. path .. " to the class " .. data.class .. "."
+	end)
+	print(MP.GetPlayerName(playerID) .. " added " .. path .. " to class " .. data.class)
+	requestSumoAdminState(playerID)
+end
+
+
+-- Obstacles alone don't make an arena: it is only listed and playable once arenas.json has its goals and spawns
+function warnIfSumoArenaIncomplete(playerID, arenaName)
+	loadSumoArenas()
+	local data = arenaData[arenaName]
+	local missing = {}
+	if not data or not data.goals or #data.goals == 0 then table.insert(missing, "goals") end
+	if not data or not data.spawnLocations or #data.spawnLocations == 0 then table.insert(missing, "spawns") end
+	if #missing == 0 then return end
+	MP.SendChatMessage(playerID, "Warning: arena " .. arenaName .. " has no " .. table.concat(missing, " or ") .. ", so it can't be listed or played yet. Edit it with \"/sumo show all\" or \"/sumo edit\", add them with \"/sumo create goal\" and \"/sumo create spawn\", then \"/sumo save as " .. arenaName .. "\".")
 end
 
 local missingItem = ""
