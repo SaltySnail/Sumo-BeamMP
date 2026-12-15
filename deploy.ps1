@@ -2,8 +2,18 @@
 param(
     [string]$PackagePath,
     [string]$ServerRoot = 'C:\Users\Julian\Documents\DesktopCleanup\beammp_Server\windows',
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    # Replace the server's arena files with the ones from the package, discarding edits made live on the server.
+    [switch]$OverwriteArenas
 )
+
+# Files the server changes while running. They are only copied when the server doesn't have them yet,
+# unless -OverwriteArenas is given. Use copyArenasFromServer.ps1 to bring live edits back into the repo.
+function Test-ServerOwnedPath([string]$relativePath) {
+    $relativePath -ieq 'Server\Sumo\Data\arenas.json' -or
+    $relativePath -ieq 'Server\Sumo\Data\scores.json' -or
+    $relativePath -ilike 'Server\Sumo\Data\arenas\*'
+}
 
 $ErrorActionPreference = 'Stop'
 
@@ -64,6 +74,7 @@ Write-Host "Deployed $($package.Name) to $resourcesPath"
 
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+$keptServerFiles = 0
 $archive = [System.IO.Compression.ZipFile]::OpenRead($destinationPath)
 try {
     foreach ($entry in $archive.Entries) {
@@ -76,6 +87,10 @@ try {
         }
 
         $resourcePath = Join-Path $resourcesPath $relativePath
+        if (-not $OverwriteArenas -and (Test-ServerOwnedPath $relativePath) -and (Test-Path -LiteralPath $resourcePath -PathType Leaf)) {
+            $keptServerFiles++
+            continue
+        }
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $resourcePath) | Out-Null
         $source = $entry.Open()
         try {
@@ -93,6 +108,9 @@ try {
     $archive.Dispose()
 }
 Write-Host "Unpacked Client and Server resources for BeamMP."
+if ($keptServerFiles -gt 0) {
+    Write-Host "Kept $keptServerFiles arena/score file(s) already on the server; pass -OverwriteArenas to replace them."
+}
 
 function Get-TargetServerProcesses {
     Get-Process -Name 'BeamMP-Server' -ErrorAction SilentlyContinue |

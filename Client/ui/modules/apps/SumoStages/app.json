@@ -1,0 +1,15 @@
+{
+    "name": "Sumo Stages",
+    "author": "Julianstap",
+    "version": "0.1",
+    "description": "Arena vote, vehicle selection and spectator UI of the Sumo gamemode.",
+    "directive": "sumostages",
+    "domElement": "<sumostages></sumostages>",
+    "css": {
+      "width": "460px",
+      "height": "120px",
+      "top": "0px",
+      "left": "0px"
+    },
+    "preserveAspectRatio": false
+  }

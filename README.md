@@ -9,3 +9,5 @@ Available Commands:
   - `/sumo stop`
   - `/sumo list arenas`
   - `/sumo arena Containers` (Containers can be any arena listed by `/sumo list arenas`)
+  - `/sumo vehicle select true/false`
+  - `/sumo arena vote true/false`

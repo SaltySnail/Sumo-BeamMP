@@ -30,6 +30,11 @@ local isPlayerInReverseGravity = false
 local reverseGravitySubjectId = 0 -- may be unnecessary
 local spectatingPlayer = "" -- player that is being spectated
 
+-- stage sent by the server (idle, arenaVote, vehicleSelect, round), shown by the SumoStages UI app
+local sumoStage = {name = "idle"}
+local stageLayoutActive = false -- the sumostage app layout is shown for the arena vote and vehicle selection
+local pushSumoStageUi -- defined below, sends the stage and spectator state to the UI
+
 local ogCamBeforeSpectating = "orbit"
 local ogUIState = "multiplayer"
 local ogUIStateBeforeMenu = "multiplayer"
@@ -56,6 +61,8 @@ local vecZ = vec3(0,0,1)
 
 local obstaclesPrefabActive = false
 local spawnedObstaclePrefabs = {}
+local obstaclesArena = nil -- arena whose obstacles are currently spawned
+local obstaclesFileVersion = 0
 
 local debugSphereColorTriggered = ColorF(0,1,0,1)
 local debugSphereColorNeutral = ColorF(1,0,0,1)
@@ -133,10 +140,11 @@ end
 local function updateAlivePlayers()
 	alivePlayers = {}
 	for playername, player in pairs(gamestate.players) do
-		if not player.dead and playername ~= MPConfig.getNickname then
+		if not player.dead and playername ~= MPConfig.getNickname() then
 			table.insert(alivePlayers, playername)
 		end
 	end
+	table.sort(alivePlayers) -- stable order for cycling through players while spectating
 	--guihooks.trigger('setSumoPlayerList', alivePlayers)
 end
 
@@ -174,6 +182,23 @@ local function spectatePlayer(playername)
 	end
 	spectatingPlayer = playername
 	guihooks.trigger('setSpectatingPlayer', spectatingPlayer)
+	pushSumoStageUi()
+end
+
+local function sumoSpectateCycle(direction) -- spectate the next (1) or previous (-1) alive player
+	updateAlivePlayers()
+	local count = #alivePlayers
+	if count == 0 then return end
+	local index = 0
+	for i, name in ipairs(alivePlayers) do
+		if name == spectatingPlayer then index = i break end
+	end
+	if index == 0 then
+		index = direction < 0 and count or 1
+	else
+		index = ((index - 1 + direction) % count) + 1
+	end
+	spectatePlayer(alivePlayers[index])
 end
 
 function sumoSpectateAlivePlayer()
@@ -195,8 +220,9 @@ function sumoStopSpectating()
 		HeliCam.despawnHeli()
 	end
 	print(ogCamBeforeSpectating)
-	core_camera.setByName(0,ogCamBeforeSpectating) 
+	core_camera.setByName(0,ogCamBeforeSpectating)
 	core_camera.resetCamera(0)
+	pushSumoStageUi()
 end
 
 function resetSumoCarColors(data)
@@ -373,21 +399,114 @@ function onSumoRemoveSpawns()
 		newArena.spawnLocations = {}
 	end
 end
--- for _, file in ipairs(FS:findFiles("art/CastleIslands/", "*", 0, true, false)) do print(file) end
-function spawnSumoObstacles(filepath)
-	career_career.closeAllMenus() -- just to be sure
-	-- Find and spawn all prefab files in the specified directory
-	for _, file in ipairs(FS:findFiles(filepath, "*", 0, true, false)) do
-		if file:match("%.prefab%.json$") or file:match("%.json$") then
-			print("Spawning prefab: " .. file)
-			local prefabName = string.gsub(file, "(.*/)(.*)", "%2"):sub(1, -13)
-			local prefabObj = spawnPrefab(prefabName, file, '0 0 0', '0 0 1', '1 1 1')
-			table.insert(spawnedObstaclePrefabs, prefabName)
-		end
+-- Obstacles are sent by the server as prefab text (one object per line), so arenas can be edited live.
+-- The text is written to a temp file and spawned as a regular prefab named sumoObstacles_<arena>.
+local function sumoObstaclesPrefabName(arena)
+	return "sumoObstacles_" .. arena
+end
+
+local function removeSumoObstacles()
+	for _, prefabName in ipairs(spawnedObstaclePrefabs) do
+		removePrefab(prefabName)
+		local unpacked = scenetree.findObject(prefabName .. "_unpacked") -- the World Editor renames a prefab when unpacking it
+		if unpacked then unpacked:delete() end
+		print( "Removing: " .. prefabName)
 	end
-	obstaclesPrefabActive = true
+	spawnedObstaclePrefabs = {}
+	obstaclesPrefabActive = false
+	obstaclesArena = nil
 	be:reloadStaticCollision(true)
-	print("Spawned prefabs: " .. dump(spawnedObstaclePrefabs))
+end
+
+function spawnSumoObstacles(data)
+	career_career.closeAllMenus() -- just to be sure
+	data = jsonDecode(data)
+	if not data or not data.arena or not data.prefab or not data.arena:match("^[%w_%-]+$") then
+		log('E', logTag, 'spawnSumoObstacles received invalid data')
+		return
+	end
+	removeSumoObstacles()
+	obstaclesFileVersion = obstaclesFileVersion + 1 -- new file name every time, so an old cached prefab is never reused
+	local file = "/temp/sumo/" .. data.arena .. "_" .. obstaclesFileVersion .. ".prefab.json"
+	if not writeFile(file, data.prefab) then
+		log('E', logTag, 'Could not write obstacles to ' .. file)
+		return
+	end
+	local prefabName = sumoObstaclesPrefabName(data.arena)
+	print("Spawning prefab: " .. prefabName .. " from " .. file)
+	spawnPrefab(prefabName, file, '0 0 0', '0 0 1', '1 1 1')
+	table.insert(spawnedObstaclePrefabs, prefabName)
+	obstaclesPrefabActive = true
+	obstaclesArena = data.arena
+	be:reloadStaticCollision(true)
+end
+
+function updateSumoObstacles(data) -- an arena was edited, only replace it when we are showing that arena
+	local decoded = jsonDecode(data)
+	if not decoded or not obstaclesPrefabActive or decoded.arena ~= obstaclesArena then return end
+	if decoded.editor == MPConfig.getNickname() then return end -- the editor already has the latest version in their editor
+	spawnSumoObstacles(data)
+end
+
+local function serializeSumoObject(obj, parentName, lines)
+	local isGroup = obj:getClassName() == "SimGroup" or obj:getClassName() == "SimSet"
+	if isGroup and obj:getName() == "SimGroup_" then -- the prefab's own root group, flatten it into ours
+		for i = 0, obj:size() - 1 do
+			local child = obj:at(i)
+			if child then serializeSumoObject(Sim.upcast(child), parentName, lines) end
+		end
+		return
+	end
+	local json = obj:serialize(true, -1)
+	local object = json and jsonDecode(json)
+	if not object then return end
+	object.__parent = parentName
+	object.persistentId = nil -- let the game assign new ones, the edited originals still exist in the editor's scene
+	if isGroup then
+		if not object.name or object.name == "" then
+			object.name = Sim.getUniqueName("SumoGroup")
+		end
+		object.unpacked_prefab = nil
+		object.prefab_filename = nil
+		object.prefab_name = nil
+		table.insert(lines, jsonEncode(object))
+		for i = 0, obj:size() - 1 do
+			local child = obj:at(i)
+			if child then serializeSumoObject(Sim.upcast(child), object.name, lines) end
+		end
+	else
+		table.insert(lines, jsonEncode(object))
+	end
+end
+
+-- Collects the edited obstacles and sends them to the server, which saves them and updates every other player.
+-- Uses the unpacked obstacles of the shown arena, or a SimGroup called SumoObstacles for a brand new arena.
+function onSumoSaveObstacles(arenaName)
+	local group
+	if obstaclesArena then
+		group = scenetree.findObject(sumoObstaclesPrefabName(obstaclesArena) .. "_unpacked")
+	end
+	if not group then group = scenetree.findObject("SumoObstacles") end
+	if not group then
+		if obstaclesArena and scenetree.findObject(sumoObstaclesPrefabName(obstaclesArena)) then
+			guihooks.trigger('toastrMsg', {type = "warning", title = "Sumo", msg = "Unpack the " .. sumoObstaclesPrefabName(obstaclesArena) .. " prefab in the World Editor before saving."})
+		else
+			guihooks.trigger('toastrMsg', {type = "error", title = "Sumo", msg = "No obstacles to save, use /sumo edit first or put new obstacles in a SimGroup called SumoObstacles."})
+		end
+		return
+	end
+	group = Sim.upcast(group)
+	local lines = {jsonEncode({name = "SimGroup_", class = "SimGroup", groupPosition = "0 0 0"})}
+	for i = 0, group:size() - 1 do
+		local child = group:at(i)
+		if child then serializeSumoObject(Sim.upcast(child), "SimGroup_", lines) end
+	end
+	if #lines <= 1 then
+		guihooks.trigger('toastrMsg', {type = "error", title = "Sumo", msg = "The obstacles group is empty, nothing saved."})
+		return
+	end
+	print("Saving " .. (#lines - 1) .. " obstacles for arena " .. arenaName)
+	if TriggerServerEvent then TriggerServerEvent("sumoSaveObstacles", jsonEncode({arena = arenaName, prefab = table.concat(lines, "\n") .. "\n"})) end
 end
 
 function removeSumoPrefabs(type)
@@ -412,12 +531,7 @@ function removeSumoPrefabs(type)
 			goalPrefabActive = false
 		end
 		if obstaclesPrefabActive then
-			for _, prefabName in ipairs(spawnedObstaclePrefabs) do
-				removePrefab(prefabName)
-				print( "Removing: " .. prefabName)
-			end
-			obstaclesPrefabActive = false
-			be:reloadStaticCollision(true)
+			removeSumoObstacles()
 		end
 		local prefabPath = ""
 		local levelName = core_levels.getLevelName(getMissionFilename())
@@ -853,7 +967,7 @@ function updateSumoGameState(data)
 		disallowSumoResets(blockedInputActionsOnRound)
 	end
 	if gamestate.gameRunning and time and time <= 0 and time > -4 then
-		if gamestate.players[MPConfig.getNickname()] and #MPVehicleGE.getOwnMap() == 0 then gamestate.players[MPConfig.getNickname()] = nil end -- failsafe for people without vehicles counting in game
+		if gamestate.players[MPConfig.getNickname()] and next(MPVehicleGE.getOwnMap()) == nil then gamestate.players[MPConfig.getNickname()] = nil end -- failsafe for people without vehicles counting in game
 		guihooks.trigger('sumoCountdown', math.abs(time))
 		guihooks.trigger('sumoPreCountdown', "")
 		if time < 0 then
@@ -902,6 +1016,7 @@ function updateSumoGameState(data)
 	if txt ~= "" then
 		guihooks.message({txt = txt}, 1, "Sumo.time")
 	end
+	pushSumoStageUi() -- keeps the spectator bar up to date
 end
 
 function requestSumoGameState()
@@ -1275,10 +1390,10 @@ local function onGameStateUpdate(state)
 		setSumoLayout(ogUIState['state'],ogUIState['appLayout'],ogUIState['menuItems'])
 		return
 	end
-	if state["appLayout"] ~= "sumo" and state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "scenario" then
+	if state["appLayout"] ~= "sumo" and state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "sumostage" and state["appLayout"] ~= "scenario" then
 		ogUIState = state
 	end
-	if state["appLayout"] ~= "sumomenu" then
+	if state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "sumostage" then
 		ogUIStateBeforeMenu = state
 	end
 end
@@ -1381,7 +1496,9 @@ local function onToggleSumoMenu()
 	if sumoMenuOpen then
 		core_gamestate.setGameState(nil, 'sumomenu', nil)
 		setSumoMenuSettings()
-	else	
+	elseif stageLayoutActive then -- back to the arena vote or vehicle selection
+		core_gamestate.setGameState(nil, 'sumostage', nil)
+	else
 		core_gamestate.setGameState(ogUIStateBeforeMenu['state'], ogUIStateBeforeMenu['appLayout'], ogUIStateBeforeMenu['menuItems']) --reset the app layout
 	end
 end
@@ -1394,11 +1511,112 @@ end
 local function setJoinNextRound(state)
 	print("setJoinNextRound called")
 	joinNextRound = state
-	if TriggerServerEvent then TriggerServerEvent("setSumoJoinNextRound", tostring(state)) end 
+	if TriggerServerEvent then TriggerServerEvent("setSumoJoinNextRound", tostring(state)) end
+	pushSumoStageUi()
 end
 
 local function getSumoMenuState()
 	setSumoMenuSettings()
+end
+
+-- Stages ------------------------------------------------------------------------------------------
+-- The server tells which stage the game is in, the SumoStages UI app shows the matching screen:
+-- arenaVote and vehicleSelect (in their own sumostage app layout), and the spectator bar during a round
+-- for players that are eliminated or not playing.
+local stageReceived = false
+
+pushSumoStageUi = function()
+	local me = MPConfig.getNickname()
+	local spectator = {active = false}
+	if gamestate.gameRunning then
+		local player = gamestate.players and gamestate.players[me]
+		local eliminated = player ~= nil and (player.dead == true or isPlayerDead)
+		if not player or eliminated then
+			updateAlivePlayers()
+			local total = 0
+			for _ in pairs(gamestate.players or {}) do total = total + 1 end
+			spectator = {
+				active = true,
+				inRound = player ~= nil,
+				eliminated = eliminated,
+				target = spectatingPlayer,
+				alive = alivePlayers,
+				aliveCount = #alivePlayers,
+				total = total,
+				joinNextRound = joinNextRound
+			}
+		end
+	end
+	guihooks.trigger('sumoStageState', {stage = sumoStage, me = me, spectator = spectator})
+end
+
+local function applySumoStageLayout()
+	local wantsStageLayout = (sumoStage.name == "arenaVote" or sumoStage.name == "vehicleSelect") and not gamestate.gameRunning
+	if wantsStageLayout and not stageLayoutActive then
+		stageLayoutActive = true
+		if not sumoMenuOpen then
+			career_career.closeAllMenus()
+			core_gamestate.setGameState(nil, 'sumostage', nil)
+		end
+	elseif not wantsStageLayout and stageLayoutActive then
+		stageLayoutActive = false
+		if not gamestate.gameRunning and not sumoMenuOpen and type(ogUIState) == "table" then
+			core_gamestate.setGameState(ogUIState['state'], ogUIState['appLayout'], ogUIState['menuItems'])
+		end
+	end
+end
+
+local function enrichSumoVehicleOptions(options) -- adds the brand, name and preview picture of the vehicle models
+	if type(options) ~= "table" then return end
+	for _, option in ipairs(options) do
+		if type(option) == "table" and option.model and not option.modelName then
+			local ok, modelData = pcall(core_vehicles.getModel, option.model)
+			local model = ok and type(modelData) == "table" and modelData.model
+			if type(model) == "table" then
+				option.preview = model.preview
+				option.brand = model.Brand
+				option.modelName = model.Name
+			end
+		end
+	end
+end
+
+local function setSumoStage(data)
+	local decoded = jsonDecode(data)
+	if type(decoded) ~= "table" then return end
+	stageReceived = true
+	sumoStage = decoded
+	sumoStage.name = sumoStage.name or "idle"
+	if sumoStage.name == "round" then
+		isPlayerDead = false -- still true from the last round otherwise
+	end
+	if sumoStage.name == "vehicleSelect" then
+		enrichSumoVehicleOptions(sumoStage.options)
+	end
+	applySumoStageLayout()
+	pushSumoStageUi()
+end
+
+local function updateSumoStage(data) -- only the changed fields (time left, votes, picks)
+	local decoded = jsonDecode(data)
+	if type(decoded) ~= "table" then return end
+	for key, value in pairs(decoded) do
+		sumoStage[key] = value
+	end
+	pushSumoStageUi()
+end
+
+local function requestSumoStageUi() -- called by the SumoStages app when it is (re)loaded
+	pushSumoStageUi()
+	if not stageReceived and TriggerServerEvent then TriggerServerEvent("requestSumoStage", "nil") end
+end
+
+local function sumoChooseVehicle(index)
+	if TriggerServerEvent then TriggerServerEvent("sumoChooseVehicle", tostring(index)) end
+end
+
+local function sumoVoteArena(index)
+	if TriggerServerEvent then TriggerServerEvent("sumoVoteArena", tostring(index)) end
 end
 
 local ogRemoveCurrent = core_vehicles.removeCurrent
@@ -1477,7 +1695,9 @@ if MPGameNetwork then AddEventHandler("resetSumoCarColors", resetSumoCarColors) 
 if MPGameNetwork then AddEventHandler("spawnSumoGoal", spawnSumoGoal) end
 if MPGameNetwork then AddEventHandler("onSumoCreateGoal", onSumoCreateGoal) end
 if MPGameNetwork then AddEventHandler("spawnSumoObstacles", spawnSumoObstacles) end
-if MPGameNetwork then AddEventHandler("removeSumoPrefabs", removeSumoPrefabs) end 
+if MPGameNetwork then AddEventHandler("updateSumoObstacles", updateSumoObstacles) end
+if MPGameNetwork then AddEventHandler("onSumoSaveObstacles", onSumoSaveObstacles) end
+if MPGameNetwork then AddEventHandler("removeSumoPrefabs", removeSumoPrefabs) end
 if MPGameNetwork then AddEventHandler("setSumoCurrentArena", setSumoCurrentArena) end
 if MPGameNetwork then AddEventHandler("requestSumoLevelName", requestSumoLevelName) end 
 if MPGameNetwork then AddEventHandler("requestSumoArenaNames", requestSumoArenaNames) end
@@ -1508,6 +1728,8 @@ if MPGameNetwork then AddEventHandler("spawnConfigOnEverySpawn",spawnConfigOnEve
 if MPGameNetwork then AddEventHandler("spawnVehicleConfig",spawnVehicleConfig) end
 if MPGameNetwork then AddEventHandler("cloneVehicleToSpawns",cloneVehicleToSpawns) end
 if MPGameNetwork then AddEventHandler("sumoTopLeftText",sumoTopLeftText) end
+if MPGameNetwork then AddEventHandler("setSumoStage",setSumoStage) end
+if MPGameNetwork then AddEventHandler("updateSumoStage",updateSumoStage) end
 
 M.requestSumoGameState = requestSumoGameState
 M.receiveSumoGameState = receiveSumoGameState
@@ -1522,6 +1744,8 @@ M.spawnFlag = spawnFlag
 M.spawnSumoGoal = spawnSumoGoal
 M.onSumoCreateGoal = onSumoCreateGoal
 M.spawnSumoObstacles = spawnSumoObstacles
+M.updateSumoObstacles = updateSumoObstacles
+M.onSumoSaveObstacles = onSumoSaveObstacles
 M.removeSumoPrefabs = removeSumoPrefabs
 M.setSumoCurrentArena = setSumoCurrentArena
 M.onExtensionUnloaded = onExtensionUnloaded
@@ -1565,6 +1789,12 @@ M.spawnConfigOnEverySpawn = spawnConfigOnEverySpawn
 M.removeAllVehicles = removeAllVehicles
 M.cloneVehicleToSpawns = cloneVehicleToSpawns
 M.sumoTopLeftText = sumoTopLeftText
+M.setSumoStage = setSumoStage
+M.updateSumoStage = updateSumoStage
+M.requestSumoStageUi = requestSumoStageUi
+M.sumoChooseVehicle = sumoChooseVehicle
+M.sumoVoteArena = sumoVoteArena
+M.sumoSpectateCycle = sumoSpectateCycle
 
 return M
 --

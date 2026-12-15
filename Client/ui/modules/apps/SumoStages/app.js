@@ -1,0 +1,254 @@
+// Stage UI of the Sumo gamemode. One app for every stage, the server decides which one is shown:
+//  - arenaVote:     vote for the next arena (auto mode, arenaVoting setting)
+//  - vehicleSelect: pick a vehicle of this round's random class (randomVehicles + vehicleSelection settings)
+//  - spectator:     during a round, for players that are eliminated or not playing
+// To add a stage (e.g. a team selection): send it from the server with setSumoStage("teamSelect", {...}),
+// add it to pickView() and add a <div ng-if="view === 'teamSelect'"> screen below.
+angular.module('beamng.apps')
+.directive('sumostages', [function () {
+  return {
+    template: `
+    <div class="ss-root">
+      <style>
+        .ss-root { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; font-family:Roboto, sans-serif; color:#fff; }
+        .ss-screen { pointer-events:auto; position:absolute; top:0; left:0; right:0; bottom:0; margin:auto; max-width:1200px; max-height:100%;
+          display:flex; flex-direction:column; padding:22px 28px; box-sizing:border-box;
+          background:linear-gradient(180deg, rgba(8,10,14,0.92), rgba(8,10,14,0.78)); border-top:4px solid #f5a623; }
+        .ss-header { display:flex; align-items:flex-end; }
+        .ss-kicker { font-size:14px; letter-spacing:3px; text-transform:uppercase; color:#f5a623; font-weight:700; }
+        .ss-title { font-size:40px; font-weight:900; text-transform:uppercase; letter-spacing:1px; line-height:1.1; }
+        .ss-timer { margin-left:auto; font-size:44px; font-weight:900; font-variant-numeric:tabular-nums; }
+        .ss-timer small { font-size:18px; opacity:0.7; margin-left:2px; }
+        .ss-timer.ss-urgent { color:#ff4d4d; }
+        .ss-progress { height:4px; background:rgba(255,255,255,0.12); margin:12px 0 18px; }
+        .ss-progress > div { height:100%; background:#f5a623; transition:width 1s linear; }
+        .ss-grid { display:flex; flex-wrap:wrap; gap:14px; overflow-y:auto; flex:1 1 auto; align-content:flex-start; }
+        .ss-card { position:relative; cursor:pointer; background:rgba(255,255,255,0.06); border:2px solid rgba(255,255,255,0.08);
+          transition:transform 0.12s, border-color 0.12s, background 0.12s; box-sizing:border-box; }
+        .ss-card:hover { transform:translateY(-3px); border-color:rgba(255,255,255,0.45); background:rgba(255,255,255,0.1); }
+        .ss-card.ss-mine { border-color:#f5a623; background:rgba(245,166,35,0.16); }
+        .ss-badge { position:absolute; top:8px; right:8px; background:#f5a623; color:#111; font-size:11px; font-weight:900;
+          letter-spacing:1px; padding:3px 7px; text-transform:uppercase; }
+        .ss-arena { flex:1 1 220px; min-height:150px; padding:18px; display:flex; flex-direction:column; }
+        .ss-arena.ss-leading .ss-votebar > div { background:#4cd964; }
+        .ss-arena-name { font-size:26px; font-weight:900; text-transform:uppercase; flex:1; word-break:break-word; }
+        .ss-votebar { height:8px; background:rgba(255,255,255,0.12); margin:12px 0 8px; }
+        .ss-votebar > div { height:100%; background:#f5a623; transition:width 0.3s; }
+        .ss-card-foot { font-size:14px; opacity:0.85; }
+        .ss-vehicle { flex:0 1 210px; display:flex; flex-direction:column; }
+        .ss-preview { height:118px; background:rgba(0,0,0,0.35) center/cover no-repeat; display:flex; align-items:center; justify-content:center;
+          font-size:46px; font-weight:900; color:rgba(255,255,255,0.25); text-transform:uppercase; }
+        .ss-vehicle-body { padding:10px 12px 12px; }
+        .ss-brand { font-size:12px; text-transform:uppercase; letter-spacing:2px; opacity:0.7; }
+        .ss-model { font-size:19px; font-weight:800; line-height:1.15; }
+        .ss-config { font-size:13px; opacity:0.85; margin-top:2px; }
+        .ss-stats { font-size:12px; opacity:0.7; margin-top:6px; }
+        .ss-pickers { margin-top:8px; display:flex; flex-wrap:wrap; gap:4px; }
+        .ss-chip { font-size:11px; padding:2px 6px; background:rgba(255,255,255,0.14); }
+        .ss-chip.ss-me { background:#f5a623; color:#111; font-weight:700; }
+        .ss-footer { margin-top:14px; display:flex; align-items:flex-start; gap:20px; font-size:14px; }
+        .ss-footer .ss-desc { flex:1; opacity:0.8; max-height:60px; overflow:hidden; }
+        .ss-footer .ss-ready { white-space:nowrap; opacity:0.9; }
+        .ss-hint { margin-top:14px; font-size:14px; opacity:0.7; }
+        .ss-spectator { pointer-events:auto; position:absolute; bottom:0; left:0; right:0; margin:auto; width:100%;
+          padding:12px 18px 14px; box-sizing:border-box; text-align:center;
+          background:linear-gradient(180deg, rgba(8,10,14,0.88), rgba(8,10,14,0.7)); border-top:3px solid #f5a623; }
+        .ss-spectator.ss-dead { border-top-color:#ff4d4d; }
+        .ss-spectator.ss-dead .ss-kicker { color:#ff4d4d; }
+        .ss-spec-row { display:flex; align-items:center; justify-content:center; margin:4px 0 6px; }
+        .ss-spec-name { flex:1; font-size:28px; font-weight:900; text-transform:uppercase; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .ss-arrow { background:rgba(255,255,255,0.1); border:none; color:#fff; font-size:22px; width:40px; height:40px; cursor:pointer; }
+        .ss-arrow:hover { background:rgba(255,255,255,0.25); }
+        .ss-spec-foot { display:flex; align-items:center; justify-content:center; gap:14px; font-size:14px; }
+        .ss-button { background:rgba(255,255,255,0.12); border:none; color:#fff; padding:5px 12px; cursor:pointer; font-size:13px; }
+        .ss-button:hover { background:rgba(255,255,255,0.25); }
+        .ss-spec-foot label { cursor:pointer; display:flex; align-items:center; gap:6px; }
+      </style>
+
+      <!-- Arena vote -->
+      <div ng-if="view === 'arenaVote'" class="ss-screen">
+        <div class="ss-header">
+          <div>
+            <div class="ss-kicker">Next round</div>
+            <div class="ss-title">Vote for the arena</div>
+          </div>
+          <div class="ss-timer" ng-class="{'ss-urgent': stage.timeLeft <= 5}">{{stage.timeLeft}}<small>s</small></div>
+        </div>
+        <div class="ss-progress"><div ng-style="{width: progress + '%'}"></div></div>
+        <div class="ss-grid">
+          <div class="ss-card ss-arena" ng-repeat="opt in arenaOptions"
+               ng-class="{'ss-mine': opt.mine, 'ss-leading': opt.leading}" ng-click="voteArena(opt.index)">
+            <div class="ss-badge" ng-if="opt.mine">Your vote</div>
+            <div class="ss-arena-name">{{opt.name}}</div>
+            <div class="ss-votebar"><div ng-style="{width: (opt.share * 100) + '%'}"></div></div>
+            <div class="ss-card-foot">{{opt.votes}} vote{{opt.votes === 1 ? '' : 's'}}</div>
+          </div>
+        </div>
+        <div class="ss-hint">Click an arena to vote, you can change your vote until the timer runs out. Ties are decided randomly.</div>
+      </div>
+
+      <!-- Vehicle selection -->
+      <div ng-if="view === 'vehicleSelect'" class="ss-screen">
+        <div class="ss-header">
+          <div>
+            <div class="ss-kicker">{{stage.arena}} · {{stage.class}}</div>
+            <div class="ss-title">Choose your vehicle</div>
+          </div>
+          <div class="ss-timer" ng-class="{'ss-urgent': stage.timeLeft <= 5}">{{stage.timeLeft}}<small>s</small></div>
+        </div>
+        <div class="ss-progress"><div ng-style="{width: progress + '%'}"></div></div>
+        <div class="ss-grid">
+          <div class="ss-card ss-vehicle" ng-repeat="opt in vehicleOptions"
+               ng-class="{'ss-mine': opt.mine}" ng-click="chooseVehicle(opt.index)"
+               ng-mouseenter="setHover(opt)" ng-mouseleave="setHover(null)">
+            <div class="ss-badge" ng-if="opt.mine">Selected</div>
+            <div class="ss-preview" ng-style="opt.preview ? {'background-image': 'url(\\'' + opt.preview + '\\')'} : {}">
+              <span ng-if="!opt.preview">{{(opt.modelName || opt.model || '?').charAt(0)}}</span>
+            </div>
+            <div class="ss-vehicle-body">
+              <div class="ss-brand">{{opt.brand || ''}}</div>
+              <div class="ss-model">{{opt.modelName || opt.model}}</div>
+              <div class="ss-config">{{opt.name}}</div>
+              <div class="ss-stats" ng-if="opt.power || opt.weight || opt.drivetrain">
+                <span ng-if="opt.power">{{opt.power | number:0}} hp</span>
+                <span ng-if="opt.weight"> · {{opt.weight | number:0}} kg</span>
+                <span ng-if="opt.drivetrain"> · {{opt.drivetrain}}</span>
+              </div>
+              <div class="ss-pickers" ng-if="opt.pickers.length">
+                <span class="ss-chip" ng-repeat="p in opt.pickers" ng-class="{'ss-me': p === me}">{{p}}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ss-footer">
+          <div class="ss-desc">{{footerText()}}</div>
+          <div class="ss-ready">{{readyCount}} / {{playerCount}} ready</div>
+        </div>
+      </div>
+
+      <!-- Spectator bar -->
+      <div ng-if="view === 'spectator'" class="ss-spectator" ng-class="{'ss-dead': spectator.eliminated}">
+        <div class="ss-kicker">{{spectator.eliminated ? 'Eliminated · spectating' : 'Round in progress · spectating'}}</div>
+        <div class="ss-spec-row">
+          <button class="ss-arrow" ng-click="cycle(-1)">&#x276E;</button>
+          <div class="ss-spec-name">{{spectator.target || 'Free camera'}}</div>
+          <button class="ss-arrow" ng-click="cycle(1)">&#x276F;</button>
+        </div>
+        <div class="ss-spec-foot">
+          <span>{{spectator.aliveCount}} of {{spectator.total}} alive</span>
+          <button class="ss-button" ng-if="spectator.target" ng-click="freeCam()">Free camera</button>
+          <label ng-if="!spectator.inRound">
+            <input type="checkbox" ng-checked="spectator.joinNextRound" ng-click="toggleJoinNextRound()"> Join next round
+          </label>
+        </div>
+      </div>
+    </div>
+    `,
+    replace: true,
+    restrict: 'EA',
+    link: function (scope) {
+      scope.view = null;
+      scope.stage = {name: 'idle'};
+      scope.spectator = {active: false};
+      scope.me = '';
+      scope.hover = null;
+
+      function asArray(value) {
+        if (Array.isArray(value)) return value;
+        return value && typeof value === 'object' ? Object.values(value) : [];
+      }
+
+      function asMap(value) { // empty Lua tables can arrive as []
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+      }
+
+      function pickView() {
+        if (scope.stage.name === 'arenaVote') return 'arenaVote';
+        if (scope.stage.name === 'vehicleSelect') return 'vehicleSelect';
+        if (scope.spectator && scope.spectator.active) return 'spectator';
+        return null;
+      }
+
+      function refresh() {
+        const stage = scope.stage;
+        scope.view = pickView();
+        const duration = stage.duration || stage.timeLeft || 1;
+        scope.progress = Math.max(0, Math.min(100, ((stage.timeLeft || 0) / duration) * 100));
+
+        if (scope.view === 'arenaVote') {
+          const votes = asMap(stage.votes);
+          const counts = {};
+          let total = 0;
+          Object.keys(votes).forEach(name => { counts[votes[name]] = (counts[votes[name]] || 0) + 1; total++; });
+          const best = Math.max(0, ...Object.values(counts));
+          scope.arenaOptions = asArray(stage.options).map((name, i) => {
+            const count = counts[i + 1] || 0;
+            return {
+              index: i + 1,
+              name: name,
+              votes: count,
+              share: total ? count / total : 0,
+              mine: votes[scope.me] === i + 1,
+              leading: best > 0 && count === best
+            };
+          });
+        }
+
+        if (scope.view === 'vehicleSelect') {
+          const picks = asMap(stage.picks);
+          const players = asArray(stage.players);
+          scope.vehicleOptions = asArray(stage.options).map((opt, i) => Object.assign({}, opt, {
+            index: i + 1,
+            mine: picks[scope.me] === i + 1,
+            pickers: Object.keys(picks).filter(name => picks[name] === i + 1).sort()
+          }));
+          scope.mineVehicle = scope.vehicleOptions.find(opt => opt.mine) || null;
+          scope.playerCount = players.length;
+          scope.readyCount = players.filter(name => picks[name] !== undefined).length;
+        } else {
+          scope.hover = null;
+        }
+      }
+
+      scope.$on('sumoStageState', function (event, data) {
+        scope.$evalAsync(function () {
+          data = data || {};
+          scope.stage = data.stage || {name: 'idle'};
+          scope.spectator = data.spectator || {active: false};
+          scope.me = data.me || '';
+          refresh();
+        });
+      });
+
+      scope.setHover = function (opt) { scope.hover = opt; };
+
+      scope.footerText = function () {
+        const opt = scope.hover || scope.mineVehicle;
+        if (opt && opt.description) return opt.description;
+        return 'Click a vehicle to select it. Players that do not pick get a random vehicle of this class.';
+      };
+
+      scope.voteArena = function (index) {
+        bngApi.engineLua(`extensions.Sumo.sumoVoteArena(${Number(index)})`);
+      };
+
+      scope.chooseVehicle = function (index) {
+        bngApi.engineLua(`extensions.Sumo.sumoChooseVehicle(${Number(index)})`);
+      };
+
+      scope.cycle = function (direction) {
+        bngApi.engineLua(`extensions.Sumo.sumoSpectateCycle(${direction > 0 ? 1 : -1})`);
+      };
+
+      scope.freeCam = function () {
+        bngApi.engineLua('extensions.Sumo.sumoStopSpectating()');
+      };
+
+      scope.toggleJoinNextRound = function () {
+        bngApi.engineLua(`extensions.Sumo.setJoinNextRound(${!scope.spectator.joinNextRound})`);
+      };
+
+      bngApi.engineLua('extensions.Sumo.requestSumoStageUi()');
+    }
+  };
+}]);

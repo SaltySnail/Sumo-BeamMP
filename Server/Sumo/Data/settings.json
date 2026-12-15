@@ -5,5 +5,10 @@
     "blockEditor":false,
     "safezoneEndAlarm":true,
     "randomVehicles":true,
-    "playersNeededForGame": 2
+    "vehicleSelection":true,
+    "vehicleSelectionTime":20,
+    "arenaVoting":true,
+    "arenaVoteOptions":4,
+    "playersNeededForGame": 2,
+    "arenaEditors": []
 }

@@ -1,0 +1,59 @@
+{
+  "apps": [
+    {
+      "appName": "sumostages",
+      "placement": {
+        "bottom": "",
+        "height": "66%",
+        "left": "50%",
+        "position": "absolute",
+        "right": "",
+        "top": "40%",
+        "width": "86%"
+      }
+    },
+    {
+      "appName": "tacho2",
+      "placement": {
+        "bottom": "5px",
+        "height": "300px",
+        "right": "5px",
+        "width": "300px"
+      },
+      "settings": {
+        "noCockpit": true
+      }
+    },
+    {
+      "appName": "beammpchat",
+      "appVersion": 1,
+      "placement": {
+        "bottom": "0px",
+        "height": "170px",
+        "left": "180px",
+        "width": "550px"
+      }
+    },
+    {
+      "appName": "beammpsession",
+      "appVersion": 1,
+      "placement": {
+        "bottom": "",
+        "height": "40px",
+        "left": 0,
+        "margin": "auto",
+        "position": "absolute",
+        "right": 0,
+        "top": "0px",
+        "width": "700px"
+      }
+    }
+  ],
+  "removedApps": {
+    "multiplayerchat": true,
+    "multiplayersession": true
+  },
+  "title": "Sumo Stage",
+  "type": "sumostage",
+  "version": 0.2
+}
