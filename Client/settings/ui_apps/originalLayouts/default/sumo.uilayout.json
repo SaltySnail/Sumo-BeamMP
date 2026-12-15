@@ -172,6 +172,18 @@
         "top":"70px",
         "width":"950px"
       }
+    },
+    {
+      "appName":"sumostages",
+      "placement":{
+        "bottom":"",
+        "height":"120px",
+        "left":"50%",
+        "position":"absolute",
+        "right":"",
+        "top":"100%",
+        "width":"460px"
+      }
     }
   ],
   "removedApps":{
@@ -180,5 +192,5 @@
   },
   "title":"Sumo",
   "type":"sumo",
-  "version":0.6
+  "version":0.8
 }

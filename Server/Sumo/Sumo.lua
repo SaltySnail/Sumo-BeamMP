@@ -80,6 +80,18 @@ local waitingForVehiclesToSpawn = false
 local vehicleSpawnWaitTime = 0
 local MAX_VEHICLE_SPAWN_WAIT_TIME = 60 -- if after 60 seconds it still didn't spawn your car, stop waiting and remove player from round
 local waitingForVehicleOf = {}
+local arenaEditors = {} -- player names allowed to save arena edits, empty means everyone
+local vehicleSelection = false -- with randomVehicles: let players pick a vehicle of the random class before the round
+local vehicleSelectionTime = 20 -- seconds
+local arenaVoting = false -- with autoStart: let players vote for the next arena while waiting for the next round
+local arenaVoteOptionCount = 4
+local AUTO_START_WAIT_TIME = 30 -- seconds between rounds in auto mode
+-- The stage drives the stage UI on the clients (Client/ui/modules/apps/SumoStages):
+-- idle, arenaVote, vehicleSelect, round. Spectating is decided by each client during a round.
+local stage = {name = "idle"}
+local vehicleChoices = {} -- player name -> config path picked during vehicle selection
+local classPreselected = false -- the class was already picked for the vehicle selection
+local vehicleOptionCache = {}
 local randomVehicleStartWaitTime = -45 --should be equal or less than -30, tested a bunch with -45 so leaving it at that, but with some restructuring this could be closer to -10 I believe (doesn't work great on Magneto n)
 
 -- The following line was used to generate the allowedConfigs.json file.
@@ -121,6 +133,72 @@ local function readAllowedConfigs()
 	allowedConfigs = Util.JsonDecode(contents)
 end
 
+-- Level data (goals, spawns and obstacles) lives on the server, so arenas can be edited live without rebuilding the client mod.
+-- goals & spawns: Data/arenas.json, obstacles: Data/arenas/<arena>/obstacles.prefab.json (BeamNG prefab format, one object per line)
+local function isValidArenaName(name)
+	return type(name) == "string" and name ~= "" and name:match("^[%w_%-]+$") ~= nil
+end
+
+local function sumoObstaclesPath(arenaName)
+	return SUMO_SERVER_DATA_PATH .. "arenas/" .. arenaName .. "/obstacles.prefab.json"
+end
+
+local function readSumoObstacles(arenaName)
+	if not isValidArenaName(arenaName) then return nil end
+	local file = io.open(sumoObstaclesPath(arenaName), "r")
+	if not file then return nil end
+	local contents = file:read("*a")
+	file:close()
+	return contents
+end
+
+-- eventName is spawnSumoObstacles (always spawn) or updateSumoObstacles (only respawn on clients showing that arena)
+function sendSumoObstacles(playerID, arenaName, eventName, editorName)
+	local contents = readSumoObstacles(arenaName)
+	if not contents then
+		print("No obstacles found for arena " .. tostring(arenaName) .. " at " .. sumoObstaclesPath(tostring(arenaName)))
+		return
+	end
+	MP.TriggerClientEvent(playerID, eventName or "spawnSumoObstacles", Util.JsonEncode({arena = arenaName, prefab = contents, editor = editorName or ""}))
+end
+
+function loadSumoArenas() -- (re)reads arenas.json, returns the raw file contents
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "r")
+	if not file then
+		print("arenas.json not found")
+		return nil
+	end
+	local contents = file:read("*a")
+	file:close()
+	arenaData = Util.JsonDecode(contents) or {}
+	arenaNames = {}
+	amountOfSpawnsOnArena = {}
+	for name, value in pairs(arenaData) do
+		table.insert(arenaNames, name)
+		if value.spawnLocations then
+			amountOfSpawnsOnArena[name] = #value.spawnLocations
+		end
+	end
+	return contents
+end
+
+function broadcastSumoArenas()
+	local contents = loadSumoArenas()
+	if contents then
+		MP.TriggerClientEvent(-1, "setSumoArenasData", Util.JsonMinify(contents))
+	end
+end
+
+local function canEditSumoArenas(playerID)
+	if #arenaEditors == 0 then return true end -- no editors configured, anyone may edit (same as the other /sumo commands)
+	local name = MP.GetPlayerName(playerID)
+	for _, editor in ipairs(arenaEditors) do
+		if editor == name then return true end
+	end
+	MP.SendChatMessage(playerID, "You are not allowed to edit arenas on this server.")
+	return false
+end
+
 --called whenever the extension is loaded
 function onInit()
   MP.RegisterEvent("requestSumoGameState","requestSumoGameState")
@@ -157,11 +235,16 @@ function onInit()
 	MP.RegisterEvent("onNewRconClient", "onNewRconClient")
 	MP.RegisterEvent("onStopServer", "onStopServer")
 	MP.RegisterEvent("sumoSaveArena", "sumoSaveArena")
+	MP.RegisterEvent("sumoSaveObstacles", "sumoSaveObstacles")
 	MP.RegisterEvent("setSumoJoinNextRound", "setSumoJoinNextRound")
 	MP.RegisterEvent("setSumoList", "setSumoList")
-	
+	MP.RegisterEvent("requestSumoStage", "requestSumoStage")
+	MP.RegisterEvent("sumoChooseVehicle", "sumoChooseVehicle")
+	MP.RegisterEvent("sumoVoteArena", "sumoVoteArena")
+
 	print("--------------Sumo Loaded------------------")
 	loadSettings()
+	loadSumoArenas()
 	syncBannedPlayers()
 	math.randomseed(os.time())
 end
@@ -308,6 +391,205 @@ function updateSumoClients()
 	end
 end
 
+-- Stages ------------------------------------------------------------------------------------------
+-- setSumoStage replaces the whole stage on the clients, updateSumoStage only the given fields.
+function setSumoStage(name, data)
+	stage = data or {}
+	stage.name = name
+	MP.TriggerClientEvent(-1, "setSumoStage", Util.JsonEncode(stage))
+end
+
+function updateSumoStage(fields)
+	for key, value in pairs(fields) do
+		stage[key] = value
+	end
+	MP.TriggerClientEvent(-1, "updateSumoStage", Util.JsonEncode(fields))
+end
+
+function requestSumoStage(playerID)
+	MP.TriggerClientEvent(playerID, "setSumoStage", Util.JsonEncode(stage))
+end
+
+local function isSumoParticipant(ID, Name)
+	return MP.IsPlayerConnected(ID) and (MP.GetPlayerVehicles(ID) or playerJoinsNextRound[Name])
+end
+
+local function getSumoParticipants()
+	local names = {}
+	for ID, Name in pairs(MP.GetPlayers()) do
+		if isSumoParticipant(ID, Name) then
+			table.insert(names, Name)
+		end
+	end
+	return names
+end
+
+local function pickSumoClass()
+	local keys = {}
+	for k,_ in pairs(allowedConfigs) do
+		if k ~= class then
+			table.insert(keys, k)
+		end
+	end
+	if #keys > 0 then
+		class = keys[rand(1,#keys)]
+	end
+end
+
+local function prettifySumoConfigName(path)
+	local name = path:match("([^/]+)%.pc$") or path
+	return (name:gsub("_", " "):gsub("(%l)(%u)", "%1 %2"))
+end
+
+-- What the vehicle selection shows for a config: its model (the client adds brand, name and preview picture)
+-- and, when there is an info_<config>.json next to it, its stats.
+local function getSumoVehicleOption(path)
+	if vehicleOptionCache[path] then return vehicleOptionCache[path] end
+	local option = {name = prettifySumoConfigName(path)}
+	local file = io.open(SUMO_SERVER_DATA_PATH .. path, "r")
+	if file then
+		local ok, config = pcall(Util.JsonDecode, file:read("*a"))
+		file:close()
+		if ok and type(config) == "table" then
+			option.model = config.model or config.mainPartName
+		end
+	end
+	option.model = option.model or path:match("^vehicles/([^/]+)/")
+	local infoFile = io.open(SUMO_SERVER_DATA_PATH .. (path:gsub("([^/]+)%.pc$", "info_%1.json")), "r")
+	if infoFile then
+		local ok, info = pcall(Util.JsonDecode, infoFile:read("*a"))
+		infoFile:close()
+		if ok and type(info) == "table" then
+			if type(info.Configuration) == "string" then option.name = info.Configuration end
+			option.power = tonumber(info.Power)
+			option.weight = tonumber(info.Weight)
+			option.drivetrain = info.Drivetrain
+			option.description = info.Description
+		end
+	end
+	vehicleOptionCache[path] = option
+	return option
+end
+
+function startSumoVehicleSelect()
+	if not next(allowedConfigs) then readAllowedConfigs() end
+	onSumoArenaChange()
+	pickSumoClass()
+	local options = {}
+	for _, path in ipairs(allowedConfigs[class] or {}) do
+		table.insert(options, getSumoVehicleOption(path))
+	end
+	if #options == 0 then -- nothing to choose from, use the random vehicles
+		sumoGameSetup()
+		return
+	end
+	classPreselected = true
+	vehicleChoices = {}
+	setSumoStage("vehicleSelect", {
+		timeLeft = vehicleSelectionTime,
+		duration = vehicleSelectionTime,
+		class = class,
+		arena = arena,
+		options = options,
+		picks = {},
+		players = getSumoParticipants()
+	})
+	MP.SendChatMessage(-1, "Choose your vehicle! This round's class is " .. class .. ".")
+end
+
+local function tickSumoVehicleSelect()
+	if #getSumoParticipants() < playersNeededForGame then
+		classPreselected = false
+		vehicleChoices = {}
+		setSumoStage("idle")
+		MP.SendChatMessage(-1, "Not enough players left, the round was cancelled.")
+		return
+	end
+	local timeLeft = (stage.timeLeft or 0) - 1
+	if timeLeft <= 0 then
+		sumoGameSetup()
+		return
+	end
+	updateSumoStage({timeLeft = timeLeft, players = getSumoParticipants()})
+end
+
+function sumoChooseVehicle(playerID, data)
+	if stage.name ~= "vehicleSelect" then return end
+	local index = tonumber(data)
+	local configs = allowedConfigs[class]
+	if not index or not configs or not configs[index] then return end
+	local name = MP.GetPlayerName(playerID)
+	vehicleChoices[name] = configs[index]
+	local picks = stage.picks or {}
+	picks[name] = index
+	updateSumoStage({picks = picks})
+	for _, participant in ipairs(stage.players or {}) do
+		if not picks[participant] then return end
+	end
+	if stage.timeLeft and stage.timeLeft > 3 then -- everyone picked, no need to keep waiting
+		updateSumoStage({timeLeft = 3})
+	end
+end
+
+function startSumoArenaVote()
+	local candidates = {}
+	for _, name in pairs(arenaNames) do
+		if name ~= arena then
+			table.insert(candidates, name)
+		end
+	end
+	if #candidates < 2 then return false end -- nothing to vote on
+	local options = {}
+	while #options < arenaVoteOptionCount and #candidates > 0 do
+		table.insert(options, table.remove(candidates, rand(1, #candidates)))
+	end
+	local timeLeft = AUTO_START_WAIT_TIME - autoStartTimer
+	setSumoStage("arenaVote", {timeLeft = timeLeft, duration = timeLeft, options = options, votes = {}})
+	return true
+end
+
+function sumoVoteArena(playerID, data)
+	if stage.name ~= "arenaVote" then return end
+	local index = tonumber(data)
+	if not index or not stage.options or not stage.options[index] then return end
+	local votes = stage.votes or {}
+	votes[MP.GetPlayerName(playerID)] = index
+	updateSumoStage({votes = votes})
+end
+
+local function resolveSumoArenaVote()
+	local counts = {}
+	for _, index in pairs(stage.votes or {}) do
+		counts[index] = (counts[index] or 0) + 1
+	end
+	local best, winners = 0, {}
+	for index = 1, #stage.options do
+		local count = counts[index] or 0
+		if count > best then
+			best, winners = count, {index}
+		elseif count == best then
+			table.insert(winners, index)
+		end
+	end
+	requestedArena = stage.options[winners[rand(1, #winners)]] -- ties (and no votes at all) are decided randomly
+	onSumoArenaChange()
+	if best > 0 then
+		MP.SendChatMessage(-1, requestedArena .. " won the arena vote with " .. best .. " vote(s)!")
+	else
+		MP.SendChatMessage(-1, "Nobody voted, playing on " .. requestedArena .. ".")
+	end
+end
+
+-- starts a round, with the vehicle selection first when it is turned on
+function beginSumoRound()
+	autoStartTimer = 0
+	if randomVehicles and vehicleSelection then
+		startSumoVehicleSelect()
+	else
+		sumoGameSetup()
+	end
+end
+
 function spawnSumoGoal()
 	-- gameState.goalScale = (gameState.goalScale or 1) - gameState.goalScaleResize
 	gameState.goalScale = gameState.goalScale * 0.7
@@ -394,15 +676,10 @@ function sumoGameSetup()
 	local teamCount = 0
 	local possibleConfigs = {}
 	if randomVehicles then
-		local keys = {}
-		for k,_ in pairs(allowedConfigs) do
-			if k ~= class then
-				table.insert(keys, k)
-			end
-		end
-		keys = randomizeArray(keys)
-		if #keys > 0 then
-			class = keys[rand(1,#keys)]
+		if classPreselected then -- the class was already shown in the vehicle selection
+			classPreselected = false
+		else
+			pickSumoClass()
 		end
 	end
 	for ID,Name in pairs(MP.GetPlayers()) do
@@ -430,12 +707,19 @@ function sumoGameSetup()
 				if not gameState.players then gameState.players = {} end
 				if not gameState.players[Name] then gameState.players[Name] = {} end
 				print("Chosen class: " .. class)
-				local chosenConfig = rand(1,#possibleConfigs)
+				local configPath = vehicleChoices[Name] -- picked in the vehicle selection
+				local chosenConfig
+				if not configPath then
+					chosenConfig = rand(1,#possibleConfigs)
+					configPath = possibleConfigs[chosenConfig]
+				end
 				-- print("chosenConfig: " .. chosenConfig .. " possibleConfigs: " .. dump(possibleConfigs) .. " allowedConfigs: " .. dump(allowedConfigs))
 				--print(dump(allowedConfigs[class]))
-				local configFile = io.open(SUMO_SERVER_DATA_PATH .. possibleConfigs[chosenConfig], 'r')
-				if not configFile then 
-					print(SUMO_SERVER_DATA_PATH .. possibleConfigs[chosenConfig] .. " not found")
+				local configFile = io.open(SUMO_SERVER_DATA_PATH .. configPath, 'r')
+				if not configFile then
+					print(SUMO_SERVER_DATA_PATH .. configPath .. " not found")
+					vehicleChoices = {}
+					setSumoStage("idle")
 					return
 				end
 				local contents = configFile:read("*a")
@@ -443,7 +727,7 @@ function sumoGameSetup()
 				gameState.players[Name].chosenConfig = Util.JsonDecode(contents) 
 				waitingForVehicleOf[Name] = true
 				waitingForVehiclesToSpawn = true
-				table.remove(possibleConfigs, chosenConfig)
+				if chosenConfig then table.remove(possibleConfigs, chosenConfig) end
 				--print("Chosen config: " .. dump(gameState.players[Name].chosenConfig))
 			end
 			if MP.GetPlayerVehicles(ID) then
@@ -459,8 +743,11 @@ function sumoGameSetup()
 		end
 	end
 
+	vehicleChoices = {}
+
 	if playerCount == 0 then
 		MP.SendChatMessage(-1,"Failed to start, found no vehicles")
+		setSumoStage("idle")
 		return
 	end
 
@@ -483,11 +770,12 @@ function sumoGameSetup()
 	gameState.goalScale = 1
 	gameState.safezoneEndAlarm = safezoneEndAlarm
 
-	MP.TriggerClientEvent(-1, "spawnSumoObstacles", "art/" .. arena .. "/")
+	sendSumoObstacles(-1, arena)
 	updateSumoClients()
 	spawnSumoGoal()
 
 	MP.TriggerClientEventJson(-1, "receiveSumoGameState", gameState)
+	setSumoStage("round", {arena = arena, class = randomVehicles and class or nil})
 end
 
 function sumoGameEnd(reason)
@@ -584,7 +872,7 @@ function sumoGameEnd(reason)
 end
 
 function showSumoPrefabs(player, goals) --shows the prefabs belonging to this map and this arena
-	MP.TriggerClientEvent(player.playerID, "spawnSumoObstacles", "art/" .. arena .. "/")
+	sendSumoObstacles(player.playerID, arena)
 	if not goals then return end
 	for goalID=1,goalPrefabCount do
 		MP.TriggerClientEvent(player.playerID, "spawnSumoGoal", "art/goal" .. goalID .. ".prefab.json")
@@ -605,6 +893,11 @@ function sumo(player, argument)
 		MP.SendChatMessage(player.playerID, "\"/sumo time limit \'minutes\' \" to set the duration of a sumo game to the specified minutes.")
 		MP.SendChatMessage(player.playerID, "\"/sumo teams \'true/false\' \" to specify if the sumo games uses teams.")
 		MP.SendChatMessage(player.playerID, "\"/sumo create \'goal\' \" to create a goal, so you can make your own arenas! \n Consult the tutorial on GitHub to learn how to do this.")
+		MP.SendChatMessage(player.playerID, "\"/sumo edit\" to show the current arena so you can edit its obstacles in the World Editor.")
+		MP.SendChatMessage(player.playerID, "\"/sumo save obstacles \'arena\' \" to save your edited obstacles to the server and update them for everyone (defaults to the current arena).")
+		MP.SendChatMessage(player.playerID, "\"/sumo reload arenas\" to reload all arena files from the server's Data folder.")
+		MP.SendChatMessage(player.playerID, "\"/sumo vehicle select \'true/false\' \" to let players pick a vehicle of the random class before a round.")
+		MP.SendChatMessage(player.playerID, "\"/sumo arena vote \'true/false\' \" to let players vote for the next arena in auto mode.")
 	elseif argument == "show all" then
 		onSumoArenaChange()
 		showSumoPrefabs(player, true)
@@ -645,8 +938,10 @@ function sumo(player, argument)
 			MP.SendChatMessage(player.playerID, "Can't start the game with less than " .. playersNeededForGame .. ".")
 			return 1
 		end
-		if not gameState or not gameState.gameRunning then
-			sumoGameSetup()
+		if stage.name == "vehicleSelect" then
+			MP.SendChatMessage(-1, "A sumo game is already starting.")
+		elseif not gameState or not gameState.gameRunning then
+			beginSumoRound()
 			MP.SendChatMessage(-1, "Sumo started, GO GO GO!")
 		else
 			MP.SendChatMessage(-1, "A sumo game has already started.")
@@ -682,6 +977,18 @@ function sumo(player, argument)
 			MP.SendChatMessage(player.playerID, "I don't know " .. randomVehiclesString .. ", available options are true or false.")
 		end
 		MP.SendChatMessage(player.playerID, "Sumo random vehicles mode : " .. tostring(randomVehicles))
+	elseif string.find(argument, "^vehicle select %S") then
+		local value = string.sub(argument,16,10000)
+		if value == "true" or value == "false" then
+			vehicleSelection = value == "true"
+		end
+		MP.SendChatMessage(player.playerID, "Sumo vehicle selection (needs random vehicles) : " .. tostring(vehicleSelection))
+	elseif string.find(argument, "^arena vote %S") then -- must come before "arena %S"
+		local value = string.sub(argument,12,10000)
+		if value == "true" or value == "false" then
+			arenaVoting = value == "true"
+		end
+		MP.SendChatMessage(player.playerID, "Sumo arena voting (needs auto mode) : " .. tostring(arenaVoting))
 	elseif string.find(argument, "create %S") then
 		local createString = string.sub(argument,8,10000) 
 		if createString == "goal" then
@@ -696,7 +1003,29 @@ function sumo(player, argument)
 		elseif createString == "spawns" then
 			MP.TriggerClientEvent(player.playerID, "onSumoRemoveSpawns", "nil")
 		end
+	elseif argument == "edit" then
+		onSumoArenaChange()
+		showSumoPrefabs(player, true)
+		MP.SendChatMessage(player.playerID, "Editing arena " .. arena .. ": open the World Editor, unpack the sumoObstacles_" .. arena .. " prefab and move, add or delete objects in it. Then \"/sumo save obstacles\" sends your changes to everyone.")
+	elseif argument == "save obstacles" or string.find(argument, "^save obstacles %S") then
+		if not canEditSumoArenas(player.playerID) then return 1 end
+		local arenaName = string.sub(argument,16,10000)
+		if arenaName == "" then arenaName = arena end
+		if not isValidArenaName(arenaName) then
+			MP.SendChatMessage(player.playerID, "Arena names can only contain letters, numbers, - and _.")
+			return 1
+		end
+		MP.TriggerClientEvent(player.playerID, "onSumoSaveObstacles", arenaName)
+	elseif argument == "reload arenas" then
+		if not canEditSumoArenas(player.playerID) then return 1 end
+		broadcastSumoArenas()
+		onSumoArenaChange()
+		for _, arenaName in pairs(arenaNames) do
+			sendSumoObstacles(-1, arenaName, "updateSumoObstacles")
+		end
+		MP.SendChatMessage(player.playerID, "Reloaded arenas from the server's Data folder.")
 	elseif string.find(argument, "save as %S") then
+		if not canEditSumoArenas(player.playerID) then return 1 end
 		local arenaName = string.sub(argument,9,10000)
 		MP.TriggerClientEvent(player.playerID, "onSumoSaveArena", arenaName)
 	elseif string.find(argument, "list %S") then
@@ -714,6 +1043,11 @@ function sumo(player, argument)
 		requestedArena = string.sub(argument,7,10000)
 		onSumoArenaChange()
 		MP.SendChatMessage(-1, "Requested arena: " .. requestedArena)
+	elseif argument == "stop" and stage.name == "vehicleSelect" then
+		classPreselected = false
+		vehicleChoices = {}
+		setSumoStage("idle")
+		MP.SendChatMessage(-1, "Sumo stopping...")
 	elseif argument == "stop" then
 		sumoGameEnd("manual")
 		MP.SendChatMessage(-1, "Sumo stopping...")
@@ -798,6 +1132,7 @@ function sumoGameRunningLoop()
 		gameState.gameRunning = false
 		gameState.gameEnding = false
 		gameState.gameEnded = true
+		setSumoStage("idle")
 		MP.TriggerClientEvent(-1, "onSumoGameEnd", "nil")
 		MP.TriggerClientEvent(-1, "removeSumoPrefabs", "all")
 	end
@@ -871,6 +1206,8 @@ function sumoTimer()
 				sumoGameEnd("last alive")
 			end
 		end
+	elseif stage.name == "vehicleSelect" then
+		tickSumoVehicleSelect()
 	elseif autoStart and MP.GetPlayerCount() >= playersNeededForGame then
 		local playerCount = 0
 		for ID,Player in pairs(MP.GetPlayers()) do
@@ -878,20 +1215,35 @@ function sumoTimer()
 				playerCount = playerCount + 1
 			end
 		end
-		if playerCount < playersNeededForGame then 
+		if playerCount < playersNeededForGame then
 			neededPlayers = playersNeededForGame - playerCount
+			if stage.name == "arenaVote" then -- not enough players anymore, vote again once they are back
+				autoStartTimer = 0
+				setSumoStage("idle")
+			end
 			return
 		end
+		if autoStartTimer == 0 and arenaVoting and stage.name ~= "arenaVote" then
+			startSumoArenaVote()
+		end
 		autoStartTimer = autoStartTimer + 1
-		MP.TriggerClientEvent(-1, "sumoTopLeftText", "Waiting to start next round for: " .. 30 - autoStartTimer .. "s") --TODO: trigger top left message
+		MP.TriggerClientEvent(-1, "sumoTopLeftText", "Waiting to start next round for: " .. AUTO_START_WAIT_TIME - autoStartTimer .. "s") --TODO: trigger top left message
 		--MP.TriggerClientEvent(-1, "sumoTopLeftText", "Spawn a car or press ctrl+s and check \'Join Next Round\' to join") --TODO: trigger top left message
 		-- MP.SendChatMessage(-1, "Waiting to start next round for: " .. 30 - autoStartTimer .. "s")
 		-- MP.SendChatMessage(-1, "Spawn a car or press ctrl+s and check \'Join Next Round\' to join")
-		if autoStartTimer >= 30 then
-			autoStartTimer = 0
-			selectRandomArena()
-			sumoGameSetup()
+		if autoStartTimer >= AUTO_START_WAIT_TIME then
+			if stage.name == "arenaVote" then
+				resolveSumoArenaVote()
+			else
+				selectRandomArena()
+			end
+			beginSumoRound()
+		elseif stage.name == "arenaVote" then
+			updateSumoStage({timeLeft = AUTO_START_WAIT_TIME - autoStartTimer})
 		end
+	elseif stage.name == "arenaVote" then -- auto mode was turned off or players left during the vote
+		autoStartTimer = 0
+		setSumoStage("idle")
 	elseif testingAllConfigsOnAllSpawns then -- TODO: make this a defined state machine, so that it easier to maintain
 		testingStepTimer = testingStepTimer + 1
 
@@ -1012,27 +1364,11 @@ end
 function onPlayerJoin(playerID)
 	-- MP.TriggerClientEvent(-1, "requestSumoLevelName", "nil") --TODO: fix this when changing levels somehow - EDIT: is this even an issue anymore?
 	print("sumo: onPlayerJoin called")
-	local file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "r")
-	if not file then 
-		print("arenas.json not found")
-		return
-	end
-	local contents = file:read("*a")
-	-- print(Util.JsonPrettify(contents))
-	file:close()
-	-- print("onPlayerJoin" .. playerID .. ": " .. Util.JsonPrettify(contents))
+	local contents = loadSumoArenas()
+	if not contents then return end
 	MP.TriggerClientEvent(playerID, "setSumoArenasData", Util.JsonMinify(contents))
-	arenaData = Util.JsonDecode(contents)
-	if next(arenaNames) == nil then --fill arenaNames
-		for name, value in pairs(arenaData) do
-			table.insert(arenaNames, name)
-			if value.spawnLocations then
-				amountOfSpawnsOnArena[name] = #value.spawnLocations
-			end
-		end
-	end
 	if arena and gameState.gameRunning then
-		MP.TriggerClientEvent(playerID, "spawnSumoObstacles", "art/" .. arena .. "/")
+		sendSumoObstacles(playerID, arena)
 		MP.TriggerClientEvent(playerID, "spawnSumoGoal", "art/goal" .. goalID .. ".prefab.json")
 	end
 	if blockConsole then
@@ -1042,6 +1378,7 @@ function onPlayerJoin(playerID)
 		MP.TriggerClientEvent(playerID, "blockEditor", "nil")
 	end
 	MP.TriggerClientEvent(playerID, "setSumoLayout", "nil")
+	requestSumoStage(playerID)
 end
 
 --called whenever a player disconnects from the server
@@ -1220,6 +1557,11 @@ function loadSettings()
 			playersNeededForGame = tonumber(os.getenv("SUMO_PLAYER_NEEDED_FOR_GAME")) or data["playersNeededForGame"]
 			blockConsole = (os.getenv("SUMO_BLOCK_CONSOLE") and (os.getenv("SUMO_BLOCK_CONSOLE"):lower() == "true")) or data["blockConsole"]
 			blockEditor = (os.getenv("SUMO_BLOCK_EDITOR") and (os.getenv("SUMO_BLOCK_EDITOR"):lower() == "true")) or data["blockEditor"]
+			arenaEditors = data["arenaEditors"] or {}
+			vehicleSelection = (os.getenv("SUMO_VEHICLE_SELECTION") and (os.getenv("SUMO_VEHICLE_SELECTION"):lower() == "true")) or data["vehicleSelection"] or false
+			vehicleSelectionTime = tonumber(os.getenv("SUMO_VEHICLE_SELECTION_TIME")) or tonumber(data["vehicleSelectionTime"]) or vehicleSelectionTime
+			arenaVoting = (os.getenv("SUMO_ARENA_VOTING") and (os.getenv("SUMO_ARENA_VOTING"):lower() == "true")) or data["arenaVoting"] or false
+			arenaVoteOptionCount = tonumber(os.getenv("SUMO_ARENA_VOTE_OPTIONS")) or tonumber(data["arenaVoteOptions"]) or arenaVoteOptionCount
 		end
     else
         print("Cannot open file:", path)
@@ -1339,16 +1681,73 @@ function syncBannedPlayers()
 end
 
 function sumoSaveArena(playerID, data)
+	if not canEditSumoArenas(playerID) then return end
+	local jsonTable = {}
 	local file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "r")
-	local jsonTable = Util.JsonDecode(file:read("*a"))
-	file:close()
+	if file then
+		jsonTable = Util.JsonDecode(file:read("*a")) or {}
+		file:close()
+	end
 	data = Util.JsonDecode(data)
+	if not data or not isValidArenaName(data.name) then
+		MP.SendChatMessage(playerID, "Arena names can only contain letters, numbers, - and _.")
+		return
+	end
 	local arenaName = data.name
 	data.name = nil
 	jsonTable[arenaName] = data
 	file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
+	if not file then
+		MP.SendChatMessage(playerID, "Couldn't write arenas.json on the server.")
+		return
+	end
 	file:write(Util.JsonPrettify(Util.JsonEncode(jsonTable)))
 	file:close()
+	broadcastSumoArenas() -- push the new goals and spawns to everyone right away
+	MP.SendChatMessage(playerID, "Saved goals and spawns of arena " .. arenaName .. ".")
+end
+
+function sumoSaveObstacles(playerID, data)
+	if not canEditSumoArenas(playerID) then return end
+	data = Util.JsonDecode(data)
+	if not data or not isValidArenaName(data.arena) or type(data.prefab) ~= "string" then
+		MP.SendChatMessage(playerID, "Saving obstacles failed: invalid data.")
+		return
+	end
+	local objectCount = 0
+	for line in data.prefab:gmatch("[^\r\n]+") do -- every line has to be a valid prefab object
+		local ok, object = pcall(Util.JsonDecode, line)
+		if not ok or type(object) ~= "table" or type(object.class) ~= "string" then
+			MP.SendChatMessage(playerID, "Saving obstacles failed: invalid object in prefab.")
+			return
+		end
+		objectCount = objectCount + 1
+	end
+	if objectCount == 0 then
+		MP.SendChatMessage(playerID, "Saving obstacles failed: no objects found.")
+		return
+	end
+	local path = sumoObstaclesPath(data.arena)
+	pcall(FS.CreateDirectory, SUMO_SERVER_DATA_PATH .. "arenas/" .. data.arena) -- needed for new arenas
+	local previous = readSumoObstacles(data.arena)
+	if previous then -- keep one backup in case an edit goes wrong
+		local backup = io.open(path .. ".bak", "w")
+		if backup then
+			backup:write(previous)
+			backup:close()
+		end
+	end
+	local file = io.open(path, "w")
+	if not file then
+		MP.SendChatMessage(playerID, "Couldn't write " .. path .. " on the server.")
+		return
+	end
+	file:write(data.prefab)
+	file:close()
+	local editorName = MP.GetPlayerName(playerID)
+	print(editorName .. " saved " .. objectCount .. " obstacles for arena " .. data.arena)
+	MP.SendChatMessage(-1, editorName .. " updated the obstacles of arena " .. data.arena .. ".")
+	sendSumoObstacles(-1, data.arena, "updateSumoObstacles", editorName) -- live update everyone currently showing this arena
 end
 
 local missingItem = ""
@@ -1464,6 +1863,8 @@ M.selectRandomArena = selectRandomArena
 M.sumo = sumo
 M.SUMO = SUMO
 M.sumoSaveArena = sumoSaveArena
+M.sumoSaveObstacles = sumoSaveObstacles
+M.loadSumoArenas = loadSumoArenas
 M.loadScores = loadScores
 M.saveScores = saveScores
 M.setSumoJoinNextRound = setSumoJoinNextRound
@@ -1472,6 +1873,9 @@ M.setSumoList = setSumoList
 M.banPlayer = banPlayer
 M.unbanPlayer = unbanPlayer
 M.syncBannedPlayers = syncBannedPlayers
+M.requestSumoStage = requestSumoStage
+M.sumoChooseVehicle = sumoChooseVehicle
+M.sumoVoteArena = sumoVoteArena
 
 return M
 
