@@ -415,6 +415,7 @@ local function removeSumoObstacles()
 	spawnedObstaclePrefabs = {}
 	obstaclesPrefabActive = false
 	obstaclesArena = nil
+	if sumoAdminOnObstaclesRemoved then sumoAdminOnObstaclesRemoved() end
 	be:reloadStaticCollision(true)
 end
 
@@ -439,6 +440,7 @@ function spawnSumoObstacles(data)
 	obstaclesPrefabActive = true
 	obstaclesArena = data.arena
 	be:reloadStaticCollision(true)
+	if sumoAdminOnObstaclesSpawned then sumoAdminOnObstaclesSpawned(data.arena) end
 end
 
 function updateSumoObstacles(data) -- an arena was edited, only replace it when we are showing that arena
@@ -1101,6 +1103,7 @@ end
 function onPreRender(dt)
 	-- onDrawSumoMenu()	
 	executeLuaSandboxed = newExecuteLua
+	if isSumoAdminEditing and isSumoAdminEditing() then drawSumoAdminMarkers(dt) end
 	if not gamestate.gameRunning then return end
 	handleResetState()	
 	guihooks.trigger('MenuHide') -- block menu when game is running 
@@ -1306,6 +1309,7 @@ function spawnSumoRandomVehicle()
 		if playername == playerName then
 			print("Playername: " .. playername .. " chosenConfig: " .. dump(player.chosenConfig))
 			spawnVehicleConfig(player.chosenConfig)
+			if sumoAdminRememberClassCar then sumoAdminRememberClassCar(player.chosenConfigPath) end
 			break
 		end
 	end
@@ -1390,10 +1394,10 @@ local function onGameStateUpdate(state)
 		setSumoLayout(ogUIState['state'],ogUIState['appLayout'],ogUIState['menuItems'])
 		return
 	end
-	if state["appLayout"] ~= "sumo" and state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "sumostage" and state["appLayout"] ~= "scenario" then
+	if state["appLayout"] ~= "sumo" and state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "sumostage" and state["appLayout"] ~= "sumoadmin" and state["appLayout"] ~= "scenario" then
 		ogUIState = state
 	end
-	if state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "sumostage" then
+	if state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "sumostage" and state["appLayout"] ~= "sumoadmin" then
 		ogUIStateBeforeMenu = state
 	end
 end
@@ -1484,6 +1488,532 @@ local function onScenarioUIReady(state)
   end
 end
 
+-- Admin menu: the server tells us whether we are an admin (setSumoAdmin), admins toggle the menu with ctrl+shift+s.
+-- Server commands go through the sumoAdminCommand event, the server checks again that the sender is an admin.
+local isSumoAdmin = false
+function isSumoAdminEditing() return isSumoAdmin end -- onPreRender is above this block
+local sumoAdminMenuOpen = false
+
+local function sumoToast(type, msg)
+	guihooks.trigger('toastrMsg', {type = type, title = "Sumo", msg = msg})
+end
+
+-- Goals and spawns are edited as objects in the scene, so they can also be moved with the World Editor:
+-- goals are the goal<N>TSStatic markers that spawnSumoGoal makes, spawns are BeamNGWaypoints called sumoSpawn_<N> (the way Transporter does its spawns).
+local SUMO_SPAWN_MARKER_PREFIX = "sumoSpawn_"
+local editGoalRotations = {} -- goal marker name -> {rx, ry, rz} of goals added with "+ Goal at my car"
+local editArenaName = nil -- the arena whose goals and spawns are shown as markers
+local sumoMarkerRotationConjugated = nil -- learned from the first marker: whether getRotation returns the conjugate of the rotation we set
+
+local function sumoMarkerNumber(name)
+	return tonumber(name:match("(%d+)")) or math.huge
+end
+
+local function findSumoEditorObjects(kind)
+	local found = {}
+	for _, name in pairs(scenetree.getAllObjects()) do
+		local matches
+		if kind == "goal" then matches = name:find("^goal%d+TSStatic") ~= nil
+		else matches = name:find("^" .. SUMO_SPAWN_MARKER_PREFIX) ~= nil end
+		if matches then
+			local obj = scenetree.findObject(name)
+			if obj then table.insert(found, {name = name, obj = obj}) end
+		end
+	end
+	table.sort(found, function(a, b)
+		local na, nb = sumoMarkerNumber(a.name), sumoMarkerNumber(b.name)
+		if na ~= nb then return na < nb end
+		return a.name < b.name
+	end)
+	return found
+end
+
+-- Inverse of quatFromEuler (which rotates in Y * Z * X order): quatFromEuler(sumoQuatToEuler(q)) gives q back
+local function sumoQuatToEuler(q)
+	local x, y, z, w = q.x, q.y, q.z, q.w
+	local r10 = 2 * (x * y + w * z)
+	local r00 = 1 - 2 * (y * y + z * z)
+	local r20 = 2 * (x * z - w * y)
+	local r11 = 1 - 2 * (x * x + z * z)
+	local r12 = 2 * (y * z - w * x)
+	return math.atan2(-r12, r11), math.atan2(-r20, r00), math.asin(math.max(-1, math.min(1, r10)))
+end
+
+local function sumoSpawnQuat(point) -- the rotation teleportToSumoArena gives a car on this spawn
+	return quatFromEuler(math.rad(point.rx or 0), math.rad(point.ry or 0), math.rad(point.rz or 0))
+end
+
+local function sumoMarkerQuat(obj)
+	local r = obj:getRotation()
+	if sumoMarkerRotationConjugated then return quat(-r.x, -r.y, -r.z, r.w) end
+	return quat(r.x, r.y, r.z, r.w)
+end
+
+local function createSumoSpawnMarker(index, pos, q)
+	local name = SUMO_SPAWN_MARKER_PREFIX .. index
+	local old = scenetree.findObject(name)
+	if old then old:delete() end
+	local marker = createObject("BeamNGWaypoint")
+	marker:setPosition(vec3(pos.x, pos.y, pos.z))
+	local tq = q:toTorqueQuat() -- the rotation field takes an axis and an angle in degrees
+	marker:setField('rotation', 0, tq.x .. " " .. tq.y .. " " .. tq.z .. " " .. tq.w)
+	marker.scale = vec3(1, 1, 1)
+	marker:registerObject(name)
+	scenetree.MissionGroup:addObject(marker)
+	if sumoMarkerRotationConjugated == nil then
+		local r = marker:getRotation()
+		local dot = q.x * r.x + q.y * r.y + q.z * r.z + q.w * r.w
+		local conjugateDot = -q.x * r.x - q.y * r.y - q.z * r.z + q.w * r.w
+		if math.abs(dot) > 0.999 then
+			sumoMarkerRotationConjugated = false
+		elseif math.abs(conjugateDot) > 0.999 then
+			sumoMarkerRotationConjugated = true
+		else
+			log('W', logTag, 'Spawn marker rotation does not match the spawn, set ' .. dump(q) .. ' got ' .. dump(r))
+		end
+	end
+end
+
+local function readSumoSpawnMarker(obj) -- back to the format of arenas.json, rx, ry and rz are what teleportToSumoArena expects
+	local pos = obj:getPosition()
+	local rx, ry, rz = sumoQuatToEuler(sumoMarkerQuat(obj))
+	return {x = pos.x, y = pos.y, z = pos.z, rx = math.deg(rx), ry = math.deg(ry), rz = math.deg(rz)}
+end
+
+local function clearSumoEditorMarkers()
+	for _, marker in ipairs(findSumoEditorObjects("spawn")) do marker.obj:delete() end
+	for _, name in pairs(scenetree.getAllObjects()) do
+		if name:find("^goal%d*TSStatic") or name:find("^goal%d*$") then
+			local obj = scenetree.findObject(name)
+			if obj then obj:delete() end
+		end
+	end
+	goalPrefabActive = false
+	goalVecX, goalVecY, goalVecZ = nil, nil, nil
+	triggersThatPlayerIsIn = 0
+	editGoalRotations = {}
+	editArenaName = nil
+end
+
+local function selectedOrNearestSumoEditorObject(kind) -- the marker selected in the World Editor, otherwise the one closest to the camera
+	local markers = findSumoEditorObjects(kind)
+	if editor and editor.selection and editor.selection.object then
+		for _, id in ipairs(editor.selection.object) do
+			for _, marker in ipairs(markers) do
+				if marker.obj:getId() == id then return marker end
+			end
+		end
+	end
+	local from = core_camera.getPosition()
+	local best, bestDistance
+	for _, marker in ipairs(markers) do
+		local d = distance(marker.obj:getPosition(), from)
+		if not bestDistance or d < bestDistance then best, bestDistance = marker, d end
+	end
+	return best
+end
+
+local spawnMarkerNames = {}
+local spawnMarkerRefresh = 0
+function drawSumoAdminMarkers(dt) -- spawn waypoints are only visible in the World Editor, so draw them while editing
+	spawnMarkerRefresh = spawnMarkerRefresh - (dt or 0)
+	if spawnMarkerRefresh <= 0 then
+		spawnMarkerRefresh = 1
+		spawnMarkerNames = {}
+		for _, marker in ipairs(findSumoEditorObjects("spawn")) do table.insert(spawnMarkerNames, marker.name) end
+	end
+	for i, name in ipairs(spawnMarkerNames) do
+		local obj = scenetree.findObject(name)
+		if obj then
+			local p = obj:getPosition()
+			local base = vec3(p.x, p.y, p.z + 0.5)
+			local dir = sumoMarkerQuat(obj) * vec3(0, 1, 0)
+			debugDrawer:drawSphere(base, 0.4, ColorF(0.2, 0.6, 1, 0.8))
+			debugDrawer:drawLine(base, base + dir * 3, ColorF(1, 0.6, 0, 1))
+			debugDrawer:drawSphere(base + dir * 3, 0.15, ColorF(1, 0.6, 0, 1))
+			debugDrawer:drawTextAdvanced(vec3(p.x, p.y, p.z + 1.4), "Spawn " .. i, ColorF(1, 1, 1, 1), true, false, ColorI(0, 0, 0, 180))
+		end
+	end
+end
+
+-- Vehicle classes: the car you drive is captured as a .pc config (parts and paint, like BeamNG's own "save config") and sent to the server
+-- getVehicleData returns the loader's bundle: the model is in its config (or vdata), not at the top
+local function sumoVehicleModel(vehData)
+	if not vehData then return nil end
+	local model = vehData.model or (vehData.config and vehData.config.model) or (vehData.vdata and vehData.vdata.model)
+	if not model and type(vehData.vehicleDirectory) == "string" then
+		model = vehData.vehicleDirectory:match("vehicles/([^/]+)")
+	end
+	return model or vehData.mainPartName
+end
+
+local function captureSumoVehicleConfig()
+	local vehID = be:getPlayerVehicleID(0)
+	local veh = be:getObjectByID(vehID)
+	local vehData = extensions.core_vehicle_manager and extensions.core_vehicle_manager.getVehicleData(vehID)
+	if not veh or not vehData or not vehData.config then return nil end
+	local pc = deepcopy(vehData.config)
+	pc.partConfigFilename = nil
+	pc.format = 2
+	pc.model = sumoVehicleModel(vehData)
+	if not pc.model then return nil end
+	if pc.partsTree then
+		pc.parts = extensions.core_vehicle_partmgmt.partsTreeToPartsMap(pc.partsTree)
+		pc.partsTree = nil
+	end
+	local paints = {}
+	local colors = veh:getColorFTable()
+	for i = 1, tableSize(colors) do
+		local paint = createVehiclePaint({x = colors[i].r, y = colors[i].g, z = colors[i].b, w = colors[i].a}, stringToTable(veh:getField('metallicPaintData', i - 1)))
+		validateVehiclePaint(paint)
+		table.insert(paints, paint)
+	end
+	if #paints > 0 then
+		pc.paints = paints
+		pc.colors = nil
+	end
+	pc.licenseName = "SUMO"
+	return pc
+end
+
+local function sumoAdminCurrentCar() -- model and configuration name of your car, for the menu
+	local vehData = extensions.core_vehicle_manager and extensions.core_vehicle_manager.getVehicleData(be:getPlayerVehicleID(0))
+	if not vehData then return "", "" end
+	local model = sumoVehicleModel(vehData) or ""
+	local configuration = vehData.config and vehData.config.Configuration
+	if not configuration and vehData.config and type(vehData.config.partConfigFilename) == "string" then
+		configuration = vehData.config.partConfigFilename:match("([^/]+)%.pc$")
+	end
+	return model, configuration or model
+end
+
+-- The class car you drive (from "Try" or a round), so the menu can offer to overwrite it with your changes
+local drivingClassCar = nil -- {path = ..., model = ...}
+
+function sumoAdminRememberClassCar(path)
+	if type(path) ~= "string" or path == "" then
+		drivingClassCar = nil
+		return
+	end
+	drivingClassCar = {path = path, model = path:match("^vehicles/([^/]+)/")}
+end
+
+local function sumoAdminDrivingClassCar() -- path of the class car you are driving, or ""
+	if not drivingClassCar then return "" end
+	local vehID = be:getPlayerVehicleID(0)
+	local vehData = extensions.core_vehicle_manager and extensions.core_vehicle_manager.getVehicleData(vehID)
+	if not vehData or sumoVehicleModel(vehData) ~= drivingClassCar.model then return "" end -- another car, but keep it in case you go back
+	local configFile = vehData.config and vehData.config.partConfigFilename
+	if type(configFile) == "string" and configFile ~= "" and not configFile:find(drivingClassCar.path, 1, true) then
+		return "" -- the same model, but a config picked in the vehicle selector
+	end
+	return drivingClassCar.path
+end
+
+local function sumoAdminOverwriteCar(path)
+	if not isSumoAdmin or not TriggerServerEvent then return end
+	if path ~= sumoAdminDrivingClassCar() then
+		sumoToast("error", "You are not driving " .. tostring(path) .. " anymore.")
+		return
+	end
+	local config = captureSumoVehicleConfig()
+	if not config then
+		sumoToast("error", "Spawn the car you want to save first.")
+		return
+	end
+	TriggerServerEvent("sumoSaveClassCar", jsonEncode({overwrite = path, config = config}))
+end
+
+local function sumoAdminClassAction(action, className, value)
+	if not isSumoAdmin or not TriggerServerEvent then return end
+	TriggerServerEvent("sumoClassAction", jsonEncode({action = action, class = className, value = value}))
+end
+
+local function sumoAdminAddMyCar(className, name)
+	if not isSumoAdmin or not TriggerServerEvent then return end
+	local config = captureSumoVehicleConfig()
+	if not config then
+		sumoToast("error", "Spawn the car you want to add first.")
+		return
+	end
+	TriggerServerEvent("sumoSaveClassCar", jsonEncode({class = className, name = name, config = config}))
+end
+
+local function sumoPreviewClassCar(data) -- try a car of a class
+	if gamestate.gameRunning then
+		sumoToast("warning", "Wait until the round is over to try cars.")
+		return
+	end
+	data = jsonDecode(data) or {}
+	if type(data.config) ~= "string" then return end
+	spawnVehicleConfig(data.config)
+	sumoAdminRememberClassCar(data.path)
+end
+
+local obstaclesUnpackedInto = nil -- set when we unpacked the shown obstacles, so they are removed together with the arena
+local unpackObstaclesFor = nil -- arena whose obstacles get unpacked as soon as the server sends them
+local function sendSumoAdminLocalState() -- what only this client knows: arena data, the edited obstacles, new goals and spawns
+	local arenas = {}
+	for name, data in pairs(mapData.arenaData or {}) do
+		table.insert(arenas, {name = name, goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0})
+	end
+	table.sort(arenas, function(a, b) return a.name:lower() < b.name:lower() end)
+	local myCarModel, myCarConfig = sumoAdminCurrentCar()
+	local worldEditorOpen = false
+	if editor and editor.isEditorActive then worldEditorOpen = editor.isEditorActive() == true end
+	guihooks.trigger('sumoAdminLocalState', {
+		admin = isSumoAdmin,
+		arenas = arenas,
+		currentArena = currentArena or "",
+		obstaclesArena = obstaclesArena or "",
+		obstaclesUnpacked = obstaclesArena ~= nil and (obstaclesUnpackedInto ~= nil or scenetree.findObject(sumoObstaclesPrefabName(obstaclesArena) .. "_unpacked") ~= nil),
+		obstaclesUnpackedInto = obstaclesUnpackedInto or "",
+		newObstacleGroup = scenetree.findObject("SumoObstacles") ~= nil,
+		editArena = editArenaName or "",
+		sceneGoals = #findSumoEditorObjects("goal"),
+		sceneSpawns = #findSumoEditorObjects("spawn"),
+		worldEditorOpen = worldEditorOpen,
+		myCarModel = myCarModel,
+		myCarConfig = myCarConfig,
+		myClassCar = sumoAdminDrivingClassCar(),
+	})
+end
+
+-- Obstacles are edited inside a SumoObstacles group: the shown arena's prefab is unpacked into it (like the World Editor's unpack),
+-- automatically after "Show for editing", which is the group onSumoSaveObstacles saves.
+local SUMO_OBSTACLES_GROUP = "SumoObstacles"
+
+local function sumoAdminUnpackObstacles()
+	if not obstaclesArena then
+		sumoToast("error", "Show an arena first, then its obstacles can be unpacked.")
+		return
+	end
+	if obstaclesUnpackedInto or scenetree.findObject(sumoObstaclesPrefabName(obstaclesArena) .. "_unpacked") then
+		sumoToast("info", "The obstacles of " .. obstaclesArena .. " are already unpacked.")
+		return
+	end
+	local prefab = scenetree.findObject(sumoObstaclesPrefabName(obstaclesArena))
+	if not prefab then
+		sumoToast("error", "The obstacles of " .. obstaclesArena .. " are not shown.")
+		return
+	end
+	local existing = scenetree.findObject(SUMO_OBSTACLES_GROUP)
+	if existing then
+		existing = Sim.upcast(existing)
+		if existing:size() > 0 then
+			sumoToast("error", "There already is a " .. SUMO_OBSTACLES_GROUP .. " group with objects in it, save or delete it first.")
+			return
+		end
+		existing:delete()
+	end
+	local group = prefab:explode(true)
+	if not group then
+		sumoToast("error", "Could not unpack the obstacles of " .. obstaclesArena .. ".")
+		return
+	end
+	group:setName(SUMO_OBSTACLES_GROUP)
+	prefab:deleteObject()
+	obstaclesUnpackedInto = SUMO_OBSTACLES_GROUP
+	be:reloadStaticCollision(true)
+	sumoToast("success", "Unpacked the obstacles of " .. obstaclesArena .. " into " .. SUMO_OBSTACLES_GROUP .. ", edit them in the World Editor.")
+	sendSumoAdminLocalState()
+end
+
+function sumoAdminOnObstaclesSpawned(arena) -- called by spawnSumoObstacles
+	if unpackObstaclesFor and unpackObstaclesFor == arena then
+		unpackObstaclesFor = nil
+		sumoAdminUnpackObstacles()
+	end
+end
+
+function sumoAdminOnObstaclesRemoved() -- called by removeSumoObstacles, the unpacked group goes with the prefab it came from
+	if not obstaclesUnpackedInto then return end
+	local group = scenetree.findObject(obstaclesUnpackedInto)
+	if group then group:delete() end
+	obstaclesUnpackedInto = nil
+end
+
+local function getSumoAdminState(includeServer)
+	sendSumoAdminLocalState()
+	if includeServer and isSumoAdmin and TriggerServerEvent then TriggerServerEvent("requestSumoAdminState", "nil") end
+end
+
+local function setSumoAdminState(data) -- what the server knows: current arena, game running, game settings
+	guihooks.trigger('sumoAdminServerState', jsonDecode(data) or {})
+end
+
+local function sumoAdminCommand(command) -- runs "/sumo <command>" on the server
+	if not isSumoAdmin or type(command) ~= "string" or command == "" then return end
+	if command == "start" or command:find("^start ") then clearSumoEditorMarkers() end -- the round spawns its own goals
+	if TriggerServerEvent then TriggerServerEvent("sumoAdminCommand", command) end
+end
+
+local function openSumoAdminMenu(open)
+	if open == sumoAdminMenuOpen then return end
+	sumoAdminMenuOpen = open
+	if open then
+		sumoMenuOpen = false
+		core_gamestate.setGameState(nil, 'sumoadmin', nil)
+		getSumoAdminState(true)
+	else
+		core_gamestate.setGameState(ogUIStateBeforeMenu['state'], ogUIStateBeforeMenu['appLayout'], ogUIStateBeforeMenu['menuItems']) --reset the app layout
+	end
+end
+
+local function onToggleSumoAdminMenu()
+	if not isSumoAdmin then
+		sumoToast("warning", "Only admins can open the admin menu, type \"/sumo admin <password>\" in chat to become one.")
+		return
+	end
+	openSumoAdminMenu(not sumoAdminMenuOpen)
+end
+
+local function setSumoAdmin(data)
+	data = jsonDecode(data) or {}
+	isSumoAdmin = data.admin == true
+	if data.editor then -- undo blockEditor, admins need the World Editor to edit arenas
+		pcall(extensions.core_input_actionFilter.addAction, 0, 'sumoEditor', false)
+	end
+	if not isSumoAdmin then
+		openSumoAdminMenu(false)
+	elseif data.open then
+		openSumoAdminMenu(true)
+	end
+	sendSumoAdminLocalState()
+end
+
+local function showSumoEditorPoints(name) -- goals and spawns of an arena as markers you can move
+	clearSumoEditorMarkers()
+	editArenaName = name
+	currentArena = name
+	local data = mapData.arenaData and mapData.arenaData[name]
+	if data then
+		for i = 1, #(data.goals or {}) do spawnSumoGoal("art/goal" .. i .. ".prefab.json") end
+		for i, point in ipairs(data.spawnLocations or {}) do createSumoSpawnMarker(i, point, sumoSpawnQuat(point)) end
+	end
+	sendSumoAdminLocalState()
+end
+
+local function sumoAdminEditArena(name) -- select the arena, show its obstacles and its goals and spawns as markers
+	if not (mapData.arenaData and mapData.arenaData[name]) then
+		sumoToast("error", "Arena " .. tostring(name) .. " has no goals or spawns yet.")
+		return
+	end
+	unpackObstaclesFor = name
+	sumoAdminCommand("arena " .. name)
+	sumoAdminCommand("show arena") -- only the obstacles, the goals and spawns are spawned here as markers
+	showSumoEditorPoints(name)
+end
+
+local function sumoAdminHideMarkers()
+	clearSumoEditorMarkers()
+	sendSumoAdminLocalState()
+end
+
+local function sumoAdminOpenWorldEditor()
+	if not (editor and editor.setEditorActive) then
+		sumoToast("error", "The World Editor is not available.")
+		return
+	end
+	openSumoAdminMenu(false)
+	editor.setEditorActive(true)
+end
+
+local function sumoAdminCreateObstacleGroup() -- the group onSumoSaveObstacles saves when no arena is unpacked, for brand new arenas
+	if scenetree.findObject("SumoObstacles") then
+		sumoToast("info", "The SumoObstacles group already exists, put the new arena's obstacles in it.")
+		return
+	end
+	local group = createObject("SimGroup")
+	group:registerObject("SumoObstacles")
+	scenetree.MissionGroup:addObject(group)
+	sumoToast("success", "Created the SumoObstacles group, put the new arena's obstacles in it with the World Editor.")
+	sendSumoAdminLocalState()
+end
+
+local function sumoAdminAddPoint(kind) -- a goal or spawn at the position of your car
+	local veh = be:getObjectByID(be:getPlayerVehicleID(0))
+	if not veh then
+		sumoToast("error", "Spawn a car first, the " .. kind .. " is placed where your car is.")
+		return
+	end
+	local pos = veh:getPosition()
+	if kind == "goal" then
+		local number = 0
+		for _, marker in ipairs(findSumoEditorObjects("goal")) do
+			number = math.max(number, tonumber(marker.name:match("^goal(%d+)")) or 0)
+		end
+		number = number + 1
+		local euler = veh:getRotation():toEuler() -- same as onSumoCreateGoal
+		spawnSumoGoal("art/goal" .. number .. ".prefab.json", pos)
+		editGoalRotations["goal" .. number .. "TSStatic"] = {rx = euler.x, ry = euler.y, rz = euler.z}
+	elseif kind == "spawn" then
+		local number = 0
+		for _, marker in ipairs(findSumoEditorObjects("spawn")) do
+			number = math.max(number, tonumber(marker.name:match("(%d+)$")) or 0)
+		end
+		-- like Transporter: the car's direction, not veh:getRotation(), is what safeTeleport needs
+		local q = quatFromDir(vec3(veh:getDirectionVector()):normalized(), vec3(veh:getDirectionVectorUp()):normalized())
+		createSumoSpawnMarker(number + 1, pos, q)
+	end
+	sendSumoAdminLocalState()
+end
+
+local function sumoAdminRemovePoint(kind) -- the selected or nearest goal or spawn
+	local marker = selectedOrNearestSumoEditorObject(kind)
+	if not marker then return end
+	if kind == "goal" then
+		local prefab = scenetree.findObject(marker.name:match("^(goal%d+)"))
+		if prefab then prefab:delete() end
+		editGoalRotations[marker.name] = nil
+	end
+	marker.obj:delete()
+	sendSumoAdminLocalState()
+end
+
+local function sumoAdminTestSpawn() -- teleport to the selected or nearest spawn exactly like a round would
+	local marker = selectedOrNearestSumoEditorObject("spawn")
+	local veh = be:getObjectByID(be:getPlayerVehicleID(0))
+	if not marker or not veh then
+		sumoToast("error", "You need a car and a spawn marker to test a spawn.")
+		return
+	end
+	local point = readSumoSpawnMarker(marker.obj)
+	spawn.safeTeleport(veh, vec3(point.x, point.y, point.z), sumoSpawnQuat(point))
+end
+
+local function sumoAdminSavePoints(name) -- saves the goal and spawn markers in the scene as the arena's goals and spawns
+	local goals, spawns = {}, {}
+	local original = mapData.arenaData and mapData.arenaData[editArenaName or currentArena]
+	for _, marker in ipairs(findSumoEditorObjects("goal")) do
+		local pos = marker.obj:getPosition()
+		local duplicate = false
+		for _, goal in ipairs(goals) do
+			if distance(goal, pos) < 0.01 then duplicate = true end
+		end
+		if not duplicate then
+			local number = tonumber(marker.name:match("^goal(%d+)"))
+			local rot = editGoalRotations[marker.name] or (original and original.goals and number and original.goals[number]) or {}
+			table.insert(goals, {x = pos.x, y = pos.y, z = pos.z, rx = rot.rx or 0, ry = rot.ry or 0, rz = rot.rz or 0})
+		end
+	end
+	for _, marker in ipairs(findSumoEditorObjects("spawn")) do
+		table.insert(spawns, readSumoSpawnMarker(marker.obj))
+	end
+	if #goals == 0 or #spawns == 0 then
+		sumoToast("error", "An arena needs at least one goal and one spawn, nothing saved.")
+		return
+	end
+	newArena.goals = goals
+	newArena.spawnLocations = spawns
+	editArenaName = name
+	sumoAdminCommand("save as " .. name)
+end
+
+local function sumoAdminRefreshPoints() -- respawn the markers from the arena data, after saving
+	if editArenaName then showSumoEditorPoints(editArenaName) end
+end
+
 local function setSumoMenuSettings()
 	guihooks.trigger('setSumoMenuSettings', {joinNextRound=joinNextRound,autoSpectate=autoSpectate})
 	-- guihooks.trigger('setSumoMenuSettingsJoinNextRound', joinNextRound) 
@@ -1493,6 +2023,7 @@ end
 local function onToggleSumoMenu()
 	print("onToggleSumoMenu called")
 	sumoMenuOpen = not sumoMenuOpen
+	sumoAdminMenuOpen = false
 	if sumoMenuOpen then
 		core_gamestate.setGameState(nil, 'sumomenu', nil)
 		setSumoMenuSettings()
@@ -1723,6 +2254,9 @@ if MPGameNetwork then AddEventHandler("onSumoShowScoreboard", onSumoShowScoreboa
 if MPGameNetwork then AddEventHandler("onSumoRemoveSpawns", onSumoRemoveSpawns) end
 if MPGameNetwork then AddEventHandler("blockConsole", blockConsole) end
 if MPGameNetwork then AddEventHandler("blockEditor", blockEditor) end
+if MPGameNetwork then AddEventHandler("setSumoAdmin", setSumoAdmin) end
+if MPGameNetwork then AddEventHandler("setSumoAdminState", setSumoAdminState) end
+if MPGameNetwork then AddEventHandler("sumoPreviewClassCar", sumoPreviewClassCar) end
 if MPGameNetwork then AddEventHandler("removeAllVehicles",removeAllVehicles) end
 if MPGameNetwork then AddEventHandler("spawnConfigOnEverySpawn",spawnConfigOnEverySpawn) end
 if MPGameNetwork then AddEventHandler("spawnVehicleConfig",spawnVehicleConfig) end
@@ -1775,6 +2309,26 @@ M.setSumoLayout = setSumoLayout
 M.onScenarioUIReady = onScenarioUIReady
 M.onWorldReadyState = onWorldReadyState
 M.onToggleSumoMenu = onToggleSumoMenu
+M.onToggleSumoAdminMenu = onToggleSumoAdminMenu
+M.setSumoAdmin = setSumoAdmin
+M.setSumoAdminState = setSumoAdminState
+M.getSumoAdminState = getSumoAdminState
+M.sumoAdminCommand = sumoAdminCommand
+M.openSumoAdminMenu = openSumoAdminMenu
+M.sumoAdminEditArena = sumoAdminEditArena
+M.sumoAdminOpenWorldEditor = sumoAdminOpenWorldEditor
+M.sumoAdminCreateObstacleGroup = sumoAdminCreateObstacleGroup
+M.sumoAdminAddPoint = sumoAdminAddPoint
+M.sumoAdminRemovePoint = sumoAdminRemovePoint
+M.sumoAdminTestSpawn = sumoAdminTestSpawn
+M.sumoAdminSavePoints = sumoAdminSavePoints
+M.sumoAdminRefreshPoints = sumoAdminRefreshPoints
+M.sumoAdminHideMarkers = sumoAdminHideMarkers
+M.sumoAdminUnpackObstacles = sumoAdminUnpackObstacles
+M.sumoAdminClassAction = sumoAdminClassAction
+M.sumoAdminAddMyCar = sumoAdminAddMyCar
+M.sumoAdminOverwriteCar = sumoAdminOverwriteCar
+M.sumoPreviewClassCar = sumoPreviewClassCar
 M.setAutoSpectate = setAutoSpectate
 M.setJoinNextRound = setJoinNextRound
 M.setSumoMenuSettings = setSumoMenuSettings

@@ -1,3 +1,4 @@
 {
-    "ToggleSumoMenu":{"cat":"gameplay","order":1,"ctx":"tlua","onDown":"Sumo.onToggleSumoMenu()", "isCentered":true, "title": "Toggle Sumo menu", "desc": "This lets you open up the menu to let you configure settings for the Sumo gamemode" }
+    "ToggleSumoMenu":{"cat":"gameplay","order":1,"ctx":"tlua","onDown":"Sumo.onToggleSumoMenu()", "isCentered":true, "title": "Toggle Sumo menu", "desc": "This lets you open up the menu to let you configure settings for the Sumo gamemode" },
+    "ToggleSumoAdminMenu":{"cat":"gameplay","order":2,"ctx":"tlua","onDown":"Sumo.onToggleSumoAdminMenu()", "isCentered":true, "title": "Toggle Sumo admin menu", "desc": "Opens the Sumo admin menu to run games and edit arenas, only for admins" }
 }

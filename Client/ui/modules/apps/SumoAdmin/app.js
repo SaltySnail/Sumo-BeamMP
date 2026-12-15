@@ -1,0 +1,382 @@
+angular.module('beamng.stuff')
+.directive('sumoadmin', ['$interval', '$timeout', function ($interval, $timeout) {
+  return {
+    template: `
+      <div class="sa-root">
+        <style>
+          .sa-root { box-sizing:border-box; width:100%; height:100%; overflow-y:auto; background:rgba(0,0,0,0.75); color:#fff;
+            font-family:sans-serif; font-size:13px; border-radius:8px; padding:12px; pointer-events:auto; }
+          .sa-root * { box-sizing:border-box; }
+          .sa-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+          .sa-title { font-size:17px; font-weight:bold; }
+          .sa-x { background:none; border:none; color:#fff; font-size:18px; cursor:pointer; }
+          .sa-tabs { display:flex; gap:4px; margin-bottom:10px; }
+          .sa-tab { flex:1; padding:7px; border:none; border-radius:4px; background:#333; color:#ccc; cursor:pointer; }
+          .sa-tab.on { background:#e8a33d; color:#000; font-weight:bold; }
+          .sa-sec { background:rgba(255,255,255,0.06); border-radius:6px; padding:9px; margin-bottom:9px; }
+          .sa-sec h4 { margin:0 0 7px 0; font-size:13px; color:#e8a33d; text-transform:uppercase; letter-spacing:0.5px; }
+          .sa-row { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
+          .sa-row:last-child { margin-bottom:0; }
+          .sa-btn { flex:1; padding:7px 8px; border:none; border-radius:4px; background:#444; color:#fff; cursor:pointer; font-size:12px; }
+          .sa-btn:hover:not([disabled]) { background:#555; }
+          .sa-btn[disabled] { opacity:0.4; cursor:default; }
+          .sa-btn.go { background:#2e7d32; } .sa-btn.go:hover:not([disabled]) { background:#388e3c; }
+          .sa-btn.stop { background:#b23b3b; } .sa-btn.stop:hover:not([disabled]) { background:#c64545; }
+          .sa-btn.main { background:#e8a33d; color:#000; font-weight:bold; } .sa-btn.main:hover:not([disabled]) { background:#f0b453; }
+          .sa-in { flex:1; padding:6px; border:1px solid #555; border-radius:4px; background:#222; color:#fff; font-size:12px; min-width:0; }
+          .sa-num { flex:0 0 60px; }
+          .sa-check { display:flex; align-items:center; gap:7px; cursor:pointer; margin-bottom:5px; }
+          .sa-muted { color:#aaa; font-size:12px; }
+          .sa-warn { color:#f0b453; font-size:12px; margin-top:5px; }
+          .sa-ok { color:#7bd88f; } .sa-bad { color:#ff8a80; }
+          .sa-list { max-height:150px; overflow-y:auto; border:1px solid #333; border-radius:4px; }
+          .sa-item { display:flex; justify-content:space-between; padding:5px 8px; cursor:pointer; border-bottom:1px solid #2a2a2a; }
+          .sa-item:hover { background:#333; }
+          .sa-item.sel { background:#5a4320; }
+          .sa-dd { position:relative; flex:1; min-width:0; }
+          .sa-dd-btn { width:100%; text-align:left; padding:6px 22px 6px 6px; border:1px solid #555; border-radius:4px; background:#222; color:#fff; font-size:12px; cursor:pointer; position:relative; }
+          .sa-dd-btn:after { content:'\\25BE'; position:absolute; right:7px; top:5px; color:#aaa; }
+          .sa-dd-list { position:absolute; left:0; right:0; top:100%; z-index:10; max-height:200px; overflow-y:auto; background:#222; border:1px solid #555; border-radius:4px; margin-top:2px; }
+          .sa-dd-item { padding:6px 8px; cursor:pointer; }
+          .sa-dd-item:hover { background:#3a3a3a; }
+          .sa-dd-item.sel { background:#5a4320; }
+          .sa-tag { font-size:10px; background:#e8a33d; color:#000; border-radius:3px; padding:0 4px; margin-left:5px; }
+        </style>
+
+        <div class="sa-head">
+          <div class="sa-title">Sumo Admin</div>
+          <button class="sa-x" ng-click="close()" title="Close (ctrl+shift+s)">&#x2715;</button>
+        </div>
+
+        <div ng-if="!local.admin" class="sa-sec">
+          You are not an admin. Type <b>/sumo admin &lt;password&gt;</b> in chat to become one.
+        </div>
+
+        <div ng-if="local.admin">
+          <div class="sa-tabs">
+            <button class="sa-tab" ng-class="{on: ui.tab === 'game'}" ng-click="ui.tab = 'game'">Game</button>
+            <button class="sa-tab" ng-class="{on: ui.tab === 'arenas'}" ng-click="ui.tab = 'arenas'">Arena editor</button>
+            <button class="sa-tab" ng-class="{on: ui.tab === 'classes'}" ng-click="ui.tab = 'classes'">Classes</button>
+          </div>
+
+          <!-- ============ GAME ============ -->
+          <div ng-if="ui.tab === 'game'">
+            <div class="sa-sec">
+              <h4>Round</h4>
+              <div class="sa-row sa-muted">
+                Arena: <b style="color:#fff">{{ server.arena || '-' }}</b> &middot;
+                <span ng-class="server.gameRunning ? 'sa-ok' : 'sa-muted'">{{ server.gameRunning ? 'Game running' : 'No game running' }}</span>
+              </div>
+              <div class="sa-row">
+                <input class="sa-in sa-num" type="number" min="1" max="60" ng-model="form.minutes" />
+                <span class="sa-muted">minutes</span>
+                <button class="sa-btn go" ng-disabled="server.gameRunning" ng-click="startGame()">Start</button>
+                <button class="sa-btn stop" ng-disabled="!server.gameRunning" ng-click="cmd('stop')">Stop</button>
+              </div>
+              <div class="sa-muted">Needs {{ server.playersNeededForGame || 2 }} players or more.</div>
+            </div>
+
+            <div class="sa-sec">
+              <h4>Arena</h4>
+              <div class="sa-row">
+                <div class="sa-dd">
+                  <button class="sa-dd-btn" ng-click="ui.dd = !ui.dd">{{ form.arena || 'Pick an arena' }}</button>
+                  <div class="sa-dd-list" ng-if="ui.dd">
+                    <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.arena}" ng-click="form.arena = a; ui.dd = false">{{ a }}</div>
+                    <div class="sa-dd-item sa-muted" ng-if="!serverArenas().length">No arenas</div>
+                  </div>
+                </div>
+                <button class="sa-btn main" ng-disabled="!form.arena" ng-click="cmd('arena ' + form.arena)">Play this arena</button>
+              </div>
+              <div class="sa-row">
+                <button class="sa-btn" ng-click="cmd('show arena')">Show arena</button>
+                <button class="sa-btn" ng-disabled="!form.arena" ng-click="editArena(form.arena)">Show with goals &amp; spawns</button>
+                <button class="sa-btn" ng-click="hide()">Hide</button>
+              </div>
+            </div>
+
+            <div class="sa-sec">
+              <h4>Settings</h4>
+              <label class="sa-check"><input type="checkbox" ng-model="server.teams" ng-change="cmd('teams ' + server.teams)" /> Teams</label>
+              <label class="sa-check"><input type="checkbox" ng-model="server.randomVehicles" ng-change="cmd('random vehicles ' + server.randomVehicles)" /> Random vehicles</label>
+              <label class="sa-check"><input type="checkbox" ng-model="server.autoStart" ng-change="cmd('auto ' + server.autoStart)" /> Auto start rounds</label>
+            </div>
+          </div>
+
+          <!-- ============ CLASSES ============ -->
+          <div ng-if="ui.tab === 'classes'">
+            <div class="sa-sec">
+              <h4>Round class</h4>
+              <div class="sa-row">
+                <div class="sa-dd">
+                  <button class="sa-dd-btn" ng-click="ui.ddClass = !ui.ddClass">{{ server.fixedClass || 'Random class each round' }}</button>
+                  <div class="sa-dd-list" ng-if="ui.ddClass">
+                    <div class="sa-dd-item" ng-class="{sel: !server.fixedClass}" ng-click="setFixedClass('')">Random class each round</div>
+                    <div class="sa-dd-item" ng-repeat="c in classNames()" ng-if="classCars(c).length" ng-class="{sel: c === server.fixedClass}" ng-click="setFixedClass(c)">{{ c }}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="sa-muted" ng-if="server.lastClass">Last round used {{ server.lastClass }}.</div>
+              <div class="sa-warn" ng-if="!server.randomVehicles">Random vehicles is off, so rounds use everyone's own car. Turn it on in the Game tab to play with classes.</div>
+            </div>
+
+            <div class="sa-sec">
+              <h4>Classes</h4>
+              <div class="sa-list">
+                <div class="sa-item" ng-repeat="c in classNames()" ng-class="{sel: c === form.cls}" ng-click="pickClass(c)">
+                  <span>{{ c }}<span class="sa-tag" ng-if="c === server.fixedClass">every round</span></span>
+                  <span class="sa-muted">{{ classCars(c).length }} cars</span>
+                </div>
+                <div class="sa-item sa-muted" ng-if="!classNames().length">No classes yet.</div>
+              </div>
+              <div class="sa-row" style="margin-top:6px;">
+                <input class="sa-in" placeholder="New class name" ng-model="form.newClass" />
+                <button class="sa-btn" ng-disabled="!validClass(form.newClass) || classExists(form.newClass)" ng-click="createClass()">Create class</button>
+              </div>
+              <div class="sa-warn" ng-if="form.newClass && !validClass(form.newClass)">Use only letters, numbers, spaces, - and _ (40 at most).</div>
+            </div>
+
+            <div class="sa-sec" ng-if="form.cls && classExists(form.cls)">
+              <h4>{{ form.cls }}</h4>
+              <div class="sa-list" style="margin-bottom:6px;">
+                <div class="sa-item" ng-repeat="car in classCars(form.cls)" ng-class="{sel: car.path === local.myClassCar}" style="cursor:default; align-items:center;">
+                  <span>{{ car.name }} <span class="sa-muted">&middot; {{ car.model }}</span><span class="sa-tag" ng-if="car.path === local.myClassCar">your car</span></span>
+                  <span style="display:flex; gap:4px;">
+                    <button class="sa-btn main" style="flex:none;" ng-if="car.path === local.myClassCar" ng-click="overwriteCar(car)">{{ ui.confirmOverwrite === car.path ? 'Really overwrite?' : 'Overwrite' }}</button>
+                    <button class="sa-btn" style="flex:none;" ng-disabled="server.gameRunning" ng-click="classAction('preview', form.cls, car.path)">Try</button>
+                    <button class="sa-btn stop" style="flex:none;" ng-click="classAction('removeCar', form.cls, car.path)">Remove</button>
+                  </span>
+                </div>
+                <div class="sa-item sa-muted" ng-if="!classCars(form.cls).length">No cars yet, rounds skip this class until it has one.</div>
+              </div>
+              <div class="sa-row sa-muted">Your car: <b style="color:#fff">&nbsp;{{ local.myCarModel ? local.myCarModel + ' (' + local.myCarConfig + ')' : 'none' }}</b></div>
+              <div class="sa-row">
+                <input class="sa-in" placeholder="Name for this car" ng-model="form.carName" ng-change="form.carNameEdited = true" />
+                <button class="sa-btn main" ng-disabled="!local.myCarModel" ng-click="addMyCar()">Add my car</button>
+              </div>
+              <div class="sa-muted" style="margin-bottom:8px;">"Add my car" saves your car's parts, tuning and paint as a new .pc file on the server and adds it to this class.
+                To change a car: "Try" it, change it in the vehicle config menu, then "Overwrite" saves it over the old one (in every class that has it, the old version is kept as .pc.bak).</div>
+              <div class="sa-muted" ng-if="local.myClassCar && !isInClass(form.cls, local.myClassCar)" style="margin-bottom:8px;">
+                You are driving <b>{{ local.myClassCar }}</b>, which is in another class: pick that class to overwrite it.</div>
+              <div class="sa-row">
+                <input class="sa-in" placeholder="New name" ng-model="form.renameTo" />
+                <button class="sa-btn" ng-disabled="!validClass(form.renameTo) || classExists(form.renameTo)" ng-click="renameClass()">Rename</button>
+                <button class="sa-btn stop" ng-click="deleteClass()">{{ ui.confirmDelete === form.cls ? 'Really delete?' : 'Delete class' }}</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============ ARENA EDITOR ============ -->
+          <div ng-if="ui.tab === 'arenas'">
+            <div class="sa-sec">
+              <h4>1. Pick an arena</h4>
+              <div class="sa-list">
+                <div class="sa-item" ng-repeat="a in local.arenas" ng-class="{sel: a.name === form.editArena}" ng-click="pickArena(a.name)">
+                  <span>{{ a.name }}<span class="sa-tag" ng-if="a.name === server.arena">current</span><span class="sa-tag" ng-if="a.name === local.obstaclesArena">shown</span></span>
+                  <span class="sa-muted">{{ a.goals }} goals &middot; {{ a.spawns }} spawns</span>
+                </div>
+                <div class="sa-item sa-muted" ng-if="!local.arenas.length">No arenas received from the server yet.</div>
+              </div>
+              <div class="sa-row" style="margin-top:6px;">
+                <input class="sa-in" placeholder="Arena name, or a new one" ng-model="form.editArena" />
+                <button class="sa-btn" ng-disabled="!isExisting(form.editArena)" ng-click="editArena(form.editArena)">Show for editing</button>
+              </div>
+              <div class="sa-warn" ng-if="form.editArena && !validName(form.editArena)">Use only letters, numbers, - and _.</div>
+              <div class="sa-muted" ng-if="validName(form.editArena) && !isExisting(form.editArena)">
+                <b>{{ form.editArena }}</b> is a new arena: build its obstacles in the SumoObstacles group and add its goals and spawns below.
+              </div>
+            </div>
+
+            <div class="sa-sec">
+              <h4>2. Obstacles</h4>
+              <div class="sa-row sa-muted" ng-if="local.obstaclesArena">
+                Showing <b style="color:#fff">&nbsp;{{ local.obstaclesArena }}&nbsp;</b> &middot;
+                <span ng-class="local.obstaclesUnpacked ? 'sa-ok' : 'sa-bad'">&nbsp;{{ local.obstaclesUnpacked ? 'unpacked' + (local.obstaclesUnpackedInto ? ' into ' + local.obstaclesUnpackedInto : '') + ', ready to save' : 'not unpacked yet' }}</span>
+              </div>
+              <div class="sa-row sa-muted" ng-if="!local.obstaclesArena">
+                <span ng-class="local.newObstacleGroup ? 'sa-ok' : 'sa-muted'">{{ local.newObstacleGroup ? 'SumoObstacles group exists, ready to save' : 'No arena shown, show one above or create a group for a new arena.' }}</span>
+              </div>
+              <div class="sa-row">
+                <button class="sa-btn" ng-disabled="!local.obstaclesArena || local.obstaclesUnpacked" ng-click="lua('sumoAdminUnpackObstacles()')">Unpack obstacles</button>
+                <button class="sa-btn" ng-click="lua('sumoAdminOpenWorldEditor()')">Open World Editor</button>
+                <button class="sa-btn" ng-disabled="local.newObstacleGroup || local.obstaclesArena" ng-click="lua('sumoAdminCreateObstacleGroup()')">New empty group</button>
+              </div>
+              <div class="sa-row">
+                <button class="sa-btn main" ng-disabled="!validName(form.editArena) || (!local.obstaclesUnpacked && !local.newObstacleGroup)" ng-click="saveObstacles()">Save obstacles to {{ form.editArena || '...' }}</button>
+              </div>
+              <div class="sa-muted">"Show for editing" unpacks the obstacles into the <b>SumoObstacles</b> group by itself. Move, add or delete objects inside that group in the World Editor. For a brand new arena, start from a new empty group. Saving updates the arena for everyone and keeps a .bak of the old version.</div>
+              <div class="sa-warn" ng-if="local.obstaclesArena && form.editArena && local.obstaclesArena !== form.editArena && validName(form.editArena)">
+                The shown obstacles are {{ local.obstaclesArena }}'s, saving copies them to {{ form.editArena }}.
+              </div>
+            </div>
+
+            <div class="sa-sec">
+              <h4>3. Goals &amp; spawns</h4>
+              <div class="sa-row sa-muted">
+                In the scene: <b style="color:#fff">&nbsp;{{ local.sceneGoals }} goals, {{ local.sceneSpawns }} spawns</b>
+                <span ng-if="local.editArena">&nbsp;(from {{ local.editArena }})</span>
+              </div>
+              <div class="sa-row">
+                <button class="sa-btn" ng-click="lua('sumoAdminAddPoint(&quot;goal&quot;)')">+ Goal at my car</button>
+                <button class="sa-btn" ng-disabled="!local.sceneGoals" ng-click="lua('sumoAdminRemovePoint(&quot;goal&quot;)')">Remove goal</button>
+              </div>
+              <div class="sa-row">
+                <button class="sa-btn" ng-click="lua('sumoAdminAddPoint(&quot;spawn&quot;)')">+ Spawn at my car</button>
+                <button class="sa-btn" ng-disabled="!local.sceneSpawns" ng-click="lua('sumoAdminRemovePoint(&quot;spawn&quot;)')">Remove spawn</button>
+                <button class="sa-btn" ng-disabled="!local.sceneSpawns" ng-click="lua('sumoAdminTestSpawn()')">Test spawn</button>
+              </div>
+              <div class="sa-row">
+                <button class="sa-btn main" ng-disabled="!validName(form.editArena) || !local.sceneGoals || !local.sceneSpawns" ng-click="savePoints()">Save goals &amp; spawns to {{ form.editArena || '...' }}</button>
+              </div>
+              <div class="sa-muted">
+                Goals are the <b>goal&lt;N&gt;TSStatic</b> markers and spawns the <b>sumoSpawn_&lt;N&gt;</b> waypoints (blue ball, orange arrow = driving direction). Move or rotate them in the World Editor, duplicating a spawn adds one.
+                Remove and Test use the marker selected in the World Editor, otherwise the one closest to the camera. Saving replaces all of the arena's goals and spawns with the ones in the scene; a goal's rotation is not used.
+              </div>
+            </div>
+
+            <div class="sa-sec">
+              <div class="sa-row">
+                <button class="sa-btn" ng-click="cmd('reload arenas')">Reload arenas from server files</button>
+                <button class="sa-btn" ng-click="hide()">Hide arena</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `,
+    restrict: 'E',
+    link: function (scope) {
+      scope.local = { admin: false, arenas: [], sceneGoals: 0, sceneSpawns: 0 };
+      scope.ui = { tab: 'game', dd: false, ddClass: false, confirmDelete: '', confirmOverwrite: '' };
+      scope.server = {};
+      scope.form = { minutes: 5, arena: '', editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false };
+
+      scope.validName = function (name) { return typeof name === 'string' && /^[A-Za-z0-9_-]+$/.test(name); };
+      scope.isExisting = function (name) { return scope.local.arenas.some(a => a.name === name); };
+      scope.luaStr = function (s) { return '"' + String(s).replace(/[\\"]/g, '\\$&').replace(/\n/g, ' ') + '"'; };
+      scope.serverArenas = function () { return (scope.server.arenas || []).slice().sort((a, b) => a.localeCompare(b)); };
+
+      // ---- classes ----
+      scope.validClass = function (name) { return typeof name === 'string' && name.length <= 40 && /^[A-Za-z0-9 _-]+$/.test(name) && /\S/.test(name); };
+      scope.classExists = function (name) { return !!(scope.server.classes && Object.prototype.hasOwnProperty.call(scope.server.classes, name)); };
+      scope.classNames = function () { return Object.keys(scope.server.classes || {}).sort((a, b) => a.localeCompare(b)); };
+      const carCache = {};
+      scope.classCars = function (name) {
+        const list = (scope.server.classes || {})[name];
+        const paths = Array.isArray(list) ? list : [];
+        const key = name + '|' + paths.join('|');
+        if (!carCache[key]) {
+          carCache[key] = paths.map(function (path) {
+            const parts = path.split('/');
+            return { path: path, model: parts[1] || '', name: (parts[parts.length - 1] || path).replace(/\.pc$/, '') };
+          });
+        }
+        return carCache[key];
+      };
+      scope.pickClass = function (name) { scope.form.cls = name; scope.form.renameTo = name; scope.ui.confirmDelete = ''; };
+      scope.classAction = function (action, cls, value) {
+        scope.lua('sumoAdminClassAction(' + scope.luaStr(action) + ', ' + scope.luaStr(cls) + ', ' + scope.luaStr(value || '') + ')');
+      };
+      scope.setFixedClass = function (name) { scope.ui.ddClass = false; scope.classAction('fixed', name); };
+      scope.createClass = function () {
+        if (!scope.validClass(scope.form.newClass)) return;
+        scope.classAction('create', scope.form.newClass);
+        scope.form.cls = scope.form.newClass;
+        scope.form.renameTo = scope.form.newClass;
+        scope.form.newClass = '';
+      };
+      scope.renameClass = function () {
+        if (!scope.validClass(scope.form.renameTo)) return;
+        scope.classAction('rename', scope.form.cls, scope.form.renameTo);
+        scope.form.cls = scope.form.renameTo;
+      };
+      scope.deleteClass = function () {
+        if (scope.ui.confirmDelete !== scope.form.cls) { scope.ui.confirmDelete = scope.form.cls; return; }
+        scope.classAction('delete', scope.form.cls);
+        scope.ui.confirmDelete = '';
+        scope.form.cls = '';
+      };
+      scope.isInClass = function (cls, path) { return scope.classCars(cls).some(car => car.path === path); };
+      scope.overwriteCar = function (car) {
+        if (scope.ui.confirmOverwrite !== car.path) { scope.ui.confirmOverwrite = car.path; return; }
+        scope.ui.confirmOverwrite = '';
+        scope.lua('sumoAdminOverwriteCar(' + scope.luaStr(car.path) + ')');
+      };
+      scope.addMyCar = function () {
+        const name = (scope.form.carName || scope.local.myCarConfig || scope.local.myCarModel || 'SumoCar').replace(/[^A-Za-z0-9 _-]/g, '');
+        scope.lua('sumoAdminAddMyCar(' + scope.luaStr(scope.form.cls) + ', ' + scope.luaStr(name) + ')');
+        scope.form.carNameEdited = false;
+      };
+
+      scope.lua = function (call) {
+        bngApi.engineLua('extensions.Sumo.' + call);
+      };
+      scope.cmd = function (command) {
+        scope.lua('sumoAdminCommand(' + scope.luaStr(command) + ')');
+      };
+
+      scope.close = function () { scope.lua('openSumoAdminMenu(false)'); };
+
+      scope.startGame = function () {
+        const minutes = Math.max(1, Math.min(60, parseInt(scope.form.minutes, 10) || 5));
+        scope.cmd('start ' + minutes);
+      };
+
+      scope.pickArena = function (name) { scope.form.editArena = name; };
+
+      scope.editArena = function (name) {
+        if (!scope.isExisting(name)) return;
+        scope.form.editArena = name;
+        scope.ui.tab = 'arenas';
+        scope.lua('sumoAdminEditArena(' + scope.luaStr(name) + ')');
+      };
+
+      scope.hide = function () {
+        scope.cmd('hide');
+        scope.lua('sumoAdminHideMarkers()');
+      };
+
+      scope.saveObstacles = function () {
+        if (!scope.validName(scope.form.editArena)) return;
+        scope.cmd('save obstacles ' + scope.form.editArena);
+      };
+
+      scope.savePoints = function () {
+        if (!scope.validName(scope.form.editArena)) return;
+        scope.lua('sumoAdminSavePoints(' + scope.luaStr(scope.form.editArena) + ')');
+        $timeout(function () { scope.lua('sumoAdminRefreshPoints()'); }, 1500); // the saved arena comes back from the server
+      };
+
+      scope.$on('sumoAdminLocalState', function (_, state) {
+        scope.$evalAsync(function () {
+          scope.local = Object.assign({}, scope.local, state);
+          if (!scope.form.carNameEdited) scope.form.carName = (state.myCarConfig || '').replace(/[^A-Za-z0-9 _-]/g, '');
+          if (!scope.form.cls && state.myClassCar) { // open the class of the car you are driving
+            const cls = scope.classNames().find(c => scope.isInClass(c, state.myClassCar));
+            if (cls) scope.pickClass(cls);
+          }
+          if (!scope.form.editArena && state.obstaclesArena) scope.form.editArena = state.obstaclesArena;
+        });
+      });
+
+      scope.$on('sumoAdminServerState', function (_, state) {
+        scope.$evalAsync(function () {
+          scope.server = state || {};
+          if (scope.server.roundMinutes && !scope.server.gameRunning) scope.form.minutes = Math.round(scope.server.roundMinutes);
+          if (!scope.form.arena && scope.server.arena) scope.form.arena = scope.server.arena;
+          if (!scope.form.editArena && scope.server.arena) scope.form.editArena = scope.server.arena;
+        });
+      });
+
+      // the local state is cheap (no network), the server state is refreshed less often and after every command
+      let ticks = 0;
+      const poll = $interval(function () {
+        ticks++;
+        scope.lua('getSumoAdminState(' + (ticks % 5 === 0) + ')');
+      }, 1000);
+      scope.$on('$destroy', function () { $interval.cancel(poll); });
+
+      scope.lua('getSumoAdminState(true)');
+    }
+  };
+}]);
