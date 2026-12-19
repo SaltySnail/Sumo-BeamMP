@@ -1114,7 +1114,9 @@ local arrowLightDir = vec3(0.3, -0.4, 0.85):normalized()
 
 local function drawShadedTri(n, a, b, c, r, g, bl, alpha) -- n: outward normal of the face
 	local light = 0.45 + 0.55 * math.max(0, n:dot(arrowLightDir)) -- flat shading with some ambient
-	local col = ColorI(floor(r * light), floor(g * light), floor(bl * light), alpha)
+	local cr, cg, cb = floor(r * light), floor(g * light), floor(bl * light)
+	-- drawTriSolid takes a packed colour number, which BeamNG's global color() makes
+	local col = color and color(cr, cg, cb, alpha) or bit.bor(bit.lshift(cr, 24), bit.lshift(cg, 16), bit.lshift(cb, 8), alpha)
 	debugDrawer:drawTriSolid(a, b, c, col)
 	debugDrawer:drawTriSolid(a, c, b, col) -- both windings, so culling never hides a face
 end
