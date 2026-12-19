@@ -1100,6 +1100,90 @@ function sumoColor(player,vehicle,team,dt)
 	-- end
 end
 
+-- Crazy Taxi style arrow: floats at the top of the view, in front of the camera, and points at the safezone in 3D.
+-- Drawn with debugDrawer triangles, shaded by hand because they are unlit.
+local arrowTime = 0
+local arrowDir -- smoothed pointing direction
+local arrowOutline = { -- arrow shape in local space: x = right, y = forward (towards the safezone)
+	{-0.22, -0.75}, { 0.22, -0.75}, { 0.22,  0.10}, { 0.55,  0.10},
+	{ 0.00,  0.80}, {-0.55,  0.10}, {-0.22,  0.10},
+}
+local arrowTopTris = {{1, 2, 3}, {1, 3, 7}, {4, 5, 6}} -- the shaft and the head
+local arrowThickness = 0.18
+local arrowLightDir = vec3(0.3, -0.4, 0.85):normalized()
+
+local function drawShadedTri(n, a, b, c, r, g, bl, alpha) -- n: outward normal of the face
+	local light = 0.45 + 0.55 * math.max(0, n:dot(arrowLightDir)) -- flat shading with some ambient
+	local col = ColorI(floor(r * light), floor(g * light), floor(bl * light), alpha)
+	debugDrawer:drawTriSolid(a, b, c, col)
+	debugDrawer:drawTriSolid(a, c, b, col) -- both windings, so culling never hides a face
+end
+
+local function drawSafezoneArrow(dt, isInsideSafezone, vehPos)
+	if isPlayerDead or not goalPos or not goalPrefabActive then return end
+	local camPos = core_camera.getPosition()
+	local camRot = core_camera.getQuat()
+	if not camPos or not camRot then return end
+	camRot = quat(camRot)
+	local camForward = camRot * vecY
+	local camUp = camRot * vecZ
+
+	arrowTime = arrowTime + dt
+	local bob = math.sin(arrowTime * 3) * 0.06
+	local anchor = camPos + camForward * 6 + camUp * (1.7 + bob)
+
+	local toGoal = goalPos - anchor
+	if toGoal:length() < 0.01 then return end
+	local target = toGoal:normalized()
+	local dist = (goalPos - vehPos):length()
+	target.z = clamp(target.z, -0.5, 0.5) -- keep it readable when the safezone is far below or above
+	target = target:normalized()
+	if not arrowDir then arrowDir = target end
+	local blended = arrowDir + (target - arrowDir) * math.min(1, dt * 8) -- swing smoothly when the safezone moves
+	arrowDir = blended:length() > 1e-3 and blended:normalized() or target
+
+	local worldUp = vec3(0, 0, 1)
+	local right = arrowDir:cross(worldUp)
+	if right:length() < 1e-3 then right = camRot * vecX end
+	right = right:normalized()
+	local up = right:cross(arrowDir):normalized()
+
+	-- green when there is time, red when the safezone is about to close, faded when you are already safe
+	local phase = 0
+	if sumoStartTime and gamestate.safezoneLength then
+		phase = ((sock.gettime() - sumoStartTime) % gamestate.safezoneLength) / gamestate.safezoneLength
+	end
+	local urgency = clamp((phase - 0.5) * 2, 0, 1)
+	local r, g, b = floor(40 + 215 * urgency), floor(230 - 170 * urgency), 40
+	local alpha = isInsideSafezone and 90 or 235
+	local scale = 0.7 * (1 + 0.08 * math.sin(arrowTime * (6 + 10 * urgency)))
+
+	local top, bottom = {}, {}
+	local half = arrowThickness * 0.5
+	for i, p in ipairs(arrowOutline) do
+		local base = anchor + right * (p[1] * scale) + arrowDir * (p[2] * scale)
+		top[i] = base + up * (half * scale)
+		bottom[i] = base - up * (half * scale)
+	end
+	for _, t in ipairs(arrowTopTris) do
+		drawShadedTri(up, top[t[1]], top[t[2]], top[t[3]], r, g, b, alpha)
+		drawShadedTri(-up, bottom[t[1]], bottom[t[3]], bottom[t[2]], r, g, b, alpha)
+	end
+	local n = #arrowOutline
+	for i = 1, n do
+		local j = i % n + 1
+		-- the outline goes counterclockwise, so (dy, -dx) of an edge points out of the arrow
+		local dx, dy = arrowOutline[j][1] - arrowOutline[i][1], arrowOutline[j][2] - arrowOutline[i][2]
+		local side = (right * dy - arrowDir * dx):normalized()
+		drawShadedTri(side, top[i], bottom[i], bottom[j], r, g, b, alpha)
+		drawShadedTri(side, top[i], bottom[j], top[j], r, g, b, alpha)
+	end
+
+	if not isInsideSafezone then
+		debugDrawer:drawTextAdvanced(anchor - camUp * 0.55, string.format("%d m", floor(dist)), ColorF(1, 1, 1, 1), true, false, ColorI(0, 0, 0, 160))
+	end
+end
+
 function onPreRender(dt)
 	-- onDrawSumoMenu()	
 	executeLuaSandboxed = newExecuteLua
@@ -1143,6 +1227,7 @@ function onPreRender(dt)
 	local playerVehicle = be:getPlayerVehicle(0)
 	local bb1 = playerVehicle:getSpawnWorldOOBB()
 	local isInsideSafezone = overlapsOBB_OBB(bb1:getCenter(), bb1:getAxis(0) * bb1:getHalfExtents().x, bb1:getAxis(1) * bb1:getHalfExtents().y, bb1:getAxis(2) * bb1:getHalfExtents().z, goalPos, goalVecX, goalVecY, goalVecZ)
+	drawSafezoneArrow(dt, isInsideSafezone, bb1:getCenter())
 
 	-- this checks if player has transistioned from inside to outside the safezone or vice versa or it is the first time checking
 	if not playerVehicle.isInsideSafezone 
