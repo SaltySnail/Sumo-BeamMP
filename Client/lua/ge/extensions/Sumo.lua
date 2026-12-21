@@ -1234,6 +1234,9 @@ local function updateSumoCrowns(dt)
 				obj:setField('decalType', 0, "None")
 				obj.canSave = false
 				obj.scale = vec3(CROWN_WIDTH, CROWN_WIDTH, CROWN_WIDTH)
+				-- moved every frame: like the game's own moving TSStatics (arrowGPS, race markers), keep it out of the
+				-- static shape manager, which batches static shapes and made the crown lag back and forth behind the car
+				obj.dynamic = true
 				obj:registerObject("sumoCrown" .. rank)
 				scenetree.MissionGroup:addObject(obj)
 				crown = {id = obj:getID()}
