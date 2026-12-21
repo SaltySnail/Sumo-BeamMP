@@ -41,6 +41,9 @@ angular.module('beamng.stuff')
           .sa-dd-item:hover { background:#3a3a3a; }
           .sa-dd-item.sel { background:#5a4320; }
           .sa-tag { font-size:10px; background:#e8a33d; color:#000; border-radius:3px; padding:0 4px; margin-left:5px; }
+          .sa-tag.off { background:#666; color:#ddd; }
+          .sa-item.off > span:first-child { color:#888; }
+          .sa-item input[type=checkbox] { margin:0 7px 0 0; vertical-align:middle; cursor:pointer; }
         </style>
 
         <div class="sa-head">
@@ -82,7 +85,7 @@ angular.module('beamng.stuff')
                 <div class="sa-dd">
                   <button class="sa-dd-btn" ng-click="ui.dd = !ui.dd">{{ form.arena || 'Pick an arena' }}</button>
                   <div class="sa-dd-list" ng-if="ui.dd">
-                    <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.arena}" ng-click="form.arena = a; ui.dd = false">{{ a }}</div>
+                    <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.arena}" ng-click="form.arena = a; ui.dd = false">{{ a }}<span class="sa-tag off" ng-if="arenaDisabled(a)">disabled</span></div>
                     <div class="sa-dd-item sa-muted" ng-if="!serverArenas().length">No arenas</div>
                   </div>
                 </div>
@@ -93,6 +96,23 @@ angular.module('beamng.stuff')
                 <button class="sa-btn" ng-disabled="!form.arena" ng-click="editArena(form.arena)">Show with goals &amp; spawns</button>
                 <button class="sa-btn" ng-click="hide()">Hide</button>
               </div>
+            </div>
+
+            <div class="sa-sec">
+              <h4>Arenas in rotation</h4>
+              <div class="sa-list">
+                <div class="sa-item" ng-repeat="a in serverArenas()" ng-class="{off: arenaDisabled(a)}" ng-click="toggleArena(a)">
+                  <span><input type="checkbox" ng-checked="!arenaDisabled(a)" />{{ a }}<span class="sa-tag" ng-if="a === server.arena">current</span></span>
+                  <span class="sa-muted">{{ arenaDisabled(a) ? 'disabled' : '' }}</span>
+                </div>
+                <div class="sa-item sa-muted" ng-if="!serverArenas().length">No arenas</div>
+              </div>
+              <div class="sa-row" style="margin-top:6px;">
+                <button class="sa-btn" ng-disabled="!toList(server.disabledArenas).length" ng-click="enableAllArenas()">Enable all</button>
+              </div>
+              <div class="sa-muted">Unchecked arenas are skipped by random arena picks and arena votes. You can still play them with "Play this arena".</div>
+              <div class="sa-warn" ng-if="serverArenas().length && enabledArenaCount() === 0">Every arena is disabled, so random picks use all of them.</div>
+              <div class="sa-warn" ng-if="enabledArenaCount() === 1">Only one arena is enabled, so there is no arena vote.</div>
             </div>
 
             <div class="sa-sec">
@@ -112,7 +132,7 @@ angular.module('beamng.stuff')
                   <button class="sa-dd-btn" ng-click="ui.ddClass = !ui.ddClass">{{ server.fixedClass || 'Random class each round' }}</button>
                   <div class="sa-dd-list" ng-if="ui.ddClass">
                     <div class="sa-dd-item" ng-class="{sel: !server.fixedClass}" ng-click="setFixedClass('')">Random class each round</div>
-                    <div class="sa-dd-item" ng-repeat="c in classNames()" ng-if="classCars(c).length" ng-class="{sel: c === server.fixedClass}" ng-click="setFixedClass(c)">{{ c }}</div>
+                    <div class="sa-dd-item" ng-repeat="c in classNames()" ng-if="classCars(c).length && !classDisabled(c)" ng-class="{sel: c === server.fixedClass}" ng-click="setFixedClass(c)">{{ c }}</div>
                   </div>
                 </div>
               </div>
@@ -123,8 +143,8 @@ angular.module('beamng.stuff')
             <div class="sa-sec">
               <h4>Classes</h4>
               <div class="sa-list">
-                <div class="sa-item" ng-repeat="c in classNames()" ng-class="{sel: c === form.cls}" ng-click="pickClass(c)">
-                  <span>{{ c }}<span class="sa-tag" ng-if="c === server.fixedClass">every round</span></span>
+                <div class="sa-item" ng-repeat="c in classNames()" ng-class="{sel: c === form.cls, off: classDisabled(c)}" ng-click="pickClass(c)">
+                  <span><input type="checkbox" title="Use this class in random picks" ng-checked="!classDisabled(c)" ng-click="toggleClass(c); $event.stopPropagation()" />{{ c }}<span class="sa-tag" ng-if="c === server.fixedClass">every round</span><span class="sa-tag off" ng-if="classDisabled(c)">disabled</span></span>
                   <span class="sa-muted">{{ classCars(c).length }} cars</span>
                 </div>
                 <div class="sa-item sa-muted" ng-if="!classNames().length">No classes yet.</div>
@@ -134,6 +154,8 @@ angular.module('beamng.stuff')
                 <button class="sa-btn" ng-disabled="!validClass(form.newClass) || classExists(form.newClass)" ng-click="createClass()">Create class</button>
               </div>
               <div class="sa-warn" ng-if="form.newClass && !validClass(form.newClass)">Use only letters, numbers, spaces, - and _ (40 at most).</div>
+              <div class="sa-muted" style="margin-top:6px;">Unchecked classes are skipped when a round picks a random class.</div>
+              <div class="sa-warn" ng-if="classNames().length && enabledClassCount() === 0">Every class with cars is disabled, so random picks use all of them.</div>
             </div>
 
             <div class="sa-sec" ng-if="form.cls && classExists(form.cls)">
@@ -161,6 +183,7 @@ angular.module('beamng.stuff')
               <div class="sa-row">
                 <input class="sa-in" placeholder="New name" ng-model="form.renameTo" />
                 <button class="sa-btn" ng-disabled="!validClass(form.renameTo) || classExists(form.renameTo)" ng-click="renameClass()">Rename</button>
+                <button class="sa-btn" ng-click="toggleClass(form.cls)">{{ classDisabled(form.cls) ? 'Enable class' : 'Disable class' }}</button>
                 <button class="sa-btn stop" ng-click="deleteClass()">{{ ui.confirmDelete === form.cls ? 'Really delete?' : 'Delete class' }}</button>
               </div>
             </div>
@@ -172,7 +195,7 @@ angular.module('beamng.stuff')
               <h4>1. Pick an arena</h4>
               <div class="sa-list">
                 <div class="sa-item" ng-repeat="a in local.arenas" ng-class="{sel: a.name === form.editArena}" ng-click="pickArena(a.name)">
-                  <span>{{ a.name }}<span class="sa-tag" ng-if="a.name === server.arena">current</span><span class="sa-tag" ng-if="a.name === local.obstaclesArena">shown</span></span>
+                  <span>{{ a.name }}<span class="sa-tag" ng-if="a.name === server.arena">current</span><span class="sa-tag" ng-if="a.name === local.obstaclesArena">shown</span><span class="sa-tag off" ng-if="arenaDisabled(a.name)">disabled</span></span>
                   <span class="sa-muted">{{ a.goals }} goals &middot; {{ a.spawns }} spawns</span>
                 </div>
                 <div class="sa-item sa-muted" ng-if="!local.arenas.length">No arenas received from the server yet.</div>
@@ -255,6 +278,35 @@ angular.module('beamng.stuff')
       scope.isExisting = function (name) { return scope.local.arenas.some(a => a.name === name); };
       scope.luaStr = function (s) { return '"' + String(s).replace(/[\\"]/g, '\\$&').replace(/\n/g, ' ') + '"'; };
       scope.serverArenas = function () { return (scope.server.arenas || []).slice().sort((a, b) => a.localeCompare(b)); };
+
+      // ---- disabled arenas & classes ----
+      // the server sends lists, an empty one can arrive as {}
+      scope.toList = function (x) { return Array.isArray(x) ? x : Object.values(x || {}); };
+      scope.arenaDisabled = function (name) { return scope.toList(scope.server.disabledArenas).indexOf(name) !== -1; };
+      scope.classDisabled = function (name) { return scope.toList(scope.server.disabledClasses).indexOf(name) !== -1; };
+      scope.enabledArenaCount = function () { return scope.serverArenas().filter(a => !scope.arenaDisabled(a)).length; };
+      scope.enabledClassCount = function () { return scope.classNames().filter(c => scope.classCars(c).length && !scope.classDisabled(c)).length; };
+      // show the change right away, the server state confirms it after the command
+      function setListed(key, name, disabled) {
+        const list = scope.toList(scope.server[key]).filter(n => n !== name);
+        if (disabled) list.push(name);
+        scope.server[key] = list;
+      }
+      scope.toggleArena = function (name) {
+        const disable = !scope.arenaDisabled(name);
+        setListed('disabledArenas', name, disable);
+        scope.cmd((disable ? 'disable' : 'enable') + ' arena ' + name);
+      };
+      scope.enableAllArenas = function () {
+        scope.server.disabledArenas = [];
+        scope.cmd('enable all arenas');
+      };
+      scope.toggleClass = function (name) {
+        const disable = !scope.classDisabled(name);
+        setListed('disabledClasses', name, disable);
+        if (disable && scope.server.fixedClass === name) scope.server.fixedClass = '';
+        scope.classAction(disable ? 'disable' : 'enable', name);
+      };
 
       // ---- classes ----
       scope.validClass = function (name) { return typeof name === 'string' && name.length <= 40 && /^[A-Za-z0-9 _-]+$/.test(name) && /\S/.test(name); };

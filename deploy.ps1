@@ -15,6 +15,8 @@ function Test-ServerOwnedPath([string]$relativePath) {
     $relativePath -ilike 'Server\Sumo\Data\arenas\*' -or
     # vehicle classes edited in the admin menu
     $relativePath -ieq 'Server\Sumo\Data\allowedConfigs.json' -or
+    # arenas and classes disabled in the admin menu
+    $relativePath -ieq 'Server\Sumo\Data\disabled.json' -or
     $relativePath -ilike 'Server\Sumo\Data\vehicles\*.pc'
 }
 
