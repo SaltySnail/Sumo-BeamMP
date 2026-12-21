@@ -1394,6 +1394,9 @@ local function onGameStateUpdate(state)
 		setSumoLayout(ogUIState['state'],ogUIState['appLayout'],ogUIState['menuItems'])
 		return
 	end
+	-- the radial menu temporarily swaps in the "radial" app layout and puts the previous state back when it closes,
+	-- so never remember it as a layout to return to (restoring it later shows a stale radial menu)
+	if state["appLayout"] == "radial" then return end
 	if state["appLayout"] ~= "sumo" and state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "sumostage" and state["appLayout"] ~= "sumoadmin" and state["appLayout"] ~= "scenario" then
 		ogUIState = state
 	end
