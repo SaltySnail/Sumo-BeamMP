@@ -1111,9 +1111,23 @@ local arrowOutline = { -- arrow shape in local space: x = right, y = forward (to
 local arrowTopTris = {{1, 2, 3}, {1, 3, 7}, {4, 5, 6}} -- the shaft and the head
 local arrowThickness = 0.18
 local arrowLightDir = vec3(0.3, -0.4, 0.85):normalized()
--- The arrow always stays this high above the roof of your car, which leaves room for a podium crown
--- (0.15 m gap + 0.3 m crown) plus the arrow tilting down, so the two never overlap.
-local ARROW_ROOF_CLEARANCE = 1.2
+-- The lowest point of the arrow (tilted, bobbing) is about 0.3 m below its centre, so its centre stays
+-- this high above the roof of your car, or above the top of your podium crown when you have one.
+local ARROW_ROOF_CLEARANCE = 0.35
+local ARROW_CROWN_CLEARANCE = 0.45
+
+local function sumoOwnCrownTop(vehPos) -- top of the podium crown on this car (sumoCrown1-3), or nil
+	for rank = 1, 3 do
+		local crown = scenetree.findObject("sumoCrown" .. rank)
+		if crown then
+			local pos = crown:getPosition()
+			if (vec3(pos.x, pos.y, 0) - vec3(vehPos.x, vehPos.y, 0)):length() < 2 then
+				local box = crown:getWorldBox()
+				return box.maxExtents.z
+			end
+		end
+	end
+end
 
 local function drawShadedTri(n, a, b, c, r, g, bl, alpha) -- n: outward normal of the face
 	local light = 0.45 + 0.55 * math.max(0, n:dot(arrowLightDir)) -- flat shading with some ambient
@@ -1134,18 +1148,19 @@ local function drawSafezoneArrow(dt, isInsideSafezone, vehBox)
 	local camUp = camRot * vecZ
 
 	arrowTime = arrowTime + dt
-	local anchor = camPos + camForward * 6 + camUp * 1.7
+	local anchor = camPos + camForward * 6 + camUp * 1.4
 	-- highest point of the car, also when it is on its side or roof
 	local vehPos, half = vehBox:getCenter(), vehBox:getHalfExtents()
 	local roof = vehPos.z + math.abs(vehBox:getAxis(0).z) * half.x + math.abs(vehBox:getAxis(1).z) * half.y + math.abs(vehBox:getAxis(2).z) * half.z
-	anchor.z = math.max(anchor.z, roof + ARROW_ROOF_CLEARANCE)
+	local crownTop = sumoOwnCrownTop(vehPos)
+	anchor.z = math.max(anchor.z, roof + ARROW_ROOF_CLEARANCE, crownTop and crownTop + ARROW_CROWN_CLEARANCE or -math.huge)
 	anchor.z = anchor.z + math.sin(arrowTime * 3) * 0.06 -- bob
 
 	local toGoal = goalPos - anchor
 	if toGoal:length() < 0.01 then return end
 	local target = toGoal:normalized()
 	local dist = (goalPos - vehPos):length()
-	target.z = clamp(target.z, -0.5, 0.5) -- keep it readable when the safezone is far below or above
+	target.z = clamp(target.z, -0.35, 0.35) -- keep it readable when the safezone is far below or above
 	target = target:normalized()
 	if not arrowDir then arrowDir = target end
 	local blended = arrowDir + (target - arrowDir) * math.min(1, dt * 8) -- swing smoothly when the safezone moves
