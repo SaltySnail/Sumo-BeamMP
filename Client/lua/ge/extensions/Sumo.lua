@@ -1100,13 +1100,32 @@ function sumoColor(player,vehicle,team,dt)
 	-- end
 end
 
+-- Keeps menus closed while a round runs. The game turns every MenuHide into a navigation to the gameplay route,
+-- even when it is already there, so sending it every frame started (and cancelled) a new navigation 30+ times a second.
+-- Only send it when another route is open, and at most every MENU_HIDE_INTERVAL so the previous one can finish.
+local MENU_HIDE_INTERVAL = 0.5 -- s
+local menuHideTimer = 0
+local function blockSumoMenuDuringRound(dt)
+	menuHideTimer = menuHideTimer - dt
+	if menuHideTimer > 0 then return end
+	local router, menuManager = extensions.ui_router, extensions.ui_menuManager
+	if router and router.getCurrent then
+		local current = router.getCurrent()
+		local routeName = current and current.resolved and current.resolved.name
+		local gameplayRoute = menuManager and menuManager.getGameplayRoute and menuManager.getGameplayRoute() or "play"
+		if routeName == "play" or routeName == gameplayRoute then return end
+	end
+	menuHideTimer = MENU_HIDE_INTERVAL
+	guihooks.trigger('MenuHide') -- block menu when game is running
+end
+
 function onPreRender(dt)
 	-- onDrawSumoMenu()	
 	executeLuaSandboxed = newExecuteLua
 	if isSumoAdminEditing and isSumoAdminEditing() then drawSumoAdminMarkers(dt) end
 	if not gamestate.gameRunning then return end
 	handleResetState()	
-	guihooks.trigger('MenuHide') -- block menu when game is running 
+	blockSumoMenuDuringRound(dt)
 	settings.setValue("trafficSimpleVehicles", false)
 	--normalize to fit safezoneLength and give a value between 0 and 1 that indicates how far the time is before exploding:
 	if sumoStartTime and gamestate and gamestate.safezoneLength then
