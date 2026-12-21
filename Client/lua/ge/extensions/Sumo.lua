@@ -1111,6 +1111,9 @@ local arrowOutline = { -- arrow shape in local space: x = right, y = forward (to
 local arrowTopTris = {{1, 2, 3}, {1, 3, 7}, {4, 5, 6}} -- the shaft and the head
 local arrowThickness = 0.18
 local arrowLightDir = vec3(0.3, -0.4, 0.85):normalized()
+-- The arrow always stays this high above the roof of your car, which leaves room for a podium crown
+-- (0.15 m gap + 0.3 m crown) plus the arrow tilting down, so the two never overlap.
+local ARROW_ROOF_CLEARANCE = 1.2
 
 local function drawShadedTri(n, a, b, c, r, g, bl, alpha) -- n: outward normal of the face
 	local light = 0.45 + 0.55 * math.max(0, n:dot(arrowLightDir)) -- flat shading with some ambient
@@ -1121,7 +1124,7 @@ local function drawShadedTri(n, a, b, c, r, g, bl, alpha) -- n: outward normal o
 	debugDrawer:drawTriSolid(a, c, b, col) -- both windings, so culling never hides a face
 end
 
-local function drawSafezoneArrow(dt, isInsideSafezone, vehPos)
+local function drawSafezoneArrow(dt, isInsideSafezone, vehBox)
 	if isPlayerDead or not goalPos or not goalPrefabActive then return end
 	local camPos = core_camera.getPosition()
 	local camRot = core_camera.getQuat()
@@ -1131,8 +1134,12 @@ local function drawSafezoneArrow(dt, isInsideSafezone, vehPos)
 	local camUp = camRot * vecZ
 
 	arrowTime = arrowTime + dt
-	local bob = math.sin(arrowTime * 3) * 0.06
-	local anchor = camPos + camForward * 6 + camUp * (1.7 + bob)
+	local anchor = camPos + camForward * 6 + camUp * 1.7
+	-- highest point of the car, also when it is on its side or roof
+	local vehPos, half = vehBox:getCenter(), vehBox:getHalfExtents()
+	local roof = vehPos.z + math.abs(vehBox:getAxis(0).z) * half.x + math.abs(vehBox:getAxis(1).z) * half.y + math.abs(vehBox:getAxis(2).z) * half.z
+	anchor.z = math.max(anchor.z, roof + ARROW_ROOF_CLEARANCE)
+	anchor.z = anchor.z + math.sin(arrowTime * 3) * 0.06 -- bob
 
 	local toGoal = goalPos - anchor
 	if toGoal:length() < 0.01 then return end
@@ -1182,7 +1189,7 @@ local function drawSafezoneArrow(dt, isInsideSafezone, vehPos)
 	end
 
 	if not isInsideSafezone then
-		debugDrawer:drawTextAdvanced(anchor - camUp * 0.55, string.format("%d m", floor(dist)), ColorF(1, 1, 1, 1), true, false, ColorI(0, 0, 0, 160))
+		debugDrawer:drawTextAdvanced(anchor + camUp * 0.55, string.format("%d m", floor(dist)), ColorF(1, 1, 1, 1), true, false, ColorI(0, 0, 0, 160))
 	end
 end
 
@@ -1229,7 +1236,7 @@ function onPreRender(dt)
 	local playerVehicle = be:getPlayerVehicle(0)
 	local bb1 = playerVehicle:getSpawnWorldOOBB()
 	local isInsideSafezone = overlapsOBB_OBB(bb1:getCenter(), bb1:getAxis(0) * bb1:getHalfExtents().x, bb1:getAxis(1) * bb1:getHalfExtents().y, bb1:getAxis(2) * bb1:getHalfExtents().z, goalPos, goalVecX, goalVecY, goalVecZ)
-	drawSafezoneArrow(dt, isInsideSafezone, bb1:getCenter())
+	drawSafezoneArrow(dt, isInsideSafezone, bb1)
 
 	-- this checks if player has transistioned from inside to outside the safezone or vice versa or it is the first time checking
 	if not playerVehicle.isInsideSafezone 
