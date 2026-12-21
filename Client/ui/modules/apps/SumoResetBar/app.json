@@ -1,15 +1,15 @@
 {
-  "name": "Sumo Reset Bar",
+  "name": "Sumo Reset Prompt",
   "author": "Julianstap",
-  "version": "0.1",
-  "description": "The reset bar that shows how long you need to hold reset to actually reset in sumo",
+  "version": "0.2",
+  "description": "Shown while holding reset in sumo: the repair progress, or why you can't reset right now",
   "directive": "sumoresetbar",
   "domElement": "<sumoresetbar></sumoresetbar>",
   "css": {
-    "width": "500px",
-    "height": "200px",
+    "width": "440px",
+    "height": "130px",
     "top": "0px",
     "left": "0px"
   },
-  "preserveAspectRatio": true
+  "preserveAspectRatio": false
 }
