@@ -1103,6 +1103,7 @@ end
 -- Crazy Taxi style arrow: floats at the top of the view, in front of the camera, and points at the safezone in 3D.
 -- Drawn with debugDrawer triangles, shaded by hand because they are unlit.
 local arrowTime = 0
+local arrowPulse = 0 -- phase of the size pulse, added up per frame so changing its speed never makes it jump
 local arrowDir -- smoothed pointing direction
 local arrowOutline = { -- arrow shape in local space: x = right, y = forward (towards the safezone)
 	{-0.22, -0.75}, { 0.22, -0.75}, { 0.22,  0.10}, { 0.55,  0.10},
@@ -1180,7 +1181,8 @@ local function drawSafezoneArrow(dt, isInsideSafezone, vehBox)
 	local urgency = clamp((phase - 0.5) * 2, 0, 1)
 	local r, g, b = floor(40 + 215 * urgency), floor(230 - 170 * urgency), 40
 	local alpha = isInsideSafezone and 90 or 235
-	local scale = 0.7 * (1 + 0.08 * math.sin(arrowTime * (6 + 10 * urgency)))
+	arrowPulse = (arrowPulse + dt * (4 + 4 * urgency)) % (2 * math.pi) -- a calm pulse that gets a little faster near the end
+	local scale = 0.7 * (1 + (0.03 + 0.03 * urgency) * math.sin(arrowPulse))
 
 	local top, bottom = {}, {}
 	local half = arrowThickness * 0.5
