@@ -1100,8 +1100,122 @@ function sumoColor(player,vehicle,team,dt)
 	-- end
 end
 
+-- ============ Podium crowns ============
+-- Gold, silver and bronze crowns float on top of the cars of the 3 players with the highest total score.
+-- The server sends the total score of everyone online (setSumoCrowns), every client ranks them itself.
+-- Crowns show all the time (in rounds, between rounds and in auto mode), as long as the player has a car.
+local CROWN_SHAPES = {"/art/sumo_crown_gold.dae", "/art/sumo_crown_silver.dae", "/art/sumo_crown_bronze.dae"}
+local CROWN_WIDTH = 0.7 -- m, the shapes are 1 m wide
+local CROWN_GAP = 0.15 -- m between the roof and the crown
+local CROWN_SPIN = 0.8 -- rad/s
+local CROWN_RANK_INTERVAL = 0.5 -- s between rankings, cars spawn and get deleted all the time
+local crownsEnabled = false
+local crownScores = {} -- player name -> total score
+local crownObjects = {} -- rank -> {obj = TSStatic, vehID = game vehicle id}
+local crownRanking = {} -- rank -> {name, score, vehID}
+local crownRankTimer = 0
+local crownAngle = 0
+
+local function removeSumoCrown(rank)
+	local crown = crownObjects[rank]
+	if crown and crown.obj and scenetree.findObjectById(crown.obj:getID()) then crown.obj:delete() end
+	crownObjects[rank] = nil
+end
+
+local function removeSumoCrowns()
+	for rank in pairs(crownObjects) do removeSumoCrown(rank) end
+	crownRanking = {}
+end
+
+local function rankSumoCrowns() -- the 3 highest total scores of everyone online, whether they have a car or not
+	crownRanking = {}
+	if not crownsEnabled then return end
+	local ranked = {}
+	for name, score in pairs(crownScores) do
+		score = tonumber(score) or 0
+		if score > 0 then table.insert(ranked, {name = name, score = score}) end
+	end
+	table.sort(ranked, function(a, b)
+		if a.score ~= b.score then return a.score > b.score end
+		return a.name < b.name
+	end)
+	local carOf = {} -- player name -> {vehID, serverVehID}, one car per player
+	if MPVehicleGE then
+		for serverVehID, vehData in pairs(MPVehicleGE.getVehicles() or {}) do
+			local name, vehID = vehData.ownerName, vehData.gameVehicleID
+			if name and vehID and vehID >= 0 and be:getObjectByID(vehID) then
+				local current = carOf[name]
+				if not current or tostring(serverVehID) < tostring(current.serverVehID) then -- same car on every client
+					carOf[name] = {vehID = vehID, serverVehID = serverVehID}
+				end
+			end
+		end
+	end
+	for rank = 1, math.min(3, #ranked) do
+		local car = carOf[ranked[rank].name]
+		crownRanking[rank] = {name = ranked[rank].name, score = ranked[rank].score, vehID = car and car.vehID}
+	end
+end
+
+local function updateSumoCrowns(dt)
+	if not crownsEnabled then
+		if next(crownObjects) then removeSumoCrowns() end
+		return
+	end
+	crownRankTimer = crownRankTimer - dt
+	if crownRankTimer <= 0 then
+		crownRankTimer = CROWN_RANK_INTERVAL
+		rankSumoCrowns()
+	end
+	crownAngle = (crownAngle + dt * CROWN_SPIN) % (2 * math.pi)
+	local rot = quatFromEuler(0, 0, crownAngle)
+	for rank = 1, 3 do
+		local ranked = crownRanking[rank]
+		local veh = ranked and ranked.vehID and be:getObjectByID(ranked.vehID) -- no car: no crown, the rank stays theirs
+		local player = ranked and gamestate.gameRunning and gamestate.players and gamestate.players[ranked.name]
+		if player and player.dead then veh = nil end -- the crown keeps its rank, it just isn't shown on the wreck
+		local crown = crownObjects[rank]
+		if crown and not scenetree.findObjectById(crown.obj:getID()) then -- gone with a level change
+			crownObjects[rank] = nil
+			crown = nil
+		end
+		if not veh then
+			if crown then removeSumoCrown(rank) end
+		else
+			if not crown then
+				local obj = createObject('TSStatic')
+				obj:setField('shapeName', 0, CROWN_SHAPES[rank])
+				obj:setField('collisionType', 0, "None")
+				obj:setField('decalType', 0, "None")
+				obj.canSave = false
+				obj.scale = vec3(CROWN_WIDTH, CROWN_WIDTH, CROWN_WIDTH)
+				obj:registerObject("sumoCrown" .. rank)
+				scenetree.MissionGroup:addObject(obj)
+				crown = {obj = obj}
+				crownObjects[rank] = crown
+			end
+			-- straight up above the highest point of the car, also when it is on its side or roof
+			local box = veh:getSpawnWorldOOBB()
+			local center, half = box:getCenter(), box:getHalfExtents()
+			local top = math.abs(box:getAxis(0).z) * half.x + math.abs(box:getAxis(1).z) * half.y + math.abs(box:getAxis(2).z) * half.z
+			local transform = QuatF(rot.x, rot.y, rot.z, rot.w):getMatrix()
+			transform:setPosition(vec3(center.x, center.y, center.z + top + CROWN_GAP))
+			crown.obj:setTransform(transform)
+		end
+	end
+end
+
+function setSumoCrowns(data) -- {enabled = bool, scores = {player name = total score}}
+	data = jsonDecode(data or "") or {}
+	crownsEnabled = data.enabled == true
+	crownScores = type(data.scores) == "table" and data.scores or {}
+	crownRankTimer = 0
+	if not crownsEnabled then removeSumoCrowns() end
+end
+
 function onPreRender(dt)
-	-- onDrawSumoMenu()	
+	-- onDrawSumoMenu()
+	updateSumoCrowns(dt)
 	executeLuaSandboxed = newExecuteLua
 	if isSumoAdminEditing and isSumoAdminEditing() then drawSumoAdminMarkers(dt) end
 	if not gamestate.gameRunning then return end
@@ -1205,6 +1319,7 @@ end
 
 function onExtensionUnloaded()
 	-- resetSumoCarColors()
+	setSumoCrowns('{"enabled":false}') -- removes the crowns
 	executeLuaSandboxed = ogLuaExecute
 end
 
@@ -2264,6 +2379,7 @@ if MPGameNetwork then AddEventHandler("cloneVehicleToSpawns",cloneVehicleToSpawn
 if MPGameNetwork then AddEventHandler("sumoTopLeftText",sumoTopLeftText) end
 if MPGameNetwork then AddEventHandler("setSumoStage",setSumoStage) end
 if MPGameNetwork then AddEventHandler("updateSumoStage",updateSumoStage) end
+if MPGameNetwork then AddEventHandler("setSumoCrowns",setSumoCrowns) end
 
 M.requestSumoGameState = requestSumoGameState
 M.receiveSumoGameState = receiveSumoGameState
@@ -2349,6 +2465,7 @@ M.requestSumoStageUi = requestSumoStageUi
 M.sumoChooseVehicle = sumoChooseVehicle
 M.sumoVoteArena = sumoVoteArena
 M.sumoSpectateCycle = sumoSpectateCycle
+M.setSumoCrowns = setSumoCrowns
 
 return M
 --

@@ -9,6 +9,7 @@
     "vehicleSelectionTime":20,
     "arenaVoting":true,
     "arenaVoteOptions":4,
+    "crowns":true,
     "playersNeededForGame": 2,
     "admins": ["Julianstap"],
     "adminPassword": ""

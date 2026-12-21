@@ -100,6 +100,7 @@ angular.module('beamng.stuff')
               <label class="sa-check"><input type="checkbox" ng-model="server.teams" ng-change="cmd('teams ' + server.teams)" /> Teams</label>
               <label class="sa-check"><input type="checkbox" ng-model="server.randomVehicles" ng-change="cmd('random vehicles ' + server.randomVehicles)" /> Random vehicles</label>
               <label class="sa-check"><input type="checkbox" ng-model="server.autoStart" ng-change="cmd('auto ' + server.autoStart)" /> Auto start rounds</label>
+              <label class="sa-check" title="Gold, silver and bronze crowns on the cars of the 3 highest total scores. Can be turned off per class in the Classes tab."><input type="checkbox" ng-model="server.crowns" ng-change="cmd('crowns ' + server.crowns)" /> Crowns for the top 3</label>
             </div>
           </div>
 
@@ -149,6 +150,8 @@ angular.module('beamng.stuff')
                 </div>
                 <div class="sa-item sa-muted" ng-if="!classCars(form.cls).length">No cars yet, rounds skip this class until it has one.</div>
               </div>
+              <label class="sa-check" style="margin-bottom:6px;"><input type="checkbox" ng-checked="classCrowns(form.cls)" ng-click="setClassCrowns(form.cls, !classCrowns(form.cls))" /> Crowns for the top 3 in this class</label>
+              <div class="sa-warn" ng-if="!server.crowns">Crowns are off for every class in the Game tab.</div>
               <div class="sa-row sa-muted">Your car: <b style="color:#fff">&nbsp;{{ local.myCarModel ? local.myCarModel + ' (' + local.myCarConfig + ')' : 'none' }}</b></div>
               <div class="sa-row">
                 <input class="sa-in" placeholder="Name for this car" ng-model="form.carName" ng-change="form.carNameEdited = true" />
@@ -277,6 +280,11 @@ angular.module('beamng.stuff')
       scope.classAction = function (action, cls, value) {
         scope.lua('sumoAdminClassAction(' + scope.luaStr(action) + ', ' + scope.luaStr(cls) + ', ' + scope.luaStr(value || '') + ')');
       };
+      scope.classCrowns = function (name) { // on unless turned off for this class
+        const settings = (scope.server.classSettings || {})[name];
+        return !(settings && settings.crowns === false);
+      };
+      scope.setClassCrowns = function (name, on) { scope.classAction('crowns', name, on ? 'true' : 'false'); };
       scope.setFixedClass = function (name) { scope.ui.ddClass = false; scope.classAction('fixed', name); };
       scope.createClass = function () {
         if (!scope.validClass(scope.form.newClass)) return;
