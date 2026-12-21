@@ -57,6 +57,7 @@ angular.module('beamng.stuff')
             <button class="sa-tab" ng-class="{on: ui.tab === 'game'}" ng-click="ui.tab = 'game'">Game</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'arenas'}" ng-click="ui.tab = 'arenas'">Arena editor</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'classes'}" ng-click="ui.tab = 'classes'">Classes</button>
+            <button class="sa-tab" ng-class="{on: ui.tab === 'settings'}" ng-click="ui.tab = 'settings'">Settings</button>
           </div>
 
           <!-- ============ GAME ============ -->
@@ -96,10 +97,68 @@ angular.module('beamng.stuff')
             </div>
 
             <div class="sa-sec">
-              <h4>Settings</h4>
+              <h4>Quick toggles</h4>
+              <div class="sa-muted" style="margin-bottom:6px;">Not saved: they last until the server restarts or settings.json changes. Save them in the Settings tab to keep them.</div>
               <label class="sa-check"><input type="checkbox" ng-model="server.teams" ng-change="cmd('teams ' + server.teams)" /> Teams</label>
               <label class="sa-check"><input type="checkbox" ng-model="server.randomVehicles" ng-change="cmd('random vehicles ' + server.randomVehicles)" /> Random vehicles</label>
               <label class="sa-check"><input type="checkbox" ng-model="server.autoStart" ng-change="cmd('auto ' + server.autoStart)" /> Auto start rounds</label>
+            </div>
+          </div>
+
+          <!-- ============ SETTINGS ============ -->
+          <div ng-if="ui.tab === 'settings'">
+            <div class="sa-sec">
+              <h4>Rounds</h4>
+              <label class="sa-check" ng-repeat="b in settingChecks.rounds"><input type="checkbox" ng-model="settings[b.key]" ng-change="touch()" /> {{ b.label }}<span class="sa-tag" ng-if="fromEnv(b.key)">env</span></label>
+              <div class="sa-row" ng-repeat="n in settingNumbers">
+                <input class="sa-in sa-num" type="number" min="{{ n.min }}" max="{{ n.max }}" ng-model="settings[n.key]" ng-change="touch()" />
+                <span class="sa-muted">{{ n.label }}</span><span class="sa-tag" ng-if="fromEnv(n.key)">env</span>
+              </div>
+            </div>
+
+            <div class="sa-sec">
+              <h4>Server</h4>
+              <label class="sa-check" ng-repeat="b in settingChecks.server"><input type="checkbox" ng-model="settings[b.key]" ng-change="touch()" /> {{ b.label }}<span class="sa-tag" ng-if="fromEnv(b.key)">env</span></label>
+            </div>
+
+            <div class="sa-sec">
+              <h4>Admins</h4>
+              <div class="sa-list" style="margin-bottom:6px;">
+                <div class="sa-item" ng-repeat="name in settings.admins track by $index" style="cursor:default; align-items:center;">
+                  <span>{{ name }}<span class="sa-tag" ng-if="name === server.myName">you</span></span>
+                  <button class="sa-btn stop" style="flex:none;" ng-click="removeAdmin($index)">Remove</button>
+                </div>
+                <div class="sa-item sa-muted" ng-if="!settings.admins.length">No admins: {{ settings.adminPassword ? 'only players that know the password are admins.' : 'everyone that may use chat commands is an admin.' }}</div>
+              </div>
+              <div class="sa-row">
+                <div class="sa-dd">
+                  <button class="sa-dd-btn" ng-click="ui.ddPlayer = !ui.ddPlayer">Add a player on the server</button>
+                  <div class="sa-dd-list" ng-if="ui.ddPlayer">
+                    <div class="sa-dd-item" ng-repeat="p in playersNotAdmin()" ng-click="addAdmin(p); ui.ddPlayer = false">{{ p }}</div>
+                    <div class="sa-dd-item sa-muted" ng-if="!playersNotAdmin().length" ng-click="ui.ddPlayer = false">Everyone here is an admin</div>
+                  </div>
+                </div>
+              </div>
+              <div class="sa-row">
+                <input class="sa-in" placeholder="Player name (exactly as in BeamMP)" ng-model="form.newAdmin" />
+                <button class="sa-btn" ng-disabled="!form.newAdmin.trim()" ng-click="addAdmin(form.newAdmin); form.newAdmin = ''">Add</button>
+              </div>
+              <div class="sa-row">
+                <input class="sa-in" ng-if="ui.showPassword" type="text" placeholder="No admin password" ng-model="settings.adminPassword" ng-change="touch()" />
+                <input class="sa-in" ng-if="!ui.showPassword" type="password" placeholder="No admin password" ng-model="settings.adminPassword" ng-change="touch()" />
+                <button class="sa-btn" style="flex:none;" ng-click="ui.showPassword = !ui.showPassword">{{ ui.showPassword ? 'Hide' : 'Show' }}</button>
+              </div>
+              <div class="sa-muted">Players that know the password become admin with <b>/sumo admin &lt;password&gt;</b> until the server restarts.<span class="sa-tag" ng-if="fromEnv('adminPassword')">env</span></div>
+            </div>
+
+            <div class="sa-sec">
+              <div class="sa-row">
+                <button class="sa-btn main" ng-disabled="!ui.settingsDirty" ng-click="saveSettings()">Save settings</button>
+                <button class="sa-btn" ng-disabled="!ui.settingsDirty" ng-click="revertSettings()">Undo changes</button>
+              </div>
+              <div class="sa-muted">Saving writes the server's settings.json and applies right away, for everyone.
+                Editing settings.json, allowedConfigs.json or arenas.json on the server by hand also applies within a few seconds.</div>
+              <div class="sa-warn" ng-if="anyFromEnv()">Settings marked <span class="sa-tag" style="margin-left:0">env</span> are set by an environment variable of the server, which wins over settings.json.</div>
             </div>
           </div>
 
@@ -249,7 +308,27 @@ angular.module('beamng.stuff')
       scope.local = { admin: false, arenas: [], sceneGoals: 0, sceneSpawns: 0 };
       scope.ui = { tab: 'game', dd: false, ddClass: false, confirmDelete: '', confirmOverwrite: '' };
       scope.server = {};
-      scope.form = { minutes: 5, arena: '', editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false };
+      scope.settings = { admins: [] };
+      scope.settingChecks = {
+        rounds: [
+          { key: 'autoStart', label: 'Auto start rounds' },
+          { key: 'randomVehicles', label: 'Random vehicles (a class each round)' },
+          { key: 'vehicleSelection', label: 'Let players pick a car of the class' },
+          { key: 'arenaVoting', label: 'Arena voting between rounds' },
+          { key: 'safezoneEndAlarm', label: 'Safe zone end alarm' },
+        ],
+        server: [
+          { key: 'chatCommands', label: 'Chat commands for everyone (/sumo)' },
+          { key: 'blockConsole', label: 'Block the console' },
+          { key: 'blockEditor', label: 'Block the World Editor (admins in the list keep it)' },
+        ],
+      };
+      scope.settingNumbers = [
+        { key: 'playersNeededForGame', label: 'players needed for a round', min: 1, max: 64 },
+        { key: 'vehicleSelectionTime', label: 'seconds to pick a car', min: 5, max: 120 },
+        { key: 'arenaVoteOptions', label: 'arenas to vote on', min: 2, max: 10 },
+      ];
+      scope.form = { minutes: 5, newAdmin: '', arena: '', editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false };
 
       scope.validName = function (name) { return typeof name === 'string' && /^[A-Za-z0-9_-]+$/.test(name); };
       scope.isExisting = function (name) { return scope.local.arenas.some(a => a.name === name); };
@@ -315,6 +394,43 @@ angular.module('beamng.stuff')
         scope.lua('sumoAdminCommand(' + scope.luaStr(command) + ')');
       };
 
+      // ---- settings ----
+      // the form is filled from the server until you change something, then it waits for Save or Undo
+      scope.fromEnv = function (key) { return !!(scope.server.settingsFromEnv && scope.server.settingsFromEnv[key]); };
+      scope.anyFromEnv = function () { return Object.keys(scope.server.settingsFromEnv || {}).length > 0; };
+      scope.touch = function () { scope.ui.settingsDirty = true; };
+      scope.revertSettings = function () {
+        const s = scope.server.settings || {};
+        scope.settings = Object.assign({}, s, { admins: (s.admins || []).slice() });
+        scope.ui.settingsDirty = false;
+      };
+      scope.addAdmin = function (name) {
+        name = String(name || '').trim();
+        if (!name || scope.settings.admins.indexOf(name) !== -1) return;
+        scope.settings.admins.push(name);
+        scope.touch();
+      };
+      scope.removeAdmin = function (index) { scope.settings.admins.splice(index, 1); scope.touch(); };
+      scope.playersNotAdmin = function () {
+        return (scope.server.players || []).filter(p => scope.settings.admins.indexOf(p) === -1).sort((a, b) => a.localeCompare(b));
+      };
+      scope.saveSettings = function () {
+        const out = {};
+        Object.keys(scope.settings).forEach(function (key) {
+          if (scope.fromEnv(key)) return; // the environment variable wins anyway
+          out[key] = scope.settings[key];
+        });
+        scope.settingNumbers.forEach(function (n) {
+          if (out[n.key] === undefined) return;
+          const v = parseInt(out[n.key], 10);
+          out[n.key] = isNaN(v) ? n.min : Math.max(n.min, Math.min(n.max, v));
+        });
+        out.admins = scope.settings.admins.slice();
+        scope.lua('sumoAdminSaveSettings(' + scope.luaStr(JSON.stringify(out)) + ')');
+        scope.ui.settingsDirty = false;
+        $timeout(function () { scope.lua('getSumoAdminState(true)'); }, 500);
+      };
+
       scope.close = function () { scope.lua('openSumoAdminMenu(false)'); };
 
       scope.startGame = function () {
@@ -362,6 +478,7 @@ angular.module('beamng.stuff')
       scope.$on('sumoAdminServerState', function (_, state) {
         scope.$evalAsync(function () {
           scope.server = state || {};
+          if (!scope.ui.settingsDirty && scope.server.settings) scope.revertSettings();
           if (scope.server.roundMinutes && !scope.server.gameRunning) scope.form.minutes = Math.round(scope.server.roundMinutes);
           if (!scope.form.arena && scope.server.arena) scope.form.arena = scope.server.arena;
           if (!scope.form.editArena && scope.server.arena) scope.form.editArena = scope.server.arena;

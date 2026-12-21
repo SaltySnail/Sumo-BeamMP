@@ -97,6 +97,14 @@ local adminPassword = "" -- players can make themselves admin with "/sumo admin 
 local sessionAdmins = {} -- player names that became admin with the password, until the server restarts
 local failedAdminLogins = {} -- player name -> wrong password count
 local MAX_FAILED_ADMIN_LOGINS = 5
+-- Hot reload: the Data files are read again every few seconds (they are small) and applied when their contents changed.
+-- The last contents are remembered here, so files the server writes itself don't count as edits.
+local DATA_FILE_CHECK_INTERVAL = 2 -- seconds
+local dataFileCheckTimer = 0
+local settingsFileContents = nil
+local allowedConfigsFileContents = nil
+local arenasFileContents = nil
+local lastValidArenasContents = nil -- sent to players while arenas.json is broken
 local randomVehicleStartWaitTime = -45 --should be equal or less than -30, tested a bunch with -45 so leaving it at that, but with some restructuring this could be closer to -10 I believe (doesn't work great on Magneto n)
 
 -- The following line was used to generate the allowedConfigs.json file.
@@ -126,16 +134,34 @@ local function randomizeArray(array)
     return newArray
 end
 
+local function readDataFile(name) -- contents of a file in the Data folder, or nil
+	local file = io.open(SUMO_SERVER_DATA_PATH .. name, "r")
+	if not file then return nil end
+	local contents = file:read("*a")
+	file:close()
+	return contents
+end
+
+local function decodeJson(contents) -- nil instead of an error for broken JSON (e.g. a file that is being edited)
+	if type(contents) ~= "string" or contents == "" then return nil end
+	local ok, data = pcall(Util.JsonDecode, contents)
+	if ok and type(data) == "table" then return data end
+	return nil
+end
+
 local function readAllowedConfigs()
-	local file = io.open(SUMO_SERVER_DATA_PATH .. "allowedConfigs.json", "r")
-	if not file then 
+	local contents = readDataFile("allowedConfigs.json")
+	if not contents then
 		print("allowedconfigs.json not found")
 		return
 	end
-	local contents = file:read("*a")
-	file:close()
-	-- print("onPlayerJoin" .. playerID .. ": " .. Util.JsonPrettify(contents))
-	allowedConfigs = Util.JsonDecode(contents)
+	allowedConfigsFileContents = contents
+	local data = decodeJson(contents)
+	if data then
+		allowedConfigs = data
+	else
+		print("allowedConfigs.json is not valid JSON, keeping the classes that were loaded before")
+	end
 end
 
 -- Level data (goals, spawns and obstacles) lives on the server, so arenas can be edited live without rebuilding the client mod.
@@ -175,7 +201,14 @@ function loadSumoArenas() -- (re)reads arenas.json, returns the raw file content
 	end
 	local contents = file:read("*a")
 	file:close()
-	arenaData = Util.JsonDecode(contents) or {}
+	arenasFileContents = contents
+	local data = decodeJson(contents)
+	if not data then
+		print("arenas.json is not valid JSON, keeping the arenas that were loaded before")
+		return lastValidArenasContents
+	end
+	lastValidArenasContents = contents
+	arenaData = data
 	arenaNames = {}
 	amountOfSpawnsOnArena = {}
 	for name, value in pairs(arenaData) do
@@ -218,7 +251,7 @@ end
 
 -- tells the client whether it is an admin, openMenu opens the admin menu right away
 function sendSumoAdminStatus(playerID, openMenu)
-	MP.TriggerClientEvent(playerID, "setSumoAdmin", Util.JsonEncode({admin = isSumoAdmin(playerID), open = openMenu == true, editor = canUseSumoEditor(playerID)}))
+	MP.TriggerClientEvent(playerID, "setSumoAdmin", Util.JsonEncode({admin = isSumoAdmin(playerID), open = openMenu == true, editor = canUseSumoEditor(playerID), console = not blockConsole}))
 end
 
 local function sumoAdminLogin(playerID, password)
@@ -296,6 +329,7 @@ function onInit()
 	MP.RegisterEvent("requestSumoAdminState", "requestSumoAdminState")
 	MP.RegisterEvent("sumoClassAction", "sumoClassAction")
 	MP.RegisterEvent("sumoSaveClassCar", "sumoSaveClassCar")
+	MP.RegisterEvent("sumoSaveSettings", "sumoSaveSettings")
 	MP.RegisterEvent("setSumoJoinNextRound", "setSumoJoinNextRound")
 	MP.RegisterEvent("setSumoList", "setSumoList")
 	MP.RegisterEvent("requestSumoStage", "requestSumoStage")
@@ -1248,6 +1282,7 @@ function sumoGameRunningLoop()
 end
 
 function sumoTimer()
+	checkSumoDataFiles()
 	if randomVehicles and waitingForVehiclesToSpawn then
 		vehicleSpawnWaitTime = vehicleSpawnWaitTime + 1
 		if vehicleSpawnWaitTime > MAX_VEHICLE_SPAWN_WAIT_TIME then
@@ -1625,33 +1660,217 @@ function selectRandomArena()
 	onSumoArenaChange()
 end
 
-function loadSettings()
-	local file = io.open(SUMO_SERVER_DATA_PATH .. "settings.json", "r")
-    if file then
-      local content = file:read("*all") -- Read the entire file content
-      file:close()
-      local data = Util.JsonDecode(content) -- Decode the JSON data
-		if data then
-			autoStart = (os.getenv("SUMO_AUTO_START") and (os.getenv("SUMO_AUTO_START"):lower() == "true")) or data["autoStart"]
-			commandsAllowed = (os.getenv("SUMO_CHAT_COMMANDS") and (os.getenv("SUMO_CHAT_COMMANDS"):lower() == "true")) or data["chatCommands"]
-			safezoneEndAlarm = (os.getenv("SUMO_SAFE_ZONE_END_ALARM") and (os.getenv("SUMO_SAFE_ZONE_END_ALARM"):lower() == "true")) or data["safezoneEndAlarm"]
-			randomVehicles = (os.getenv("SUMO_RANDOM_VEHICLES") and (os.getenv("SUMO_RANDOM_VEHICLES"):lower() == "true")) or data["randomVehicles"]
-			playersNeededForGame = tonumber(os.getenv("SUMO_PLAYER_NEEDED_FOR_GAME")) or data["playersNeededForGame"]
-			blockConsole = (os.getenv("SUMO_BLOCK_CONSOLE") and (os.getenv("SUMO_BLOCK_CONSOLE"):lower() == "true")) or data["blockConsole"]
-			blockEditor = (os.getenv("SUMO_BLOCK_EDITOR") and (os.getenv("SUMO_BLOCK_EDITOR"):lower() == "true")) or data["blockEditor"]
-			vehicleSelection = (os.getenv("SUMO_VEHICLE_SELECTION") and (os.getenv("SUMO_VEHICLE_SELECTION"):lower() == "true")) or data["vehicleSelection"] or false
-			vehicleSelectionTime = tonumber(os.getenv("SUMO_VEHICLE_SELECTION_TIME")) or tonumber(data["vehicleSelectionTime"]) or vehicleSelectionTime
-			arenaVoting = (os.getenv("SUMO_ARENA_VOTING") and (os.getenv("SUMO_ARENA_VOTING"):lower() == "true")) or data["arenaVoting"] or false
-			arenaVoteOptionCount = tonumber(os.getenv("SUMO_ARENA_VOTE_OPTIONS")) or tonumber(data["arenaVoteOptions"]) or arenaVoteOptionCount
-			sumoAdmins = {}
-			for _, name in ipairs(data["admins"] or {}) do table.insert(sumoAdmins, name) end
-			for _, name in ipairs(data["arenaEditors"] or {}) do table.insert(sumoAdmins, name) end -- older name of "admins"
-			adminPassword = os.getenv("SUMO_ADMIN_PASSWORD") or data["adminPassword"] or ""
+-- settings.json keys that the admin menu can edit, and the environment variables that win over them
+local SETTINGS = {
+	{key = "autoStart", type = "boolean", env = "SUMO_AUTO_START"},
+	{key = "chatCommands", type = "boolean", env = "SUMO_CHAT_COMMANDS"},
+	{key = "blockConsole", type = "boolean", env = "SUMO_BLOCK_CONSOLE"},
+	{key = "blockEditor", type = "boolean", env = "SUMO_BLOCK_EDITOR"},
+	{key = "safezoneEndAlarm", type = "boolean", env = "SUMO_SAFE_ZONE_END_ALARM"},
+	{key = "randomVehicles", type = "boolean", env = "SUMO_RANDOM_VEHICLES"},
+	{key = "vehicleSelection", type = "boolean", env = "SUMO_VEHICLE_SELECTION"},
+	{key = "vehicleSelectionTime", type = "number", env = "SUMO_VEHICLE_SELECTION_TIME", min = 5, max = 120},
+	{key = "arenaVoting", type = "boolean", env = "SUMO_ARENA_VOTING"},
+	{key = "arenaVoteOptions", type = "number", env = "SUMO_ARENA_VOTE_OPTIONS", min = 2, max = 10},
+	{key = "playersNeededForGame", type = "number", env = "SUMO_PLAYER_NEEDED_FOR_GAME", min = 1, max = 64},
+	{key = "admins", type = "names"},
+	{key = "adminPassword", type = "string", env = "SUMO_ADMIN_PASSWORD"},
+}
+
+-- the value of a setting's environment variable when it overrides settings.json, otherwise nil
+-- (true/false settings are only overridden by "true", like before)
+local function settingFromEnv(setting)
+	local value = setting.env and os.getenv(setting.env)
+	if value == nil then return nil end
+	if setting.type == "boolean" then return value:lower() == "true" or nil end
+	if setting.type == "number" then return tonumber(value) end
+	return value
+end
+
+local function applySettings(data)
+	local function get(key)
+		for _, setting in ipairs(SETTINGS) do
+			if setting.key == key then
+				local fromEnv = settingFromEnv(setting)
+				if fromEnv ~= nil then return fromEnv end
+			end
 		end
-    else
-        print("Cannot open file:", path)
-    end
+		return data[key]
+	end
+	autoStart = get("autoStart") == true
+	commandsAllowed = get("chatCommands") == true
+	safezoneEndAlarm = get("safezoneEndAlarm") == true
+	randomVehicles = get("randomVehicles") == true
+	playersNeededForGame = tonumber(get("playersNeededForGame")) or playersNeededForGame
+	blockConsole = get("blockConsole") == true
+	blockEditor = get("blockEditor") == true
+	vehicleSelection = get("vehicleSelection") == true
+	vehicleSelectionTime = tonumber(get("vehicleSelectionTime")) or vehicleSelectionTime
+	arenaVoting = get("arenaVoting") == true
+	arenaVoteOptionCount = tonumber(get("arenaVoteOptions")) or arenaVoteOptionCount
+	sumoAdmins = {}
+	for _, name in ipairs(type(data["admins"]) == "table" and data["admins"] or {}) do table.insert(sumoAdmins, tostring(name)) end
+	for _, name in ipairs(type(data["arenaEditors"]) == "table" and data["arenaEditors"] or {}) do table.insert(sumoAdmins, tostring(name)) end -- older name of "admins"
+	adminPassword = tostring(get("adminPassword") or "")
+end
+
+-- (re)reads settings.json, returns false when it is missing or not valid JSON (the settings that were loaded stay)
+function loadSettings()
+	local contents = readDataFile("settings.json")
+	settingsFileContents = contents
+	local data = decodeJson(contents)
+	if data then
+		applySettings(data)
+	elseif contents then
+		print("settings.json is not valid JSON, keeping the settings that were loaded before")
+	else
+		print("Cannot open file: " .. SUMO_SERVER_DATA_PATH .. "settings.json")
+	end
 	readAllowedConfigs() -- also without random vehicles, the admin menu shows and edits the classes
+	return data ~= nil
+end
+
+-- the settings as the admin menu shows them, plus which ones an environment variable decides
+local function sumoSettingsForMenu()
+	local admins = {}
+	for _, name in ipairs(sumoAdmins) do table.insert(admins, name) end
+	local fromEnv = {}
+	for _, setting in ipairs(SETTINGS) do
+		if settingFromEnv(setting) ~= nil then fromEnv[setting.key] = true end
+	end
+	return {
+		autoStart = autoStart == true,
+		chatCommands = commandsAllowed == true,
+		blockConsole = blockConsole == true,
+		blockEditor = blockEditor == true,
+		safezoneEndAlarm = safezoneEndAlarm == true,
+		randomVehicles = randomVehicles == true,
+		vehicleSelection = vehicleSelection == true,
+		vehicleSelectionTime = vehicleSelectionTime,
+		arenaVoting = arenaVoting == true,
+		arenaVoteOptions = arenaVoteOptionCount,
+		playersNeededForGame = playersNeededForGame,
+		admins = admins,
+		adminPassword = adminPassword,
+	}, fromEnv
+end
+
+-- tells every player what the new settings mean for them: admin or not, World Editor and console blocked or not
+local function onSumoSettingsChanged()
+	for playerID, _ in pairs(MP.GetPlayers() or {}) do
+		if blockConsole then MP.TriggerClientEvent(playerID, "blockConsole", "nil") end
+		if not canUseSumoEditor(playerID) then MP.TriggerClientEvent(playerID, "blockEditor", "nil") end
+		sendSumoAdminStatus(playerID, false)
+		requestSumoAdminState(playerID)
+	end
+end
+
+-- Hot reload: called every second by sumoTimer, reads the Data files every DATA_FILE_CHECK_INTERVAL seconds
+-- and applies the ones whose contents changed (edited by hand, or by another server sharing the folder).
+function checkSumoDataFiles()
+	dataFileCheckTimer = dataFileCheckTimer + 1
+	if dataFileCheckTimer < DATA_FILE_CHECK_INTERVAL then return end
+	dataFileCheckTimer = 0
+
+	local contents = readDataFile("settings.json")
+	if contents and contents ~= settingsFileContents then
+		if loadSettings() then
+			print("settings.json changed, reloaded the settings")
+			onSumoSettingsChanged()
+		end
+	end
+
+	contents = readDataFile("allowedConfigs.json")
+	if contents and contents ~= allowedConfigsFileContents then
+		readAllowedConfigs()
+		print("allowedConfigs.json changed, reloaded the vehicle classes")
+		if fixedClass ~= "" and not (allowedConfigs[fixedClass] and #allowedConfigs[fixedClass] > 0) then fixedClass = "" end
+		for playerID, _ in pairs(MP.GetPlayers() or {}) do requestSumoAdminState(playerID) end
+	end
+
+	contents = readDataFile("arenas.json")
+	if contents and contents ~= arenasFileContents then
+		local before = lastValidArenasContents
+		broadcastSumoArenas()
+		if lastValidArenasContents ~= before then
+			print("arenas.json changed, sent the arenas to everyone")
+			for playerID, _ in pairs(MP.GetPlayers() or {}) do requestSumoAdminState(playerID) end
+		end
+	end
+end
+
+local function cleanSettingValue(setting, value) -- the value to save, or nil when it is invalid
+	if setting.type == "boolean" then
+		if type(value) == "boolean" then return value end
+	elseif setting.type == "number" then
+		value = tonumber(value)
+		if value then return math.max(setting.min, math.min(setting.max, math.floor(value))) end
+	elseif setting.type == "string" then
+		if type(value) == "string" and #value <= 100 then return value end
+	elseif setting.type == "names" then
+		if type(value) ~= "table" then return nil end
+		local names, seen = {}, {}
+		for _, name in ipairs(value) do
+			if type(name) == "string" then
+				name = name:gsub("^%s+", ""):gsub("%s+$", "")
+				if name ~= "" and #name <= 64 and not seen[name] then
+					seen[name] = true
+					table.insert(names, name)
+				end
+			end
+		end
+		return names
+	end
+	return nil
+end
+
+-- data: settings.json keys and their new values, from the admin menu's Settings tab
+function sumoSaveSettings(playerID, data)
+	if not isSumoAdmin(playerID) then
+		MP.SendChatMessage(playerID, "Only admins can change the settings.")
+		sendSumoAdminStatus(playerID, false)
+		return
+	end
+	local changes = decodeJson(data)
+	if not changes then return end
+	local oldContents = readDataFile("settings.json")
+	local settings = decodeJson(oldContents) or {} -- keeps keys the menu doesn't know about
+	local changed = {}
+	for _, setting in ipairs(SETTINGS) do
+		if changes[setting.key] ~= nil then
+			local value = cleanSettingValue(setting, changes[setting.key])
+			if value == nil then
+				MP.SendChatMessage(playerID, "Saving the settings failed: invalid value for " .. setting.key .. ".")
+				return
+			end
+			table.insert(changed, setting.key)
+			settings[setting.key] = value
+		end
+	end
+	if changes.admins ~= nil then settings.arenaEditors = nil end -- merged into admins
+	local function write(contents)
+		local file = io.open(SUMO_SERVER_DATA_PATH .. "settings.json", "w")
+		if not file then return false end
+		file:write(contents)
+		file:close()
+		return true
+	end
+	if not write(Util.JsonPrettify(Util.JsonEncode(settings))) then
+		MP.SendChatMessage(playerID, "Couldn't write settings.json on the server.")
+		return
+	end
+	loadSettings()
+	if not isSumoAdmin(playerID) then -- don't let an admin lock themselves out
+		if oldContents then write(oldContents) end
+		loadSettings()
+		MP.SendChatMessage(playerID, "Not saved: with these settings you would no longer be an admin. Keep your name in the admins list.")
+		requestSumoAdminState(playerID)
+		return
+	end
+	local name = MP.GetPlayerName(playerID)
+	print(name .. " changed the settings: " .. table.concat(changed, ", "))
+	MP.SendChatMessage(playerID, "Saved the settings, they apply right away.")
+	onSumoSettingsChanged()
 end
 
 function aqcuireFileLock(lockFileName) --blocking
@@ -1849,6 +2068,9 @@ end
 
 function requestSumoAdminState(playerID)
 	if not isSumoAdmin(playerID) then return end
+	local settings, settingsFromEnv = sumoSettingsForMenu()
+	local players = {}
+	for _, name in pairs(MP.GetPlayers() or {}) do table.insert(players, name) end
 	MP.TriggerClientEvent(playerID, "setSumoAdminState", Util.JsonEncode({
 		arena = arena,
 		arenas = arenaNames,
@@ -1861,6 +2083,10 @@ function requestSumoAdminState(playerID)
 		classes = allowedConfigs or {},
 		fixedClass = fixedClass,
 		lastClass = class,
+		settings = settings,
+		settingsFromEnv = settingsFromEnv,
+		players = players,
+		myName = MP.GetPlayerName(playerID),
 	}))
 end
 
@@ -2207,6 +2433,8 @@ M.loadScores = loadScores
 M.saveScores = saveScores
 M.setSumoJoinNextRound = setSumoJoinNextRound
 M.loadSettings = loadSettings
+M.sumoSaveSettings = sumoSaveSettings
+M.checkSumoDataFiles = checkSumoDataFiles
 M.setSumoList = setSumoList
 M.banPlayer = banPlayer
 M.unbanPlayer = unbanPlayer
