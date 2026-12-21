@@ -26,6 +26,9 @@ local playerDiedAtTime = 0
 local playerIsResetting = false
 local startResettingTime = 0
 local resetDelay = 1.5 --s
+local resetSpeedLimitKmh = 20 -- players can only reset below this speed
+local playerSpeedKmh = 0
+local resetPromptVisible = false -- the SumoResetBar prompt is shown while the reset button is held
 local isPlayerInReverseGravity = false
 local reverseGravitySubjectId = 0 -- may be unnecessary
 local spectatingPlayer = "" -- player that is being spectated
@@ -83,7 +86,7 @@ motd.description = [[
   [color=#8D8300]Automatic Start:[/color][br] The game starts automatically when five or more players have joined.
   [color=#8D8300]Safezone Mechanics:[/color][br] Every 30 seconds, a new smaller safezone appears.
   [color=#8D8300]Explosive Elimination:[/color][br] Still outside the zone when the timer runs out? You’ll explode!
-  [color=#8D8300]Vehicle Reset:[/color][br] To reset after surviving a safezone, [b]hold the reset in place button[/b] until the progress bar fills—your car will then reset automatically.
+  [color=#8D8300]Vehicle Reset:[/color][br] [b]Hold the reset in place button[/b] until the bar fills to repair your car. You must be outside the safezone and below 20 km/h; if you can't reset yet, holding the button tells you why.
   [color=#8D8300]No Resets After Death:[/color][br] Once eliminated, all reset functions are disabled until the round ends.
   [color=#8D8300]Victory Conditions:[/color][br] You win by being the last player standing, or by being among the survivors after 5 minutes.
   [color=#8D8300]Scoring:[/color][br] You earn 1 point for every safezone you survive. Winners get bonus points equal to zones survived.
@@ -712,22 +715,48 @@ local function onSumoStopResetting()
 	startResettingTime = 0
 end
 
+-- Returns why the player can't reset right now ('safezone' or 'speed'), or nil when they can.
+local function getResetBlockReason()
+	if isPlayerInCircle then return 'safezone' end
+	if not isPlayerBelowSpeedLimit then return 'speed' end
+	return nil
+end
+
+local function setResetPrompt(data)
+	resetPromptVisible = data.state ~= 'hidden'
+	guihooks.trigger('sumoResetPrompt', data)
+end
+
+-- Alive players keep the reset button even while a rule blocks resetting: the vehicle extension
+-- never repairs on its own, it waits for the hold timer below, which only runs while every rule is met.
+-- That way pressing reset always shows the prompt, either the hold progress or why it is blocked.
 function handleResetState()
-	-- print("handleResetState called player in circle: " .. tostring(isPlayerInCircle) .. " below speed limit: " .. tostring(isPlayerBelowSpeedLimit) .. " dead: " .. tostring(isPlayerDead))
-	guihooks.trigger('sumoSetRuleStatus', {rule='Outside Safe Zone', status=isPlayerInCircle})
-	guihooks.trigger('sumoSetRuleStatus', {rule='Speed Limit', status=(isPlayerBelowSpeedLimit==false)}) --somehow this is inverted
-	if not isPlayerInCircle and isPlayerBelowSpeedLimit and not isPlayerDead then
-		disallowSumoResets(blockedInputActionsOnRound) -- player can reset in place
-		guihooks.trigger('sumoSetRuleStatus', {rule='Car Repair', status=false})
-	else		
-		disallowSumoResets(allInputActions) -- player can't reset in place
+	if isPlayerDead then
+		disallowSumoResets(allInputActions)
 		onSumoStopResetting()
-		if not isPlayerDead then
-			guihooks.trigger('sumoSetRuleStatus', {rule='Car Repair', status=true})
-		else
-			guihooks.trigger('sumoSetRuleStatus', {rule='Car Repair', status=false})
-		end
+	else
+		disallowSumoResets(blockedInputActionsOnRound)
 	end
+end
+
+local function updateResetHold()
+	if isPlayerDead or not playerIsResetting then
+		startResettingTime = 0
+		if resetPromptVisible then setResetPrompt({state = 'hidden'}) end
+		return
+	end
+	local timeNow = sock.gettime()
+	local blockReason = getResetBlockReason()
+	if blockReason then
+		startResettingTime = timeNow -- the hold only starts counting once every rule is met
+		setResetPrompt({state = 'blocked', reason = blockReason, speed = playerSpeedKmh, speedLimit = resetSpeedLimitKmh})
+		return
+	end
+	for vehID, _ in pairs(MPVehicleGE.getOwnMap()) do
+		local veh = be:getObjectByID(vehID)
+		veh:queueLuaCommand("Sumo.setTryResettingTime(" .. tostring(timeNow - startResettingTime) .. ")")
+	end
+	setResetPrompt({state = 'holding', progress = (timeNow - startResettingTime) / resetDelay})
 end
 
 -- Function to explode a car by its vehicle ID
@@ -1104,8 +1133,11 @@ function onPreRender(dt)
 	-- onDrawSumoMenu()	
 	executeLuaSandboxed = newExecuteLua
 	if isSumoAdminEditing and isSumoAdminEditing() then drawSumoAdminMarkers(dt) end
-	if not gamestate.gameRunning then return end
-	handleResetState()	
+	if not gamestate.gameRunning then
+		if resetPromptVisible then setResetPrompt({state = 'hidden'}) end
+		return
+	end
+	handleResetState()
 	guihooks.trigger('MenuHide') -- block menu when game is running 
 	settings.setValue("trafficSimpleVehicles", false)
 	--normalize to fit safezoneLength and give a value between 0 and 1 that indicates how far the time is before exploding:
@@ -1113,21 +1145,7 @@ function onPreRender(dt)
 		-- print("Sumo sync timer: " .. sock.gettime() .. " start time: " .. sumoStartTime .. " safezoneLength: " .. gamestate.safezoneLength)
 		guihooks.trigger('sumoSyncTimer', ((sock.gettime() - sumoStartTime) % (gamestate.safezoneLength))/(gamestate.safezoneLength)) -- all in s, but sock.gettime() is with ms precision 
 	end
-	if not isPlayerDead and playerIsResetting then
-		local timeNow = sock.gettime()
-		if startResettingTime and timeNow then 
-			for vehID, _ in pairs(MPVehicleGE.getOwnMap()) do
-				local veh = be:getObjectByID(vehID)
-				veh:queueLuaCommand("Sumo.setTryResettingTime(" .. tostring(timeNow - startResettingTime) .. ")")
-			end
-			local progress = (timeNow - startResettingTime) / resetDelay
-			if progress == 0 then progress = 0.000001 end
-			guihooks.trigger('resetSyncProgress', progress)
-		end
-	else
-		startResettingTime =0
-		guihooks.trigger('resetSyncProgress', 0)
-	end
+	updateResetHold()
 	if simTimeAuthority.get ~= 1 then
 		simTimeAuthority.setInstant(1)
 	end
@@ -1231,7 +1249,8 @@ end
 
 function onSumoAirSpeedKmh(kmh)
 	-- print('onSumoAirSpeedKmh called ' .. kmh)
-	if kmh > 20 then
+	playerSpeedKmh = kmh
+	if kmh > resetSpeedLimitKmh then
 		isPlayerBelowSpeedLimit = false
 	else
 		isPlayerBelowSpeedLimit = true
