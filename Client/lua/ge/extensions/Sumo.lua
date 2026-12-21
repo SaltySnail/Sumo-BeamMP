@@ -1101,24 +1101,30 @@ function sumoColor(player,vehicle,team,dt)
 end
 
 -- ============ Podium crowns ============
--- Gold, silver and bronze crowns sit on the roofs of the cars of the 3 players with the highest total score.
+-- Gold, silver and bronze crowns float on top of the cars of the 3 players with the highest total score.
 -- The server sends the total score of everyone online (setSumoCrowns), every client ranks them itself.
 -- Crowns show all the time (in rounds, between rounds and in auto mode), as long as the player has a car.
 local CROWN_SHAPES = {"/art/sumo_crown_gold.dae", "/art/sumo_crown_silver.dae", "/art/sumo_crown_bronze.dae"}
-local CROWN_WIDTH = 0.7 -- m, the shapes are 1 m wide
-local CROWN_GAP = 0.05 -- m between the roof nodes and the bottom of the crown, the roof's skin is a bit above its nodes
+local CROWN_WIDTH = 0.5 -- m, the shapes are 1 m wide
+local CROWN_GAP = 0.03 -- m between the roof and the crown
+local CROWN_SPIN = 0.8 -- rad/s
 local CROWN_RANK_INTERVAL = 0.5 -- s between rankings, cars spawn and get deleted all the time
 local crownsEnabled = false
 local crownScores = {} -- player name -> total score
-local crownObjects = {} -- rank -> {obj = TSStatic, vehID = game vehicle id}
+local crownObjects = {} -- rank -> {id = scene object id of the crown TSStatic}
 local crownRanking = {} -- rank -> {name, score, vehID}
 local crownRankTimer = 0
-local crownRoofs = {} -- game vehicle id -> {nodes = roof node ids, refNodes, nodeCount}
+local crownAngle = 0
+local crownBoxes = {} -- vehID -> the car's bounding box, kept in the car's own frame (see sumoCrownBox)
+local CROWN_BOX_REFRESH = 2 -- s between box refreshes while the car is (nearly) standing still
 
 local function removeSumoCrown(rank)
 	local crown = crownObjects[rank]
-	if crown and crown.obj and scenetree.findObjectById(crown.obj:getID()) then crown.obj:delete() end
-	crownObjects[rank] = nil
+	crownObjects[rank] = nil -- cleared first, so a failed delete can't leave a stale entry behind
+	-- look the object up by the id stored at creation: calling anything on crown.obj itself throws
+	-- once the game has deleted it (rejoin, server restart, level change)
+	local obj = crown and crown.id and scenetree.findObjectById(crown.id)
+	if obj then pcall(obj.delete, obj) end
 end
 
 local function removeSumoCrowns()
@@ -1156,57 +1162,43 @@ local function rankSumoCrowns() -- the 3 highest total scores of everyone online
 	end
 end
 
--- Left, back and up of the car, from its ref nodes like the game's cameras do, so it moves with the car as it is drawn
-local function sumoCarAxes(veh, refNodes)
-	if refNodes then
-		local ref = veh:getNodePosition(refNodes.ref)
-		local nx = (veh:getNodePosition(refNodes.left) - ref):normalized()
-		local ny = (veh:getNodePosition(refNodes.back) - ref):normalized()
-		return nx, ny, nx:cross(ny):normalized()
-	end
-	local forward, up = vec3(veh:getDirectionVector()):normalized(), vec3(veh:getDirectionVectorUp()):normalized()
-	return up:cross(forward):normalized(), -forward, up
+-- The car's frame from its ref nodes, in absolute double precision positions like the game's cameras use.
+-- getPosition() and getSpawnWorldOOBB() follow the scene object, which jumps on the floating point grid
+-- while the car moves, so anything placed from them shakes back and forth.
+local function sumoCarFrame(veh, refNodes)
+	local ref = vec3(veh:getNodeAbsPositionXYZ(refNodes.ref))
+	local nx = (vec3(veh:getNodeAbsPositionXYZ(refNodes.left)) - ref):normalized()
+	local ny = vec3(veh:getNodeAbsPositionXYZ(refNodes.back)) - ref
+	local nz = nx:cross(ny):normalized()
+	return ref, nx, nz:cross(nx), nz
 end
 
--- Finds a few nodes in the middle of the roof once per car, the crown is tied to them.
--- Antennas, flags and mirrors are left out, they would lift the crown off the roof.
-local function findSumoRoof(vehID, veh)
-	local count = veh:getNodeCount()
-	local roof = crownRoofs[vehID]
-	if roof and roof.nodeCount == count then return roof end
-	if count == 0 then return nil end
+-- The bounding box is read when the car is first seen and then only while it (nearly) stands still,
+-- where the box and the nodes agree, and stored relative to the car's frame.
+local function sumoCrownBox(vehID, veh, dt)
+	local box = crownBoxes[vehID]
+	if box == false then return nil end
+	if box then
+		box.age = box.age + dt
+		if box.age < CROWN_BOX_REFRESH or veh:getVelocity():length() > 1 then return box end
+	end
 	local vehData = extensions.core_vehicle_manager and extensions.core_vehicle_manager.getVehicleData(vehID)
 	local refNodes = vehData and vehData.vdata and vehData.vdata.refNodes and vehData.vdata.refNodes[0]
-	local nx, ny, nz = sumoCarAxes(veh, refNodes)
-	local nodes, minX, maxX = {}, math.huge, -math.huge
-	for id = 0, count - 1 do
-		local p = veh:getNodePosition(id) -- in the car's own axes, so it also works on its side or roof
-		local node = {id = id, x = p:dot(nx), y = p:dot(ny), z = p:dot(nz)}
-		nodes[#nodes + 1] = node
-		minX, maxX = math.min(minX, node.x), math.max(maxX, node.x)
+	if not (refNodes and refNodes.ref and refNodes.left and refNodes.back) then
+		crownBoxes[vehID] = false
+		return nil
 	end
-	local midX, quarterWidth = (minX + maxX) / 2, (maxX - minX) / 4
-	local middle = {} -- the middle half of the width: no mirrors, wheels or fenders
-	for _, node in ipairs(nodes) do
-		if math.abs(node.x - midX) <= quarterWidth then middle[#middle + 1] = node end
-	end
-	if #middle == 0 then return nil end
-	table.sort(middle, function(a, b) return a.z > b.z end)
-	-- an antenna is only a couple of nodes, the roof has many: its height is where the 6th highest node is
-	local roofZ = middle[math.min(6, #middle)].z
-	local band, cx, cy = {}, 0, 0
-	for _, node in ipairs(middle) do
-		if node.z <= roofZ + 0.03 and node.z >= roofZ - 0.1 then
-			band[#band + 1] = node
-			cx, cy = cx + node.x, cy + node.y
-		end
-	end
-	cx, cy = cx / #band, cy / #band
-	table.sort(band, function(a, b) return (a.x - cx)^2 + (a.y - cy)^2 < (b.x - cx)^2 + (b.y - cy)^2 end)
-	roof = {nodeCount = count, refNodes = refNodes, nodes = {}}
-	for i = 1, math.min(4, #band) do roof.nodes[i] = band[i].id end
-	crownRoofs[vehID] = roof
-	return roof
+	local ref, nx, ny, nz = sumoCarFrame(veh, refNodes)
+	local oobb = veh:getSpawnWorldOOBB()
+	local half = oobb:getHalfExtents()
+	local function toCar(v) return vec3(v:dot(nx), v:dot(ny), v:dot(nz)) end
+	box = {
+		refNodes = refNodes, age = 0,
+		center = toCar(oobb:getCenter() - (veh:getPosition() + veh:getNodePosition(refNodes.ref))),
+		axes = {toCar(oobb:getAxis(0) * half.x), toCar(oobb:getAxis(1) * half.y), toCar(oobb:getAxis(2) * half.z)},
+	}
+	crownBoxes[vehID] = box
+	return box
 end
 
 local function updateSumoCrowns(dt)
@@ -1219,18 +1211,20 @@ local function updateSumoCrowns(dt)
 		crownRankTimer = CROWN_RANK_INTERVAL
 		rankSumoCrowns()
 	end
+	crownAngle = (crownAngle + dt * CROWN_SPIN) % (2 * math.pi)
+	local rot = quatFromEuler(0, 0, crownAngle)
 	for rank = 1, 3 do
 		local ranked = crownRanking[rank]
 		local veh = ranked and ranked.vehID and be:getObjectByID(ranked.vehID) -- no car: no crown, the rank stays theirs
 		local player = ranked and gamestate.gameRunning and gamestate.players and gamestate.players[ranked.name]
 		if player and player.dead then veh = nil end -- the crown keeps its rank, it just isn't shown on the wreck
-		local roof = veh and findSumoRoof(ranked.vehID, veh)
 		local crown = crownObjects[rank]
-		if crown and not scenetree.findObjectById(crown.obj:getID()) then -- gone with a level change
+		local crownObj = crown and crown.id and scenetree.findObjectById(crown.id)
+		if crown and not crownObj then -- deleted by the game (level change, rejoin, server restart)
 			crownObjects[rank] = nil
 			crown = nil
 		end
-		if not roof then
+		if not veh then
 			if crown then removeSumoCrown(rank) end
 		else
 			if not crown then
@@ -1242,23 +1236,35 @@ local function updateSumoCrowns(dt)
 				obj.scale = vec3(CROWN_WIDTH, CROWN_WIDTH, CROWN_WIDTH)
 				obj:registerObject("sumoCrown" .. rank)
 				scenetree.MissionGroup:addObject(obj)
-				crown = {obj = obj}
+				crown = {id = obj:getID()}
 				crownObjects[rank] = crown
+				crownObj = obj
 			end
-			-- tied to the roof nodes, tilting with the car
-			local _, back, up = sumoCarAxes(veh, roof.refNodes)
-			local pos = vec3(0, 0, 0)
-			for _, id in ipairs(roof.nodes) do pos = pos + veh:getNodePosition(id) end
-			pos = veh:getPosition() + pos / #roof.nodes + up * CROWN_GAP
-			local rot = quatFromDir(-back, up)
+			-- straight up above the highest point of the car, also when it is on its side or roof
+			local center, top
+			local box = sumoCrownBox(ranked.vehID, veh, dt)
+			if box then
+				local ref, nx, ny, nz = sumoCarFrame(veh, box.refNodes)
+				local function toWorld(v) return nx * v.x + ny * v.y + nz * v.z end
+				center = ref + toWorld(box.center)
+				top = 0
+				for _, axis in ipairs(box.axes) do top = top + math.abs(toWorld(axis).z) end
+			else -- no ref nodes: the scene object's box, which shakes while driving
+				local oobb = veh:getSpawnWorldOOBB()
+				local half = oobb:getHalfExtents()
+				center = oobb:getCenter()
+				top = math.abs(oobb:getAxis(0).z) * half.x + math.abs(oobb:getAxis(1).z) * half.y + math.abs(oobb:getAxis(2).z) * half.z
+			end
 			local transform = QuatF(rot.x, rot.y, rot.z, rot.w):getMatrix()
-			transform:setPosition(pos)
-			crown.obj:setTransform(transform)
+			transform:setPosition(vec3(center.x, center.y, center.z + top + CROWN_GAP))
+			crownObj:setTransform(transform)
 		end
 	end
 end
 
-local function forgetSumoRoof(vehID) crownRoofs[vehID] = nil end -- a new or replaced car has other nodes
+local function forgetSumoCrownBox(vehID) -- respawned or replaced cars get a new box
+	crownBoxes[vehID] = nil
+end
 
 function setSumoCrowns(data) -- {enabled = bool, scores = {player name = total score}}
 	data = jsonDecode(data or "") or {}
@@ -2454,6 +2460,8 @@ M.onSumoSaveObstacles = onSumoSaveObstacles
 M.removeSumoPrefabs = removeSumoPrefabs
 M.setSumoCurrentArena = setSumoCurrentArena
 M.onExtensionUnloaded = onExtensionUnloaded
+M.onVehicleSpawned = forgetSumoCrownBox
+M.onVehicleDestroyed = forgetSumoCrownBox
 M.onResetGameplay = onResetGameplay
 M.allowSumoResets = allowSumoResets
 M.disallowSumoResets = disallowSumoResets
@@ -2521,8 +2529,6 @@ M.sumoChooseVehicle = sumoChooseVehicle
 M.sumoVoteArena = sumoVoteArena
 M.sumoSpectateCycle = sumoSpectateCycle
 M.setSumoCrowns = setSumoCrowns
-M.onVehicleSpawned = forgetSumoRoof
-M.onVehicleDestroyed = forgetSumoRoof
 
 return M
 --
