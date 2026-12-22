@@ -12,6 +12,7 @@ param(
 function Test-ServerOwnedPath([string]$relativePath) {
     $relativePath -ieq 'Server\Sumo\Data\arenas.json' -or
     $relativePath -ieq 'Server\Sumo\Data\scores.json' -or
+    $relativePath -ieq 'Server\Sumo\Data\carStats.json' -or
     $relativePath -ilike 'Server\Sumo\Data\arenas\*' -or
     # vehicle classes edited in the admin menu
     $relativePath -ieq 'Server\Sumo\Data\allowedConfigs.json' -or
