@@ -97,14 +97,11 @@
     {
       "appName":"sumomenu",
       "placement":{
-        "bottom":0,
-        "height":"230px",
-        "left":0,
-        "margin":"auto",
+        "height":"640px",
         "position":"absolute",
-        "right":0,
-        "top":0,
-        "width":"230px"
+        "right":"20px",
+        "top":"60px",
+        "width":"400px"
       }
     },
     {
@@ -127,5 +124,5 @@
   },
   "title":"Sumo Menu",
   "type":"sumomenu",
-  "version":0.3
+  "version":0.4
 }
