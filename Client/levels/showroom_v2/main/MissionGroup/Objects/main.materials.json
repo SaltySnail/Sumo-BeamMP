@@ -488,5 +488,62 @@
       {},
       {}
     ]
+  },
+  "sumo_crown_gold": {
+    "name": "sumo_crown_gold",
+    "mapTo": "sumo_crown_gold",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorMap": "/art/SumoMaterials/sumo_crown_gold_b.png",
+        "normalMap": "/art/SumoMaterials/sumo_crown_nm.png",
+        "roughnessMap": "/art/SumoMaterials/sumo_crown_r.png",
+        "metallicMap": "/art/SumoMaterials/sumo_crown_m.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "sumo_crown_silver": {
+    "name": "sumo_crown_silver",
+    "mapTo": "sumo_crown_silver",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorMap": "/art/SumoMaterials/sumo_crown_silver_b.png",
+        "normalMap": "/art/SumoMaterials/sumo_crown_nm.png",
+        "roughnessMap": "/art/SumoMaterials/sumo_crown_r.png",
+        "metallicMap": "/art/SumoMaterials/sumo_crown_m.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "sumo_crown_bronze": {
+    "name": "sumo_crown_bronze",
+    "mapTo": "sumo_crown_bronze",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorMap": "/art/SumoMaterials/sumo_crown_bronze_b.png",
+        "normalMap": "/art/SumoMaterials/sumo_crown_nm.png",
+        "roughnessMap": "/art/SumoMaterials/sumo_crown_r.png",
+        "metallicMap": "/art/SumoMaterials/sumo_crown_m.png",
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
   }
 }

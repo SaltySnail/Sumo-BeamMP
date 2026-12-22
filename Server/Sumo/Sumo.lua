@@ -63,6 +63,8 @@ local allowedConfigs = {}
 local fixedClass = "" -- class every round uses, empty for a random class each round
 local disabledArenas = {} -- arena name -> true, skipped by random arena picks and votes (Data/disabled.json)
 local disabledClasses = {} -- class name -> true, skipped by random class picks (Data/disabled.json)
+local crowns = true -- gold, silver and bronze crowns on the cars of the 3 players with the highest total score (settings.json "crowns")
+local classSettings = {} -- class name -> options of that class, like {crowns = false} (Data/classSettings.json)
 local amountOfSpawnsOnArena = {}
 local playerJoinsNextRound = {}
 local testingConfigSpawnsTime = 0
@@ -223,6 +225,59 @@ local function getEnabledArenaNames()
 		for _, name in pairs(arenaNames) do table.insert(enabled, name) end
 	end
 	return enabled
+end
+
+-- Per class options, kept apart from allowedConfigs.json so that file stays a plain class -> cars list.
+-- Later this can hold per vehicle options too.
+local function readClassSettings()
+	classSettings = {}
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "classSettings.json", "r")
+	if not file then return end
+	local contents = file:read("*a")
+	file:close()
+	local ok, data = pcall(Util.JsonDecode, contents)
+	if ok and type(data) == "table" then classSettings = data end
+end
+
+local function writeClassSettings()
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "classSettings.json", "w")
+	if not file then return false end
+	file:write(Util.JsonPrettify(Util.JsonEncode(classSettings)))
+	file:close()
+	return true
+end
+
+local function sumoCrownsEnabled() -- crowns can be turned off for everything, or for the class of this round
+	if not crowns then return false end
+	if randomVehicles and class ~= "" and type(classSettings[class]) == "table" and classSettings[class].crowns == false then return false end
+	return true
+end
+
+local function readSumoTotalScores()
+	if useDB then
+		local scoresQuery = db.execute_query("SELECT * FROM scores")
+		local totalScore = {}
+		for _, entry in ipairs(scoresQuery or {}) do totalScore[entry.playername] = entry.score end
+		return totalScore
+	end
+	-- not loadScores(): that takes the scores lock and only saveScores() gives it back, this only reads
+	local file = io.open((SCORE_FOLDER_OVERWRITE ~= "" and SCORE_FOLDER_OVERWRITE or SUMO_SERVER_DATA_PATH) .. "scores.json", "r")
+	if not file then return {} end
+	local contents = file:read("*a")
+	file:close()
+	local ok, data = pcall(Util.JsonDecode, contents or "")
+	if ok and type(data) == "table" then return data end
+	return {}
+end
+
+-- Sends the total score of everyone online, the clients put the crowns on the 3 highest scores that have a car.
+function sendSumoCrowns(playerID, totalScore, leavingPlayer)
+	totalScore = totalScore or readSumoTotalScores()
+	local scores = {}
+	for _, name in pairs(MP.GetPlayers() or {}) do
+		if name ~= leavingPlayer then scores[name] = tonumber(totalScore[name]) or 0 end
+	end
+	MP.TriggerClientEvent(playerID, "setSumoCrowns", Util.JsonEncode({enabled = sumoCrownsEnabled(), scores = scores}))
 end
 
 -- Level data (goals, spawns and obstacles) lives on the server, so arenas can be edited live without rebuilding the client mod.
@@ -655,6 +710,7 @@ function startSumoVehicleSelect()
 	end
 	classPreselected = true
 	vehicleChoices = {}
+	sendSumoCrowns(-1) -- the class can have its crowns turned off
 	setSumoStage("vehicleSelect", {
 		timeLeft = vehicleSelectionTime,
 		duration = vehicleSelectionTime,
@@ -948,6 +1004,7 @@ function sumoGameSetup()
 
 	MP.TriggerClientEventJson(-1, "receiveSumoGameState", gameState)
 	setSumoStage("round", {arena = arena, class = randomVehicles and class or nil})
+	sendSumoCrowns(-1)
 end
 
 function sumoGameEnd(reason)
@@ -1042,6 +1099,7 @@ function sumoGameEnd(reason)
 			player.survivedSafezones = 0
 		end
 		MP.TriggerClientEvent(-1, "onSumoShowScoreboard", Util.JsonEncode(data))
+		sendSumoCrowns(-1, totalScore)
 		if not useDB then
 			saveScores(totalScore)
 		end
@@ -1132,6 +1190,7 @@ function sumo(player, argument)
 		MP.SendChatMessage(player.playerID, "\"/sumo save obstacles \'arena\' \" to save your edited obstacles to the server and update them for everyone (defaults to the current arena).")
 		MP.SendChatMessage(player.playerID, "\"/sumo reload arenas\" to reload all arena files from the server's Data folder.")
 		MP.SendChatMessage(player.playerID, "\"/sumo vehicle select \'true/false\' \" to let players pick a vehicle of the random class before a round.")
+		MP.SendChatMessage(player.playerID, "\"/sumo crowns \'true/false\' \" to show gold, silver and bronze crowns on the cars of the 3 highest total scores (can be turned off per class in the admin menu).")
 		MP.SendChatMessage(player.playerID, "\"/sumo arena vote \'true/false\' \" to let players vote for the next arena in auto mode.")
 		MP.SendChatMessage(player.playerID, "\"/sumo carstats \'class\' \" to show which cars do best in random vehicle rounds (defaults to the current class).")
 		MP.SendChatMessage(player.playerID, "\"/sumo carstats reset\" to reset the car stats.")
@@ -1199,6 +1258,13 @@ function sumo(player, argument)
 		local number = tonumber(string.sub(argument,11,10000))
 		roundLength = number * 60
 		print("Sumo game time limit is now: " .. roundLength)
+	elseif string.find(argument, "^crowns %S") then
+		local value = string.sub(argument,8,10000)
+		if value == "true" or value == "false" then
+			crowns = value == "true"
+			sendSumoCrowns(-1)
+		end
+		MP.SendChatMessage(player.playerID, "Crowns for the 3 highest total scores : " .. tostring(crowns))
 	elseif string.find(argument, "teams %S") then
 		local teamsString = string.sub(argument,7,10000)
 		if teamsString == "true" then
@@ -1648,11 +1714,13 @@ function onPlayerJoin(playerID)
 	end
 	sendSumoAdminStatus(playerID, false)
 	MP.TriggerClientEvent(playerID, "setSumoLayout", "nil")
+	sendSumoCrowns(-1) -- everyone needs the score of the new player
 	requestSumoStage(playerID)
 end
 
 --called whenever a player disconnects from the server
 function onPlayerDisconnect(playerID)
+	sendSumoCrowns(-1, nil, MP.GetPlayerName(playerID)) -- their crown goes to the next highest score
 	gameState.players[MP.GetPlayerName(playerID)] = nil
 	playerJoinsNextRound[MP.GetPlayerName(playerID)] = nil
 end
@@ -1876,6 +1944,7 @@ local function applySettings(data)
 	for _, name in ipairs(type(data["admins"]) == "table" and data["admins"] or {}) do table.insert(sumoAdmins, tostring(name)) end
 	for _, name in ipairs(type(data["arenaEditors"]) == "table" and data["arenaEditors"] or {}) do table.insert(sumoAdmins, tostring(name)) end -- older name of "admins"
 	adminPassword = tostring(get("adminPassword") or "")
+	if os.getenv("SUMO_CROWNS") then crowns = os.getenv("SUMO_CROWNS"):lower() == "true" else crowns = data["crowns"] ~= false end
 end
 
 -- (re)reads settings.json, returns false when it is missing or not valid JSON (the settings that were loaded stay)
@@ -1892,6 +1961,7 @@ function loadSettings()
 	end
 	readAllowedConfigs() -- also without random vehicles, the admin menu shows and edits the classes
 	readDisabled()
+	readClassSettings()
 	return data ~= nil
 end
 
@@ -1928,6 +1998,7 @@ local function onSumoSettingsChanged()
 		sendSumoAdminStatus(playerID, false)
 		requestSumoAdminState(playerID)
 	end
+	sendSumoCrowns(-1) -- "crowns" may have changed
 end
 
 -- Hot reload: called every second by sumoTimer, reads the Data files every DATA_FILE_CHECK_INTERVAL seconds
@@ -2278,6 +2349,8 @@ function requestSumoAdminState(playerID)
 		myName = MP.GetPlayerName(playerID),
 		disabledArenas = sortedKeys(disabledArenas),
 		disabledClasses = sortedKeys(disabledClasses),
+		crowns = crowns == true,
+		classSettings = classSettings,
 	}))
 end
 
@@ -2400,6 +2473,17 @@ function sumoClassAction(playerID, data)
 	elseif not isValidClassName(className) then
 		MP.SendChatMessage(playerID, "Class names can only contain letters, numbers, spaces, - and _.")
 		return
+	elseif action == "crowns" then
+		if not allowedConfigs[className] then return end
+		readClassSettings()
+		if type(classSettings[className]) ~= "table" then classSettings[className] = {} end
+		classSettings[className].crowns = value == true or value == "true"
+		if not writeClassSettings() then
+			MP.SendChatMessage(playerID, "Couldn't write classSettings.json on the server.")
+		else
+			MP.SendChatMessage(playerID, "Crowns are now " .. (classSettings[className].crowns and "on" or "off") .. " for the class " .. className .. ".")
+		end
+		sendSumoCrowns(-1)
 	elseif action == "create" then
 		changeAllowedConfigs(playerID, function()
 			if allowedConfigs[className] then
@@ -2417,6 +2501,11 @@ function sumoClassAction(playerID, data)
 			if disabledClasses[className] then
 				disabledClasses[className] = nil
 				writeDisabled()
+			end
+			readClassSettings()
+			if classSettings[className] ~= nil then
+				classSettings[className] = nil
+				writeClassSettings()
 			end
 			return "Deleted the class " .. className .. " (its .pc files are kept)."
 		end)
@@ -2437,6 +2526,12 @@ function sumoClassAction(playerID, data)
 				disabledClasses[className] = nil
 				disabledClasses[value] = true
 				writeDisabled()
+			end
+			readClassSettings()
+			if classSettings[className] ~= nil then
+				classSettings[value] = classSettings[className]
+				classSettings[className] = nil
+				writeClassSettings()
 			end
 			return "Renamed the class " .. className .. " to " .. value .. "."
 		end)
