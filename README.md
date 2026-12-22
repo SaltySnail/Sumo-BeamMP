@@ -12,6 +12,10 @@ Available Commands:
   - `/sumo vehicle select true/false`
   - `/sumo arena vote true/false`
   - `/sumo carstats` / `/sumo carstats Mini Class` / `/sumo carstats reset`
+  - `/sumo disable arena Containers` / `/sumo enable arena Containers` / `/sumo enable all arenas` (disabled arenas are skipped by random picks and arena votes)
+  - `/sumo disable class Low End` / `/sumo enable class Low End` (disabled classes are skipped by random class picks)
+
+Disabled arenas and classes are saved in `Server/Sumo/Data/disabled.json` and can also be toggled in the admin menu (ctrl+shift+s).
 
 ## Car stats
 

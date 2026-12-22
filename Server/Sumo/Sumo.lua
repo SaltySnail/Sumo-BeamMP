@@ -61,6 +61,8 @@ local SCORE_FOLDER_OVERWRITE = ""
 local BANNED_PLAYERS_FOLDER_OVERWRITE = ""
 local allowedConfigs = {}
 local fixedClass = "" -- class every round uses, empty for a random class each round
+local disabledArenas = {} -- arena name -> true, skipped by random arena picks and votes (Data/disabled.json)
+local disabledClasses = {} -- class name -> true, skipped by random class picks (Data/disabled.json)
 local amountOfSpawnsOnArena = {}
 local playerJoinsNextRound = {}
 local testingConfigSpawnsTime = 0
@@ -162,6 +164,65 @@ local function readAllowedConfigs()
 	else
 		print("allowedConfigs.json is not valid JSON, keeping the classes that were loaded before")
 	end
+end
+
+-- Disabled arenas and classes stay in their files but are skipped when the server picks a random arena,
+-- the arena vote options or a random class. Admins toggle them in the admin menu or with "/sumo enable|disable arena|class <name>".
+-- Stored in Data/disabled.json: {"arenas": [...], "classes": [...]}
+local function readDisabled()
+	disabledArenas, disabledClasses = {}, {}
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "disabled.json", "r")
+	if not file then return end
+	local contents = file:read("*a")
+	file:close()
+	local ok, data = pcall(Util.JsonDecode, contents)
+	if not ok or type(data) ~= "table" then
+		print("disabled.json could not be read, every arena and class is enabled")
+		return
+	end
+	for _, name in ipairs(data.arenas or {}) do disabledArenas[name] = true end
+	for _, name in ipairs(data.classes or {}) do disabledClasses[name] = true end
+end
+
+local function sortedKeys(set)
+	local list = {}
+	for name in pairs(set) do table.insert(list, name) end
+	table.sort(list)
+	return list
+end
+
+local function writeDisabled()
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "disabled.json", "w")
+	if not file then return false end
+	-- written by hand so empty lists stay [] instead of {}
+	local function list(set)
+		local items = {}
+		for _, name in ipairs(sortedKeys(set)) do table.insert(items, '"' .. name:gsub('[\\"]', '\\%0') .. '"') end
+		return "[" .. table.concat(items, ", ") .. "]"
+	end
+	file:write("{\n    \"arenas\": " .. list(disabledArenas) .. ",\n    \"classes\": " .. list(disabledClasses) .. "\n}\n")
+	file:close()
+	return true
+end
+
+local function saveDisabled(playerID, message)
+	if not writeDisabled() then
+		MP.SendChatMessage(playerID, "Couldn't write disabled.json on the server.")
+		return
+	end
+	MP.SendChatMessage(playerID, message)
+end
+
+-- the arenas random picks and votes may use; every arena when all of them are disabled
+local function getEnabledArenaNames()
+	local enabled = {}
+	for _, name in pairs(arenaNames) do
+		if not disabledArenas[name] then table.insert(enabled, name) end
+	end
+	if #enabled == 0 then
+		for _, name in pairs(arenaNames) do table.insert(enabled, name) end
+	end
+	return enabled
 end
 
 -- Level data (goals, spawns and obstacles) lives on the server, so arenas can be edited live without rebuilding the client mod.
@@ -525,8 +586,19 @@ local function pickSumoClass()
 	end
 	local keys = {}
 	for k,v in pairs(allowedConfigs) do
-		if k ~= class and #v > 0 then -- classes without cars can't be played
+		if k ~= class and #v > 0 and not disabledClasses[k] then -- classes without cars can't be played
 			table.insert(keys, k)
+		end
+	end
+	if #keys == 0 and (not allowedConfigs[class] or #allowedConfigs[class] == 0 or disabledClasses[class]) then
+		-- the last class can't be played again: allow any enabled class, then any class with cars
+		for k,v in pairs(allowedConfigs) do
+			if #v > 0 and not disabledClasses[k] then table.insert(keys, k) end
+		end
+		if #keys == 0 then
+			for k,v in pairs(allowedConfigs) do
+				if #v > 0 then table.insert(keys, k) end
+			end
 		end
 	end
 	if #keys > 0 then
@@ -631,7 +703,7 @@ end
 
 function startSumoArenaVote()
 	local candidates = {}
-	for _, name in pairs(arenaNames) do
+	for _, name in pairs(getEnabledArenaNames()) do
 		if name ~= arena then
 			table.insert(candidates, name)
 		end
@@ -717,7 +789,7 @@ function onSumoArenaChange()
 	end
 	if arena == "" or not foundArena then
 		if arenaNames[1] then
-			arena = arenaNames[1]
+			arena = getEnabledArenaNames()[1]
 			print("The requested arena for the sumo gamemode was not on this map, so it will default to the arena " .. arena)
 		else
 			MP.SendChatMessage(-1, "Could not find an arena to play on")
@@ -1063,6 +1135,18 @@ function sumo(player, argument)
 		MP.SendChatMessage(player.playerID, "\"/sumo arena vote \'true/false\' \" to let players vote for the next arena in auto mode.")
 		MP.SendChatMessage(player.playerID, "\"/sumo carstats \'class\' \" to show which cars do best in random vehicle rounds (defaults to the current class).")
 		MP.SendChatMessage(player.playerID, "\"/sumo carstats reset\" to reset the car stats.")
+		MP.SendChatMessage(player.playerID, "\"/sumo disable/enable arena \'arena\' \" to leave an arena out of random picks and votes, or put it back.")
+		MP.SendChatMessage(player.playerID, "\"/sumo enable all arenas\" to enable every disabled arena.")
+		MP.SendChatMessage(player.playerID, "\"/sumo disable/enable class \'class\' \" to leave a vehicle class out of random picks, or put it back.")
+	elseif argument == "enable all arenas" then
+		disabledArenas = {}
+		saveDisabled(player.playerID, "Every arena is enabled again.")
+	elseif string.find(argument, "^disable arena %S") or string.find(argument, "^enable arena %S") then
+		local enable = string.find(argument, "^enable") ~= nil
+		setSumoArenaEnabled(player.playerID, argument:match("^%a+ arena (.+)$"), enable)
+	elseif string.find(argument, "^disable class %S") or string.find(argument, "^enable class %S") then
+		local enable = string.find(argument, "^enable") ~= nil
+		setSumoClassEnabled(player.playerID, argument:match("^%a+ class (.+)$"), enable)
 	elseif argument == "show all" then
 		onSumoArenaChange()
 		showSumoPrefabs(player, true)
@@ -1199,7 +1283,16 @@ function sumo(player, argument)
 			if arenaNames == {} then
 				MP.SendChatMessage(player.playerID, "There are no arenas made for this map, a server restart might fix it or try a different map.")
 			else
-				MP.SendChatMessage(player.playerID, "Possible arenas to play on this map: " .. dump(arenaNames))
+				local enabled, disabled = {}, {}
+				for _, name in pairs(arenaNames) do
+					table.insert(disabledArenas[name] and disabled or enabled, name)
+				end
+				table.sort(enabled)
+				table.sort(disabled)
+				MP.SendChatMessage(player.playerID, "Possible arenas to play on this map: " .. table.concat(enabled, ", "))
+				if #disabled > 0 then
+					MP.SendChatMessage(player.playerID, "Disabled arenas: " .. table.concat(disabled, ", "))
+				end
 			end
 		else
 			MP.SendChatMessage(player.playerID, "I can't " .. argument .. ", try something else (like list arenas).")
@@ -1208,6 +1301,9 @@ function sumo(player, argument)
 		requestedArena = string.sub(argument,7,10000)
 		onSumoArenaChange()
 		MP.SendChatMessage(-1, "Requested arena: " .. requestedArena)
+		if disabledArenas[requestedArena] then
+			MP.SendChatMessage(player.playerID, requestedArena .. " is disabled, it is played now but random picks and votes skip it.")
+		end
 	elseif argument == "stop" and stage.name == "vehicleSelect" then
 		classPreselected = false
 		vehicleChoices = {}
@@ -1709,8 +1805,11 @@ function unmarkSumoVehicleToExplode(playerID, playername)
 end
 
 function selectRandomArena()
+	for i = #possibleArenas, 1, -1 do -- drop arenas that were disabled since the list was made
+		if disabledArenas[possibleArenas[i]] then table.remove(possibleArenas, i) end
+	end
 	if #possibleArenas == 0 then
-		for k,name in pairs(arenaNames) do
+		for k,name in pairs(getEnabledArenaNames()) do
 			table.insert(possibleArenas, name)
 		end 
 	end
@@ -1792,6 +1891,7 @@ function loadSettings()
 		print("Cannot open file: " .. SUMO_SERVER_DATA_PATH .. "settings.json")
 	end
 	readAllowedConfigs() -- also without random vehicles, the admin menu shows and edits the classes
+	readDisabled()
 	return data ~= nil
 end
 
@@ -2176,7 +2276,50 @@ function requestSumoAdminState(playerID)
 		settingsFromEnv = settingsFromEnv,
 		players = players,
 		myName = MP.GetPlayerName(playerID),
+		disabledArenas = sortedKeys(disabledArenas),
+		disabledClasses = sortedKeys(disabledClasses),
 	}))
+end
+
+function setSumoArenaEnabled(playerID, arenaName, enable)
+	local exists = false
+	for _, name in pairs(arenaNames) do
+		if name == arenaName then exists = true end
+	end
+	if not exists then
+		MP.SendChatMessage(playerID, "There is no arena called " .. tostring(arenaName) .. ".")
+		return
+	end
+	if enable then
+		disabledArenas[arenaName] = nil
+		saveDisabled(playerID, arenaName .. " is enabled again.")
+	else
+		disabledArenas[arenaName] = true
+		local message = arenaName .. " is disabled, random picks and arena votes skip it."
+		if #getEnabledArenaNames() == #arenaNames then
+			message = message .. " Every arena is disabled now, so all of them are used anyway."
+		end
+		saveDisabled(playerID, message)
+	end
+end
+
+function setSumoClassEnabled(playerID, className, enable)
+	if not allowedConfigs or not allowedConfigs[className] then
+		MP.SendChatMessage(playerID, "There is no class called " .. tostring(className) .. ".")
+		return
+	end
+	if enable then
+		disabledClasses[className] = nil
+		saveDisabled(playerID, "The class " .. className .. " is enabled again.")
+	else
+		disabledClasses[className] = true
+		local message = "The class " .. className .. " is disabled, random picks skip it."
+		if fixedClass == className then
+			fixedClass = ""
+			message = message .. " Rounds use a random class again."
+		end
+		saveDisabled(playerID, message)
+	end
 end
 
 -- Vehicle classes: allowedConfigs.json maps a class name to .pc files in Data/vehicles/<model>/.
@@ -2234,6 +2377,8 @@ function sumoClassAction(playerID, data)
 		if className == "" or className == nil then
 			fixedClass = ""
 			MP.SendChatMessage(playerID, "Rounds use a random class again.")
+		elseif disabledClasses[className] then
+			MP.SendChatMessage(playerID, "The class " .. tostring(className) .. " is disabled, enable it first.")
 		elseif allowedConfigs[className] and #allowedConfigs[className] > 0 then
 			fixedClass = className
 			MP.SendChatMessage(playerID, "Rounds now always use the class " .. className .. ".")
@@ -2250,6 +2395,8 @@ function sumoClassAction(playerID, data)
 		local contents = file:read("*a")
 		file:close()
 		MP.TriggerClientEvent(playerID, "sumoPreviewClassCar", Util.JsonEncode({path = value, config = contents}))
+	elseif action == "enable" or action == "disable" then
+		setSumoClassEnabled(playerID, className, action == "enable")
 	elseif not isValidClassName(className) then
 		MP.SendChatMessage(playerID, "Class names can only contain letters, numbers, spaces, - and _.")
 		return
@@ -2267,6 +2414,10 @@ function sumoClassAction(playerID, data)
 			if not allowedConfigs[className] then return false end
 			allowedConfigs[className] = nil
 			if fixedClass == className then fixedClass = "" end
+			if disabledClasses[className] then
+				disabledClasses[className] = nil
+				writeDisabled()
+			end
 			return "Deleted the class " .. className .. " (its .pc files are kept)."
 		end)
 	elseif action == "rename" then
@@ -2282,6 +2433,11 @@ function sumoClassAction(playerID, data)
 			allowedConfigs[value] = allowedConfigs[className]
 			allowedConfigs[className] = nil
 			if fixedClass == className then fixedClass = value end
+			if disabledClasses[className] then -- stays disabled under its new name
+				disabledClasses[className] = nil
+				disabledClasses[value] = true
+				writeDisabled()
+			end
 			return "Renamed the class " .. className .. " to " .. value .. "."
 		end)
 	elseif action == "removeCar" then
