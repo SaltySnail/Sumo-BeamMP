@@ -66,6 +66,12 @@ angular.module('beamng.stuff')
         .sm-rule b { display:block; font-size:13px; }
         .sm-rule span { font-size:12px; opacity:0.75; }
 
+        .sm-prompt { padding:14px; margin-bottom:14px; background:rgba(245,166,35,0.16); border:2px solid #f5a623; }
+        .sm-prompt-title { font-size:22px; font-weight:900; text-transform:uppercase; }
+        .sm-prompt-text { font-size:13px; opacity:0.85; margin:4px 0 12px; }
+        .sm-prompt-buttons { display:flex; gap:8px; }
+        .sm-prompt-buttons .sm-button { margin-bottom:0; }
+
         .sm-foot { padding:10px 18px 14px; border-top:1px solid rgba(255,255,255,0.08); }
         .sm-hint { font-size:12px; opacity:0.55; text-align:center; }
       </style>
@@ -79,6 +85,16 @@ angular.module('beamng.stuff')
       </div>
 
       <div class="sm-body">
+        <!-- Shown once to players that just joined the server -->
+        <div class="sm-prompt" ng-if="s.joinPrompt">
+          <div class="sm-prompt-title">Want to play?</div>
+          <div class="sm-prompt-text">{{ promptText() }}</div>
+          <div class="sm-prompt-buttons">
+            <button class="sm-button main" ng-click="answerPrompt(true)">Join next round</button>
+            <button class="sm-button" ng-click="answerPrompt(false)">Just watch</button>
+          </div>
+        </div>
+
         <!-- Round and your status -->
         <div class="sm-status" ng-class="statusClass()">
           <div class="sm-status-line">{{ statusLine() }}</div>
@@ -177,6 +193,7 @@ angular.module('beamng.stuff')
         scope.$evalAsync(function () {
           data = data || {};
           data.alive = asArray(data.alive);
+          if (data.joinPrompt && !scope.s.joinPrompt) scope.ui.rules = true; // new players see the rules right away
           scope.s = data;
         });
       });
@@ -231,6 +248,17 @@ angular.module('beamng.stuff')
         if (!s.gameRunning) return 'You can spectate once a round is running.';
         if (s.countdown) return 'You can spectate once the round has started.';
         return "You can't spectate while you're still in the round.";
+      };
+
+      scope.promptText = function () {
+        const s = scope.s;
+        if (s.gameRunning) return `A round is running on ${s.arena || 'this arena'} right now. Sign up and you'll spawn automatically when the next one starts.`;
+        return "Sign up and you'll spawn automatically when the next round starts. You can change this any time with ctrl+s.";
+      };
+
+      scope.answerPrompt = function (join) {
+        scope.s.joinPrompt = false;
+        bngApi.engineLua(`extensions.Sumo.sumoAnswerJoinPrompt(${join ? 'true' : 'false'})`);
       };
 
       scope.toggleJoinNextRound = function () {

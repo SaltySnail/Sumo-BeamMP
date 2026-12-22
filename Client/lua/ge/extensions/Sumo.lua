@@ -34,6 +34,9 @@ local spectatingPlayer = "" -- player that is being spectated
 local sumoStage = {name = "idle"}
 local stageLayoutActive = false -- the sumostage app layout is shown for the arena vote and vehicle selection
 local pushSumoStageUi -- defined below, sends the stage and spectator state to the UI
+local showSumoJoinPrompt -- defined below, opens the ctrl+s menu asking a new player to join the next round
+local joinPromptTimer = nil -- seconds until the join prompt opens, set once the player is in the world
+local JOIN_PROMPT_DELAY = 1.5 -- lets the UI settle after the welcome screen closes
 
 local ogCamBeforeSpectating = "orbit"
 local ogUIState = "multiplayer"
@@ -1103,6 +1106,13 @@ end
 function onPreRender(dt)
 	-- onDrawSumoMenu()	
 	executeLuaSandboxed = newExecuteLua
+	if joinPromptTimer then
+		joinPromptTimer = joinPromptTimer - dt
+		if joinPromptTimer <= 0 then
+			joinPromptTimer = nil
+			showSumoJoinPrompt()
+		end
+	end
 	if isSumoAdminEditing and isSumoAdminEditing() then drawSumoAdminMarkers(dt) end
 	if not gamestate.gameRunning then return end
 	handleResetState()	
@@ -1405,6 +1415,8 @@ end
 local function onWorldReadyState(state) 
 	if motd.enabled then
 		guihooks.trigger("ChangeState", {state = "scenario-start"})
+	elseif not joinPromptTimer then
+		joinPromptTimer = JOIN_PROMPT_DELAY * 2 -- no welcome screen, ask once the world has loaded
 	end
 	extensions.load("core_funstuff") --TODO: make these function again when extension is unloaded
 	core_funstuff.boost = function()
@@ -1485,6 +1497,7 @@ local function onScenarioUIReady(state)
   end
   if state == "play" then	
 		guihooks.trigger("ChangeState", {state = "play"}) 
+		if not joinPromptTimer then joinPromptTimer = JOIN_PROMPT_DELAY end -- the welcome screen was closed
   end
 end
 
@@ -2014,6 +2027,9 @@ local function sumoAdminRefreshPoints() -- respawn the markers from the arena da
 	if editArenaName then showSumoEditorPoints(editArenaName) end
 end
 
+local joinPromptOpen = false -- the menu shows the "Want to play?" card
+local joinPromptShown = false -- only ask once per visit to the server
+
 -- Everything the ctrl+s menu (SumoMenu app) shows: the round, your own status, who you can spectate and your settings.
 local function setSumoMenuSettings()
 	local me = MPConfig.getNickname()
@@ -2059,7 +2075,8 @@ local function setSumoMenuSettings()
 		countdown = countdown,
 		roundLength = gamestate.roundLength,
 		safezoneLength = gamestate.safezoneLength,
-		teams = gamestate.teams == true
+		teams = gamestate.teams == true,
+		joinPrompt = joinPromptOpen
 	})
 end
 
@@ -2067,6 +2084,7 @@ local function onToggleSumoMenu()
 	print("onToggleSumoMenu called")
 	sumoMenuOpen = not sumoMenuOpen
 	sumoAdminMenuOpen = false
+	if not sumoMenuOpen then joinPromptOpen = false end
 	if sumoMenuOpen then
 		core_gamestate.setGameState(nil, 'sumomenu', nil)
 		setSumoMenuSettings()
@@ -2101,6 +2119,28 @@ end
 
 local function getSumoMenuState()
 	setSumoMenuSettings()
+end
+
+-- New players are asked once whether they want to join the next round, in the ctrl+s menu.
+-- Skipped when they already signed up, are already in the round or have another Sumo menu open.
+showSumoJoinPrompt = function()
+	if joinPromptShown then return end
+	joinPromptShown = true
+	local me = MPConfig.getNickname()
+	if joinNextRound or sumoAdminMenuOpen then return end
+	if gamestate.gameRunning and gamestate.players and gamestate.players[me] then return end
+	joinPromptOpen = true
+	if sumoMenuOpen then
+		setSumoMenuSettings()
+	else
+		onToggleSumoMenu()
+	end
+end
+
+local function sumoAnswerJoinPrompt(join) -- the buttons of the "Want to play?" card
+	joinPromptOpen = false
+	if join then setJoinNextRound(true) end
+	closeSumoMenu()
 end
 
 -- Stages ------------------------------------------------------------------------------------------
@@ -2387,6 +2427,7 @@ M.setAutoSpectate = setAutoSpectate
 M.setJoinNextRound = setJoinNextRound
 M.setSumoMenuSettings = setSumoMenuSettings
 M.closeSumoMenu = closeSumoMenu
+M.sumoAnswerJoinPrompt = sumoAnswerJoinPrompt
 M.sumoMenuOpenAdmin = sumoMenuOpenAdmin
 M.getSumoMenuState = getSumoMenuState
 M.updateAlivePlayers = updateAlivePlayers
