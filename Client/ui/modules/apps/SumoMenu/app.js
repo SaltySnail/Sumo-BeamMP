@@ -1,161 +1,269 @@
+// The ctrl+s menu of the Sumo gamemode, for every player: the state of the round, your own status,
+// joining the next round, spectating and the rules. Lua sends everything in one 'sumoMenuState' event
+// (Sumo.lua setSumoMenuSettings), again on every game state update while the menu is open.
 angular.module('beamng.stuff')
-.directive('sumomenu', ['CanvasShortcuts','$timeout', function (CanvasShortcuts, $timeout) {
+.directive('sumomenu', [function () {
   return {
     template: `
-      <div 
-        style="
-          background: rgba(0,0,0,0.6);
-          padding: 15px;
-          width: 200px;
-          border-radius: 8px;
-          color: #fff;
-          font-family: sans-serif;
-        ">
+    <div class="sm-root">
+      <style>
+        .sm-root { box-sizing:border-box; width:100%; height:100%; display:flex; flex-direction:column; pointer-events:auto;
+          font-family:Roboto, sans-serif; color:#fff; font-size:14px;
+          background:linear-gradient(180deg, rgba(8,10,14,0.94), rgba(8,10,14,0.82)); border-top:4px solid #f5a623; }
+        .sm-root * { box-sizing:border-box; }
+        .sm-head { display:flex; align-items:flex-start; padding:16px 18px 10px; }
+        .sm-kicker { font-size:12px; letter-spacing:3px; text-transform:uppercase; color:#f5a623; font-weight:700; }
+        .sm-title { font-size:28px; font-weight:900; text-transform:uppercase; letter-spacing:1px; line-height:1.1; }
+        .sm-x { margin-left:auto; background:rgba(255,255,255,0.08); border:none; color:#fff; font-size:16px; width:32px; height:32px; cursor:pointer; }
+        .sm-x:hover { background:rgba(255,255,255,0.22); }
+        .sm-body { flex:1 1 auto; overflow-y:auto; padding:0 18px 12px; }
 
-        <!-- Join Next Round -->
-        <div style="margin-bottom:12px;">
-          <label style="display:flex; align-items:center; font-size:14px; cursor:pointer;">
-            <input
-              type="checkbox"
-              ng-model="settings.joinNextRound"
-              ng-change="setJoinNextRound(settings.joinNextRound)"
-              style="margin-right:8px; width:16px; height:16px; cursor:pointer;" />
-            Join Next Round
-          </label>
+        .sm-status { padding:12px 14px; background:rgba(255,255,255,0.06); border-left:4px solid #888; margin-bottom:14px; }
+        .sm-status.playing { border-left-color:#4cd964; }
+        .sm-status.eliminated { border-left-color:#ff4d4d; }
+        .sm-status.spectator, .sm-status.countdown { border-left-color:#f5a623; }
+        .sm-status-line { font-size:20px; font-weight:900; text-transform:uppercase; }
+        .sm-status-sub { font-size:13px; opacity:0.8; margin-top:2px; }
+        .sm-facts { display:flex; gap:8px; margin-top:10px; }
+        .sm-fact { flex:1; background:rgba(0,0,0,0.3); padding:6px 8px; min-width:0; }
+        .sm-fact-label { font-size:10px; letter-spacing:2px; text-transform:uppercase; opacity:0.6; }
+        .sm-fact-value { font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+        .sm-sec { margin-bottom:14px; }
+        .sm-sec-title { font-size:12px; letter-spacing:3px; text-transform:uppercase; color:#f5a623; font-weight:700; margin-bottom:6px; }
+
+        .sm-toggle { display:flex; align-items:center; gap:12px; padding:10px 12px; background:rgba(255,255,255,0.06); cursor:pointer; margin-bottom:6px; }
+        .sm-toggle:hover { background:rgba(255,255,255,0.1); }
+        .sm-toggle-text { flex:1; min-width:0; }
+        .sm-toggle-name { font-weight:700; }
+        .sm-toggle-desc { font-size:12px; opacity:0.7; margin-top:1px; }
+        .sm-switch { flex:0 0 40px; height:22px; border-radius:11px; background:rgba(255,255,255,0.2); position:relative; transition:background 0.15s; }
+        .sm-switch:after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left 0.15s; }
+        .sm-toggle.on .sm-switch { background:#f5a623; }
+        .sm-toggle.on .sm-switch:after { left:21px; }
+
+        .sm-spec-row { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+        .sm-spec-name { flex:1; text-align:center; font-size:18px; font-weight:900; text-transform:uppercase; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .sm-arrow { background:rgba(255,255,255,0.1); border:none; color:#fff; font-size:18px; width:36px; height:36px; cursor:pointer; }
+        .sm-arrow:hover:not([disabled]) { background:rgba(255,255,255,0.25); }
+        .sm-arrow[disabled] { opacity:0.3; cursor:default; }
+        .sm-players { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px; }
+        .sm-player { font-size:12px; padding:4px 8px; background:rgba(255,255,255,0.12); cursor:pointer; }
+        .sm-player:hover { background:rgba(255,255,255,0.25); }
+        .sm-player.on { background:#f5a623; color:#111; font-weight:700; }
+        .sm-button { width:100%; background:rgba(255,255,255,0.12); border:none; color:#fff; padding:8px 12px; cursor:pointer; font-size:13px; margin-bottom:6px; }
+        .sm-button:hover { background:rgba(255,255,255,0.25); }
+        .sm-button.main { background:#f5a623; color:#111; font-weight:800; text-transform:uppercase; letter-spacing:1px; }
+        .sm-button.main:hover { background:#ffb940; }
+        .sm-empty { font-size:13px; opacity:0.65; padding:8px 0; }
+
+        .sm-rules-head { display:flex; align-items:center; cursor:pointer; }
+        .sm-rules-head .sm-sec-title { margin-bottom:0; flex:1; }
+        .sm-caret { color:#f5a623; font-size:12px; }
+        .sm-rules { margin-top:8px; }
+        .sm-rule { padding:7px 0; border-bottom:1px solid rgba(255,255,255,0.08); }
+        .sm-rule:last-child { border-bottom:none; }
+        .sm-rule b { display:block; font-size:13px; }
+        .sm-rule span { font-size:12px; opacity:0.75; }
+
+        .sm-foot { padding:10px 18px 14px; border-top:1px solid rgba(255,255,255,0.08); }
+        .sm-hint { font-size:12px; opacity:0.55; text-align:center; }
+      </style>
+
+      <div class="sm-head">
+        <div>
+          <div class="sm-kicker">Sumo</div>
+          <div class="sm-title">Menu</div>
         </div>
+        <button class="sm-x" ng-click="close()" title="Close (ctrl+s)">&#x2715;</button>
+      </div>
 
-        <!-- Spectating Player -->
-        <div style="margin-bottom:12px;">
-          <div style="font-size:14px; margin-bottom:6px;">Spectating:</div>
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <button ng-click="prevPlayer()" style="background:none; border:none; color:white; font-size:20px;">&#x276E;</button>
-            <div style="flex-grow:1; text-align:center;">{{ currentSpectatingPlayer || 'Select player' }}</div>
-            <button ng-click="nextPlayer()" style="background:none; border:none; color:white; font-size:20px;">&#x276F;</button>
+      <div class="sm-body">
+        <!-- Round and your status -->
+        <div class="sm-status" ng-class="statusClass()">
+          <div class="sm-status-line">{{ statusLine() }}</div>
+          <div class="sm-status-sub">{{ statusSub() }}</div>
+          <div class="sm-facts" ng-if="s.gameRunning">
+            <div class="sm-fact">
+              <div class="sm-fact-label">Arena</div>
+              <div class="sm-fact-value">{{ s.arena || '-' }}</div>
+            </div>
+            <div class="sm-fact">
+              <div class="sm-fact-label">{{ s.countdown ? 'Starts in' : 'Time left' }}</div>
+              <div class="sm-fact-value">{{ s.countdown ? s.countdown + 's' : (s.timeLeft != null ? clock(s.timeLeft) : '-') }}</div>
+            </div>
+            <div class="sm-fact">
+              <div class="sm-fact-label">Alive</div>
+              <div class="sm-fact-value">{{ s.aliveCount }} / {{ s.total }}</div>
+            </div>
           </div>
         </div>
 
-        <!-- Stop Spectating Button -->
-        <div style="margin-bottom:12px;">
-          <button
-            ng-click="stopSpectating()"
-            style="
-              width:100%;
-              padding:8px;
-              border:none;
-              border-radius:4px;
-              background:#444;
-              color:#fff;
-              cursor:pointer;
-              transition:background 0.2s;
-            ">
-            Stop spectating
-          </button>
+        <!-- Joining -->
+        <div class="sm-sec">
+          <div class="sm-sec-title">Playing</div>
+          <div class="sm-toggle" ng-class="{on: s.joinNextRound}" ng-click="toggleJoinNextRound()">
+            <div class="sm-toggle-text">
+              <div class="sm-toggle-name">Join next round</div>
+              <div class="sm-toggle-desc">{{ joinDesc() }}</div>
+            </div>
+            <div class="sm-switch"></div>
+          </div>
         </div>
 
-        <!-- Auto Spectate -->
-        <div>
-          <label style="display:flex; align-items:center; font-size:14px; cursor:pointer;">
-            <input
-              type="checkbox"
-              ng-model="settings.autoSpectate"
-              ng-change="setAutoSpectate(settings.autoSpectate)"
-              style="margin-right:8px; width:16px; height:16px; cursor:pointer;" />
-            Auto Spectate
-          </label>
+        <!-- Spectating -->
+        <div class="sm-sec">
+          <div class="sm-sec-title">Spectate</div>
+          <div ng-if="canSpectate()">
+            <div class="sm-spec-row">
+              <button class="sm-arrow" ng-disabled="!s.alive.length" ng-click="cycle(-1)">&#x276E;</button>
+              <div class="sm-spec-name">{{ s.target || 'Free camera' }}</div>
+              <button class="sm-arrow" ng-disabled="!s.alive.length" ng-click="cycle(1)">&#x276F;</button>
+            </div>
+            <div class="sm-players" ng-if="s.alive.length">
+              <span class="sm-player" ng-repeat="name in s.alive" ng-class="{on: name === s.target}" ng-click="spectate(name)">{{ name }}</span>
+            </div>
+            <div class="sm-empty" ng-if="!s.alive.length">Nobody is left to spectate.</div>
+            <button class="sm-button" ng-if="s.target" ng-click="freeCam()">Back to free camera</button>
+          </div>
+          <div class="sm-empty" ng-if="!canSpectate()">{{ spectateUnavailable() }}</div>
+          <div class="sm-toggle" ng-class="{on: s.autoSpectate}" ng-click="toggleAutoSpectate()">
+            <div class="sm-toggle-text">
+              <div class="sm-toggle-name">Auto spectate</div>
+              <div class="sm-toggle-desc">Follow a player that is still alive a few seconds after you are eliminated.</div>
+            </div>
+            <div class="sm-switch"></div>
+          </div>
         </div>
 
+        <!-- Rules -->
+        <div class="sm-sec">
+          <div class="sm-rules-head" ng-click="ui.rules = !ui.rules">
+            <div class="sm-sec-title">How to play</div>
+            <span class="sm-caret" ng-if="ui.rules">&#x25B2;</span>
+            <span class="sm-caret" ng-if="!ui.rules">&#x25BC;</span>
+          </div>
+          <div class="sm-rules" ng-if="ui.rules">
+            <div class="sm-rule"><b>Join</b><span>Spawn any car to join. If a round is already running, turn on Join next round to spawn automatically when it ends.</span></div>
+            <div class="sm-rule"><b>Stay in the safezone</b><span>Every {{ s.safezoneLength || 30 }} seconds a new, smaller safezone appears. Still outside it when the timer runs out? You explode.</span></div>
+            <div class="sm-rule"><b>Resetting</b><span>After surviving a safezone, hold the reset in place button until the bar fills to reset your car. Once eliminated you can't reset until the round ends.</span></div>
+            <div class="sm-rule"><b>Winning</b><span>Be the last one standing, or survive until the round ends after {{ clock(s.roundLength || 300) }}.</span></div>
+            <div class="sm-rule"><b>Scoring</b><span>1 point for every safezone you survive. Winners get bonus points equal to the zones they survived.</span></div>
+          </div>
+        </div>
       </div>
+
+      <div class="sm-foot">
+        <button class="sm-button main" ng-if="s.admin" ng-click="openAdmin()">Admin menu</button>
+        <div class="sm-hint">Press ctrl+s to close{{ s.admin ? ', ctrl+shift+s for the admin menu' : '' }}</div>
+      </div>
+    </div>
     `,
     restrict: 'E',
-    link: function(scope) {
-      scope.settings = {
-        joinNextRound: true,
-        autoSpectate: true
+    link: function (scope) {
+      scope.ui = {rules: false};
+      scope.s = {joinNextRound: false, autoSpectate: true, alive: [], status: 'idle'};
+
+      function asArray(value) { // empty Lua tables can arrive as {}
+        if (Array.isArray(value)) return value;
+        return value && typeof value === 'object' ? Object.values(value) : [];
+      }
+
+      function luaString(text) {
+        return '"' + String(text).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+      }
+
+      scope.$on('sumoMenuState', function (_, data) {
+        scope.$evalAsync(function () {
+          data = data || {};
+          data.alive = asArray(data.alive);
+          scope.s = data;
+        });
+      });
+
+      scope.clock = function (seconds) {
+        seconds = Math.max(0, Math.round(seconds || 0));
+        const m = Math.floor(seconds / 60), s = seconds % 60;
+        return m + ':' + (s < 10 ? '0' : '') + s;
       };
 
-      scope.players = [];
-      scope.currentPlayerIndex = 0;
-      scope.currentSpectatingPlayer = '';
+      scope.statusClass = function () {
+        if (scope.s.gameRunning && scope.s.countdown) return 'countdown';
+        return scope.s.status;
+      };
 
-      scope.$on('setSumoMenuSettings', function(_, settings) {
-        scope.settings = settings;
-        scope.$apply();
-      });
-
-      // Receive player list from Lua
-      scope.$on('setSumoPlayerList', function(_, players) {
-        scope.players = players || [];
-        scope.updateSpectatingDisplay();
-        scope.$apply();
-      });
-
-      scope.$on('spectatePlayerByName', function(_, playerName) {
-        if (Array.isArray(scope.players)) {
-          const index = scope.players.findIndex(p => p === playerName);
-          if (index !== -1) {
-            scope.currentPlayerIndex = index;
-            scope.updateSpectatingDisplay();
-            bngApi.engineLua(`extensions.Sumo.spectatePlayer("${scope.currentSpectatingPlayer}")`);
-            console.log('Spectating player:', playerName);
-          } else {
-            console.warn('Player not found in alive list:', playerName);
-          }
-        } else {
-          console.error('Player list is not an array:', scope.players);
+      scope.statusLine = function () {
+        const s = scope.s;
+        if (!s.gameRunning) {
+          if (s.stage === 'arenaVote') return 'Arena vote';
+          if (s.stage === 'vehicleSelect') return 'Choosing vehicles';
+          return 'No round running';
         }
-        scope.$apply();
-      });
+        if (s.gameEnding) return 'Round over';
+        if (s.status === 'playing') return s.countdown ? 'Get ready' : "You're in";
+        if (s.status === 'eliminated') return 'Eliminated';
+        return 'Round in progress';
+      };
 
-      scope.$on('setSpectatingPlayer', function(_, playerName) {
-        if (Array.isArray(scope.players)) {
-          const index = scope.players.findIndex(p => p === playerName);
-          if (index !== -1) {
-            scope.currentPlayerIndex = index;
-            console.log('Spectating player:', playerName);
-          } else {
-            console.warn('Player not found in alive list:', playerName);
-          }
-        } else {
-          console.error('Player list is not an array:', scope.players);
+      scope.statusSub = function () {
+        const s = scope.s;
+        if (!s.gameRunning) {
+          if (s.stage === 'arenaVote' || s.stage === 'vehicleSelect') return 'The next round is about to start.';
+          return s.joinNextRound ? "You'll join the next round." : 'Spawn a car or turn on Join next round to play.';
         }
-        scope.$apply();
-      });
-
-      scope.prevPlayer = function() {
-        if (scope.players.length === 0) return;
-        scope.currentPlayerIndex = (scope.currentPlayerIndex - 1 + scope.players.length) % scope.players.length;
-        scope.updateSpectatingDisplay();
-        bngApi.engineLua(`extensions.Sumo.spectatePlayer("${scope.currentSpectatingPlayer}")`);
+        if (s.status === 'playing') return 'Stay inside the safezone and push the others out.';
+        if (s.status === 'eliminated') return 'You can spectate the others until the round ends.';
+        return s.joinNextRound ? "You're signed up for the next round." : "You're not in this round.";
       };
 
-      scope.nextPlayer = function() {
-        if (scope.players.length === 0) return;
-        scope.currentPlayerIndex = (scope.currentPlayerIndex + 1) % scope.players.length;
-        scope.updateSpectatingDisplay();
-        bngApi.engineLua(`extensions.Sumo.spectatePlayer("${scope.currentSpectatingPlayer}")`);
+      scope.joinDesc = function () {
+        if (scope.s.status === 'playing') return "You're already in this round.";
+        return 'Spawn automatically when the next round starts.';
       };
 
-      scope.updateSpectatingDisplay = function() {
-        scope.currentSpectatingPlayer = scope.players[scope.currentPlayerIndex] || '';
-        //bngApi.engineLua(`extensions.Sumo.spectatePlayer("${scope.currentSpectatingPlayer}")`);
+      scope.canSpectate = function () {
+        const s = scope.s;
+        return s.gameRunning && !s.countdown && s.status !== 'playing';
       };
 
-      scope.stopSpectating = function() {
-        scope.currentSpectatingPlayer = '';
-        bngApi.engineLua(`extensions.Sumo.sumoStopSpectating()`);
+      scope.spectateUnavailable = function () {
+        const s = scope.s;
+        if (!s.gameRunning) return 'You can spectate once a round is running.';
+        if (s.countdown) return 'You can spectate once the round has started.';
+        return "You can't spectate while you're still in the round.";
       };
 
-      scope.setJoinNextRound = function(state) {
-        bngApi.engineLua(`extensions.Sumo.setJoinNextRound(${state})`);
+      scope.toggleJoinNextRound = function () {
+        scope.s.joinNextRound = !scope.s.joinNextRound;
+        bngApi.engineLua(`extensions.Sumo.setJoinNextRound(${scope.s.joinNextRound})`);
       };
 
-      scope.setAutoSpectate = function(state) {
-        bngApi.engineLua(`extensions.Sumo.setAutoSpectate(${state})`);
+      scope.toggleAutoSpectate = function () {
+        scope.s.autoSpectate = !scope.s.autoSpectate;
+        bngApi.engineLua(`extensions.Sumo.setAutoSpectate(${scope.s.autoSpectate})`);
+      };
+
+      scope.cycle = function (direction) {
+        bngApi.engineLua(`extensions.Sumo.sumoSpectateCycle(${direction > 0 ? 1 : -1})`);
+      };
+
+      scope.spectate = function (name) {
+        bngApi.engineLua(`extensions.Sumo.spectatePlayer(${luaString(name)})`);
+      };
+
+      scope.freeCam = function () {
+        bngApi.engineLua('extensions.Sumo.sumoStopSpectating()');
+      };
+
+      scope.openAdmin = function () {
+        bngApi.engineLua('extensions.Sumo.sumoMenuOpenAdmin()');
+      };
+
+      scope.close = function () {
+        bngApi.engineLua('extensions.Sumo.closeSumoMenu()');
       };
 
       bngApi.engineLua('extensions.Sumo.getSumoMenuState()');
-      bngApi.engineLua('extensions.Sumo.getPlayerList()'); // Trigger Lua to send the list
     }
   };
 }]);
-

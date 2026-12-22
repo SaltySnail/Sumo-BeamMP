@@ -2014,10 +2014,53 @@ local function sumoAdminRefreshPoints() -- respawn the markers from the arena da
 	if editArenaName then showSumoEditorPoints(editArenaName) end
 end
 
+-- Everything the ctrl+s menu (SumoMenu app) shows: the round, your own status, who you can spectate and your settings.
 local function setSumoMenuSettings()
-	guihooks.trigger('setSumoMenuSettings', {joinNextRound=joinNextRound,autoSpectate=autoSpectate})
-	-- guihooks.trigger('setSumoMenuSettingsJoinNextRound', joinNextRound) 
-	-- guihooks.trigger('setSumoMenuSettingsAutoSpectate', autoSpectate)
+	local me = MPConfig.getNickname()
+	local running = gamestate.gameRunning == true
+	local player = running and gamestate.players and gamestate.players[me] or nil
+	local status = "idle" -- not in a round
+	if player then
+		status = (player.dead == true or isPlayerDead) and "eliminated" or "playing"
+	elseif running then
+		status = "spectator"
+	end
+	local total = 0
+	local alive = {}
+	if running then
+		updateAlivePlayers()
+		alive = alivePlayers
+		for _ in pairs(gamestate.players or {}) do total = total + 1 end
+	end
+	local time = gamestate.time and gamestate.time - 1 or nil
+	local timeLeft, countdown
+	if running and time then
+		if time < 0 then
+			countdown = -time
+		elseif gamestate.roundLength and not gamestate.gameEnding then
+			timeLeft = math.max(0, gamestate.roundLength - time)
+		end
+	end
+	guihooks.trigger('sumoMenuState', {
+		me = me,
+		admin = isSumoAdmin,
+		joinNextRound = joinNextRound,
+		autoSpectate = autoSpectate,
+		gameRunning = running,
+		gameEnding = gamestate.gameEnding == true,
+		stage = sumoStage.name or "idle",
+		arena = currentArena or "",
+		status = status,
+		target = spectatingPlayer or "",
+		alive = alive,
+		aliveCount = #alive + ((status == "playing") and 1 or 0),
+		total = total,
+		timeLeft = timeLeft,
+		countdown = countdown,
+		roundLength = gamestate.roundLength,
+		safezoneLength = gamestate.safezoneLength,
+		teams = gamestate.teams == true
+	})
 end
 
 local function onToggleSumoMenu()
@@ -2034,9 +2077,19 @@ local function onToggleSumoMenu()
 	end
 end
 
+local function closeSumoMenu() -- the close button of the menu
+	if sumoMenuOpen then onToggleSumoMenu() end
+end
+
+local function sumoMenuOpenAdmin() -- the "Admin menu" button of the menu, only shown to admins
+	if not isSumoAdmin then return end
+	openSumoAdminMenu(true)
+end
+
 local function setAutoSpectate(state)
 	print("setAutoSpectate called")
 	autoSpectate = state
+	setSumoMenuSettings()
 end
 
 local function setJoinNextRound(state)
@@ -2079,6 +2132,7 @@ pushSumoStageUi = function()
 		end
 	end
 	guihooks.trigger('sumoStageState', {stage = sumoStage, me = me, spectator = spectator})
+	if sumoMenuOpen then setSumoMenuSettings() end -- keeps the ctrl+s menu up to date
 end
 
 local function applySumoStageLayout()
@@ -2332,6 +2386,8 @@ M.sumoPreviewClassCar = sumoPreviewClassCar
 M.setAutoSpectate = setAutoSpectate
 M.setJoinNextRound = setJoinNextRound
 M.setSumoMenuSettings = setSumoMenuSettings
+M.closeSumoMenu = closeSumoMenu
+M.sumoMenuOpenAdmin = sumoMenuOpenAdmin
 M.getSumoMenuState = getSumoMenuState
 M.updateAlivePlayers = updateAlivePlayers
 M.getPlayerList = getPlayerList

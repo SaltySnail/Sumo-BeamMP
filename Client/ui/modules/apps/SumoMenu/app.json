@@ -6,8 +6,8 @@
     "directive": "sumomenu",
     "domElement": "<sumomenu></sumomenu>",
     "css": {
-        "width": "200px",
-        "height": "200px",
+        "width": "400px",
+        "height": "640px",
         "top": "0px",
         "left": "0px",
         "@font-face": {
