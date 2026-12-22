@@ -26,6 +26,9 @@ local playerDiedAtTime = 0
 local playerIsResetting = false
 local startResettingTime = 0
 local resetDelay = 1.5 --s
+local resetSpeedLimitKmh = 20 -- players can only reset below this speed
+local playerSpeedKmh = 0
+local resetPromptVisible = false -- the SumoResetBar prompt is shown while the reset button is held
 local isPlayerInReverseGravity = false
 local reverseGravitySubjectId = 0 -- may be unnecessary
 local spectatingPlayer = "" -- player that is being spectated
@@ -34,6 +37,9 @@ local spectatingPlayer = "" -- player that is being spectated
 local sumoStage = {name = "idle"}
 local stageLayoutActive = false -- the sumostage app layout is shown for the arena vote and vehicle selection
 local pushSumoStageUi -- defined below, sends the stage and spectator state to the UI
+local showSumoJoinPrompt -- defined below, opens the ctrl+s menu asking a new player to join the next round
+local joinPromptTimer = nil -- seconds until the join prompt opens, set once the player is in the world
+local JOIN_PROMPT_DELAY = 1.5 -- lets the UI settle after the welcome screen closes
 
 local ogCamBeforeSpectating = "orbit"
 local ogUIState = "multiplayer"
@@ -83,7 +89,7 @@ motd.description = [[
   [color=#8D8300]Automatic Start:[/color][br] The game starts automatically when five or more players have joined.
   [color=#8D8300]Safezone Mechanics:[/color][br] Every 30 seconds, a new smaller safezone appears.
   [color=#8D8300]Explosive Elimination:[/color][br] Still outside the zone when the timer runs out? You’ll explode!
-  [color=#8D8300]Vehicle Reset:[/color][br] To reset after surviving a safezone, [b]hold the reset in place button[/b] until the progress bar fills—your car will then reset automatically.
+  [color=#8D8300]Vehicle Reset:[/color][br] [b]Hold the reset in place button[/b] until the bar fills to repair your car. You must be outside the safezone and below 20 km/h; if you can't reset yet, holding the button tells you why.
   [color=#8D8300]No Resets After Death:[/color][br] Once eliminated, all reset functions are disabled until the round ends.
   [color=#8D8300]Victory Conditions:[/color][br] You win by being the last player standing, or by being among the survivors after 5 minutes.
   [color=#8D8300]Scoring:[/color][br] You earn 1 point for every safezone you survive. Winners get bonus points equal to zones survived.
@@ -712,22 +718,48 @@ local function onSumoStopResetting()
 	startResettingTime = 0
 end
 
+-- Returns why the player can't reset right now ('safezone' or 'speed'), or nil when they can.
+local function getResetBlockReason()
+	if isPlayerInCircle then return 'safezone' end
+	if not isPlayerBelowSpeedLimit then return 'speed' end
+	return nil
+end
+
+local function setResetPrompt(data)
+	resetPromptVisible = data.state ~= 'hidden'
+	guihooks.trigger('sumoResetPrompt', data)
+end
+
+-- Alive players keep the reset button even while a rule blocks resetting: the vehicle extension
+-- never repairs on its own, it waits for the hold timer below, which only runs while every rule is met.
+-- That way pressing reset always shows the prompt, either the hold progress or why it is blocked.
 function handleResetState()
-	-- print("handleResetState called player in circle: " .. tostring(isPlayerInCircle) .. " below speed limit: " .. tostring(isPlayerBelowSpeedLimit) .. " dead: " .. tostring(isPlayerDead))
-	guihooks.trigger('sumoSetRuleStatus', {rule='Outside Safe Zone', status=isPlayerInCircle})
-	guihooks.trigger('sumoSetRuleStatus', {rule='Speed Limit', status=(isPlayerBelowSpeedLimit==false)}) --somehow this is inverted
-	if not isPlayerInCircle and isPlayerBelowSpeedLimit and not isPlayerDead then
-		disallowSumoResets(blockedInputActionsOnRound) -- player can reset in place
-		guihooks.trigger('sumoSetRuleStatus', {rule='Car Repair', status=false})
-	else		
-		disallowSumoResets(allInputActions) -- player can't reset in place
+	if isPlayerDead then
+		disallowSumoResets(allInputActions)
 		onSumoStopResetting()
-		if not isPlayerDead then
-			guihooks.trigger('sumoSetRuleStatus', {rule='Car Repair', status=true})
-		else
-			guihooks.trigger('sumoSetRuleStatus', {rule='Car Repair', status=false})
-		end
+	else
+		disallowSumoResets(blockedInputActionsOnRound)
 	end
+end
+
+local function updateResetHold()
+	if isPlayerDead or not playerIsResetting then
+		startResettingTime = 0
+		if resetPromptVisible then setResetPrompt({state = 'hidden'}) end
+		return
+	end
+	local timeNow = sock.gettime()
+	local blockReason = getResetBlockReason()
+	if blockReason then
+		startResettingTime = timeNow -- the hold only starts counting once every rule is met
+		setResetPrompt({state = 'blocked', reason = blockReason, speed = playerSpeedKmh, speedLimit = resetSpeedLimitKmh})
+		return
+	end
+	for vehID, _ in pairs(MPVehicleGE.getOwnMap()) do
+		local veh = be:getObjectByID(vehID)
+		veh:queueLuaCommand("Sumo.setTryResettingTime(" .. tostring(timeNow - startResettingTime) .. ")")
+	end
+	setResetPrompt({state = 'holding', progress = (timeNow - startResettingTime) / resetDelay})
 end
 
 -- Function to explode a car by its vehicle ID
@@ -1100,34 +1132,337 @@ function sumoColor(player,vehicle,team,dt)
 	-- end
 end
 
+-- Crazy Taxi style arrow: floats at the top of the view, in front of the camera, and points at the safezone in 3D.
+-- Drawn with debugDrawer triangles, shaded by hand because they are unlit.
+local arrowTime = 0
+local arrowPulse = 0 -- phase of the size pulse, added up per frame so changing its speed never makes it jump
+local arrowDir -- smoothed pointing direction
+local arrowOutline = { -- arrow shape in local space: x = right, y = forward (towards the safezone)
+	{-0.22, -0.75}, { 0.22, -0.75}, { 0.22,  0.10}, { 0.55,  0.10},
+	{ 0.00,  0.80}, {-0.55,  0.10}, {-0.22,  0.10},
+}
+local arrowTopTris = {{1, 2, 3}, {1, 3, 7}, {4, 5, 6}} -- the shaft and the head
+local arrowThickness = 0.18
+local arrowLightDir = vec3(0.3, -0.4, 0.85):normalized()
+-- The lowest point of the arrow (tilted, bobbing) is about 0.3 m below its centre, so its centre stays
+-- this high above the roof of your car, or above the top of your podium crown when you have one.
+local ARROW_ROOF_CLEARANCE = 0.35
+local ARROW_CROWN_CLEARANCE = 0.45
+
+local function sumoOwnCrownTop(vehPos) -- top of the podium crown on this car (sumoCrown1-3), or nil
+	for rank = 1, 3 do
+		local crown = scenetree.findObject("sumoCrown" .. rank)
+		if crown then
+			local pos = crown:getPosition()
+			if (vec3(pos.x, pos.y, 0) - vec3(vehPos.x, vehPos.y, 0)):length() < 2 then
+				local box = crown:getWorldBox()
+				return box.maxExtents.z
+			end
+		end
+	end
+end
+
+local function drawShadedTri(n, a, b, c, r, g, bl, alpha) -- n: outward normal of the face
+	local light = 0.45 + 0.55 * math.max(0, n:dot(arrowLightDir)) -- flat shading with some ambient
+	local cr, cg, cb = floor(r * light), floor(g * light), floor(bl * light)
+	-- drawTriSolid takes a packed colour number, which BeamNG's global color() makes
+	local col = color and color(cr, cg, cb, alpha) or bit.bor(bit.lshift(cr, 24), bit.lshift(cg, 16), bit.lshift(cb, 8), alpha)
+	debugDrawer:drawTriSolid(a, b, c, col)
+	debugDrawer:drawTriSolid(a, c, b, col) -- both windings, so culling never hides a face
+end
+
+local function drawSafezoneArrow(dt, isInsideSafezone, vehBox)
+	if isPlayerDead or not goalPos or not goalPrefabActive then return end
+	local camPos = core_camera.getPosition()
+	local camRot = core_camera.getQuat()
+	if not camPos or not camRot then return end
+	camRot = quat(camRot)
+	local camForward = camRot * vecY
+	local camUp = camRot * vecZ
+
+	arrowTime = arrowTime + dt
+	local anchor = camPos + camForward * 6 + camUp * 1.4
+	-- highest point of the car, also when it is on its side or roof
+	local vehPos, half = vehBox:getCenter(), vehBox:getHalfExtents()
+	local roof = vehPos.z + math.abs(vehBox:getAxis(0).z) * half.x + math.abs(vehBox:getAxis(1).z) * half.y + math.abs(vehBox:getAxis(2).z) * half.z
+	local crownTop = sumoOwnCrownTop(vehPos)
+	anchor.z = math.max(anchor.z, roof + ARROW_ROOF_CLEARANCE, crownTop and crownTop + ARROW_CROWN_CLEARANCE or -math.huge)
+	anchor.z = anchor.z + math.sin(arrowTime * 3) * 0.06 -- bob
+
+	local toGoal = goalPos - anchor
+	if toGoal:length() < 0.01 then return end
+	local target = toGoal:normalized()
+	local dist = (goalPos - vehPos):length()
+	target.z = clamp(target.z, -0.35, 0.35) -- keep it readable when the safezone is far below or above
+	target = target:normalized()
+	if not arrowDir then arrowDir = target end
+	local blended = arrowDir + (target - arrowDir) * math.min(1, dt * 8) -- swing smoothly when the safezone moves
+	arrowDir = blended:length() > 1e-3 and blended:normalized() or target
+
+	local worldUp = vec3(0, 0, 1)
+	local right = arrowDir:cross(worldUp)
+	if right:length() < 1e-3 then right = camRot * vecX end
+	right = right:normalized()
+	local up = right:cross(arrowDir):normalized()
+
+	-- green when there is time, red when the safezone is about to close, faded when you are already safe
+	local phase = 0
+	if sumoStartTime and gamestate.safezoneLength then
+		phase = ((sock.gettime() - sumoStartTime) % gamestate.safezoneLength) / gamestate.safezoneLength
+	end
+	local urgency = clamp((phase - 0.5) * 2, 0, 1)
+	local r, g, b = floor(40 + 215 * urgency), floor(230 - 170 * urgency), 40
+	local alpha = isInsideSafezone and 90 or 235
+	arrowPulse = (arrowPulse + dt * (4 + 4 * urgency)) % (2 * math.pi) -- a calm pulse that gets a little faster near the end
+	local scale = 0.7 * (1 + (0.03 + 0.03 * urgency) * math.sin(arrowPulse))
+
+	local top, bottom = {}, {}
+	local half = arrowThickness * 0.5
+	for i, p in ipairs(arrowOutline) do
+		local base = anchor + right * (p[1] * scale) + arrowDir * (p[2] * scale)
+		top[i] = base + up * (half * scale)
+		bottom[i] = base - up * (half * scale)
+	end
+	for _, t in ipairs(arrowTopTris) do
+		drawShadedTri(up, top[t[1]], top[t[2]], top[t[3]], r, g, b, alpha)
+		drawShadedTri(-up, bottom[t[1]], bottom[t[3]], bottom[t[2]], r, g, b, alpha)
+	end
+	local n = #arrowOutline
+	for i = 1, n do
+		local j = i % n + 1
+		-- the outline goes counterclockwise, so (dy, -dx) of an edge points out of the arrow
+		local dx, dy = arrowOutline[j][1] - arrowOutline[i][1], arrowOutline[j][2] - arrowOutline[i][2]
+		local side = (right * dy - arrowDir * dx):normalized()
+		drawShadedTri(side, top[i], bottom[i], bottom[j], r, g, b, alpha)
+		drawShadedTri(side, top[i], bottom[j], top[j], r, g, b, alpha)
+	end
+
+	if not isInsideSafezone then
+		debugDrawer:drawTextAdvanced(anchor + camUp * 0.55, string.format("%d m", floor(dist)), ColorF(1, 1, 1, 1), true, false, ColorI(0, 0, 0, 160))
+	end
+end
+
+-- ============ Podium crowns ============
+-- Gold, silver and bronze crowns float on top of the cars of the 3 players with the highest total score.
+-- The server sends the total score of everyone online (setSumoCrowns), every client ranks them itself.
+-- Crowns show all the time (in rounds, between rounds and in auto mode), as long as the player has a car.
+local CROWN_SHAPES = {"/art/sumo_crown_gold.dae", "/art/sumo_crown_silver.dae", "/art/sumo_crown_bronze.dae"}
+local CROWN_WIDTH = 0.5 -- m, the shapes are 1 m wide
+local CROWN_GAP = 0.03 -- m between the roof and the crown
+local CROWN_SPIN = 0.8 -- rad/s
+local CROWN_RANK_INTERVAL = 0.5 -- s between rankings, cars spawn and get deleted all the time
+local crownsEnabled = false
+local crownScores = {} -- player name -> total score
+local crownObjects = {} -- rank -> {id = scene object id of the crown TSStatic}
+local crownRanking = {} -- rank -> {name, score, vehID}
+local crownRankTimer = 0
+local crownAngle = 0
+local crownBoxes = {} -- vehID -> the car's bounding box, kept in the car's own frame (see sumoCrownBox)
+local CROWN_BOX_REFRESH = 2 -- s between box refreshes while the car is (nearly) standing still
+
+local function removeSumoCrown(rank)
+	local crown = crownObjects[rank]
+	crownObjects[rank] = nil -- cleared first, so a failed delete can't leave a stale entry behind
+	-- look the object up by the id stored at creation: calling anything on crown.obj itself throws
+	-- once the game has deleted it (rejoin, server restart, level change)
+	local obj = crown and crown.id and scenetree.findObjectById(crown.id)
+	if obj then pcall(obj.delete, obj) end
+end
+
+local function removeSumoCrowns()
+	for rank in pairs(crownObjects) do removeSumoCrown(rank) end
+	crownRanking = {}
+end
+
+local function rankSumoCrowns() -- the 3 highest total scores of everyone online, whether they have a car or not
+	crownRanking = {}
+	if not crownsEnabled then return end
+	local ranked = {}
+	for name, score in pairs(crownScores) do
+		score = tonumber(score) or 0
+		if score > 0 then table.insert(ranked, {name = name, score = score}) end
+	end
+	table.sort(ranked, function(a, b)
+		if a.score ~= b.score then return a.score > b.score end
+		return a.name < b.name
+	end)
+	local carOf = {} -- player name -> {vehID, serverVehID}, one car per player
+	if MPVehicleGE then
+		for serverVehID, vehData in pairs(MPVehicleGE.getVehicles() or {}) do
+			local name, vehID = vehData.ownerName, vehData.gameVehicleID
+			if name and vehID and vehID >= 0 and be:getObjectByID(vehID) then
+				local current = carOf[name]
+				if not current or tostring(serverVehID) < tostring(current.serverVehID) then -- same car on every client
+					carOf[name] = {vehID = vehID, serverVehID = serverVehID}
+				end
+			end
+		end
+	end
+	for rank = 1, math.min(3, #ranked) do
+		local car = carOf[ranked[rank].name]
+		crownRanking[rank] = {name = ranked[rank].name, score = ranked[rank].score, vehID = car and car.vehID}
+	end
+end
+
+-- The car's frame from its ref nodes, in absolute double precision positions like the game's cameras use.
+-- getPosition() and getSpawnWorldOOBB() follow the scene object, which jumps on the floating point grid
+-- while the car moves, so anything placed from them shakes back and forth.
+local function sumoCarFrame(veh, refNodes)
+	local ref = vec3(veh:getNodeAbsPositionXYZ(refNodes.ref))
+	local nx = (vec3(veh:getNodeAbsPositionXYZ(refNodes.left)) - ref):normalized()
+	local ny = vec3(veh:getNodeAbsPositionXYZ(refNodes.back)) - ref
+	local nz = nx:cross(ny):normalized()
+	return ref, nx, nz:cross(nx), nz
+end
+
+-- The bounding box is read when the car is first seen and then only while it (nearly) stands still,
+-- where the box and the nodes agree, and stored relative to the car's frame.
+local function sumoCrownBox(vehID, veh, dt)
+	local box = crownBoxes[vehID]
+	if box == false then return nil end
+	if box then
+		box.age = box.age + dt
+		if box.age < CROWN_BOX_REFRESH or veh:getVelocity():length() > 1 then return box end
+	end
+	local vehData = extensions.core_vehicle_manager and extensions.core_vehicle_manager.getVehicleData(vehID)
+	local refNodes = vehData and vehData.vdata and vehData.vdata.refNodes and vehData.vdata.refNodes[0]
+	if not (refNodes and refNodes.ref and refNodes.left and refNodes.back) then
+		crownBoxes[vehID] = false
+		return nil
+	end
+	local ref, nx, ny, nz = sumoCarFrame(veh, refNodes)
+	local oobb = veh:getSpawnWorldOOBB()
+	local half = oobb:getHalfExtents()
+	local function toCar(v) return vec3(v:dot(nx), v:dot(ny), v:dot(nz)) end
+	box = {
+		refNodes = refNodes, age = 0,
+		center = toCar(oobb:getCenter() - (veh:getPosition() + veh:getNodePosition(refNodes.ref))),
+		axes = {toCar(oobb:getAxis(0) * half.x), toCar(oobb:getAxis(1) * half.y), toCar(oobb:getAxis(2) * half.z)},
+	}
+	crownBoxes[vehID] = box
+	return box
+end
+
+local function updateSumoCrowns(dt)
+	if not crownsEnabled then
+		if next(crownObjects) then removeSumoCrowns() end
+		return
+	end
+	crownRankTimer = crownRankTimer - dt
+	if crownRankTimer <= 0 then
+		crownRankTimer = CROWN_RANK_INTERVAL
+		rankSumoCrowns()
+	end
+	crownAngle = (crownAngle + dt * CROWN_SPIN) % (2 * math.pi)
+	local rot = quatFromEuler(0, 0, crownAngle)
+	for rank = 1, 3 do
+		local ranked = crownRanking[rank]
+		local veh = ranked and ranked.vehID and be:getObjectByID(ranked.vehID) -- no car: no crown, the rank stays theirs
+		local player = ranked and gamestate.gameRunning and gamestate.players and gamestate.players[ranked.name]
+		if player and player.dead then veh = nil end -- the crown keeps its rank, it just isn't shown on the wreck
+		local crown = crownObjects[rank]
+		local crownObj = crown and crown.id and scenetree.findObjectById(crown.id)
+		if crown and not crownObj then -- deleted by the game (level change, rejoin, server restart)
+			crownObjects[rank] = nil
+			crown = nil
+		end
+		if not veh then
+			if crown then removeSumoCrown(rank) end
+		else
+			if not crown then
+				local obj = createObject('TSStatic')
+				obj:setField('shapeName', 0, CROWN_SHAPES[rank])
+				obj:setField('collisionType', 0, "None")
+				obj:setField('decalType', 0, "None")
+				obj.canSave = false
+				obj.scale = vec3(CROWN_WIDTH, CROWN_WIDTH, CROWN_WIDTH)
+				-- moved every frame: like the game's own moving TSStatics (arrowGPS, race markers), keep it out of the
+				-- static shape manager, which batches static shapes and made the crown lag back and forth behind the car
+				obj.dynamic = true
+				obj:registerObject("sumoCrown" .. rank)
+				scenetree.MissionGroup:addObject(obj)
+				crown = {id = obj:getID()}
+				crownObjects[rank] = crown
+				crownObj = obj
+			end
+			-- straight up above the highest point of the car, also when it is on its side or roof
+			local center, top
+			local box = sumoCrownBox(ranked.vehID, veh, dt)
+			if box then
+				local ref, nx, ny, nz = sumoCarFrame(veh, box.refNodes)
+				local function toWorld(v) return nx * v.x + ny * v.y + nz * v.z end
+				center = ref + toWorld(box.center)
+				top = 0
+				for _, axis in ipairs(box.axes) do top = top + math.abs(toWorld(axis).z) end
+			else -- no ref nodes: the scene object's box, which shakes while driving
+				local oobb = veh:getSpawnWorldOOBB()
+				local half = oobb:getHalfExtents()
+				center = oobb:getCenter()
+				top = math.abs(oobb:getAxis(0).z) * half.x + math.abs(oobb:getAxis(1).z) * half.y + math.abs(oobb:getAxis(2).z) * half.z
+			end
+			local transform = QuatF(rot.x, rot.y, rot.z, rot.w):getMatrix()
+			transform:setPosition(vec3(center.x, center.y, center.z + top + CROWN_GAP))
+			crownObj:setTransform(transform)
+		end
+	end
+end
+
+local function forgetSumoCrownBox(vehID) -- respawned or replaced cars get a new box
+	crownBoxes[vehID] = nil
+end
+
+function setSumoCrowns(data) -- {enabled = bool, scores = {player name = total score}}
+	data = jsonDecode(data or "") or {}
+	crownsEnabled = data.enabled == true
+	crownScores = type(data.scores) == "table" and data.scores or {}
+	crownRankTimer = 0
+	if not crownsEnabled then removeSumoCrowns() end
+end
+
+-- Keeps menus closed while a round runs. The game turns every MenuHide into a navigation to the gameplay route,
+-- even when it is already there, so sending it every frame started (and cancelled) a new navigation 30+ times a second.
+-- Only send it when another route is open, and at most every MENU_HIDE_INTERVAL so the previous one can finish.
+local MENU_HIDE_INTERVAL = 0.5 -- s
+local menuHideTimer = 0
+local function blockSumoMenuDuringRound(dt)
+	menuHideTimer = menuHideTimer - dt
+	if menuHideTimer > 0 then return end
+	local router, menuManager = extensions.ui_router, extensions.ui_menuManager
+	if router and router.getCurrent then
+		local current = router.getCurrent()
+		local routeName = current and current.resolved and current.resolved.name
+		local gameplayRoute = menuManager and menuManager.getGameplayRoute and menuManager.getGameplayRoute() or "play"
+		if routeName == "play" or routeName == gameplayRoute then return end
+	end
+	menuHideTimer = MENU_HIDE_INTERVAL
+	guihooks.trigger('MenuHide') -- block menu when game is running
+end
+
 function onPreRender(dt)
-	-- onDrawSumoMenu()	
+	-- onDrawSumoMenu()
+	updateSumoCrowns(dt)
 	executeLuaSandboxed = newExecuteLua
+	if joinPromptTimer then
+		joinPromptTimer = joinPromptTimer - dt
+		if joinPromptTimer <= 0 then
+			joinPromptTimer = nil
+			showSumoJoinPrompt()
+		end
+	end
 	if isSumoAdminEditing and isSumoAdminEditing() then drawSumoAdminMarkers(dt) end
-	if not gamestate.gameRunning then return end
-	handleResetState()	
-	guihooks.trigger('MenuHide') -- block menu when game is running 
+	if not gamestate.gameRunning then
+		if resetPromptVisible then setResetPrompt({state = 'hidden'}) end
+		return
+	end
+	handleResetState()
+	blockSumoMenuDuringRound(dt)
 	settings.setValue("trafficSimpleVehicles", false)
 	--normalize to fit safezoneLength and give a value between 0 and 1 that indicates how far the time is before exploding:
 	if sumoStartTime and gamestate and gamestate.safezoneLength then
 		-- print("Sumo sync timer: " .. sock.gettime() .. " start time: " .. sumoStartTime .. " safezoneLength: " .. gamestate.safezoneLength)
 		guihooks.trigger('sumoSyncTimer', ((sock.gettime() - sumoStartTime) % (gamestate.safezoneLength))/(gamestate.safezoneLength)) -- all in s, but sock.gettime() is with ms precision 
 	end
-	if not isPlayerDead and playerIsResetting then
-		local timeNow = sock.gettime()
-		if startResettingTime and timeNow then 
-			for vehID, _ in pairs(MPVehicleGE.getOwnMap()) do
-				local veh = be:getObjectByID(vehID)
-				veh:queueLuaCommand("Sumo.setTryResettingTime(" .. tostring(timeNow - startResettingTime) .. ")")
-			end
-			local progress = (timeNow - startResettingTime) / resetDelay
-			if progress == 0 then progress = 0.000001 end
-			guihooks.trigger('resetSyncProgress', progress)
-		end
-	else
-		startResettingTime =0
-		guihooks.trigger('resetSyncProgress', 0)
-	end
+	updateResetHold()
 	if simTimeAuthority.get ~= 1 then
 		simTimeAuthority.setInstant(1)
 	end
@@ -1143,6 +1478,7 @@ function onPreRender(dt)
 	local playerVehicle = be:getPlayerVehicle(0)
 	local bb1 = playerVehicle:getSpawnWorldOOBB()
 	local isInsideSafezone = overlapsOBB_OBB(bb1:getCenter(), bb1:getAxis(0) * bb1:getHalfExtents().x, bb1:getAxis(1) * bb1:getHalfExtents().y, bb1:getAxis(2) * bb1:getHalfExtents().z, goalPos, goalVecX, goalVecY, goalVecZ)
+	drawSafezoneArrow(dt, isInsideSafezone, bb1)
 
 	-- this checks if player has transistioned from inside to outside the safezone or vice versa or it is the first time checking
 	if not playerVehicle.isInsideSafezone 
@@ -1205,6 +1541,7 @@ end
 
 function onExtensionUnloaded()
 	-- resetSumoCarColors()
+	setSumoCrowns('{"enabled":false}') -- removes the crowns
 	executeLuaSandboxed = ogLuaExecute
 end
 
@@ -1231,7 +1568,8 @@ end
 
 function onSumoAirSpeedKmh(kmh)
 	-- print('onSumoAirSpeedKmh called ' .. kmh)
-	if kmh > 20 then
+	playerSpeedKmh = kmh
+	if kmh > resetSpeedLimitKmh then
 		isPlayerBelowSpeedLimit = false
 	else
 		isPlayerBelowSpeedLimit = true
@@ -1394,6 +1732,9 @@ local function onGameStateUpdate(state)
 		setSumoLayout(ogUIState['state'],ogUIState['appLayout'],ogUIState['menuItems'])
 		return
 	end
+	-- the radial menu temporarily swaps in the "radial" app layout and puts the previous state back when it closes,
+	-- so never remember it as a layout to return to (restoring it later shows a stale radial menu)
+	if state["appLayout"] == "radial" then return end
 	if state["appLayout"] ~= "sumo" and state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "sumostage" and state["appLayout"] ~= "sumoadmin" and state["appLayout"] ~= "scenario" then
 		ogUIState = state
 	end
@@ -1405,6 +1746,8 @@ end
 local function onWorldReadyState(state) 
 	if motd.enabled then
 		guihooks.trigger("ChangeState", {state = "scenario-start"})
+	elseif not joinPromptTimer then
+		joinPromptTimer = JOIN_PROMPT_DELAY * 2 -- no welcome screen, ask once the world has loaded
 	end
 	extensions.load("core_funstuff") --TODO: make these function again when extension is unloaded
 	core_funstuff.boost = function()
@@ -1485,6 +1828,7 @@ local function onScenarioUIReady(state)
   end
   if state == "play" then	
 		guihooks.trigger("ChangeState", {state = "play"}) 
+		if not joinPromptTimer then joinPromptTimer = JOIN_PROMPT_DELAY end -- the welcome screen was closed
   end
 end
 
@@ -1842,6 +2186,11 @@ local function setSumoAdminState(data) -- what the server knows: current arena, 
 	guihooks.trigger('sumoAdminServerState', jsonDecode(data) or {})
 end
 
+local function sumoAdminSaveSettings(json) -- saves the Settings tab to the server's settings.json
+	if not isSumoAdmin or type(json) ~= "string" or json == "" then return end
+	if TriggerServerEvent then TriggerServerEvent("sumoSaveSettings", json) end
+end
+
 local function sumoAdminCommand(command) -- runs "/sumo <command>" on the server
 	if not isSumoAdmin or type(command) ~= "string" or command == "" then return end
 	if command == "start" or command:find("^start ") then clearSumoEditorMarkers() end -- the round spawns its own goals
@@ -1873,6 +2222,11 @@ local function setSumoAdmin(data)
 	isSumoAdmin = data.admin == true
 	if data.editor then -- undo blockEditor, admins need the World Editor to edit arenas
 		pcall(extensions.core_input_actionFilter.addAction, 0, 'sumoEditor', false)
+	elseif data.editor == false then -- blockEditor was turned on while playing
+		blockEditor()
+	end
+	if data.console == true then -- blockConsole was turned off while playing (the UI console stays off until lua reloads)
+		pcall(extensions.core_input_actionFilter.addAction, 0, 'sumoConsole', false)
 	end
 	if not isSumoAdmin then
 		openSumoAdminMenu(false)
@@ -2014,16 +2368,64 @@ local function sumoAdminRefreshPoints() -- respawn the markers from the arena da
 	if editArenaName then showSumoEditorPoints(editArenaName) end
 end
 
+local joinPromptOpen = false -- the menu shows the "Want to play?" card
+local joinPromptShown = false -- only ask once per visit to the server
+
+-- Everything the ctrl+s menu (SumoMenu app) shows: the round, your own status, who you can spectate and your settings.
 local function setSumoMenuSettings()
-	guihooks.trigger('setSumoMenuSettings', {joinNextRound=joinNextRound,autoSpectate=autoSpectate})
-	-- guihooks.trigger('setSumoMenuSettingsJoinNextRound', joinNextRound) 
-	-- guihooks.trigger('setSumoMenuSettingsAutoSpectate', autoSpectate)
+	local me = MPConfig.getNickname()
+	local running = gamestate.gameRunning == true
+	local player = running and gamestate.players and gamestate.players[me] or nil
+	local status = "idle" -- not in a round
+	if player then
+		status = (player.dead == true or isPlayerDead) and "eliminated" or "playing"
+	elseif running then
+		status = "spectator"
+	end
+	local total = 0
+	local alive = {}
+	if running then
+		updateAlivePlayers()
+		alive = alivePlayers
+		for _ in pairs(gamestate.players or {}) do total = total + 1 end
+	end
+	local time = gamestate.time and gamestate.time - 1 or nil
+	local timeLeft, countdown
+	if running and time then
+		if time < 0 then
+			countdown = -time
+		elseif gamestate.roundLength and not gamestate.gameEnding then
+			timeLeft = math.max(0, gamestate.roundLength - time)
+		end
+	end
+	guihooks.trigger('sumoMenuState', {
+		me = me,
+		admin = isSumoAdmin,
+		joinNextRound = joinNextRound,
+		autoSpectate = autoSpectate,
+		gameRunning = running,
+		gameEnding = gamestate.gameEnding == true,
+		stage = sumoStage.name or "idle",
+		arena = currentArena or "",
+		status = status,
+		target = spectatingPlayer or "",
+		alive = alive,
+		aliveCount = #alive + ((status == "playing") and 1 or 0),
+		total = total,
+		timeLeft = timeLeft,
+		countdown = countdown,
+		roundLength = gamestate.roundLength,
+		safezoneLength = gamestate.safezoneLength,
+		teams = gamestate.teams == true,
+		joinPrompt = joinPromptOpen
+	})
 end
 
 local function onToggleSumoMenu()
 	print("onToggleSumoMenu called")
 	sumoMenuOpen = not sumoMenuOpen
 	sumoAdminMenuOpen = false
+	if not sumoMenuOpen then joinPromptOpen = false end
 	if sumoMenuOpen then
 		core_gamestate.setGameState(nil, 'sumomenu', nil)
 		setSumoMenuSettings()
@@ -2034,9 +2436,19 @@ local function onToggleSumoMenu()
 	end
 end
 
+local function closeSumoMenu() -- the close button of the menu
+	if sumoMenuOpen then onToggleSumoMenu() end
+end
+
+local function sumoMenuOpenAdmin() -- the "Admin menu" button of the menu, only shown to admins
+	if not isSumoAdmin then return end
+	openSumoAdminMenu(true)
+end
+
 local function setAutoSpectate(state)
 	print("setAutoSpectate called")
 	autoSpectate = state
+	setSumoMenuSettings()
 end
 
 local function setJoinNextRound(state)
@@ -2048,6 +2460,28 @@ end
 
 local function getSumoMenuState()
 	setSumoMenuSettings()
+end
+
+-- New players are asked once whether they want to join the next round, in the ctrl+s menu.
+-- Skipped when they already signed up, are already in the round or have another Sumo menu open.
+showSumoJoinPrompt = function()
+	if joinPromptShown then return end
+	joinPromptShown = true
+	local me = MPConfig.getNickname()
+	if joinNextRound or sumoAdminMenuOpen then return end
+	if gamestate.gameRunning and gamestate.players and gamestate.players[me] then return end
+	joinPromptOpen = true
+	if sumoMenuOpen then
+		setSumoMenuSettings()
+	else
+		onToggleSumoMenu()
+	end
+end
+
+local function sumoAnswerJoinPrompt(join) -- the buttons of the "Want to play?" card
+	joinPromptOpen = false
+	if join then setJoinNextRound(true) end
+	closeSumoMenu()
 end
 
 -- Stages ------------------------------------------------------------------------------------------
@@ -2079,6 +2513,7 @@ pushSumoStageUi = function()
 		end
 	end
 	guihooks.trigger('sumoStageState', {stage = sumoStage, me = me, spectator = spectator})
+	if sumoMenuOpen then setSumoMenuSettings() end -- keeps the ctrl+s menu up to date
 end
 
 local function applySumoStageLayout()
@@ -2264,6 +2699,7 @@ if MPGameNetwork then AddEventHandler("cloneVehicleToSpawns",cloneVehicleToSpawn
 if MPGameNetwork then AddEventHandler("sumoTopLeftText",sumoTopLeftText) end
 if MPGameNetwork then AddEventHandler("setSumoStage",setSumoStage) end
 if MPGameNetwork then AddEventHandler("updateSumoStage",updateSumoStage) end
+if MPGameNetwork then AddEventHandler("setSumoCrowns",setSumoCrowns) end
 
 M.requestSumoGameState = requestSumoGameState
 M.receiveSumoGameState = receiveSumoGameState
@@ -2283,6 +2719,8 @@ M.onSumoSaveObstacles = onSumoSaveObstacles
 M.removeSumoPrefabs = removeSumoPrefabs
 M.setSumoCurrentArena = setSumoCurrentArena
 M.onExtensionUnloaded = onExtensionUnloaded
+M.onVehicleSpawned = forgetSumoCrownBox
+M.onVehicleDestroyed = forgetSumoCrownBox
 M.onResetGameplay = onResetGameplay
 M.allowSumoResets = allowSumoResets
 M.disallowSumoResets = disallowSumoResets
@@ -2314,6 +2752,7 @@ M.setSumoAdmin = setSumoAdmin
 M.setSumoAdminState = setSumoAdminState
 M.getSumoAdminState = getSumoAdminState
 M.sumoAdminCommand = sumoAdminCommand
+M.sumoAdminSaveSettings = sumoAdminSaveSettings
 M.openSumoAdminMenu = openSumoAdminMenu
 M.sumoAdminEditArena = sumoAdminEditArena
 M.sumoAdminOpenWorldEditor = sumoAdminOpenWorldEditor
@@ -2332,6 +2771,9 @@ M.sumoPreviewClassCar = sumoPreviewClassCar
 M.setAutoSpectate = setAutoSpectate
 M.setJoinNextRound = setJoinNextRound
 M.setSumoMenuSettings = setSumoMenuSettings
+M.closeSumoMenu = closeSumoMenu
+M.sumoAnswerJoinPrompt = sumoAnswerJoinPrompt
+M.sumoMenuOpenAdmin = sumoMenuOpenAdmin
 M.getSumoMenuState = getSumoMenuState
 M.updateAlivePlayers = updateAlivePlayers
 M.getPlayerList = getPlayerList
@@ -2349,6 +2791,7 @@ M.requestSumoStageUi = requestSumoStageUi
 M.sumoChooseVehicle = sumoChooseVehicle
 M.sumoVoteArena = sumoVoteArena
 M.sumoSpectateCycle = sumoSpectateCycle
+M.setSumoCrowns = setSumoCrowns
 
 return M
 --

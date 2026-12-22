@@ -4,49 +4,90 @@ angular.module('beamng.stuff')
     template: `
       <div class="sa-root">
         <style>
-          .sa-root { box-sizing:border-box; width:100%; height:100%; overflow-y:auto; background:rgba(0,0,0,0.75); color:#fff;
-            font-family:sans-serif; font-size:13px; border-radius:8px; padding:12px; pointer-events:auto; }
+          /* Same look as the ctrl+s Sumo menu (SumoMenu/app.js): dark panel, orange accent, square controls. */
+          .sa-root { box-sizing:border-box; width:100%; height:100%; display:flex; flex-direction:column; pointer-events:auto;
+            font-family:Roboto, sans-serif; color:#fff; font-size:13px;
+            background:linear-gradient(180deg, rgba(8,10,14,0.94), rgba(8,10,14,0.82)); border-top:4px solid #f5a623; }
           .sa-root * { box-sizing:border-box; }
-          .sa-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
-          .sa-title { font-size:17px; font-weight:bold; }
-          .sa-x { background:none; border:none; color:#fff; font-size:18px; cursor:pointer; }
-          .sa-tabs { display:flex; gap:4px; margin-bottom:10px; }
-          .sa-tab { flex:1; padding:7px; border:none; border-radius:4px; background:#333; color:#ccc; cursor:pointer; }
-          .sa-tab.on { background:#e8a33d; color:#000; font-weight:bold; }
-          .sa-sec { background:rgba(255,255,255,0.06); border-radius:6px; padding:9px; margin-bottom:9px; }
-          .sa-sec h4 { margin:0 0 7px 0; font-size:13px; color:#e8a33d; text-transform:uppercase; letter-spacing:0.5px; }
+          .sa-head { display:flex; align-items:flex-start; padding:16px 18px 10px; }
+          .sa-kicker { font-size:12px; letter-spacing:3px; text-transform:uppercase; color:#f5a623; font-weight:700; }
+          .sa-title { font-size:28px; font-weight:900; text-transform:uppercase; letter-spacing:1px; line-height:1.1; }
+          .sa-x { margin-left:auto; background:rgba(255,255,255,0.08); border:none; color:#fff; font-size:16px; width:32px; height:32px; cursor:pointer; }
+          .sa-x:hover { background:rgba(255,255,255,0.22); }
+          .sa-body { flex:1 1 auto; overflow-y:auto; padding:0 18px 14px; }
+
+          .sa-tabs { display:flex; margin:0 -18px 14px; padding:0 18px; border-bottom:1px solid rgba(255,255,255,0.1);
+            position:sticky; top:0; z-index:20; background:rgba(8,10,14,0.96); }
+          .sa-tab { flex:1; padding:10px 4px 8px; border:none; border-bottom:3px solid transparent; background:none; color:rgba(255,255,255,0.6);
+            cursor:pointer; font-size:12px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; white-space:nowrap; }
+          .sa-tab:hover { color:#fff; }
+          .sa-tab.on { color:#fff; border-bottom-color:#f5a623; }
+
+          .sa-sec { margin-bottom:16px; }
+          .sa-sec h4 { margin:0 0 6px 0; font-size:12px; letter-spacing:3px; text-transform:uppercase; color:#f5a623; font-weight:700; }
           .sa-row { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
           .sa-row:last-child { margin-bottom:0; }
-          .sa-btn { flex:1; padding:7px 8px; border:none; border-radius:4px; background:#444; color:#fff; cursor:pointer; font-size:12px; }
-          .sa-btn:hover:not([disabled]) { background:#555; }
-          .sa-btn[disabled] { opacity:0.4; cursor:default; }
-          .sa-btn.go { background:#2e7d32; } .sa-btn.go:hover:not([disabled]) { background:#388e3c; }
-          .sa-btn.stop { background:#b23b3b; } .sa-btn.stop:hover:not([disabled]) { background:#c64545; }
-          .sa-btn.main { background:#e8a33d; color:#000; font-weight:bold; } .sa-btn.main:hover:not([disabled]) { background:#f0b453; }
-          .sa-in { flex:1; padding:6px; border:1px solid #555; border-radius:4px; background:#222; color:#fff; font-size:12px; min-width:0; }
-          .sa-num { flex:0 0 60px; }
-          .sa-check { display:flex; align-items:center; gap:7px; cursor:pointer; margin-bottom:5px; }
-          .sa-muted { color:#aaa; font-size:12px; }
-          .sa-warn { color:#f0b453; font-size:12px; margin-top:5px; }
-          .sa-ok { color:#7bd88f; } .sa-bad { color:#ff8a80; }
-          .sa-list { max-height:150px; overflow-y:auto; border:1px solid #333; border-radius:4px; }
-          .sa-item { display:flex; justify-content:space-between; padding:5px 8px; cursor:pointer; border-bottom:1px solid #2a2a2a; }
-          .sa-item:hover { background:#333; }
-          .sa-item.sel { background:#5a4320; }
+
+          .sa-btn { flex:1; padding:8px 10px; border:none; background:rgba(255,255,255,0.12); color:#fff; cursor:pointer; font-size:12px; }
+          .sa-btn:hover:not([disabled]) { background:rgba(255,255,255,0.25); }
+          .sa-btn[disabled] { opacity:0.35; cursor:default; }
+          .sa-btn.main { background:#f5a623; color:#111; font-weight:800; text-transform:uppercase; letter-spacing:1px; }
+          .sa-btn.main:hover:not([disabled]) { background:#ffb940; }
+          .sa-btn.go { background:#4cd964; color:#111; font-weight:800; text-transform:uppercase; letter-spacing:1px; }
+          .sa-btn.go:hover:not([disabled]) { background:#6be27f; }
+          .sa-btn.stop { background:rgba(255,77,77,0.85); font-weight:700; }
+          .sa-btn.stop:hover:not([disabled]) { background:#ff4d4d; }
+
+          .sa-in { flex:1; padding:8px; border:none; border-bottom:2px solid rgba(255,255,255,0.2); background:rgba(0,0,0,0.35); color:#fff; font-size:12px; min-width:0; }
+          .sa-in:focus { outline:none; border-bottom-color:#f5a623; }
+          .sa-num { flex:0 0 64px; }
+
+          /* checkboxes become the menu's switches; the checkboxes in lists stay small square ticks */
+          .sa-root input[type=checkbox] { -webkit-appearance:none; appearance:none; margin:0; cursor:pointer; position:relative; flex:0 0 auto; }
+          .sa-check { display:flex; align-items:center; gap:12px; padding:9px 12px; background:rgba(255,255,255,0.06); cursor:pointer; margin-bottom:6px; }
+          .sa-check:hover { background:rgba(255,255,255,0.1); }
+          .sa-check input[type=checkbox] { order:2; margin-left:auto; width:40px; height:22px; border-radius:11px; background:rgba(255,255,255,0.2); transition:background 0.15s; }
+          .sa-check input[type=checkbox]:after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left 0.15s; }
+          .sa-check input[type=checkbox]:checked { background:#f5a623; }
+          .sa-check input[type=checkbox]:checked:after { left:21px; }
+          .sa-item input[type=checkbox] { width:14px; height:14px; margin:0 8px 0 0; vertical-align:middle; border:2px solid rgba(255,255,255,0.45); }
+          .sa-item input[type=checkbox]:checked { background:#f5a623; border-color:#f5a623; }
+          .sa-item input[type=checkbox]:checked:after { content:''; position:absolute; left:3px; top:0; width:4px; height:7px; border:solid #111; border-width:0 2px 2px 0; transform:rotate(45deg); }
+
+          .sa-muted { color:rgba(255,255,255,0.6); font-size:12px; }
+          .sa-warn { font-size:12px; margin-top:6px; padding:6px 10px; background:rgba(245,166,35,0.14); border-left:3px solid #f5a623; }
+          .sa-ok { color:#4cd964; } .sa-bad { color:#ff4d4d; }
+
+          .sa-list { max-height:160px; overflow-y:auto; background:rgba(0,0,0,0.3); }
+          .sa-item { display:flex; justify-content:space-between; align-items:center; padding:7px 10px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,0.06); }
+          .sa-item:last-child { border-bottom:none; }
+          .sa-item:hover { background:rgba(255,255,255,0.08); }
+          .sa-item.sel { background:rgba(245,166,35,0.2); box-shadow:inset 3px 0 0 #f5a623; }
+          .sa-item.off > span:first-child { color:rgba(255,255,255,0.45); }
+          .sa-item .sa-btn { padding:5px 10px; text-transform:none; letter-spacing:0; }
+
           .sa-dd { position:relative; flex:1; min-width:0; }
-          .sa-dd-btn { width:100%; text-align:left; padding:6px 22px 6px 6px; border:1px solid #555; border-radius:4px; background:#222; color:#fff; font-size:12px; cursor:pointer; position:relative; }
-          .sa-dd-btn:after { content:'\\25BE'; position:absolute; right:7px; top:5px; color:#aaa; }
-          .sa-dd-list { position:absolute; left:0; right:0; top:100%; z-index:10; max-height:200px; overflow-y:auto; background:#222; border:1px solid #555; border-radius:4px; margin-top:2px; }
-          .sa-dd-item { padding:6px 8px; cursor:pointer; }
-          .sa-dd-item:hover { background:#3a3a3a; }
-          .sa-dd-item.sel { background:#5a4320; }
-          .sa-tag { font-size:10px; background:#e8a33d; color:#000; border-radius:3px; padding:0 4px; margin-left:5px; }
+          .sa-dd-btn { width:100%; text-align:left; padding:8px 26px 8px 10px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-size:12px; cursor:pointer; position:relative; }
+          .sa-dd-btn:hover { background:rgba(255,255,255,0.18); }
+          .sa-dd-btn:after { content:'\\25BE'; position:absolute; right:10px; top:7px; color:#f5a623; }
+          .sa-dd-list { position:absolute; left:0; right:0; top:100%; z-index:30; max-height:220px; overflow-y:auto; background:#14171d; border-top:2px solid #f5a623; box-shadow:0 8px 20px rgba(0,0,0,0.5); }
+          .sa-dd-item { padding:8px 10px; cursor:pointer; }
+          .sa-dd-item:hover { background:rgba(255,255,255,0.1); }
+          .sa-dd-item.sel { background:rgba(245,166,35,0.2); }
+
+          .sa-tag { font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; background:#f5a623; color:#111; padding:1px 5px; margin-left:6px; }
+          .sa-tag.off { background:rgba(255,255,255,0.2); color:#fff; }
         </style>
 
         <div class="sa-head">
-          <div class="sa-title">Sumo Admin</div>
+          <div>
+            <div class="sa-kicker">Sumo</div>
+            <div class="sa-title">Admin</div>
+          </div>
           <button class="sa-x" ng-click="close()" title="Close (ctrl+shift+s)">&#x2715;</button>
         </div>
+
+        <div class="sa-body">
 
         <div ng-if="!local.admin" class="sa-sec">
           You are not an admin. Type <b>/sumo admin &lt;password&gt;</b> in chat to become one.
@@ -57,6 +98,7 @@ angular.module('beamng.stuff')
             <button class="sa-tab" ng-class="{on: ui.tab === 'game'}" ng-click="ui.tab = 'game'">Game</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'arenas'}" ng-click="ui.tab = 'arenas'">Arena editor</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'classes'}" ng-click="ui.tab = 'classes'">Classes</button>
+            <button class="sa-tab" ng-class="{on: ui.tab === 'settings'}" ng-click="ui.tab = 'settings'">Settings</button>
           </div>
 
           <!-- ============ GAME ============ -->
@@ -82,7 +124,7 @@ angular.module('beamng.stuff')
                 <div class="sa-dd">
                   <button class="sa-dd-btn" ng-click="ui.dd = !ui.dd">{{ form.arena || 'Pick an arena' }}</button>
                   <div class="sa-dd-list" ng-if="ui.dd">
-                    <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.arena}" ng-click="form.arena = a; ui.dd = false">{{ a }}</div>
+                    <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.arena}" ng-click="form.arena = a; ui.dd = false">{{ a }}<span class="sa-tag off" ng-if="arenaDisabled(a)">disabled</span></div>
                     <div class="sa-dd-item sa-muted" ng-if="!serverArenas().length">No arenas</div>
                   </div>
                 </div>
@@ -96,10 +138,86 @@ angular.module('beamng.stuff')
             </div>
 
             <div class="sa-sec">
-              <h4>Settings</h4>
+              <h4>Arenas in rotation</h4>
+              <div class="sa-list">
+                <div class="sa-item" ng-repeat="a in serverArenas()" ng-class="{off: arenaDisabled(a)}" ng-click="toggleArena(a)">
+                  <span><input type="checkbox" ng-checked="!arenaDisabled(a)" />{{ a }}<span class="sa-tag" ng-if="a === server.arena">current</span></span>
+                  <span class="sa-muted">{{ arenaDisabled(a) ? 'disabled' : '' }}</span>
+                </div>
+                <div class="sa-item sa-muted" ng-if="!serverArenas().length">No arenas</div>
+              </div>
+              <div class="sa-row" style="margin-top:6px;">
+                <button class="sa-btn" ng-disabled="!toList(server.disabledArenas).length" ng-click="enableAllArenas()">Enable all</button>
+              </div>
+              <div class="sa-muted">Unchecked arenas are skipped by random arena picks and arena votes. You can still play them with "Play this arena".</div>
+              <div class="sa-warn" ng-if="serverArenas().length && enabledArenaCount() === 0">Every arena is disabled, so random picks use all of them.</div>
+              <div class="sa-warn" ng-if="enabledArenaCount() === 1">Only one arena is enabled, so there is no arena vote.</div>
+            </div>
+
+            <div class="sa-sec">
+              <h4>Quick toggles</h4>
+              <div class="sa-muted" style="margin-bottom:6px;">Not saved: they last until the server restarts or settings.json changes. Save them in the Settings tab to keep them.</div>
               <label class="sa-check"><input type="checkbox" ng-model="server.teams" ng-change="cmd('teams ' + server.teams)" /> Teams</label>
               <label class="sa-check"><input type="checkbox" ng-model="server.randomVehicles" ng-change="cmd('random vehicles ' + server.randomVehicles)" /> Random vehicles</label>
               <label class="sa-check"><input type="checkbox" ng-model="server.autoStart" ng-change="cmd('auto ' + server.autoStart)" /> Auto start rounds</label>
+              <label class="sa-check" title="Gold, silver and bronze crowns on the cars of the 3 highest total scores. Can be turned off per class in the Classes tab."><input type="checkbox" ng-model="server.crowns" ng-change="cmd('crowns ' + server.crowns)" /> Crowns for the top 3</label>
+            </div>
+          </div>
+
+          <!-- ============ SETTINGS ============ -->
+          <div ng-if="ui.tab === 'settings'">
+            <div class="sa-sec">
+              <h4>Rounds</h4>
+              <label class="sa-check" ng-repeat="b in settingChecks.rounds"><input type="checkbox" ng-model="settings[b.key]" ng-change="touch()" /> {{ b.label }}<span class="sa-tag" ng-if="fromEnv(b.key)">env</span></label>
+              <div class="sa-row" ng-repeat="n in settingNumbers">
+                <input class="sa-in sa-num" type="number" min="{{ n.min }}" max="{{ n.max }}" ng-model="settings[n.key]" ng-change="touch()" />
+                <span class="sa-muted">{{ n.label }}</span><span class="sa-tag" ng-if="fromEnv(n.key)">env</span>
+              </div>
+            </div>
+
+            <div class="sa-sec">
+              <h4>Server</h4>
+              <label class="sa-check" ng-repeat="b in settingChecks.server"><input type="checkbox" ng-model="settings[b.key]" ng-change="touch()" /> {{ b.label }}<span class="sa-tag" ng-if="fromEnv(b.key)">env</span></label>
+            </div>
+
+            <div class="sa-sec">
+              <h4>Admins</h4>
+              <div class="sa-list" style="margin-bottom:6px;">
+                <div class="sa-item" ng-repeat="name in settings.admins track by $index" style="cursor:default; align-items:center;">
+                  <span>{{ name }}<span class="sa-tag" ng-if="name === server.myName">you</span></span>
+                  <button class="sa-btn stop" style="flex:none;" ng-click="removeAdmin($index)">Remove</button>
+                </div>
+                <div class="sa-item sa-muted" ng-if="!settings.admins.length">No admins: {{ settings.adminPassword ? 'only players that know the password are admins.' : 'everyone that may use chat commands is an admin.' }}</div>
+              </div>
+              <div class="sa-row">
+                <div class="sa-dd">
+                  <button class="sa-dd-btn" ng-click="ui.ddPlayer = !ui.ddPlayer">Add a player on the server</button>
+                  <div class="sa-dd-list" ng-if="ui.ddPlayer">
+                    <div class="sa-dd-item" ng-repeat="p in playersNotAdmin()" ng-click="addAdmin(p); ui.ddPlayer = false">{{ p }}</div>
+                    <div class="sa-dd-item sa-muted" ng-if="!playersNotAdmin().length" ng-click="ui.ddPlayer = false">Everyone here is an admin</div>
+                  </div>
+                </div>
+              </div>
+              <div class="sa-row">
+                <input class="sa-in" placeholder="Player name (exactly as in BeamMP)" ng-model="form.newAdmin" />
+                <button class="sa-btn" ng-disabled="!form.newAdmin.trim()" ng-click="addAdmin(form.newAdmin); form.newAdmin = ''">Add</button>
+              </div>
+              <div class="sa-row">
+                <input class="sa-in" ng-if="ui.showPassword" type="text" placeholder="No admin password" ng-model="settings.adminPassword" ng-change="touch()" />
+                <input class="sa-in" ng-if="!ui.showPassword" type="password" placeholder="No admin password" ng-model="settings.adminPassword" ng-change="touch()" />
+                <button class="sa-btn" style="flex:none;" ng-click="ui.showPassword = !ui.showPassword">{{ ui.showPassword ? 'Hide' : 'Show' }}</button>
+              </div>
+              <div class="sa-muted">Players that know the password become admin with <b>/sumo admin &lt;password&gt;</b> until the server restarts.<span class="sa-tag" ng-if="fromEnv('adminPassword')">env</span></div>
+            </div>
+
+            <div class="sa-sec">
+              <div class="sa-row">
+                <button class="sa-btn main" ng-disabled="!ui.settingsDirty" ng-click="saveSettings()">Save settings</button>
+                <button class="sa-btn" ng-disabled="!ui.settingsDirty" ng-click="revertSettings()">Undo changes</button>
+              </div>
+              <div class="sa-muted">Saving writes the server's settings.json and applies right away, for everyone.
+                Editing settings.json, allowedConfigs.json or arenas.json on the server by hand also applies within a few seconds.</div>
+              <div class="sa-warn" ng-if="anyFromEnv()">Settings marked <span class="sa-tag" style="margin-left:0">env</span> are set by an environment variable of the server, which wins over settings.json.</div>
             </div>
           </div>
 
@@ -112,7 +230,7 @@ angular.module('beamng.stuff')
                   <button class="sa-dd-btn" ng-click="ui.ddClass = !ui.ddClass">{{ server.fixedClass || 'Random class each round' }}</button>
                   <div class="sa-dd-list" ng-if="ui.ddClass">
                     <div class="sa-dd-item" ng-class="{sel: !server.fixedClass}" ng-click="setFixedClass('')">Random class each round</div>
-                    <div class="sa-dd-item" ng-repeat="c in classNames()" ng-if="classCars(c).length" ng-class="{sel: c === server.fixedClass}" ng-click="setFixedClass(c)">{{ c }}</div>
+                    <div class="sa-dd-item" ng-repeat="c in classNames()" ng-if="classCars(c).length && !classDisabled(c)" ng-class="{sel: c === server.fixedClass}" ng-click="setFixedClass(c)">{{ c }}</div>
                   </div>
                 </div>
               </div>
@@ -123,8 +241,8 @@ angular.module('beamng.stuff')
             <div class="sa-sec">
               <h4>Classes</h4>
               <div class="sa-list">
-                <div class="sa-item" ng-repeat="c in classNames()" ng-class="{sel: c === form.cls}" ng-click="pickClass(c)">
-                  <span>{{ c }}<span class="sa-tag" ng-if="c === server.fixedClass">every round</span></span>
+                <div class="sa-item" ng-repeat="c in classNames()" ng-class="{sel: c === form.cls, off: classDisabled(c)}" ng-click="pickClass(c)">
+                  <span><input type="checkbox" title="Use this class in random picks" ng-checked="!classDisabled(c)" ng-click="toggleClass(c); $event.stopPropagation()" />{{ c }}<span class="sa-tag" ng-if="c === server.fixedClass">every round</span><span class="sa-tag off" ng-if="classDisabled(c)">disabled</span></span>
                   <span class="sa-muted">{{ classCars(c).length }} cars</span>
                 </div>
                 <div class="sa-item sa-muted" ng-if="!classNames().length">No classes yet.</div>
@@ -134,6 +252,8 @@ angular.module('beamng.stuff')
                 <button class="sa-btn" ng-disabled="!validClass(form.newClass) || classExists(form.newClass)" ng-click="createClass()">Create class</button>
               </div>
               <div class="sa-warn" ng-if="form.newClass && !validClass(form.newClass)">Use only letters, numbers, spaces, - and _ (40 at most).</div>
+              <div class="sa-muted" style="margin-top:6px;">Unchecked classes are skipped when a round picks a random class.</div>
+              <div class="sa-warn" ng-if="classNames().length && enabledClassCount() === 0">Every class with cars is disabled, so random picks use all of them.</div>
             </div>
 
             <div class="sa-sec" ng-if="form.cls && classExists(form.cls)">
@@ -149,6 +269,8 @@ angular.module('beamng.stuff')
                 </div>
                 <div class="sa-item sa-muted" ng-if="!classCars(form.cls).length">No cars yet, rounds skip this class until it has one.</div>
               </div>
+              <label class="sa-check" style="margin-bottom:6px;"><input type="checkbox" ng-checked="classCrowns(form.cls)" ng-click="setClassCrowns(form.cls, !classCrowns(form.cls))" /> Crowns for the top 3 in this class</label>
+              <div class="sa-warn" ng-if="!server.crowns">Crowns are off for every class in the Game tab.</div>
               <div class="sa-row sa-muted">Your car: <b style="color:#fff">&nbsp;{{ local.myCarModel ? local.myCarModel + ' (' + local.myCarConfig + ')' : 'none' }}</b></div>
               <div class="sa-row">
                 <input class="sa-in" placeholder="Name for this car" ng-model="form.carName" ng-change="form.carNameEdited = true" />
@@ -161,6 +283,7 @@ angular.module('beamng.stuff')
               <div class="sa-row">
                 <input class="sa-in" placeholder="New name" ng-model="form.renameTo" />
                 <button class="sa-btn" ng-disabled="!validClass(form.renameTo) || classExists(form.renameTo)" ng-click="renameClass()">Rename</button>
+                <button class="sa-btn" ng-click="toggleClass(form.cls)">{{ classDisabled(form.cls) ? 'Enable class' : 'Disable class' }}</button>
                 <button class="sa-btn stop" ng-click="deleteClass()">{{ ui.confirmDelete === form.cls ? 'Really delete?' : 'Delete class' }}</button>
               </div>
             </div>
@@ -172,7 +295,7 @@ angular.module('beamng.stuff')
               <h4>1. Pick an arena</h4>
               <div class="sa-list">
                 <div class="sa-item" ng-repeat="a in local.arenas" ng-class="{sel: a.name === form.editArena}" ng-click="pickArena(a.name)">
-                  <span>{{ a.name }}<span class="sa-tag" ng-if="a.name === server.arena">current</span><span class="sa-tag" ng-if="a.name === local.obstaclesArena">shown</span></span>
+                  <span>{{ a.name }}<span class="sa-tag" ng-if="a.name === server.arena">current</span><span class="sa-tag" ng-if="a.name === local.obstaclesArena">shown</span><span class="sa-tag off" ng-if="arenaDisabled(a.name)">disabled</span></span>
                   <span class="sa-muted">{{ a.goals }} goals &middot; {{ a.spawns }} spawns</span>
                 </div>
                 <div class="sa-item sa-muted" ng-if="!local.arenas.length">No arenas received from the server yet.</div>
@@ -242,6 +365,7 @@ angular.module('beamng.stuff')
             </div>
           </div>
         </div>
+        </div>
       </div>
     `,
     restrict: 'E',
@@ -249,12 +373,61 @@ angular.module('beamng.stuff')
       scope.local = { admin: false, arenas: [], sceneGoals: 0, sceneSpawns: 0 };
       scope.ui = { tab: 'game', dd: false, ddClass: false, confirmDelete: '', confirmOverwrite: '' };
       scope.server = {};
-      scope.form = { minutes: 5, arena: '', editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false };
+      scope.settings = { admins: [] };
+      scope.settingChecks = {
+        rounds: [
+          { key: 'autoStart', label: 'Auto start rounds' },
+          { key: 'randomVehicles', label: 'Random vehicles (a class each round)' },
+          { key: 'vehicleSelection', label: 'Let players pick a car of the class' },
+          { key: 'arenaVoting', label: 'Arena voting between rounds' },
+          { key: 'safezoneEndAlarm', label: 'Safe zone end alarm' },
+        ],
+        server: [
+          { key: 'chatCommands', label: 'Chat commands for everyone (/sumo)' },
+          { key: 'blockConsole', label: 'Block the console' },
+          { key: 'blockEditor', label: 'Block the World Editor (admins in the list keep it)' },
+        ],
+      };
+      scope.settingNumbers = [
+        { key: 'playersNeededForGame', label: 'players needed for a round', min: 1, max: 64 },
+        { key: 'vehicleSelectionTime', label: 'seconds to pick a car', min: 5, max: 120 },
+        { key: 'arenaVoteOptions', label: 'arenas to vote on', min: 2, max: 10 },
+      ];
+      scope.form = { minutes: 5, newAdmin: '', arena: '', editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false };
 
       scope.validName = function (name) { return typeof name === 'string' && /^[A-Za-z0-9_-]+$/.test(name); };
       scope.isExisting = function (name) { return scope.local.arenas.some(a => a.name === name); };
       scope.luaStr = function (s) { return '"' + String(s).replace(/[\\"]/g, '\\$&').replace(/\n/g, ' ') + '"'; };
       scope.serverArenas = function () { return (scope.server.arenas || []).slice().sort((a, b) => a.localeCompare(b)); };
+
+      // ---- disabled arenas & classes ----
+      // the server sends lists, an empty one can arrive as {}
+      scope.toList = function (x) { return Array.isArray(x) ? x : Object.values(x || {}); };
+      scope.arenaDisabled = function (name) { return scope.toList(scope.server.disabledArenas).indexOf(name) !== -1; };
+      scope.classDisabled = function (name) { return scope.toList(scope.server.disabledClasses).indexOf(name) !== -1; };
+      scope.enabledArenaCount = function () { return scope.serverArenas().filter(a => !scope.arenaDisabled(a)).length; };
+      scope.enabledClassCount = function () { return scope.classNames().filter(c => scope.classCars(c).length && !scope.classDisabled(c)).length; };
+      // show the change right away, the server state confirms it after the command
+      function setListed(key, name, disabled) {
+        const list = scope.toList(scope.server[key]).filter(n => n !== name);
+        if (disabled) list.push(name);
+        scope.server[key] = list;
+      }
+      scope.toggleArena = function (name) {
+        const disable = !scope.arenaDisabled(name);
+        setListed('disabledArenas', name, disable);
+        scope.cmd((disable ? 'disable' : 'enable') + ' arena ' + name);
+      };
+      scope.enableAllArenas = function () {
+        scope.server.disabledArenas = [];
+        scope.cmd('enable all arenas');
+      };
+      scope.toggleClass = function (name) {
+        const disable = !scope.classDisabled(name);
+        setListed('disabledClasses', name, disable);
+        if (disable && scope.server.fixedClass === name) scope.server.fixedClass = '';
+        scope.classAction(disable ? 'disable' : 'enable', name);
+      };
 
       // ---- classes ----
       scope.validClass = function (name) { return typeof name === 'string' && name.length <= 40 && /^[A-Za-z0-9 _-]+$/.test(name) && /\S/.test(name); };
@@ -277,6 +450,11 @@ angular.module('beamng.stuff')
       scope.classAction = function (action, cls, value) {
         scope.lua('sumoAdminClassAction(' + scope.luaStr(action) + ', ' + scope.luaStr(cls) + ', ' + scope.luaStr(value || '') + ')');
       };
+      scope.classCrowns = function (name) { // on unless turned off for this class
+        const settings = (scope.server.classSettings || {})[name];
+        return !(settings && settings.crowns === false);
+      };
+      scope.setClassCrowns = function (name, on) { scope.classAction('crowns', name, on ? 'true' : 'false'); };
       scope.setFixedClass = function (name) { scope.ui.ddClass = false; scope.classAction('fixed', name); };
       scope.createClass = function () {
         if (!scope.validClass(scope.form.newClass)) return;
@@ -313,6 +491,43 @@ angular.module('beamng.stuff')
       };
       scope.cmd = function (command) {
         scope.lua('sumoAdminCommand(' + scope.luaStr(command) + ')');
+      };
+
+      // ---- settings ----
+      // the form is filled from the server until you change something, then it waits for Save or Undo
+      scope.fromEnv = function (key) { return !!(scope.server.settingsFromEnv && scope.server.settingsFromEnv[key]); };
+      scope.anyFromEnv = function () { return Object.keys(scope.server.settingsFromEnv || {}).length > 0; };
+      scope.touch = function () { scope.ui.settingsDirty = true; };
+      scope.revertSettings = function () {
+        const s = scope.server.settings || {};
+        scope.settings = Object.assign({}, s, { admins: (s.admins || []).slice() });
+        scope.ui.settingsDirty = false;
+      };
+      scope.addAdmin = function (name) {
+        name = String(name || '').trim();
+        if (!name || scope.settings.admins.indexOf(name) !== -1) return;
+        scope.settings.admins.push(name);
+        scope.touch();
+      };
+      scope.removeAdmin = function (index) { scope.settings.admins.splice(index, 1); scope.touch(); };
+      scope.playersNotAdmin = function () {
+        return (scope.server.players || []).filter(p => scope.settings.admins.indexOf(p) === -1).sort((a, b) => a.localeCompare(b));
+      };
+      scope.saveSettings = function () {
+        const out = {};
+        Object.keys(scope.settings).forEach(function (key) {
+          if (scope.fromEnv(key)) return; // the environment variable wins anyway
+          out[key] = scope.settings[key];
+        });
+        scope.settingNumbers.forEach(function (n) {
+          if (out[n.key] === undefined) return;
+          const v = parseInt(out[n.key], 10);
+          out[n.key] = isNaN(v) ? n.min : Math.max(n.min, Math.min(n.max, v));
+        });
+        out.admins = scope.settings.admins.slice();
+        scope.lua('sumoAdminSaveSettings(' + scope.luaStr(JSON.stringify(out)) + ')');
+        scope.ui.settingsDirty = false;
+        $timeout(function () { scope.lua('getSumoAdminState(true)'); }, 500);
       };
 
       scope.close = function () { scope.lua('openSumoAdminMenu(false)'); };
@@ -362,6 +577,7 @@ angular.module('beamng.stuff')
       scope.$on('sumoAdminServerState', function (_, state) {
         scope.$evalAsync(function () {
           scope.server = state || {};
+          if (!scope.ui.settingsDirty && scope.server.settings) scope.revertSettings();
           if (scope.server.roundMinutes && !scope.server.gameRunning) scope.form.minutes = Math.round(scope.server.roundMinutes);
           if (!scope.form.arena && scope.server.arena) scope.form.arena = scope.server.arena;
           if (!scope.form.editArena && scope.server.arena) scope.form.editArena = scope.server.arena;

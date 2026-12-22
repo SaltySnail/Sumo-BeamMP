@@ -11,3 +11,6 @@ Available Commands:
   - `/sumo arena Containers` (Containers can be any arena listed by `/sumo list arenas`)
   - `/sumo vehicle select true/false`
   - `/sumo arena vote true/false`
+  - `/sumo carstats` / `/sumo carstats Mini Class` / `/sumo carstats reset`
+  - `/sumo disable arena Containers` / `/sumo enable arena Containers` / `/sumo enable all arenas`
+  - `/sumo disable class Low End` / `/sumo enable class Low End`
