@@ -1896,6 +1896,11 @@ local function setSumoAdminState(data) -- what the server knows: current arena, 
 	guihooks.trigger('sumoAdminServerState', jsonDecode(data) or {})
 end
 
+local function sumoAdminSaveSettings(json) -- saves the Settings tab to the server's settings.json
+	if not isSumoAdmin or type(json) ~= "string" or json == "" then return end
+	if TriggerServerEvent then TriggerServerEvent("sumoSaveSettings", json) end
+end
+
 local function sumoAdminCommand(command) -- runs "/sumo <command>" on the server
 	if not isSumoAdmin or type(command) ~= "string" or command == "" then return end
 	if command == "start" or command:find("^start ") then clearSumoEditorMarkers() end -- the round spawns its own goals
@@ -1927,6 +1932,11 @@ local function setSumoAdmin(data)
 	isSumoAdmin = data.admin == true
 	if data.editor then -- undo blockEditor, admins need the World Editor to edit arenas
 		pcall(extensions.core_input_actionFilter.addAction, 0, 'sumoEditor', false)
+	elseif data.editor == false then -- blockEditor was turned on while playing
+		blockEditor()
+	end
+	if data.console == true then -- blockConsole was turned off while playing (the UI console stays off until lua reloads)
+		pcall(extensions.core_input_actionFilter.addAction, 0, 'sumoConsole', false)
 	end
 	if not isSumoAdmin then
 		openSumoAdminMenu(false)
@@ -2449,6 +2459,7 @@ M.setSumoAdmin = setSumoAdmin
 M.setSumoAdminState = setSumoAdminState
 M.getSumoAdminState = getSumoAdminState
 M.sumoAdminCommand = sumoAdminCommand
+M.sumoAdminSaveSettings = sumoAdminSaveSettings
 M.openSumoAdminMenu = openSumoAdminMenu
 M.sumoAdminEditArena = sumoAdminEditArena
 M.sumoAdminOpenWorldEditor = sumoAdminOpenWorldEditor
