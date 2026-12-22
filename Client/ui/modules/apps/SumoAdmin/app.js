@@ -4,52 +4,90 @@ angular.module('beamng.stuff')
     template: `
       <div class="sa-root">
         <style>
-          .sa-root { box-sizing:border-box; width:100%; height:100%; overflow-y:auto; background:rgba(0,0,0,0.75); color:#fff;
-            font-family:sans-serif; font-size:13px; border-radius:8px; padding:12px; pointer-events:auto; }
+          /* Same look as the ctrl+s Sumo menu (SumoMenu/app.js): dark panel, orange accent, square controls. */
+          .sa-root { box-sizing:border-box; width:100%; height:100%; display:flex; flex-direction:column; pointer-events:auto;
+            font-family:Roboto, sans-serif; color:#fff; font-size:13px;
+            background:linear-gradient(180deg, rgba(8,10,14,0.94), rgba(8,10,14,0.82)); border-top:4px solid #f5a623; }
           .sa-root * { box-sizing:border-box; }
-          .sa-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
-          .sa-title { font-size:17px; font-weight:bold; }
-          .sa-x { background:none; border:none; color:#fff; font-size:18px; cursor:pointer; }
-          .sa-tabs { display:flex; gap:4px; margin-bottom:10px; }
-          .sa-tab { flex:1; padding:7px; border:none; border-radius:4px; background:#333; color:#ccc; cursor:pointer; }
-          .sa-tab.on { background:#e8a33d; color:#000; font-weight:bold; }
-          .sa-sec { background:rgba(255,255,255,0.06); border-radius:6px; padding:9px; margin-bottom:9px; }
-          .sa-sec h4 { margin:0 0 7px 0; font-size:13px; color:#e8a33d; text-transform:uppercase; letter-spacing:0.5px; }
+          .sa-head { display:flex; align-items:flex-start; padding:16px 18px 10px; }
+          .sa-kicker { font-size:12px; letter-spacing:3px; text-transform:uppercase; color:#f5a623; font-weight:700; }
+          .sa-title { font-size:28px; font-weight:900; text-transform:uppercase; letter-spacing:1px; line-height:1.1; }
+          .sa-x { margin-left:auto; background:rgba(255,255,255,0.08); border:none; color:#fff; font-size:16px; width:32px; height:32px; cursor:pointer; }
+          .sa-x:hover { background:rgba(255,255,255,0.22); }
+          .sa-body { flex:1 1 auto; overflow-y:auto; padding:0 18px 14px; }
+
+          .sa-tabs { display:flex; margin:0 -18px 14px; padding:0 18px; border-bottom:1px solid rgba(255,255,255,0.1);
+            position:sticky; top:0; z-index:20; background:rgba(8,10,14,0.96); }
+          .sa-tab { flex:1; padding:10px 4px 8px; border:none; border-bottom:3px solid transparent; background:none; color:rgba(255,255,255,0.6);
+            cursor:pointer; font-size:12px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; white-space:nowrap; }
+          .sa-tab:hover { color:#fff; }
+          .sa-tab.on { color:#fff; border-bottom-color:#f5a623; }
+
+          .sa-sec { margin-bottom:16px; }
+          .sa-sec h4 { margin:0 0 6px 0; font-size:12px; letter-spacing:3px; text-transform:uppercase; color:#f5a623; font-weight:700; }
           .sa-row { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
           .sa-row:last-child { margin-bottom:0; }
-          .sa-btn { flex:1; padding:7px 8px; border:none; border-radius:4px; background:#444; color:#fff; cursor:pointer; font-size:12px; }
-          .sa-btn:hover:not([disabled]) { background:#555; }
-          .sa-btn[disabled] { opacity:0.4; cursor:default; }
-          .sa-btn.go { background:#2e7d32; } .sa-btn.go:hover:not([disabled]) { background:#388e3c; }
-          .sa-btn.stop { background:#b23b3b; } .sa-btn.stop:hover:not([disabled]) { background:#c64545; }
-          .sa-btn.main { background:#e8a33d; color:#000; font-weight:bold; } .sa-btn.main:hover:not([disabled]) { background:#f0b453; }
-          .sa-in { flex:1; padding:6px; border:1px solid #555; border-radius:4px; background:#222; color:#fff; font-size:12px; min-width:0; }
-          .sa-num { flex:0 0 60px; }
-          .sa-check { display:flex; align-items:center; gap:7px; cursor:pointer; margin-bottom:5px; }
-          .sa-muted { color:#aaa; font-size:12px; }
-          .sa-warn { color:#f0b453; font-size:12px; margin-top:5px; }
-          .sa-ok { color:#7bd88f; } .sa-bad { color:#ff8a80; }
-          .sa-list { max-height:150px; overflow-y:auto; border:1px solid #333; border-radius:4px; }
-          .sa-item { display:flex; justify-content:space-between; padding:5px 8px; cursor:pointer; border-bottom:1px solid #2a2a2a; }
-          .sa-item:hover { background:#333; }
-          .sa-item.sel { background:#5a4320; }
+
+          .sa-btn { flex:1; padding:8px 10px; border:none; background:rgba(255,255,255,0.12); color:#fff; cursor:pointer; font-size:12px; }
+          .sa-btn:hover:not([disabled]) { background:rgba(255,255,255,0.25); }
+          .sa-btn[disabled] { opacity:0.35; cursor:default; }
+          .sa-btn.main { background:#f5a623; color:#111; font-weight:800; text-transform:uppercase; letter-spacing:1px; }
+          .sa-btn.main:hover:not([disabled]) { background:#ffb940; }
+          .sa-btn.go { background:#4cd964; color:#111; font-weight:800; text-transform:uppercase; letter-spacing:1px; }
+          .sa-btn.go:hover:not([disabled]) { background:#6be27f; }
+          .sa-btn.stop { background:rgba(255,77,77,0.85); font-weight:700; }
+          .sa-btn.stop:hover:not([disabled]) { background:#ff4d4d; }
+
+          .sa-in { flex:1; padding:8px; border:none; border-bottom:2px solid rgba(255,255,255,0.2); background:rgba(0,0,0,0.35); color:#fff; font-size:12px; min-width:0; }
+          .sa-in:focus { outline:none; border-bottom-color:#f5a623; }
+          .sa-num { flex:0 0 64px; }
+
+          /* checkboxes become the menu's switches; the checkboxes in lists stay small square ticks */
+          .sa-root input[type=checkbox] { -webkit-appearance:none; appearance:none; margin:0; cursor:pointer; position:relative; flex:0 0 auto; }
+          .sa-check { display:flex; align-items:center; gap:12px; padding:9px 12px; background:rgba(255,255,255,0.06); cursor:pointer; margin-bottom:6px; }
+          .sa-check:hover { background:rgba(255,255,255,0.1); }
+          .sa-check input[type=checkbox] { order:2; margin-left:auto; width:40px; height:22px; border-radius:11px; background:rgba(255,255,255,0.2); transition:background 0.15s; }
+          .sa-check input[type=checkbox]:after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left 0.15s; }
+          .sa-check input[type=checkbox]:checked { background:#f5a623; }
+          .sa-check input[type=checkbox]:checked:after { left:21px; }
+          .sa-item input[type=checkbox] { width:14px; height:14px; margin:0 8px 0 0; vertical-align:middle; border:2px solid rgba(255,255,255,0.45); }
+          .sa-item input[type=checkbox]:checked { background:#f5a623; border-color:#f5a623; }
+          .sa-item input[type=checkbox]:checked:after { content:''; position:absolute; left:3px; top:0; width:4px; height:7px; border:solid #111; border-width:0 2px 2px 0; transform:rotate(45deg); }
+
+          .sa-muted { color:rgba(255,255,255,0.6); font-size:12px; }
+          .sa-warn { font-size:12px; margin-top:6px; padding:6px 10px; background:rgba(245,166,35,0.14); border-left:3px solid #f5a623; }
+          .sa-ok { color:#4cd964; } .sa-bad { color:#ff4d4d; }
+
+          .sa-list { max-height:160px; overflow-y:auto; background:rgba(0,0,0,0.3); }
+          .sa-item { display:flex; justify-content:space-between; align-items:center; padding:7px 10px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,0.06); }
+          .sa-item:last-child { border-bottom:none; }
+          .sa-item:hover { background:rgba(255,255,255,0.08); }
+          .sa-item.sel { background:rgba(245,166,35,0.2); box-shadow:inset 3px 0 0 #f5a623; }
+          .sa-item.off > span:first-child { color:rgba(255,255,255,0.45); }
+          .sa-item .sa-btn { padding:5px 10px; text-transform:none; letter-spacing:0; }
+
           .sa-dd { position:relative; flex:1; min-width:0; }
-          .sa-dd-btn { width:100%; text-align:left; padding:6px 22px 6px 6px; border:1px solid #555; border-radius:4px; background:#222; color:#fff; font-size:12px; cursor:pointer; position:relative; }
-          .sa-dd-btn:after { content:'\\25BE'; position:absolute; right:7px; top:5px; color:#aaa; }
-          .sa-dd-list { position:absolute; left:0; right:0; top:100%; z-index:10; max-height:200px; overflow-y:auto; background:#222; border:1px solid #555; border-radius:4px; margin-top:2px; }
-          .sa-dd-item { padding:6px 8px; cursor:pointer; }
-          .sa-dd-item:hover { background:#3a3a3a; }
-          .sa-dd-item.sel { background:#5a4320; }
-          .sa-tag { font-size:10px; background:#e8a33d; color:#000; border-radius:3px; padding:0 4px; margin-left:5px; }
-          .sa-tag.off { background:#666; color:#ddd; }
-          .sa-item.off > span:first-child { color:#888; }
-          .sa-item input[type=checkbox] { margin:0 7px 0 0; vertical-align:middle; cursor:pointer; }
+          .sa-dd-btn { width:100%; text-align:left; padding:8px 26px 8px 10px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-size:12px; cursor:pointer; position:relative; }
+          .sa-dd-btn:hover { background:rgba(255,255,255,0.18); }
+          .sa-dd-btn:after { content:'\\25BE'; position:absolute; right:10px; top:7px; color:#f5a623; }
+          .sa-dd-list { position:absolute; left:0; right:0; top:100%; z-index:30; max-height:220px; overflow-y:auto; background:#14171d; border-top:2px solid #f5a623; box-shadow:0 8px 20px rgba(0,0,0,0.5); }
+          .sa-dd-item { padding:8px 10px; cursor:pointer; }
+          .sa-dd-item:hover { background:rgba(255,255,255,0.1); }
+          .sa-dd-item.sel { background:rgba(245,166,35,0.2); }
+
+          .sa-tag { font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; background:#f5a623; color:#111; padding:1px 5px; margin-left:6px; }
+          .sa-tag.off { background:rgba(255,255,255,0.2); color:#fff; }
         </style>
 
         <div class="sa-head">
-          <div class="sa-title">Sumo Admin</div>
+          <div>
+            <div class="sa-kicker">Sumo</div>
+            <div class="sa-title">Admin</div>
+          </div>
           <button class="sa-x" ng-click="close()" title="Close (ctrl+shift+s)">&#x2715;</button>
         </div>
+
+        <div class="sa-body">
 
         <div ng-if="!local.admin" class="sa-sec">
           You are not an admin. Type <b>/sumo admin &lt;password&gt;</b> in chat to become one.
@@ -323,6 +361,7 @@ angular.module('beamng.stuff')
               </div>
             </div>
           </div>
+        </div>
         </div>
       </div>
     `,
