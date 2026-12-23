@@ -1,5 +1,5 @@
--- Tests for the safezone time per arena in Server/Sumo/Sumo.lua. Run from the repository root with any Lua interpreter:
---   lua tests/safezoneTime_test.lua
+-- Tests for the safezone time per arena in Server/Sumo/Sumo.lua. Run from the repository root with Neovim:
+--   nvim -l tests/safezoneTime_test.lua
 local function equal(actual, expected, what)
 	if actual ~= expected then error(what .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual), 2) end
 end
@@ -58,6 +58,9 @@ os.remove = function(path) -- the lock files around the scores
 end
 local realPrint = print
 print = function() end
+for _, file in ipairs(vim.fn.glob("Server/Sumo/*.lua", true, true)) do -- BeamMP loads every file of the plugin
+	if vim.fn.fnamemodify(file, ":t") ~= "Sumo.lua" then dofile(file) end
+end
 dofile("Server/Sumo/Sumo.lua")
 loadSettings()
 loadSumoArenas()
