@@ -973,9 +973,9 @@ function updateSumoGameState(data)
 		guihooks.trigger('sumoCountdown', math.abs(time))
 		guihooks.trigger('sumoPreCountdown', "")
 		if time < 0 then
-			Engine.Audio.playOnce('AudioGui', "/art/sound/countdownTick", {volume = 30})
+			Engine.Audio.playOnce('AudioGui', "/art/sound/countdownTick", {volume = 1})
 		else
-			Engine.Audio.playOnce('AudioGui', "/art/sound/countdownGO", {volume = 25})
+			Engine.Audio.playOnce('AudioGui', "/art/sound/countdownGo", {volume = 1})
 		end
 	end
 	if gamestate.gameRunning and time and time >= 1 and time <= 2 then
