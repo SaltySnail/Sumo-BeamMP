@@ -937,32 +937,9 @@ function setSumoCurrentArena(arena)
 	currentArena = arena
 end
 
-function requestSumoArenaNames()
-	-- local levelName = core_levels.getLevelName(getMissionFilename())
-	print("requestSumoArenaNames called: ")
-	-- if mapData and TriggerServerEvent then TriggerServerEvent("setSumoArenaNames", mapData.arenas) end
-	if mapData then TriggerServerEvent("setSumoArenaNames", mapData.arenas) end
-end
-
 -- function requestSumoLevels()
 --	if TriggerServerEvent then TriggerServerEvent("setSumoLevels", mapData.levels) end
 -- end
-
-function requestSumoGoalCount()
-	local levelName = core_levels.getLevelName(getMissionFilename())	
-	local goals = "1"
-	print( "mapData: " .. dump(mapData))	
-	local levelData = {}
-	levelData = mapData.arenaData
-	print( "levelData: " .. dump(levelData))
-	local arenaData = {}
-	arenaData = levelData[currentArena]
-	if not arenaData then return end
-	print( "arenaData (" .. currentArena .. "): " .. dump(arenaData))
-	goals = #arenaData["goals"]
-	print( "There are " .. goals .. " goals in " .. levelName .. ", " .. currentArena)
-	if TriggerServerEvent then TriggerServerEvent("setSumoGoalCount", goals) end
-end
 
 function setSumoLayout(appLayout)
 	if gamestate.gameRunning then
@@ -2923,9 +2900,7 @@ if MPGameNetwork then AddEventHandler("onSumoSaveObstacles", onSumoSaveObstacles
 if MPGameNetwork then AddEventHandler("removeSumoPrefabs", removeSumoPrefabs) end
 if MPGameNetwork then AddEventHandler("setSumoCurrentArena", setSumoCurrentArena) end
 if MPGameNetwork then AddEventHandler("requestSumoLevelName", requestSumoLevelName) end 
-if MPGameNetwork then AddEventHandler("requestSumoArenaNames", requestSumoArenaNames) end
 if MPGameNetwork then AddEventHandler("requestSumoLevels", requestSumoLevels) end
-if MPGameNetwork then AddEventHandler("requestSumoGoalCount", requestSumoGoalCount) end
 if MPGameNetwork then AddEventHandler("receiveSumoGameState", receiveSumoGameState) end
 if MPGameNetwork then AddEventHandler("requestSumoGameState", requestSumoGameState) end
 if MPGameNetwork then AddEventHandler("updateSumoGameState", updateSumoGameState) end
@@ -2964,9 +2939,7 @@ M.receiveSumoGameState = receiveSumoGameState
 M.updateSumoGameState = updateSumoGameState
 M.watchSumoRound = watchSumoRound
 M.requestSumoLevelName = requestSumoLevelName
-M.requestSumoArenaNames = requestSumoArenaNames
 M.requestSumoLevels = requestSumoLevels
-M.requestSumoGoalCount = requestSumoGoalCount
 M.onPreRender = onPreRender
 M.resetSumoCarColors = resetSumoCarColors
 M.spawnFlag = spawnFlag
