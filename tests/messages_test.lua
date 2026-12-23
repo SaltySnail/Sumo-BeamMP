@@ -28,6 +28,9 @@ os.remove = function() end
 os.rename = function() return true end
 package.path = "Server/Sumo/?.lua;" .. package.path
 
+for _, file in ipairs(vim.fn.glob("Server/Sumo/*.lua", true, true)) do -- BeamMP loads every file of the plugin
+	if vim.fn.fnamemodify(file, ":t") ~= "Sumo.lua" then realDofile(file) end
+end
 local source = realOpen("Server/Sumo/Sumo.lua", "r"):read("*a")
 -- the settings are locals of the script, so the test changes them from inside it
 source = source .. [[
