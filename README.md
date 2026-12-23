@@ -14,3 +14,8 @@ Available Commands:
   - `/sumo carstats` / `/sumo carstats Mini Class` / `/sumo carstats reset`
   - `/sumo disable arena Containers` / `/sumo enable arena Containers` / `/sumo enable all arenas`
   - `/sumo disable class Low End` / `/sumo enable class Low End`
+
+Referee (`"referee"` in `settings.json`, or the `SUMO_REFEREE` environment variable, applies without a restart):
+  - `log`: the clients decide who is out, the server prints a `[referee log]` line whenever it disagrees (default)
+  - `enforce`: the server decides who is out from the positions of the cars, whatever the clients say
+  - `off`: no checks
