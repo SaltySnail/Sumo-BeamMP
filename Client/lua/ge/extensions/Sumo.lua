@@ -1117,6 +1117,8 @@ local crownRankTimer = 0
 local crownAngle = 0
 local crownBoxes = {} -- vehID -> the car's bounding box, kept in the car's own frame (see sumoCrownBox)
 local CROWN_BOX_REFRESH = 2 -- s between box refreshes while the car is (nearly) standing still
+local CROWN_PROP_MARGIN = 0.1 -- m above a prop's origin, props have no size we can read
+local CROWN_PROP_MAX = 1.5 -- m, props higher than this above the node box are ignored (broken off, glitched boxes)
 
 local function removeSumoCrown(rank)
 	local crown = crownObjects[rank]
@@ -1173,6 +1175,27 @@ local function sumoCarFrame(veh, refNodes)
 	return ref, nx, nz:cross(nx), nz
 end
 
+-- Highest point of the car's meshes above its node box: getSpawnWorldOOBB() only covers the nodes, so
+-- props on the roof (light bars, racks, signs) stick out above it. Uses the vehicle's world box, which
+-- covers its meshes, and the live position of every prop. 0 when nothing sticks out.
+local function sumoPropsAboveBox(veh, vehData, boxTop)
+	local highest = boxTop
+	local ok, worldBox = pcall(veh.getWorldBox, veh)
+	if ok and worldBox and worldBox.maxExtents then highest = math.max(highest, worldBox.maxExtents.z) end
+	local vehZ = veh:getPosition().z
+	for _, prop in pairs(vehData.vdata.props or {}) do
+		if prop.pid and not prop.disabled and prop.mesh ~= "SPOTLIGHT" and prop.mesh ~= "POINTLIGHT" then
+			local okProp, z = pcall(function()
+				return veh:getProp(prop.pid):getLiveTransformWorld():getColumn(3).z + vehZ
+			end)
+			if okProp and type(z) == "number" then highest = math.max(highest, z + CROWN_PROP_MARGIN) end
+		end
+	end
+	local above = highest - boxTop
+	if above > CROWN_PROP_MAX then above = 0 end
+	return math.max(0, above)
+end
+
 -- The bounding box is read when the car is first seen and then only while it (nearly) stands still,
 -- where the box and the nodes agree, and stored relative to the car's frame.
 local function sumoCrownBox(vehID, veh, dt)
@@ -1196,7 +1219,11 @@ local function sumoCrownBox(vehID, veh, dt)
 		refNodes = refNodes, age = 0,
 		center = toCar(oobb:getCenter() - (veh:getPosition() + veh:getNodePosition(refNodes.ref))),
 		axes = {toCar(oobb:getAxis(0) * half.x), toCar(oobb:getAxis(1) * half.y), toCar(oobb:getAxis(2) * half.z)},
+		up = toCar(vec3(0, 0, 1)), -- world up when the props were measured
 	}
+	local boxTop = oobb:getCenter().z
+	for _, axis in ipairs({oobb:getAxis(0) * half.x, oobb:getAxis(1) * half.y, oobb:getAxis(2) * half.z}) do boxTop = boxTop + math.abs(axis.z) end
+	box.props = sumoPropsAboveBox(veh, vehData, boxTop)
 	crownBoxes[vehID] = box
 	return box
 end
@@ -1252,6 +1279,8 @@ local function updateSumoCrowns(dt)
 				center = ref + toWorld(box.center)
 				top = 0
 				for _, axis in ipairs(box.axes) do top = top + math.abs(toWorld(axis).z) end
+				-- props on the roof only stick out up while the car is the same way up as when they were measured
+				top = top + box.props * math.max(0, toWorld(box.up).z)
 			else -- no ref nodes: the scene object's box, which shakes while driving
 				local oobb = veh:getSpawnWorldOOBB()
 				local half = oobb:getHalfExtents()
