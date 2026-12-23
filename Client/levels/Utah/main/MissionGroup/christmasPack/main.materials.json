@@ -1,0 +1,746 @@
+{
+  "xp_gingerbread": {
+    "name": "xp_gingerbread",
+    "mapTo": "xp_gingerbread",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.9,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_gingerbread_b.png",
+        "normalMap": "/art/SumoMaterials/xp_gingerbread_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "xp_mint": {
+    "name": "xp_mint",
+    "mapTo": "xp_mint",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.3,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_mint_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "xp_wafer": {
+    "name": "xp_wafer",
+    "mapTo": "xp_wafer",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.8,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_wafer_b.png",
+        "normalMap": "/art/SumoMaterials/xp_wafer_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "xp_snow": {
+    "name": "xp_snow",
+    "mapTo": "xp_snow",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.85,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_snow_b.png",
+        "normalMap": "/art/SumoMaterials/xp_snow_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "xp_ice": {
+    "name": "xp_ice",
+    "mapTo": "xp_ice",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.08,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_ice_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ICE"
+  },
+  "xp_planks": {
+    "name": "xp_planks",
+    "mapTo": "xp_planks",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.6,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_planks_b.png",
+        "normalMap": "/art/SumoMaterials/xp_planks_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "xp_wrap_red": {
+    "name": "xp_wrap_red",
+    "mapTo": "xp_wrap_red",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_wrap_red_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "xp_wrap_green": {
+    "name": "xp_wrap_green",
+    "mapTo": "xp_wrap_green",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_wrap_green_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "xp_icing": {
+    "name": "xp_icing",
+    "mapTo": "xp_icing",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.96,
+          0.95,
+          0.93,
+          1
+        ],
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_stripes": {
+    "name": "xp_stripes",
+    "mapTo": "xp_stripes",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.2,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_stripes_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_gum_red": {
+    "name": "xp_gum_red",
+    "mapTo": "xp_gum_red",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.75,
+          0.03,
+          0.05,
+          1
+        ],
+        "roughnessFactor": 0.25,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_gum_green": {
+    "name": "xp_gum_green",
+    "mapTo": "xp_gum_green",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.05,
+          0.5,
+          0.1,
+          1
+        ],
+        "roughnessFactor": 0.25,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_gum_yellow": {
+    "name": "xp_gum_yellow",
+    "mapTo": "xp_gum_yellow",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.95,
+          0.6,
+          0.05,
+          1
+        ],
+        "roughnessFactor": 0.25,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_gum_purple": {
+    "name": "xp_gum_purple",
+    "mapTo": "xp_gum_purple",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.4,
+          0.08,
+          0.5,
+          1
+        ],
+        "roughnessFactor": 0.25,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_wood": {
+    "name": "xp_wood",
+    "mapTo": "xp_wood",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.42,
+          0.2,
+          0.09,
+          1
+        ],
+        "roughnessFactor": 0.45,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_paint_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_red": {
+    "name": "xp_red",
+    "mapTo": "xp_red",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.66,
+          0.03,
+          0.03,
+          1
+        ],
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_paint_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_green": {
+    "name": "xp_green",
+    "mapTo": "xp_green",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.03,
+          0.32,
+          0.12,
+          1
+        ],
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_paint_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_blue": {
+    "name": "xp_blue",
+    "mapTo": "xp_blue",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.04,
+          0.14,
+          0.45,
+          1
+        ],
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_paint_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_cream": {
+    "name": "xp_cream",
+    "mapTo": "xp_cream",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.93,
+          0.8,
+          0.6,
+          1
+        ],
+        "roughnessFactor": 0.45,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_paint_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_dark": {
+    "name": "xp_dark",
+    "mapTo": "xp_dark",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.03,
+          0.03,
+          0.035,
+          1
+        ],
+        "roughnessFactor": 0.45,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_gold": {
+    "name": "xp_gold",
+    "mapTo": "xp_gold",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.95,
+          0.66,
+          0.22,
+          1
+        ],
+        "roughnessFactor": 0.28,
+        "metallicFactor": 1.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_ribbon": {
+    "name": "xp_ribbon",
+    "mapTo": "xp_ribbon",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.88,
+          0.58,
+          0.12,
+          1
+        ],
+        "roughnessFactor": 0.3,
+        "metallicFactor": 0.35,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_pine": {
+    "name": "xp_pine",
+    "mapTo": "xp_pine",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.9,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_pine_b.png",
+        "normalMap": "/art/SumoMaterials/xp_pine_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_carrot": {
+    "name": "xp_carrot",
+    "mapTo": "xp_carrot",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.9,
+          0.33,
+          0.04,
+          1
+        ],
+        "roughnessFactor": 0.6,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_letters": {
+    "name": "xp_letters",
+    "mapTo": "xp_letters",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.5,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/xp_letters_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_glass": {
+    "name": "xp_glass",
+    "mapTo": "xp_glass",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.75,
+          0.88,
+          1.0,
+          0.13
+        ],
+        "roughnessFactor": 0.03,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "opacityFactor": 0.13
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "LerpAlpha",
+    "version": 1.5,
+    "translucent": true,
+    "translucentZWrite": false,
+    "doubleSided": true,
+    "castShadows": false
+  },
+  "xp_glow_warm": {
+    "name": "xp_glow_warm",
+    "mapTo": "xp_glow_warm",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1.0,
+          0.7,
+          0.3,
+          1
+        ],
+        "roughnessFactor": 0.4,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          1.0,
+          0.55,
+          0.16
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_glow_red": {
+    "name": "xp_glow_red",
+    "mapTo": "xp_glow_red",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.9,
+          0.05,
+          0.04,
+          1
+        ],
+        "roughnessFactor": 0.3,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          0.9,
+          0.04,
+          0.02
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_glow_green": {
+    "name": "xp_glow_green",
+    "mapTo": "xp_glow_green",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.05,
+          0.8,
+          0.12,
+          1
+        ],
+        "roughnessFactor": 0.3,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          0.03,
+          0.7,
+          0.08
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "xp_glow_blue": {
+    "name": "xp_glow_blue",
+    "mapTo": "xp_glow_blue",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.08,
+          0.25,
+          0.95,
+          1
+        ],
+        "roughnessFactor": 0.3,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          0.04,
+          0.2,
+          0.95
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  }
+}

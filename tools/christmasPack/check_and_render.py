@@ -1,0 +1,283 @@
+"""Loads the exported models the way the arena files place them, checks the arenas and renders pictures.
+
+Run from the repo root:
+blender -b --factory-startup --python tools/christmasPack/check_and_render.py -- <picture folder> <arena> [--no-render]
+<arena> is GingerbreadVillage, SnowGlobe or ToyExpress. They are independent, so run them at the same time.
+"""
+import json
+import os
+import sys
+from math import cos, radians, sin
+from pathlib import Path
+
+import bpy
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "Server/Sumo/Data"
+args = sys.argv[sys.argv.index("--") + 1:]
+PICTURES, ARENA = Path(args[0]).resolve(), args[1]
+PICTURES.mkdir(parents=True, exist_ok=True)
+MATERIALS = json.loads((ROOT / "Client/levels/sumo_dojo/main/MissionGroup/christmasPack/main.materials.json").read_text())
+CENTER = Vector((-106.7, 230.6, 435.0))
+problems = []
+
+
+def fail(text):
+    problems.append(text)
+    print("PROBLEM", text)
+
+
+def make_material(name):
+    data = MATERIALS.get(name)
+    mat = bpy.data.materials.new("render_" + name)
+    if not data:
+        fail(f"model uses material {name}, which has no definition")
+        return mat
+    stage = data["Stages"][0]
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    shader = nodes["Principled BSDF"]
+    color = stage["baseColorFactor"]
+    shader.inputs["Base Color"].default_value = (*color[:3], 1)
+    shader.inputs["Roughness"].default_value = stage["roughnessFactor"]
+    shader.inputs["Metallic"].default_value = stage["metallicFactor"]
+    shader.inputs["Alpha"].default_value = stage.get("opacityFactor", 1)
+    if "emissiveFactor" in stage:
+        shader.inputs["Emission"].default_value = (*stage["emissiveFactor"], 1)
+        shader.inputs["Emission Strength"].default_value = 1.5
+    for key in ("baseColorMap", "normalMap"):
+        if key not in stage:
+            continue
+        file = ROOT / "Client" / stage[key].lstrip("/")
+        if not file.exists():
+            fail(f"missing texture {file}")
+            continue
+        image = nodes.new("ShaderNodeTexImage")
+        image.image = bpy.data.images.load(str(file), check_existing=True)
+        if key == "baseColorMap":  # the game multiplies the picture with the color
+            multiply = nodes.new("ShaderNodeMixRGB")
+            multiply.blend_type = "MULTIPLY"
+            multiply.inputs[0].default_value = 1
+            multiply.inputs[2].default_value = (*color[:3], 1)
+            links.new(image.outputs[0], multiply.inputs[1])
+            links.new(multiply.outputs[0], shader.inputs["Base Color"])
+        else:
+            image.image.colorspace_settings.name = "Non-Color"
+            bump = nodes.new("ShaderNodeNormalMap")
+            links.new(image.outputs[0], bump.inputs["Color"])
+            links.new(bump.outputs[0], shader.inputs["Normal"])
+    return mat
+
+
+models, cache = {}, {}
+
+
+def load(shape):
+    """(visual mesh, collision mesh, collision material names) of a .dae, in the model's own space"""
+    if shape in models:
+        return models[shape]
+    before = set(bpy.data.objects)
+    bpy.ops.wm.collada_import(filepath=str(ROOT / "Client" / shape.lstrip("/")))
+    bpy.context.view_layer.update()
+    new = [o for o in bpy.data.objects if o not in before]
+    if not {"base00", "start01"} <= {o.name.split(".")[0] for o in new}:
+        fail(f"{shape}: missing base00/start01")
+    visual, collision, names = None, None, []
+    for o in new:
+        if o.type != "MESH":
+            continue
+        mesh = o.data.copy()
+        mesh.transform(o.matrix_world)
+        slots = [m.name.split(".")[0] for m in mesh.materials]
+        if o.name.startswith("Colmesh"):
+            collision, names = mesh, slots
+            for name in slots:
+                if not MATERIALS.get(name, {}).get("groundType"):
+                    fail(f"{shape}: collision material {name} has no ground type")
+        else:
+            visual = mesh
+            for i, name in enumerate(slots):
+                cache[name] = cache.get(name) or make_material(name)
+                mesh.materials[i] = cache[name]
+    for o in new:
+        bpy.data.objects.remove(o, do_unlink=True)
+    models[shape] = visual, collision, names
+    return models[shape]
+
+
+verts, faces, grounds = [], [], []
+objects = 0
+for entry in (json.loads(l) for l in (DATA / "arenas" / ARENA / "obstacles.prefab.json").read_text().splitlines()):
+    if entry["class"] != "TSStatic":
+        continue
+    visual, collision, names = load(entry["shapeName"])
+    r = entry["rotationMatrix"]
+    turn = Matrix((r[0:3], r[3:6], r[6:9])).transposed().to_4x4()  # the file lists the x, y and z axes
+    matrix = Matrix.Translation(Vector(entry["position"]) - CENTER) @ turn @ Matrix.Diagonal((*entry["scale"], 1))
+    obj = bpy.data.objects.new(ARENA, visual)
+    obj.matrix_world = matrix
+    bpy.context.scene.collection.objects.link(obj)
+    objects += 1
+    if entry["collisionType"] == "None":
+        continue
+    if not collision:
+        fail(f"{entry['shapeName']} is solid but has no collision mesh")
+        continue
+    offset = len(verts)
+    verts += [matrix @ v.co for v in collision.vertices]
+    faces += [[offset + i for i in p.vertices] for p in collision.polygons]
+    grounds += [MATERIALS[names[p.material_index]].get("groundType") for p in collision.polygons]
+tree = BVHTree.FromPolygons(verts, faces)
+for o in [o for o in bpy.data.objects if o.name in ("Cube", "Light", "Camera")]:
+    bpy.data.objects.remove(o, do_unlink=True)
+
+
+def ground(x, y, top=4.4):
+    hit = tree.ray_cast(Vector((x, y, top)), Vector((0, 0, -1)))
+    return hit[0].z if hit[0] else None
+
+
+def grip(x, y):
+    hit = tree.ray_cast(Vector((x, y, 4.4)), Vector((0, 0, -1)))
+    return grounds[hit[2]] if hit[0] else None
+
+
+def check_places():
+    arena = json.loads((DATA / "arenas.json").read_text())[ARENA]
+    for kind in ("goals", "spawnLocations"):
+        for i, p in enumerate(arena[kind], 1):
+            pos = Vector((p["x"], p["y"], p["z"])) - CENTER
+            z = ground(pos.x, pos.y)
+            if z is None or not 0 < pos.z - z < 0.6:
+                fail(f"{kind} {i} at {tuple(round(c, 1) for c in pos)}: ground is {z}")
+    spots = []
+    for i, p in enumerate(arena["spawnLocations"], 1):
+        pos = Vector((p["x"], p["y"], p["z"])) - CENTER
+        facing = radians(90 - p["rz"])
+        f, s = Vector((cos(facing), sin(facing), 0)), Vector((-sin(facing), cos(facing), 0))
+        for a in (-2.8, -1.4, 0, 1.4, 2.8):  # a 5.6 x 2.4 m car needs ground under all of it and nothing in it
+            for b in (-1.2, 0, 1.2):
+                q = pos + f * a + s * b
+                z = ground(q.x, q.y)
+                if z is None or abs(z - pos.z) > 1.1:
+                    fail(f"spawn {i}: a car hangs over an edge or sticks in something (ground {z}, spawn {pos.z:.2f})")
+                    break
+        for j, other in spots:
+            if (other - pos).length < 7:
+                fail(f"spawns {i} and {j} are {(other - pos).length:.1f} m apart")
+        spots.append((i, pos))
+        ahead = tree.ray_cast(pos + Vector((0, 0, 0.6)), f, 9)
+        if ahead[0] and ahead[1].z < 0.6:
+            fail(f"spawn {i} faces an obstacle {ahead[3]:.1f} m ahead")
+    print(f"PLACES {len(arena['goals'])} goals and {len(spots)} spawns looked at")
+
+
+def drive(label, *corners):
+    """Follows a route and looks for holes, bumps and steep bits, for the middle and both wheels"""
+    path = []
+    for a, b in zip(corners, corners[1:]):
+        a, b = Vector((*a, 0)), Vector((*b, 0))
+        n = max(1, int((b - a).length / 0.1))
+        path.append([a.lerp(b, i / n) for i in range(n + 1)])
+    steepest = 0
+    for leg in path:
+        d = (leg[-1] - leg[0]).normalized()
+        for side in (-0.9, 0, 0.9):
+            last = None
+            for p in leg:
+                q = p + Vector((-d.y, d.x, 0)) * side
+                z = ground(q.x, q.y)
+                if z is None:
+                    return fail(f"{label}: hole at {q.x:.1f}, {q.y:.1f}")
+                if last is not None:
+                    steepest = max(steepest, abs(z - last) / 0.1 if abs(z - last) > 0.02 else 0)
+                    if abs(z - last) > 0.08:
+                        return fail(f"{label}: step of {abs(z - last):.2f} m at {q.x:.1f}, {q.y:.1f}")
+                last = z
+    print(f"ROUTE {label}: ok, steepest {steepest * 100:.0f}%")
+
+
+def polar(angle, radius, across=0.0):
+    c, s = cos(radians(angle)), sin(radians(angle))
+    return c * radius - s * across, s * radius + c * across
+
+
+def picture(file, eye, target, lens=30):
+    scene = bpy.context.scene
+    cam = bpy.data.objects.get("cam") or bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    if cam.name not in scene.collection.objects:
+        scene.collection.objects.link(cam)
+    cam.location = eye
+    cam.rotation_euler = (Vector(target) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
+    cam.data.lens, cam.data.clip_end = lens, 1000
+    scene.camera = cam
+    scene.render.filepath = str(PICTURES / f"{ARENA}_{file}.png")
+    bpy.ops.render.render(write_still=True)
+    print("PICTURE", scene.render.filepath)
+
+
+def setup_render():
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = 5
+    scene.cycles.transparent_max_bounces = 12
+    scene.render.threads_mode = "FIXED"
+    scene.render.threads = max(1, os.cpu_count() // 4)  # three arenas at once still leave the computer usable
+    scene.render.resolution_x, scene.render.resolution_y = 1280, 720
+    scene.view_settings.view_transform = "Filmic"
+    scene.view_settings.look = "Medium High Contrast"
+    scene.world = scene.world or bpy.data.worlds.new("World")
+    scene.world.use_nodes = True
+    sky = scene.world.node_tree.nodes["Background"]
+    sky.inputs[0].default_value, sky.inputs[1].default_value = (0.36, 0.50, 0.80, 1), 0.6
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sun.data.energy, sun.data.color, sun.data.angle = 3.2, (1, 0.88, 0.72), radians(2)
+    sun.rotation_euler = (radians(48), radians(12), radians(35))
+    scene.collection.objects.link(sun)
+
+
+def gingerbread_village():
+    drive("through the house", (-21, 0), (21, 0))
+    for k in range(6):
+        t = 60 * k
+        drive(f"bridge to platform {k + 1}", polar(t, 15 if t % 180 == 0 else 17), polar(t, 53))
+        drive(f"ring bridge {k + 1}", polar(t, 46), polar(t + 60, 46))
+    return [("overview", (57, -99, 58), (0, 0, -3), 30), ("house", (30, -13, 6.5), (0, 1, 5.5), 24), ("platform", (52, -33, 6), (18, 6, 3), 26)]
+
+
+def snow_globe():
+    for t in (0, 45, 90, 135):
+        for s in (0, 180):
+            drive(f"lake to the edge at {t + s}", polar(t + s, 7), polar(t + s, 27 if t in (0, 90) else 37.5))  # stop before the cabins and pillars
+    ring = [polar(6 * i, 14) for i in range(61)]
+    drive("around the lake", *ring)
+    for r, expected in ((7, "ASPHALT"), (9, "ICE"), (14, "ICE"), (19, "ICE"), (21.5, "ASPHALT"), (36, "ASPHALT")):
+        found = {grip(*polar(t, r)) for t in range(3, 360, 15)}
+        if found != {expected}:
+            fail(f"grip at radius {r} is {found}, expected {expected}")
+        else:
+            print(f"GRIP radius {r}: {expected}")
+    return [("overview", (71, -98, 46), (0, 0, 13), 28), ("inside", (31, -20, 7), (0, 2, 7.5), 20), ("lake", (6, -26, 3.2), (-3, 4, 7), 20)]
+
+
+def toy_express():
+    drive("over the train", (-42, 0), (50, 0))
+    for sy in (-1, 1):
+        for sx in (-1, 1):
+            for x in (16, 28):
+                drive(f"ramp at {sx * x}, {sy * 6}", (sx * x, 0), (sx * x, sy * 33))
+        drive(f"bridge between presents at {sy * 30}", (-31, sy * 30), (31, sy * 30))
+    return [("overview", (68, -108, 58), (6, 0, -4), 30), ("train", (38, -17, 8), (56, 1, 3.5), 24), ("presents", (6, -19, 8.5), (24, -37, 4), 24)]
+
+
+check_places()
+views = {"GingerbreadVillage": gingerbread_village, "SnowGlobe": snow_globe, "ToyExpress": toy_express}[ARENA]()
+if "--no-render" not in args:
+    setup_render()
+    for view in views:
+        picture(*view)
+print(f"RESULT {ARENA}: {objects} objects, {len(problems)} problem(s)")
