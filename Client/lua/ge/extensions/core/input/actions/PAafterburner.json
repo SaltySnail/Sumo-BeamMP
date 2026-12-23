@@ -1,0 +1,3 @@
+{
+"togglePABoost": {"cat":"vehicle",       "order": 1, "ctx": "vlua", "onDown":"controller.getControllerSafe('ab3').abInputDown()", "onUp":"controller.getControllerSafe('ab3').abInputUp()", "title": "Use Project Academy Afterburner", "desc": "Try not to overheat."}
+}
