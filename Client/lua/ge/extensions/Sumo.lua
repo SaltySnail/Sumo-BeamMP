@@ -120,19 +120,6 @@ function dump(o)
     end
 end
 
-function seconds_to_days_hours_minutes_seconds(total_seconds) --modified code from https://stackoverflow.com/questions/45364628/lua-4-script-to-convert-seconds-elapsed-to-days-hours-minutes-seconds
-    local time_minutes  = floor(mod(total_seconds, 3600) / 60)
-    local time_seconds  = floor(mod(total_seconds, 60))
-    if (time_seconds < 10) and time_minutes > 0 then
-        time_seconds = "0" .. time_seconds
-    end
-	if time_minutes > 0 then
-			return time_minutes .. ":" .. time_seconds
-	else
-			return time_seconds
-	end
-end
-
 function distance(vec1, vec2)
 	return math.sqrt((vec2.x-vec1.x)^2 + (vec2.y-vec1.y)^2 + (vec2.z-vec1.z)^2)
 end
@@ -932,8 +919,52 @@ function setSumoLayout(appLayout)
 	end
 end
 
-function sumoTopLeftText(txt)
-	guihooks.message({txt = txt}, 1, "Sumo.message")
+-- The status bar at the top of the screen (Client/ui/modules/sumoStatusBar). It isn't a UI app because it has to show
+-- in every app layout, also the player's own one between rounds, so the first call loads its script into the UI.
+function callSumoStatusBar(method, data)
+	be:queueJS(string.format([[(function(){
+		var w = window, method = "%s", data = %s;
+		if (w.sumoStatusBar) { w.sumoStatusBar[method](data); return; }
+		(w.sumoStatusBarQueue = w.sumoStatusBarQueue || []).push([method, data]);
+		if (w.sumoStatusBarQueue.length > 1) return;
+		var script = document.createElement("script");
+		script.src = "/ui/modules/sumoStatusBar/sumoStatusBar.js";
+		script.onerror = function() { delete w.sumoStatusBarQueue; };
+		document.head.appendChild(script);
+	})()]], method, jsonEncode(data)))
+end
+
+function pushSumoStatusBar()
+	local zoneLength = gamestate.safezoneLength
+	callSumoStatusBar("state", {
+		visible = not (ui_visibility and ui_visibility.getCef and ui_visibility.getCef() == false), -- alt+u
+		stage = sumoStage.name,
+		running = gamestate.gameRunning == true,
+		ending = gamestate.gameEnding == true,
+		time = (gamestate.time or 1) - 1,
+		roundLength = gamestate.roundLength,
+		endtime = gamestate.endtime,
+		zoneLength = sumoStartTime and zoneLength or nil,
+		zoneElapsed = sumoStartTime and zoneLength and (sock.gettime() - sumoStartTime) % zoneLength or nil
+	})
+end
+
+function setSumoStatus(data) -- what the server is waiting for, sent every second
+	callSumoStatusBar("status", jsonDecode(data) or {})
+end
+
+function sumoNews(data)
+	callSumoStatusBar("news", jsonDecode(data) or {})
+end
+
+function sumoNotify(data) -- a message for this player only
+	local decoded = jsonDecode(data)
+	if type(decoded) ~= "table" then return end
+	guihooks.trigger('toastrMsg', {type = decoded.kind or "info", title = "Sumo", msg = decoded.message})
+end
+
+function onCefVisibilityChanged()
+	pushSumoStatusBar()
 end
 
 function updateSumoGameState(data)
@@ -948,7 +979,6 @@ function updateSumoGameState(data)
 
 	if gamestate.time then time = gamestate.time-1 end
 
-	local txt = ""
 	if gamestate.gameRunning and gamestate.randomVehicles and time and time == gamestate.randomVehicleStartWaitTime + 2 then 
 		settings.setValue("trafficSimpleVehicles", false)
 		settings.setValue("simplifyRemoteVehicles", false)
@@ -990,7 +1020,6 @@ function updateSumoGameState(data)
 		isPlayerDead = false
 	end
 	if gamestate.gameRunning and time and time == 0 then 
-		--guihooks.trigger('sumoStartTimer', gamestate.safezoneLength)
 		sumoStartTime = sock.gettime()
 		be:queueAllObjectLua("controller.setFreeze(0)")
 		-- for vehID, vehData in pairs(MPVehicleGE.getOwnMap()) do
@@ -1003,7 +1032,6 @@ function updateSumoGameState(data)
 	if gamestate.gameRunning and time and time <= 0 and time > -4 then
 		if gamestate.players[MPConfig.getNickname()] and next(MPVehicleGE.getOwnMap()) == nil then gamestate.players[MPConfig.getNickname()] = nil end -- failsafe for people without vehicles counting in game
 		guihooks.trigger('sumoCountdown', math.abs(time))
-		guihooks.trigger('sumoPreCountdown', "")
 		if time < 0 then
 			Engine.Audio.playOnce('AudioGui', "/art/sound/countdownTick", {volume = 30})
 		else
@@ -1015,18 +1043,13 @@ function updateSumoGameState(data)
 	end
 
 	if gamestate.gameRunning and time and time < -3 then
-		guihooks.trigger('sumoPreCountdown', "Game starts in: " .. math.abs(time) .. "s")
+		-- nothing to do yet, the status bar counts down
 	elseif gamestate.gameRunning and time and time < -0 then
 		for vehID, vehData in pairs(MPVehicleGE.getOwnMap()) do
 			if TriggerServerEvent then TriggerServerEvent("markSumoVehicleToExplode", vehData.ownerName) end
 		end
 	elseif gamestate.gameRunning and not gamestate.gameEnding and time or gamestate.endtime and (gamestate.endtime - time) > 9 then
-		if gamestate.roundLength and time then
-			local timeLeft = seconds_to_days_hours_minutes_seconds(gamestate.roundLength - time)
-			txt = "Sumo Time Left: ".. timeLeft --game is still going
-		end
 		if time and time > 0 and time % gamestate.safezoneLength >= gamestate.safezoneLength - 6 and time % gamestate.safezoneLength <= gamestate.safezoneLength - 1 then
-			guihooks.trigger('sumoAnimateCircleSize', gamestate.safezoneLength)
 			if gamestate.safezoneEndAlarm then
 				Engine.Audio.playOnce('AudioGui', "/art/sound/timerTick", {volume = 3})
 			end
@@ -1041,15 +1064,10 @@ function updateSumoGameState(data)
 		if autoSpectate and isPlayerDead and (gamestate.endtime - time) == 3 then
 			sumoStopSpectating()
 		end
-		local timeLeft = gamestate.endtime - time
-		txt = "Arena will be removed in "..math.abs(timeLeft-1).." seconds" --game ended
-		guihooks.trigger('sumoRemoveTimer', 0)
 		sumoStartTime = nil
 	end
 	if TriggerServerEvent then TriggerServerEvent('setSumoList', jsonEncode(extensions.getLoadedExtensionsNames())) end
-	if txt ~= "" then
-		guihooks.message({txt = txt}, 1, "Sumo.time")
-	end
+	pushSumoStatusBar()
 	pushSumoStageUi() -- keeps the spectator bar up to date
 end
 
@@ -1457,11 +1475,6 @@ function onPreRender(dt)
 	handleResetState()
 	blockSumoMenuDuringRound(dt)
 	settings.setValue("trafficSimpleVehicles", false)
-	--normalize to fit safezoneLength and give a value between 0 and 1 that indicates how far the time is before exploding:
-	if sumoStartTime and gamestate and gamestate.safezoneLength then
-		-- print("Sumo sync timer: " .. sock.gettime() .. " start time: " .. sumoStartTime .. " safezoneLength: " .. gamestate.safezoneLength)
-		guihooks.trigger('sumoSyncTimer', ((sock.gettime() - sumoStartTime) % (gamestate.safezoneLength))/(gamestate.safezoneLength)) -- all in s, but sock.gettime() is with ms precision 
-	end
 	updateResetHold()
 	if simTimeAuthority.get ~= 1 then
 		simTimeAuthority.setInstant(1)
@@ -1542,6 +1555,7 @@ end
 function onExtensionUnloaded()
 	-- resetSumoCarColors()
 	setSumoCrowns('{"enabled":false}') -- removes the crowns
+	be:queueJS("delete window.sumoStatusBarQueue; if (window.sumoStatusBar) window.sumoStatusBar.remove()")
 	executeLuaSandboxed = ogLuaExecute
 end
 
@@ -2561,6 +2575,7 @@ local function setSumoStage(data)
 	end
 	applySumoStageLayout()
 	pushSumoStageUi()
+	pushSumoStatusBar()
 end
 
 local function updateSumoStage(data) -- only the changed fields (time left, votes, picks)
@@ -2696,7 +2711,9 @@ if MPGameNetwork then AddEventHandler("removeAllVehicles",removeAllVehicles) end
 if MPGameNetwork then AddEventHandler("spawnConfigOnEverySpawn",spawnConfigOnEverySpawn) end
 if MPGameNetwork then AddEventHandler("spawnVehicleConfig",spawnVehicleConfig) end
 if MPGameNetwork then AddEventHandler("cloneVehicleToSpawns",cloneVehicleToSpawns) end
-if MPGameNetwork then AddEventHandler("sumoTopLeftText",sumoTopLeftText) end
+if MPGameNetwork then AddEventHandler("setSumoStatus",setSumoStatus) end
+if MPGameNetwork then AddEventHandler("sumoNews",sumoNews) end
+if MPGameNetwork then AddEventHandler("sumoNotify",sumoNotify) end
 if MPGameNetwork then AddEventHandler("setSumoStage",setSumoStage) end
 if MPGameNetwork then AddEventHandler("updateSumoStage",updateSumoStage) end
 if MPGameNetwork then AddEventHandler("setSumoCrowns",setSumoCrowns) end
@@ -2784,7 +2801,7 @@ M.spawnVehicleConfig = spawnVehicleConfig
 M.spawnConfigOnEverySpawn = spawnConfigOnEverySpawn
 M.removeAllVehicles = removeAllVehicles
 M.cloneVehicleToSpawns = cloneVehicleToSpawns
-M.sumoTopLeftText = sumoTopLeftText
+M.onCefVisibilityChanged = onCefVisibilityChanged
 M.setSumoStage = setSumoStage
 M.updateSumoStage = updateSumoStage
 M.requestSumoStageUi = requestSumoStageUi

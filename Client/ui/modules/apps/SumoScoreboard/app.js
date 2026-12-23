@@ -47,6 +47,7 @@ angular.module('beamng.apps')
                         </tr>
                     </tbody>
                 </table>
+                <div ng-if="bestCar" style="padding:16px 8px 8px; font-size:1.1em;">Best car this round: <b>{{bestCar}}</b></div>
             </div>
         `,
         replace: true,
@@ -58,6 +59,7 @@ angular.module('beamng.apps')
             scope.players = [];
             scope.teams = [];
             scope.winner = null;
+            scope.bestCar = null;
 
             // Spawn (show) the scoreboard
             scope.$on('scoreboardSpawn', function () {
@@ -74,6 +76,7 @@ angular.module('beamng.apps')
             // Set individual player scores (clears teams)
             scope.$on('scoreboardSetScores', function (event, data) {
                 scope.players = Array.isArray(data.players) ? data.players : [];
+                scope.bestCar = data.bestCar || null;
                 scope.teams = [];
                 scope.$applyAsync();
             });
