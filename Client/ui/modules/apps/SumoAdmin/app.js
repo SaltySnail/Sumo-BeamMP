@@ -107,6 +107,7 @@ angular.module('beamng.stuff')
               <h4>Round</h4>
               <div class="sa-row sa-muted">
                 Arena: <b style="color:#fff">{{ server.arena || '-' }}</b> &middot;
+                Next round: <b style="color:#fff">{{ server.fixedArena || 'random' }}</b> &middot;
                 <span ng-class="server.gameRunning ? 'sa-ok' : 'sa-muted'">{{ server.gameRunning ? 'Game running' : 'No game running' }}</span>
               </div>
               <div class="sa-row">
@@ -122,13 +123,14 @@ angular.module('beamng.stuff')
               <h4>Arena</h4>
               <div class="sa-row">
                 <div class="sa-dd">
-                  <button class="sa-dd-btn" ng-click="ui.dd = !ui.dd">{{ form.arena || 'Pick an arena' }}</button>
+                  <button class="sa-dd-btn" ng-click="ui.dd = !ui.dd">{{ form.arena || 'Random arena each round' }}</button>
                   <div class="sa-dd-list" ng-if="ui.dd">
+                    <div class="sa-dd-item" ng-class="{sel: !form.arena}" ng-click="form.arena = ''; ui.dd = false">Random arena each round</div>
                     <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.arena}" ng-click="form.arena = a; ui.dd = false">{{ a }}<span class="sa-tag off" ng-if="arenaDisabled(a)">disabled</span></div>
                     <div class="sa-dd-item sa-muted" ng-if="!serverArenas().length">No arenas</div>
                   </div>
                 </div>
-                <button class="sa-btn main" ng-disabled="!form.arena" ng-click="cmd('arena ' + form.arena)">Play this arena</button>
+                <button class="sa-btn main" ng-click="cmd('arena ' + (form.arena || 'random'))">{{ form.arena ? 'Play this arena' : 'Play random arenas' }}</button>
               </div>
               <div class="sa-row">
                 <button class="sa-btn" ng-click="cmd('show arena')">Show arena</button>
@@ -393,7 +395,7 @@ angular.module('beamng.stuff')
         { key: 'vehicleSelectionTime', label: 'seconds to pick a car', min: 5, max: 120 },
         { key: 'arenaVoteOptions', label: 'arenas to vote on', min: 2, max: 10 },
       ];
-      scope.form = { minutes: 5, newAdmin: '', arena: '', editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false };
+      scope.form = { minutes: 5, newAdmin: '', arena: null, editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false };
 
       scope.validName = function (name) { return typeof name === 'string' && /^[A-Za-z0-9_-]+$/.test(name); };
       scope.isExisting = function (name) { return scope.local.arenas.some(a => a.name === name); };
@@ -579,7 +581,7 @@ angular.module('beamng.stuff')
           scope.server = state || {};
           if (!scope.ui.settingsDirty && scope.server.settings) scope.revertSettings();
           if (scope.server.roundMinutes && !scope.server.gameRunning) scope.form.minutes = Math.round(scope.server.roundMinutes);
-          if (!scope.form.arena && scope.server.arena) scope.form.arena = scope.server.arena;
+          if (scope.form.arena === null) scope.form.arena = scope.server.fixedArena || ''; // empty is random, so only fill it in once
           if (!scope.form.editArena && scope.server.arena) scope.form.editArena = scope.server.arena;
         });
       });
