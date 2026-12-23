@@ -103,19 +103,6 @@
         "top":"60px",
         "width":"400px"
       }
-    },
-    {
-      "appName":"sumoprecountdown",
-      "placement":{
-        "bottom":"",
-        "height":"290px",
-        "left":0,
-        "margin":"auto",
-        "position":"absolute",
-        "right":0,
-        "top":"70px",
-        "width":"950px"
-      }
     }
   ],
   "removedApps":{

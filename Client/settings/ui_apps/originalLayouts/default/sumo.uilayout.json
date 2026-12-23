@@ -1,19 +1,6 @@
 {
   "apps":[
     {
-      "appName":"sumotimer",
-      "placement":{
-        "bottom":"",
-        "height":"100px",
-        "left":0,
-        "margin":"auto",
-        "position":"absolute",
-        "right":0,
-        "top":"40px",
-        "width":"100px"
-      }
-    },
-    {
       "appName":"forcedInduction",
       "placement":{
         "bottom":"320px",
@@ -144,19 +131,6 @@
         "right":0,
         "top":"",
         "width":"440px"
-      }
-    },
-    {
-      "appName":"sumoprecountdown",
-      "placement":{
-        "bottom":"",
-        "height":"290px",
-        "left":0,
-        "margin":"auto",
-        "position":"absolute",
-        "right":0,
-        "top":"70px",
-        "width":"950px"
       }
     },
     {
