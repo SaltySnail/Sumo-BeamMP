@@ -11,10 +11,16 @@ do
 	assert(R.zoneStatus(zone, at(100, 200, 400.5)) == "inside", "middle")
 	assert(R.zoneStatus(zone, at(105.8, 200, 400.5)) == "inside", "just inside")
 	assert(R.zoneStatus(zone, at(107, 200, 400.5)) == "edge", "half a car over the line")
-	assert(R.zoneStatus(zone, at(109, 200, 400.5)) == "outside", "well outside")
+	assert(R.zoneStatus(zone, at(110, 200, 400.5)) == "outside", "well outside")
 	assert(R.zoneStatus(zone, at(100, 200, 380)) == "outside", "fell off below the zone")
 	local small = R.zone({x = 100, y = 200, z = 400}, 0.343)
 	assert(R.zoneStatus(small, at(105.8, 200, 400.5)) == "outside", "shrunk zone")
+	-- the dome and the old box have different corners, tops and bottoms: never a verdict where only one of them applies
+	assert(R.zoneStatus(zone, at(105.7, 205.7, 400.5)) == "edge", "corner of the box, outside the dome")
+	assert(R.zoneStatus(zone, at(106.4, 200, 400.5)) == "edge", "in the dome, just outside the box")
+	assert(R.zoneStatus(zone, at(100, 200, 411)) == "edge", "above the dome, in the box")
+	assert(R.zoneStatus(zone, at(100, 200, 395)) == "edge", "under the goal, in the dome")
+	assert(R.zoneStatus(small, at(100, 200, 402.4)) == "inside", "a small dome keeps its minimum height")
 	assert(R.zone(nil, 1) == nil, "no goal")
 end
 

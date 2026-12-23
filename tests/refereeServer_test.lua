@@ -47,7 +47,10 @@ local function run(mode, names, frame, seconds, randomVehicles)
 	players = {}
 	for i, name in ipairs(names) do players[i - 1] = name end
 	settings = {referee = mode, randomVehicles = randomVehicles == true, chatCommands = true, admins = {names[1]}, playersNeededForGame = 2}
-	dofile("Server/Sumo/SumoCarStats.lua") dofile("Server/Sumo/SumoReferee.lua") dofile("Server/Sumo/Sumo.lua")
+	for _, file in ipairs(vim.fn.glob("Server/Sumo/*.lua", true, true)) do -- BeamMP loads every file of the plugin
+		if vim.fn.fnamemodify(file, ":t") ~= "Sumo.lua" then dofile(file) end
+	end
+	dofile("Server/Sumo/Sumo.lua")
 	onInit()
 	for id in pairs(players) do place(id, 0, 0, 1000) end
 	sumo({playerID = 0}, "arena Grid")

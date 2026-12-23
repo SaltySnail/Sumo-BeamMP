@@ -861,7 +861,6 @@ function onSumoArenaChange()
 			print("The requested arena for the sumo gamemode was not on this map, so it will default to the arena " .. arena)
 		else
 			MP.SendChatMessage(-1, "Could not find an arena to play on")
-			if arenaNames == {} then MP.TriggerClientEvent(-1, "requestSumoArenaNames", "nil") end
 		end
 	end
 	if arena and arenaData and arenaData[arena] and arenaData[arena].spawnLocations then
@@ -1842,7 +1841,6 @@ end
 
 function requestSumoGameState(localPlayerID)
 	-- if levelName == "" then MP.TriggerClientEvent(-1, "requestSumoLevelName", "nil") end
-	if arenaNames == {} then MP.TriggerClientEvent(-1, "requestSumoArenaNames", "nil") end
 	-- if levels == {} then MP.TriggerClientEvent(-1, "requestSumoLevels", "nil") end
 	if arena == "" then onSumoArenaChange() end
 	MP.TriggerClientEventJson(localPlayerID, "receiveSumoGameState", gameState)

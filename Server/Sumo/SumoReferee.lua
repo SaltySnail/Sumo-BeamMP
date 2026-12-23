@@ -21,29 +21,47 @@ SumoReferee.DEAD_DRIVING_CHECKS = 8 -- checks in a row a dead car has to drive a
 SumoReferee.EDGE_MARGIN = 2.5 -- m, about half a car
 SumoReferee.EDGE_MARGIN_UP = 1.5 -- m
 
--- Size of the zone in spawnSumoGoal (Client/lua/ge/extensions/Sumo.lua), keep these the same:
--- safezone_marker.dae (3 x 5.6 x 2.4 m, middle 1 m above its origin) scaled by 3.9, 2.1 and 5.3, times goalVecX/Y/Z.
--- goalScale only shrinks x and y. The client passes a quaternion to a field that expects an axis and degrees,
--- which rotates the marker 1 degree at most, so the zone is not rotated here.
-local ZONE_HALF_X, ZONE_HALF_Y, ZONE_HALF_Z = 3.9 * 1.5, 2.1 * 2.8, 5.3 * 1.2
-local ZONE_CENTER_UP = 5.3
+-- Size of the safezone in spawnSumoGoal (Client/lua/ge/extensions/Sumo.lua), keep these the same.
+-- The client passes a quaternion to a field that expects an axis and degrees, which rotates the zone 1 degree at most,
+-- so it is not rotated here.
+-- Dome: an ellipsoid around the goal, SAFEZONE_RADIUS and SAFEZONE_MIN_HEIGHT.
+local DOME_RADIUS, DOME_MIN_HEIGHT = 6.6, 2.5
+-- Box, from before the dome: safezone_marker.dae (3 x 5.6 x 2.4 m, middle 1 m above its origin) scaled by 3.9, 2.1 and
+-- 5.3, times goalVecX/Y/Z. goalScale only shrinks x and y.
+local BOX_HALF_X, BOX_HALF_Y, BOX_HALF_Z = 3.9 * 1.5, 2.1 * 2.8, 5.3 * 1.2
+local BOX_CENTER_UP = 5.3
 
 function SumoReferee.zone(goal, scale)
 	if type(goal) ~= "table" or not (goal.x and goal.y and goal.z) then return nil end
-	scale = scale or 1
-	return {
-		x = goal.x, y = goal.y, z = goal.z + ZONE_CENTER_UP,
-		halfX = ZONE_HALF_X * scale, halfY = ZONE_HALF_Y * scale, halfZ = ZONE_HALF_Z,
-	}
+	return {x = goal.x, y = goal.y, z = goal.z, scale = scale or 1}
 end
 
--- "inside", "edge" (might touch the zone) or "outside"
+local function domeStatus(zone, dx, dy, dz)
+	local radius = DOME_RADIUS * zone.scale
+	local height = math.max(radius, DOME_MIN_HEIGHT)
+	local function within(margin, marginUp)
+		return (dx * dx + dy * dy) / (radius + margin) ^ 2 + dz * dz / (height + marginUp) ^ 2 <= 1
+	end
+	if within(0, 0) then return "inside" end
+	return within(SumoReferee.EDGE_MARGIN, SumoReferee.EDGE_MARGIN_UP) and "edge" or "outside"
+end
+
+local function boxStatus(zone, dx, dy, dz)
+	dz = dz - BOX_CENTER_UP
+	local function within(margin, marginUp)
+		return math.abs(dx) <= BOX_HALF_X * zone.scale + margin and math.abs(dy) <= BOX_HALF_Y * zone.scale + margin
+			and math.abs(dz) <= BOX_HALF_Z + marginUp
+	end
+	if within(0, 0) then return "inside" end
+	return within(SumoReferee.EDGE_MARGIN, SumoReferee.EDGE_MARGIN_UP) and "edge" or "outside"
+end
+
+-- "inside", "edge" (might touch the zone) or "outside". The server can't tell which shape the clients have,
+-- so where the dome and the box disagree the answer is "edge". Drop boxStatus once every client has the dome.
 function SumoReferee.zoneStatus(zone, pos)
-	local dx, dy, dz = math.abs(pos.x - zone.x), math.abs(pos.y - zone.y), math.abs(pos.z - zone.z)
-	if dx <= zone.halfX and dy <= zone.halfY and dz <= zone.halfZ then return "inside" end
-	local margin, marginUp = SumoReferee.EDGE_MARGIN, SumoReferee.EDGE_MARGIN_UP
-	if dx <= zone.halfX + margin and dy <= zone.halfY + margin and dz <= zone.halfZ + marginUp then return "edge" end
-	return "outside"
+	local dx, dy, dz = pos.x - zone.x, pos.y - zone.y, pos.z - zone.z
+	local dome, box = domeStatus(zone, dx, dy, dz), boxStatus(zone, dx, dy, dz)
+	return dome == box and dome or "edge"
 end
 
 -- The out of bounds boxes of an arena. objects: decoded lines of its obstacles.prefab.json, goals: its goals.
