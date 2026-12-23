@@ -4,6 +4,7 @@
     "blockConsole":false,
     "blockEditor":false,
     "safezoneEndAlarm":true,
+    "safezoneArrow":true,
     "randomVehicles":true,
     "vehicleSelection":true,
     "vehicleSelectionTime":20,

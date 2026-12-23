@@ -65,6 +65,7 @@ local fixedClass = "" -- class every round uses, empty for a random class each r
 local disabledArenas = {} -- arena name -> true, skipped by random arena picks and votes (Data/disabled.json)
 local disabledClasses = {} -- class name -> true, skipped by random class picks (Data/disabled.json)
 local crowns = true -- gold, silver and bronze crowns on the cars of the 3 players with the highest total score (settings.json "crowns")
+local safezoneArrow = true -- the 3D arrow above your car that points at the safezone, for everyone (settings.json "safezoneArrow")
 local classSettings = {} -- class name -> options of that class, like {crowns = false} (Data/classSettings.json)
 local amountOfSpawnsOnArena = {}
 local playerJoinsNextRound = {}
@@ -271,6 +272,11 @@ function sendSumoCrowns(playerID, totalScore, leavingPlayer)
 		if name ~= leavingPlayer then scores[name] = tonumber(totalScore[name]) or 0 end
 	end
 	MP.TriggerClientEvent(playerID, "setSumoCrowns", Util.JsonEncode({enabled = sumoCrownsEnabled(), scores = scores}))
+end
+
+-- Tells a player (or everyone, -1) whether the 3D arrow to the safezone is shown.
+function sendSafezoneArrow(playerID)
+	MP.TriggerClientEvent(playerID, "setSafezoneArrow", tostring(safezoneArrow))
 end
 
 -- Level data (goals, spawns and obstacles) lives on the server, so arenas can be edited live without rebuilding the client mod.
@@ -1680,6 +1686,7 @@ function onPlayerJoin(playerID)
 	sendSumoAdminStatus(playerID, false)
 	MP.TriggerClientEvent(playerID, "setSumoLayout", "nil")
 	sendSumoCrowns(-1) -- everyone needs the score of the new player
+	sendSafezoneArrow(playerID)
 	requestSumoStage(playerID)
 end
 
@@ -1886,6 +1893,7 @@ local SETTINGS = {
 	{key = "blockConsole", type = "boolean", env = "SUMO_BLOCK_CONSOLE"},
 	{key = "blockEditor", type = "boolean", env = "SUMO_BLOCK_EDITOR"},
 	{key = "safezoneEndAlarm", type = "boolean", env = "SUMO_SAFE_ZONE_END_ALARM"},
+	{key = "safezoneArrow", type = "boolean"},
 	{key = "randomVehicles", type = "boolean", env = "SUMO_RANDOM_VEHICLES"},
 	{key = "vehicleSelection", type = "boolean", env = "SUMO_VEHICLE_SELECTION"},
 	{key = "vehicleSelectionTime", type = "number", env = "SUMO_VEHICLE_SELECTION_TIME", min = 5, max = 120},
@@ -1919,6 +1927,7 @@ local function applySettings(data)
 	autoStart = get("autoStart") == true
 	commandsAllowed = get("chatCommands") == true
 	safezoneEndAlarm = get("safezoneEndAlarm") == true
+	safezoneArrow = get("safezoneArrow") ~= false -- on when an older settings.json does not have it
 	randomVehicles = get("randomVehicles") == true
 	playersNeededForGame = tonumber(get("playersNeededForGame")) or playersNeededForGame
 	blockConsole = get("blockConsole") == true
@@ -1966,6 +1975,7 @@ local function sumoSettingsForMenu()
 		blockConsole = blockConsole == true,
 		blockEditor = blockEditor == true,
 		safezoneEndAlarm = safezoneEndAlarm == true,
+		safezoneArrow = safezoneArrow == true,
 		randomVehicles = randomVehicles == true,
 		vehicleSelection = vehicleSelection == true,
 		vehicleSelectionTime = vehicleSelectionTime,
@@ -1986,6 +1996,7 @@ local function onSumoSettingsChanged()
 		requestSumoAdminState(playerID)
 	end
 	sendSumoCrowns(-1) -- "crowns" may have changed
+	sendSafezoneArrow(-1)
 end
 
 -- Hot reload: called every second by sumoTimer, reads the Data files every DATA_FILE_CHECK_INTERVAL seconds

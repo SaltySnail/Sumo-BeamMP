@@ -1142,6 +1142,7 @@ end
 
 -- Crazy Taxi style arrow: floats at the top of the view, in front of the camera, and points at the safezone in 3D.
 -- Drawn with debugDrawer triangles, shaded by hand because they are unlit.
+local arrowEnabled = true -- the server's "safezoneArrow" setting (setSafezoneArrow)
 local arrowTime = 0
 local arrowPulse = 0 -- phase of the size pulse, added up per frame so changing its speed never makes it jump
 local arrowDir -- smoothed pointing direction
@@ -1279,7 +1280,7 @@ local function drawShadedTri(n, a, b, c, r, g, bl, alpha) -- n: outward normal o
 end
 
 local function drawSafezoneArrow(dt, isInsideSafezone, vehBox, veh)
-	if isPlayerDead or not goalPos or not goalPrefabActive then return end
+	if not arrowEnabled or isPlayerDead or not goalPos or not goalPrefabActive then return end
 	local camPos = core_camera.getPosition()
 	local camRot = core_camera.getQuat()
 	if not camPos or not camRot then return end
@@ -1348,6 +1349,10 @@ local function drawSafezoneArrow(dt, isInsideSafezone, vehBox, veh)
 	if not isInsideSafezone then
 		debugDrawer:drawTextAdvanced(anchor + camUp * 0.55, string.format("%d m", floor(dist)), ColorF(1, 1, 1, 1), true, false, ColorI(0, 0, 0, 160))
 	end
+end
+
+function setSafezoneArrow(enabled) -- "true" or "false", an admin can turn the arrow off for everyone
+	arrowEnabled = enabled ~= "false"
 end
 
 -- ============ Podium crowns ============
@@ -2914,6 +2919,7 @@ if MPGameNetwork then AddEventHandler("setSumoStage",setSumoStage) end
 if MPGameNetwork then AddEventHandler("updateSumoStage",updateSumoStage) end
 if MPGameNetwork then AddEventHandler("setSumoPickToJoin",setSumoPickToJoin) end
 if MPGameNetwork then AddEventHandler("setSumoCrowns",setSumoCrowns) end
+if MPGameNetwork then AddEventHandler("setSafezoneArrow",setSafezoneArrow) end
 
 M.requestSumoGameState = requestSumoGameState
 M.receiveSumoGameState = receiveSumoGameState
@@ -3006,6 +3012,7 @@ M.sumoChooseVehicle = sumoChooseVehicle
 M.sumoVoteArena = sumoVoteArena
 M.sumoSpectateCycle = sumoSpectateCycle
 M.setSumoCrowns = setSumoCrowns
+M.setSafezoneArrow = setSafezoneArrow
 
 return M
 --
