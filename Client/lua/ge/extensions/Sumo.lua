@@ -1489,9 +1489,6 @@ function onPreRender(dt)
 		local veh = be:getObjectByID(vehID)
 		veh:queueLuaCommand("Sumo.requestSumoAirSpeedKmh()")
 	end
-	if goalPos and goalVecZ and goalPrefabActive then
-		debugDrawer:drawTextAdvanced(goalPos + vec3(0, 0, goalVecZ:length() + 0.5), "SAFEZONE", ColorF(1,1,1,1), true, false, ColorI(0,0,0,160))
-	end
 	if not goalPos or not goalVecX or not goalVecY or not goalVecZ then return end
 	if not be:getPlayerVehicle(0) then return end
 	local playerVehicle = be:getPlayerVehicle(0)
