@@ -381,6 +381,7 @@ angular.module('beamng.stuff')
           { key: 'vehicleSelection', label: 'Let players pick a car of the class' },
           { key: 'arenaVoting', label: 'Arena voting between rounds' },
           { key: 'safezoneEndAlarm', label: 'Safe zone end alarm' },
+          { key: 'safezoneArrow', label: '3D arrow to the safe zone (for everyone)' },
         ],
         server: [
           { key: 'chatCommands', label: 'Chat commands for everyone (/sumo)' },
