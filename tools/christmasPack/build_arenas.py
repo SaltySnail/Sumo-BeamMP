@@ -156,11 +156,136 @@ def toy_express():
     return a
 
 
+def ice_rink():
+    """Hockey on real ice. Boards all around, except in the goals and at three spots on each side"""
+    a = Arena()
+    a.put("Rink", 0, 0)
+    a.put("RinkLights", 0, 0)
+    a.put("Scoreboard", 0, 0, 14.5, solid=False)
+    for s in (-1, 1):
+        a.put("Puck", s * 12, 0)
+        a.put("Snowman", s * 36, 0, turn=90 + 90 * s, scale=0.8)  # goalies
+        for x in (-30, -18, -6, 6, 18, 30):
+            a.spawn(x, s * 14, -90 * s)
+        for x in (-22, 22):
+            a.goal(x, s * 11)
+    for x in (-24, 0, 24):
+        a.goal(x, 0)
+    for k in range(10):
+        x, y = at(36 * k + 18, 1)
+        a.put(BAUBLES[k % 3], x * 72, y * 56, (12, 2, 20, 6, 15)[k % 5], scale=2.2 if k % 2 else 1.6, solid=False)
+    return a
+
+
+def yule_log():
+    """A chocolate log cake. The top is rounded, so the further from the middle, the harder you slide off"""
+    a = Arena()
+    a.put("YuleLog", 0, 0)
+    for s in (-1, 1):
+        a.put("Holly", s * 43.5, 0, turn=90 - 90 * s, scale=0.7)
+        for x in (7, 17, 26, 35):
+            a.spawn(s * x, 0, 90 + 90 * s)
+        for x in (12, 35):
+            a.goal(s * x, 0)
+    for x, sy in ((-16, 1), (20, -1)):  # the two branches
+        a.goal(x, sy * 27)
+        for d in (19, 28):
+            a.spawn(x, sy * d, -90 * sy)
+        a.put("Mushroom", x + 5.5, sy * 33, -0.6, turn=40)
+        a.put("Mushroom", x - 6, sy * 24, -0.7, turn=100, scale=0.7)
+    for x, y, scale in ((-34, -8, 1), (-5, 8.5, 0.8), (3, -8.5, 1), (32, 8, 0.8), (-22, -9, 0.6), (38, -8.5, 0.7)):
+        a.put("Mushroom", x, y, -0.014 * y * y, turn=x * 9, scale=scale)
+    for k in range(12):
+        x, y = at(30 * k + 15, 1)
+        z = (12, 0, 20, 7)[k % 4]
+        if k % 2:
+            a.put("Mushroom", x * 74, y * 62, z, scale=2.0, solid=False)
+        else:
+            a.put(BAUBLES[k // 2 % 3], x * 74, y * 62, z, scale=1.9, solid=False)
+    return a
+
+
+def north_pole():
+    """Ice floes around the North Pole: slippery bridges to the middle, cracks to jump along the outside"""
+    a, d = Arena(), 40.0
+    a.put("FloeBig", 0, 0)
+    a.put("NorthPole", 0, 0, turn=36)
+    for k in range(5):
+        t = 72 * k
+        a.put("Floe", *at(t, d), turn=t)
+        a.put("IceBridge", *at(t, 23), turn=t)
+        a.put("FloeSmall", *at(t + 36, d * cos(radians(36))), turn=t + 36)
+        a.goal(*at(t, d))
+        if k < 3:
+            a.goal(*at(t * 2 + 36, d * cos(radians(36))))
+        if k % 2 == 0:
+            a.put("Igloo", *at(t, d + 8.8), turn=t + 180, scale=0.8)
+        else:
+            for across, size, r in ((-3, 1.0, 9.0), (0, 0.75, 9.6), (2.6, 1.15, 8.8)):
+                a.put("Penguin", *at(t, d + r, across), turn=t + 180 - across * 8, scale=size)
+        a.put("SnowyFir", *at(t + 36, d * cos(radians(36)) + 6.2), turn=t, scale=0.8)
+        a.put("Crystals", *at(t + 36, 15.5), turn=50 * k, scale=0.8)
+        for s in (-1, 1):
+            a.spawn(*at(t, d - 2, s * 5.0), t + 180)
+    for t in (36, 216):
+        a.spawn(*at(t, 9), t + 90)
+    for k in range(9):  # icebergs further out, some with a passenger
+        x, y = at(40 * k + 20, 78 if k % 2 else 88)
+        z = (-6, 2, -12)[k % 3]
+        a.put("FloeSmall", x, y, z, turn=33 * k, scale=1.3, solid=False)
+        a.put("Penguin" if k % 3 else "SnowyFir", x, y, z, turn=40 * k + 200, scale=1.6, solid=False)
+    return a
+
+
+TURNS, WIDTH, PITCH, CLIMB, FOOT = 2.4, 8.5, 10.6, 9.0, 42.0  # the same numbers are in build_models.py
+
+
+def spiral_tree():
+    """A road that winds up a huge Christmas tree, to a ring around its decorated top"""
+    a = Arena()
+
+    def road(t, across=0.0):
+        """Point on the road after t turns, with its height and the direction uphill"""
+        x, y = at(360 * t, FOOT - PITCH * t + across)
+        return x, y, CLIMB * t, 360 * t + 90
+
+    a.put("SpiralTree", 0, 0)
+    a.put("BigTree", 0, 0, CLIMB * TURNS)
+    a.put("GiftRed", FOOT, -9.4, -0.015)  # where the road starts
+    a.put("Bow", FOOT + 5.5, -15, -0.015)
+    a.spawn(FOOT - 3, -9.4, 90)
+    a.goal(FOOT, -9.4)
+    length = [0.0]  # meters driven after every hundredth of a turn
+    for i in range(int(TURNS * 100)):
+        length.append(length[-1] + 2 * pi * (FOOT - PITCH * i / 100) / 100)
+
+    def after(share):
+        return next(i for i, d in enumerate(length) if d >= share * length[-1]) / 100
+
+    for k in range(11):
+        x, y, z, uphill = road(after(0.05 + 0.088 * k))
+        a.spawn(x, y, uphill if k % 2 else uphill + 180, z)
+    for k in range(7):
+        x, y, z, _ = road(after(0.13 + 0.125 * k))
+        a.goal(x, y, z)
+    a.goal(*at(300, 9.3), CLIMB * TURNS)
+    for share in (0.02, 0.36, 0.71):
+        x, y, z, uphill = road(after(share))
+        a.put("CaneArch", x, y, z - 0.1, turn=uphill, scale=0.88)
+    for k, share in enumerate((0.2, 0.29, 0.45, 0.555, 0.64, 0.8)):
+        x, y, z, _ = road(after(share), 2.6 if k % 2 else -2.4)
+        a.put("Gumdrop" + GUMDROPS[k % 4], x, y, z - 0.1, scale=0.75)
+    for k in range(12):
+        a.put(BAUBLES[k % 3], *at(30 * k + 15, 74 if k % 2 else 82), (18, -4, 34, 8)[k % 4], scale=2.4 if k % 2 else 1.7, solid=False)
+    return a
+
+
 def main():
     path = DATA / "arenas.json"
     raw = path.read_text(encoding="utf-8")
     arenas = json.loads(raw)
-    for name, arena in (("GingerbreadVillage", gingerbread_village()), ("SnowGlobe", snow_globe()), ("ToyExpress", toy_express())):
+    for name, arena in (("GingerbreadVillage", gingerbread_village()), ("SnowGlobe", snow_globe()), ("ToyExpress", toy_express()),
+                        ("IceRink", ice_rink()), ("YuleLog", yule_log()), ("NorthPole", north_pole()), ("SpiralTree", spiral_tree())):
         folder = DATA / "arenas" / name
         folder.mkdir(parents=True, exist_ok=True)
         text = "\n".join(json.dumps(line, separators=(",", ":")) for line in arena.lines) + "\n"

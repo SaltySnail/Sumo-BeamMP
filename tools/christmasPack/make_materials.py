@@ -174,6 +174,77 @@ def pine():
     save_normal("xp_pine_nm.png", needles, 5)
 
 
+def rink():
+    w, h = 2048, 1134  # 85.2 x 47.2 m
+    px = w / 85.2
+    image = Image.new("RGB", (w, h), (214, 232, 242))
+    d = ImageDraw.Draw(image)
+    red, blue = (188, 30, 38), (34, 78, 176)
+    cx, cy = w / 2, h / 2
+
+    def line(x, width, fill):
+        d.rectangle([cx + (x - width / 2) * px, 0, cx + (x + width / 2) * px, h], fill=fill)
+
+    def circle(x, y, r, width, fill):
+        d.ellipse([cx + (x - r) * px, cy + (y - r) * px, cx + (x + r) * px, cy + (y + r) * px], outline=fill, width=int(width * px))
+
+    line(0, 0.5, red)
+    for s in (-1, 1):
+        line(s * 13, 0.5, blue)
+        line(s * 37, 0.2, red)
+        for t in (-1, 1):
+            circle(s * 26, t * 11, 6.5, 0.2, red)
+            circle(s * 26, t * 11, 0.7, 0.7, red)
+        d.pieslice([cx + (s * 42 - 6) * px, cy - 6 * px, cx + (s * 42 + 6) * px, cy + 6 * px], 90 if s > 0 else 270, 270 if s > 0 else 450, fill=(150, 196, 232), outline=red, width=5)
+    d.ellipse([cx - 7.5 * px, cy - 7.5 * px, cx + 7.5 * px, cy + 7.5 * px], fill=(224, 238, 246), outline=blue, width=6)
+    flake(d, cx, cy, 6.6 * px, blue, 12)
+    for _ in range(420):  # skate marks
+        x, y, r = rng.random() * w, rng.random() * h, 60 + rng.random() * 300
+        a = rng.random() * 360
+        d.arc([x - r, y - r, x + r, y + r], a, a + 10 + rng.random() * 25, fill=(238, 247, 252), width=2)
+    cloud = np.asarray(Image.fromarray((noise(1024, 9) * 255).astype("uint8")).resize((w, h), Image.BICUBIC)) / 255.0
+    save("xp_rink_b.png", np.asarray(image) / 255.0 * (0.86 + 0.16 * cloud)[..., None])
+
+
+def bark():
+    s = 512
+    y, x = np.mgrid[0:s, 0:s] / s
+    wobble = noise(s, 5) * 0.10 + noise(s, 12) * 0.03
+    ridge = np.abs(np.sin((x + wobble) * np.pi * 9)) ** 0.6
+    fine = 0.5 + 0.5 * np.sin((x + wobble * 1.5) * np.pi * 54)
+    height = ridge * 0.8 + fine * 0.2
+    sugar = np.clip((noise(s, 60) * 0.6 + noise(s, 9) * 0.6 - 0.72) * 5, 0, 1) * ridge
+    save("xp_bark_b.png", mix(tint(0.45 + 0.75 * height, (0.30, 0.135, 0.06)), (0.93, 0.92, 0.90), sugar * 0.75))
+    save_normal("xp_bark_nm.png", height, 4)
+
+
+def swirl():
+    s = 1024
+    y, x = (np.mgrid[0:s, 0:s] + 0.5) / s * 2 - 1
+    r, a = np.hypot(x, y), np.arctan2(y, x) / (2 * np.pi)
+    t = (r * 4.2 - a) % 1
+    cream = np.clip((np.abs(t - 0.5) - 0.32) * 14, 0, 1) * np.clip((0.95 - r) * 30, 0, 1)
+    sponge = tint(0.75 + 0.35 * noise(s, 90), (0.40, 0.19, 0.08))
+    save("xp_swirl_b.png", mix(mix(sponge, (0.95, 0.89, 0.78), cream), (0.20, 0.09, 0.04), np.clip((r - 0.95) * 40, 0, 1)))
+
+
+def signs():
+    font = lambda size: ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", size)
+    image = Image.new("RGB", (1024, 256), (150, 18, 24))
+    d = ImageDraw.Draw(image)
+    d.rectangle([12, 12, 1011, 243], outline=(240, 234, 224), width=12)
+    d.text((512, 130), "NORTH POLE", font=font(140), anchor="mm", fill=(246, 240, 230))
+    image.save(TEXTURES / "xp_sign_b.png", optimize=True)
+    image = Image.new("RGB", (768, 512), (14, 16, 22))
+    d = ImageDraw.Draw(image)
+    d.rectangle([10, 10, 757, 501], outline=(196, 148, 60), width=10)
+    d.text((384, 78), "25 : 12", font=font(96), anchor="mm", fill=(255, 196, 60))
+    for x, name, score, fill in ((200, "NICE", "8", (60, 220, 90)), (568, "NAUGHTY", "9", (240, 50, 44))):
+        d.text((x, 190), name, font=font(62), anchor="mm", fill=(236, 236, 236))
+        d.text((x, 350), score, font=font(230), anchor="mm", fill=fill)
+    image.save(TEXTURES / "xp_score_b.png", optimize=True)
+
+
 def material(name, factor=(1, 1, 1), texture=None, normal=None, rough=0.6, metal=0.0, glow=None, ground=None, opacity=None):
     stage = {"baseColorFactor": [*factor, 1], "roughnessFactor": rough, "metallicFactor": metal, "useAnisotropic": True}
     if texture:
@@ -202,7 +273,14 @@ MATERIALS = [
     material("xp_planks", texture="planks", normal="planks", rough=0.6, ground="ASPHALT"),
     material("xp_wrap_red", texture="wrap_red", rough=0.35, ground="ASPHALT"),
     material("xp_wrap_green", texture="wrap_green", rough=0.35, ground="ASPHALT"),
+    material("xp_rink", texture="rink", rough=0.07, ground="ICE"),
+    material("xp_bark", texture="bark", normal="bark", rough=0.65, ground="ASPHALT"),
     # the rest
+    material("xp_swirl", texture="swirl", rough=0.8),
+    material("xp_sign", texture="sign", rough=0.5),
+    material("xp_score", texture="score", rough=0.4, glow=(0.10, 0.10, 0.10)),
+    material("xp_glacier", (0.42, 0.72, 0.90), texture="ice", rough=0.2),
+    material("xp_crystal", (0.35, 0.75, 1.0), rough=0.1, glow=(0.05, 0.28, 0.5)),
     material("xp_icing", (0.96, 0.95, 0.93), rough=0.35),
     material("xp_stripes", texture="stripes", rough=0.2),
     material("xp_gum_red", (0.75, 0.03, 0.05), rough=0.25),
@@ -217,7 +295,7 @@ MATERIALS = [
     material("xp_dark", (0.03, 0.03, 0.035), rough=0.45),
     material("xp_gold", (0.95, 0.66, 0.22), rough=0.28, metal=1.0),
     material("xp_ribbon", (0.88, 0.58, 0.12), rough=0.3, metal=0.35),
-    material("xp_pine", texture="pine", normal="pine", rough=0.9),
+    material("xp_pine", texture="pine", normal="pine", rough=0.9, ground="ASPHALT"),
     material("xp_carrot", (0.90, 0.33, 0.04), rough=0.6),
     material("xp_letters", texture="letters", rough=0.5),
     material("xp_glass", (0.75, 0.88, 1.0), rough=0.03, opacity=0.13),
@@ -229,7 +307,7 @@ MATERIALS = [
 
 
 def main():
-    for draw in (gingerbread, snow, ice, stripes, mint, wafer, planks, wrapping, letters, pine):
+    for draw in (gingerbread, snow, ice, stripes, mint, wafer, planks, wrapping, letters, pine, rink, bark, swirl, signs):
         draw()
     text = json.dumps({m["name"]: m for m in MATERIALS}, indent=2)
     levels = sorted(p for p in (ROOT / "Client/levels").iterdir() if p.is_dir())

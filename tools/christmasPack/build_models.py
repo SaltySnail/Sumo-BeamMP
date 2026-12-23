@@ -1,12 +1,14 @@
 """Builds the Christmas pack models and exports them as .dae for BeamNG.
 
 Run from the repo root (needs Blender 3.x or 4.x, Blender 5 has no Collada export):
-blender -b --factory-startup --python tools/christmasPack/build_models.py
+blender -b --factory-startup --python tools/christmasPack/build_models.py [-- <model or function name> ...]
+Without names it builds everything. Names are the keys of BUILDS at the bottom.
 
 Everything you drive on has its origin on the driving surface (z = 0), props stand on z = 0.
 Collision meshes keep their materials: those decide the grip (xp_ice is slippery).
 """
 import random
+import sys
 from math import atan2, cos, hypot, pi, radians, sin
 from pathlib import Path
 
@@ -35,7 +37,9 @@ class Mesh:
         self.materials = []
 
     def add(self, verts, faces, mats, uv=2.0, matrix=None, uvs=None, disc=None):
-        """uvs: per face a list of corner UVs. disc: radius to stretch one picture over, seen from above"""
+        """uvs: per face a list of corner UVs. disc: radius (or half sizes) to stretch one picture over, seen from above"""
+        if disc and not isinstance(disc, tuple):
+            disc = (disc, disc)
         local = [Vector(v) for v in verts]
         verts = [matrix @ v for v in local] if matrix else local
         center = sum(verts, Vector()) / len(verts)
@@ -62,7 +66,7 @@ class Mesh:
                     loop[self.uv].uv = uvs[index][i]
                 elif disc:
                     q = local[f[i]]
-                    loop[self.uv].uv = (q.x / (2 * disc) + 0.5, q.y / (2 * disc) + 0.5)
+                    loop[self.uv].uv = (q.x / (2 * disc[0]) + 0.5, q.y / (2 * disc[1]) + 0.5)
                 elif axis == 2:
                     loop[self.uv].uv = (p.x / uv, p.y / uv)
                 elif axis == 0:
@@ -70,8 +74,9 @@ class Mesh:
                 else:
                     loop[self.uv].uv = (p.x / uv, p.z / uv)
 
-    def loft(self, rings, mats, around=None, **kw):
-        """rings: equally long closed outlines; mats: one name, or one per side. around: picture length for wrapped UVs"""
+    def loft(self, rings, mats, around=None, repeat=1, **kw):
+        """rings: equally long closed outlines; mats: one name, or one per side. around: picture length for wrapped UVs,
+        repeat: pictures per round"""
         n = len(rings[0])
         faces, names, uvs, v = [], [], [], 0.0
         for r in range(len(rings) - 1):
@@ -82,7 +87,8 @@ class Mesh:
                 faces.append((r * n + i, r * n + j, (r + 1) * n + j, (r + 1) * n + i))
                 names.append(mats if isinstance(mats, str) else mats[i])
                 if around:
-                    uvs.append([(i / n, v), ((i + 1) / n, v), ((i + 1) / n, v + step), (i / n, v + step)])
+                    u0, u1 = i / n * repeat, (i + 1) / n * repeat
+                    uvs.append([(u0, v), (u1, v), (u1, v + step), (u0, v + step)])
             if around:
                 v += step
         cap = mats if isinstance(mats, str) else mats[-1]
@@ -792,7 +798,7 @@ def gift(name, paper):
     m.box((0, 0, -1.1), (20.0, 20.0, 2.2), paper, uv=6)
     c.box((0, 0, -1.1), (20.0, 20.0, 2.2), paper)
     c.box((0, 0, -7.0), (19.0, 19.0, 10.4), paper)
-    for turn in (Matrix(), R(pi / 2, 4, "Z")):
+    for turn in (Matrix(), T((0, 0, 0.012)) @ R(pi / 2, 4, "Z")):  # one ribbon lies on top of the other
         m.box((0, 0, -1.09), (20.1, 2.6, 2.24), "xp_ribbon", matrix=turn)
         m.box((0, 0, -7.05), (19.1, 2.6, 10.4), "xp_ribbon", matrix=turn)
     export(name, m, c)
@@ -898,19 +904,415 @@ def ramp():
     export("xpRamp", m, c)
 
 
-for o in list(bpy.data.objects):
-    bpy.data.objects.remove(o, do_unlink=True)
-bridge("xpWaferBridgeShort", 13.6, 1.2, "xp_wafer", "xp_stripes")
-bridge("xpWaferBridgeLong", 23.6, 1.8, "xp_wafer", "xp_stripes")
-bridge("xpToyBridge", 25.6, 1.6, "xp_planks", "xp_red")
-cookie("xpCookie", DISC, 18, 2.6)
-cookie("xpCookieBig", BIG, 32, 3.6)
-gift("xpGiftRed", "xp_wrap_red")
-gift("xpGiftGreen", "xp_wrap_green")
-bauble("xpBauble", "xp_gum_red")
-bauble("xpBaubleGreen", "xp_green")
-bauble("xpBaubleBlue", "xp_blue")
+# ---------------------------------------------------------------- ice rink
+
+RINK_X, RINK_Y, RINK_CORNER = 42.0, 23.0, 12.0
+
+
+def rink_outline(grow=0.0, step=1.0):
+    """Rounded rectangle, counter clockwise from the middle of the right side: (x, y, outward x, outward y)"""
+    cx, cy, r = RINK_X - RINK_CORNER, RINK_Y - RINK_CORNER, RINK_CORNER + grow
+    points = []
+
+    def straight(x0, y0, x1, y1, nx, ny):
+        n = int(max(abs(x1 - x0), abs(y1 - y0)) / step)
+        points.extend((x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, nx, ny) for i in range(n))
+
+    def corner(x, y, start):
+        n = int(18 / step)
+        points.extend((x + cos(a) * r, y + sin(a) * r, cos(a), sin(a)) for a in (start + pi / 2 * i / n for i in range(n)))
+
+    straight(cx + r, 0, cx + r, cy, 1, 0)
+    corner(cx, cy, 0)
+    straight(cx, cy + r, -cx, cy + r, 0, 1)
+    corner(-cx, cy, pi / 2)
+    straight(-cx - r, cy, -cx - r, -cy, -1, 0)
+    corner(-cx, -cy, pi)
+    straight(-cx, -cy - r, cx, -cy - r, 0, -1)
+    corner(cx, -cy, 1.5 * pi)
+    straight(cx + r, -cy, cx + r, 0, 1, 0)
+    return points
+
+
+def rink():
+    """Ice hockey rink. Both ends and three spots on each side have no boards"""
+    m, c = Mesh(), Mesh()
+
+    def layer(mesh, levels, mat, **kw):
+        mesh.loft([[(x, y, z) for x, y, _, _ in rink_outline(grow)] for grow, z in levels], mat, **kw)
+
+    layer(m, [(0.6, -0.25), (0.6, 0)], "xp_rink", disc=(RINK_X + 0.6, RINK_Y + 0.6))
+    layer(m, [(-6.0, -4.2), (-1.5, -3.4), (0.75, -1.9), (0.75, -0.25)], "xp_snow", uv=6)
+    layer(m, [(0.95, -0.9), (0.95, -0.5)], "xp_red")
+    layer(c, [(0.6, -1.9), (0.6, 0)], "xp_rink")
+    outline = rink_outline()
+
+    def open_here(x, y):
+        return (abs(x) > RINK_X - 0.1 and abs(y) < 7.2) or (abs(y) > RINK_Y - 0.1 and (abs(x) < 6 or 17 < abs(x) < 27))
+
+    runs, run = [], []
+    for p in outline:
+        if open_here(p[0], p[1]):
+            if run:
+                runs.append(run)
+            run = []
+        else:
+            run.append(p)
+    for run in runs + ([run] if run else []):
+        def strip(mesh, low, high, inner, outer, mat):
+            mesh.loft([[(x + nx * inner, y + ny * inner, low), (x + nx * outer, y + ny * outer, low), (x + nx * outer, y + ny * outer, high), (x + nx * inner, y + ny * inner, high)] for x, y, nx, ny in run], mat)
+
+        strip(m, -0.02, 1.35, 0.0, 0.45, "xp_icing")
+        strip(m, 0.0, 0.28, -0.03, 0.0, "xp_gum_yellow")
+        strip(m, 1.35, 1.5, -0.06, 0.52, "xp_red")
+        strip(c, -0.1, 1.5, 0.0, 0.45, "xp_snow")
+        for x, y, nx, ny in (run[0], run[-1]):  # padded ends
+            m.lathe([(0.42, 0), (0.42, 1.6), (0.3, 1.75)], "xp_green", n=16, matrix=T((x + nx * 0.22, y + ny * 0.22, 0)))
+    for s in (-1, 1):  # goals to be pushed through: posts and a net that hangs over the edge
+        x, half, high = s * (RINK_X + 0.2), 7.2, 5.2
+        m.tube([(x, -half, -0.2), (x, -half, high - 0.6), (x, -half + 0.6, high), (x, half - 0.6, high), (x, half, high - 0.6), (x, half, -0.2)], 0.24, "xp_gum_red", n=12)
+        for y in (-half, half):
+            c.lathe([(0.3, -0.1), (0.3, high)], "xp_snow", n=8, matrix=T((x, y, 0)))
+        c.box((x, 0, high), (0.45, 2 * half, 0.45), "xp_snow")
+
+        def net(k):  # out and down behind the goal
+            return x + s * (0.2 + 6.0 * k ** 0.7), high - 8.5 * k ** 1.7
+
+        for i in range(21):
+            y = -half + 2 * half * i / 20
+            m.tube([(net(k / 10)[0], y, net(k / 10)[1]) for k in range(11)], 0.045, "xp_icing", n=4)
+        for k in range(1, 15):
+            nx, nz = net(k / 14)
+            m.tube([(nx, -half, nz), (nx, half, nz)], 0.045, "xp_icing", n=4)
+    export("xpRink", m, c)
+
+
+def rink_lights():
+    """Four poles on the corners with strings of lights across the ice"""
+    m, c = Mesh(), Mesh()
+    poles = [(sx * 39.0, sy * 20.0) for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+    high = 13.0
+    for x, y in poles:
+        m.tube([(x, y, -1.5 + (high + 1.5) * k / 14) for k in range(15)], 0.4, "xp_stripes", n=14, around=2.6)
+        m.ball((x, y, high + 0.5), 0.8, "xp_gold", n=16)
+        c.lathe([(0.45, -1.5), (0.4, high)], "xp_snow", n=8, matrix=T((x, y, 0)))
+    for i, (a, b) in enumerate(((0, 1), (1, 2), (2, 3), (3, 0), (0, 2), (1, 3))):
+        (x0, y0), (x1, y1) = poles[a], poles[b]
+        count = int(hypot(x1 - x0, y1 - y0) / 2.6)
+        points = [(x0 + (x1 - x0) * k / count, y0 + (y1 - y0) * k / count, high - 3.2 * (1 - (2 * k / count - 1) ** 2) * (0.6 if i > 3 else 1)) for k in range(count + 1)]
+        m.tube(points, 0.05, "xp_dark", n=5)
+        for k, (x, y, z) in enumerate(points[1:-1]):
+            m.ball((x, y, z - 0.28), 0.27, LIGHTS[(k + i) % 4], n=10, scale=(1, 1, 1.25))
+    export("xpRinkLights", m, c)
+
+
+def scoreboard():
+    m = Mesh()
+    w, h = 3.6, 2.4
+    for k in range(4):
+        face = [(w, -w, -h), (w, w, -h), (w, w, h), (w, -w, h)]
+        inner = [(w - 0.4, y * 0.9, z * 0.9) for _, y, z in face]
+        m.add(face + inner, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], "xp_score",
+              matrix=R(pi / 2 * k, 4, "Z"), uvs=[[(0, 0), (1, 0), (1, 1), (0, 1)]] + [[(0.5, 0.02)] * 4] * 5)
+    for z in (-h - 0.2, h + 0.2):
+        m.box((0, 0, z), (2 * w + 0.7, 2 * w + 0.7, 0.5), "xp_red")
+    m.box((0, 0, h + 0.55), (2 * w + 0.5, 2 * w + 0.5, 0.25), "xp_snow")
+    for x in (-w, w):
+        for y in (-w, w):
+            m.tube([(x, y, h + 0.4), (x * 0.2, y * 0.2, h + 5)], 0.1, "xp_gold", n=8)
+    export("xpScoreboard", m)
+
+
+def puck():
+    m, c = Mesh(), Mesh()
+    m.lathe([(2.5, -0.05), (2.6, 0.1), (2.6, 1.4), (2.45, 1.55)], "xp_dark", n=40)
+    m.lathe([(2.63, 0.55), (2.63, 0.95)], "xp_red", n=40)
+    m.lathe([(1.7, 1.5), (1.7, 1.58)], "xp_mint", n=32, disc=1.7)
+    c.lathe([(2.6, -0.05), (2.6, 1.55)], "xp_planks", n=20)
+    export("xpPuck", m, c)
+
+
+# ---------------------------------------------------------------- yule log
+
+def log_outline(half, bend, deep, n=40):
+    """Rounded top you drive on (z = -bend * y * y) and a round belly below it"""
+    top = [(half - 2 * half * i / (n // 2)) for i in range(n // 2 + 1)]
+    low = -bend * half * half
+    points = [(y, -bend * y * y) for y in top]
+    count = n - len(points)
+    points += [(-half * cos(pi * i / (count + 1)) * (1 + 0.12 * sin(pi * i / (count + 1))), low - (deep + low) * sin(pi * i / (count + 1))) for i in range(1, count + 1)]
+    return points
+
+
+def log_part(m, c, matrix, start, end, half, bend, deep):
+    """A log along x, with a slice of swirly cake on the ends that stick out"""
+    outline = log_outline(half, bend, deep)
+    steps = int((end - start) / 4)
+    xs = [start + (end - start) * i / steps for i in range(steps + 1)]
+    m.loft([[(x, y, z) for y, z in outline] for x in xs], "xp_bark", around=18, repeat=5, matrix=matrix)
+    c.loft([[(x, y, z) for y, z in outline] for x in (start, end)], "xp_bark", matrix=matrix)
+    middle = -deep / 2
+    for x, side in ((start, -1), (end, 1)):
+        slice_ = [(y * 0.93, middle + (z - middle) * 0.93) for y, z in outline]
+        n = len(slice_)
+        rings = [(x + side * d, y, z) for d in (-0.2, 0.12) for y, z in slice_]
+        faces = [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        flat = [(0.5 + y / (2 * half), 0.5 + (z - middle) / deep) for y, z in slice_]
+        m.add(rings, faces, "xp_swirl", matrix=matrix, uvs=[flat, flat] + [[(0.5, 0.5)] * 4] * n)
+
+
+def yule_log():
+    m, c = Mesh(), Mesh()
+    log_part(m, c, Matrix(), -48, 48, 13.0, 0.014, 17.0)
+    log_part(m, c, T((-16, 0, 0)) @ R(pi / 2, 4, "Z"), 0, 36, 9.0, 0.02, 12.0)
+    log_part(m, c, T((20, 0, 0)) @ R(-pi / 2, 4, "Z"), 0, 36, 9.0, 0.02, 12.0)
+    export("xpYuleLog", m, c)
+
+
+def mushroom():
+    m, c = Mesh(), Mesh()
+    m.lathe([(1.1, -0.6), (0.85, 0.5), (0.75, 2.2), (0.9, 2.9)], "xp_icing", n=24)
+    m.lathe([(0.9, 2.75), (2.3, 2.45), (2.55, 2.75), (2.3, 3.6), (1.5, 4.3), (0.6, 4.65), (0.05, 4.7)], ["xp_cream"] + ["xp_gum_red"] * 7, n=32)
+    for r, z, count in ((2.38, 3.35, 7), (1.45, 4.33, 4), (0.05, 4.7, 1)):
+        for i, a, (x, y) in around(count, r, z):
+            m.ball((x, y, z), 0.34, "xp_icing", n=12, scale=(1, 1, 0.6))
+    c.lathe([(1.0, -0.6), (0.85, 2.6)], "xp_planks", n=10)
+    c.lathe([(2.4, 2.45), (2.3, 3.6), (0.6, 4.65)], "xp_planks", n=12)
+    export("xpMushroom", m, c)
+
+
+def holly():
+    """Leaves to drive over, berries to bump into"""
+    m, c = Mesh(), Mesh()
+    for k in range(3):
+        turn = R(2 * pi * k / 3, 4, "Z")
+        edge = []
+        for i in range(17):
+            t = i / 16
+            edge.append((1.0 + 6.5 * t, sin(pi * t) ** 0.7 * (1.9 if i % 4 == 0 else 1.25) + 0.02))
+        outline = edge + [(x, -y) for x, y in edge[::-1]]
+        m.loft([[(x, y, z) for x, y in outline] for z in (-0.4, 0.05)], "xp_green", matrix=turn)
+        m.tube([(1.0, 0, 0.04), (7.2, 0, 0.04)], [0.12, 0.03], "xp_pine", n=6, matrix=turn)
+        for mesh, n in ((m, 24), (c, 12)):
+            mesh.ball((1.35, 0, 1.0), 1.2, "xp_gum_red" if mesh is m else "xp_planks", n=n, matrix=turn @ R(pi / 3, 4, "Z"))
+    export("xpHolly", m, c)
+
+
+# ---------------------------------------------------------------- north pole
+
+def floe(name, radius, bumps):
+    """Drifting ice with snow on top. Its edge wobbles between 95 and 100% of the radius"""
+    m, c = Mesh(), Mesh()
+    n = 72
+
+    def ring(scale, z, jag=0.0):
+        points = []
+        for i in range(n):
+            a = 2 * pi * i / n
+            r = radius * scale * (0.975 + 0.017 * cos(a * bumps) + 0.008 * cos(a * (bumps * 2 + 1)))
+            r *= 1 + jag * cos(a * (bumps + 4) + z)
+            points.append((cos(a) * r, sin(a) * r, z))
+        return points
+
+    side = [ring(0.12, -radius * 0.62, 0.3), ring(0.42, -radius * 0.42, 0.2), ring(0.70, -radius * 0.24, 0.12), ring(0.90, -2.0, 0.05), ring(1.0, -0.9), ring(1.0, -0.35)]
+    m.loft(side, "xp_glacier", uv=5)
+    m.loft([ring(1.0, -0.45), ring(1.004, -0.3), ring(0.994, 0)], "xp_snow", uv=7)
+    c.loft([ring(0.9, -2.0), ring(1.0, -0.9), ring(1.0, -0.1), ring(0.994, 0)], "xp_snow")
+    for i, a, (x, y) in around(bumps * 3, radius * 0.96, 0.3):  # icicles
+        m.tube([(x, y, -0.7), (x, y, -1.8 - 1.3 * abs(sin(i * 2.3)))], [0.35, 0.02], "xp_glacier", n=6)
+    export(name, m, c)
+
+
+def penguin():
+    """Faces +x"""
+    m, c = Mesh(), Mesh()
+    m.ball((0, 0, 1.7), 1.7, "xp_dark", n=28, scale=(0.72, 0.78, 1))
+    m.ball((0.28, 0, 1.55), 1.45, "xp_icing", n=24, scale=(0.72, 0.68, 0.95))
+    m.ball((0.05, 0, 3.55), 0.95, "xp_dark", n=24)
+    for s in (-1, 1):
+        m.ball((0.42, s * 0.32, 3.6), 0.6, "xp_icing", n=16, scale=(0.9, 0.8, 1))
+        m.ball((0.93, s * 0.3, 3.78), 0.11, "xp_dark", n=8)
+        m.ball((0.45, s * 0.55, 0.1), 0.45, "xp_carrot", n=12, scale=(1.4, 0.9, 0.35))
+        m.ball((0, 0, 0), 1.0, "xp_dark", n=14, scale=(0.4, 0.18, 1.1), matrix=T((0, s * 1.42, 1.85)) @ R(s * 0.35, 4, "X"))
+    m.tube([(0.8, 0, 3.5), (1.45, 0, 3.4)], [0.24, 0.03], "xp_carrot", n=10)
+    m.tube([(cos(t) * 0.86, sin(t) * 0.86, 2.88) for t in (2 * pi * i / 24 for i in range(25))], 0.24, "xp_green", n=10)
+    m.box((0.98, 0.35, 2.35), (0.16, 0.4, 1.0), "xp_green")
+    m.tube([(cos(t) * 0.78, sin(t) * 0.78, 4.12) for t in (2 * pi * i / 24 for i in range(25))], 0.2, "xp_icing", n=10)
+    m.tube([(0, 0, 4.1), (0, 0, 4.7), (-0.25, 0.1, 5.2), (-0.7, 0.2, 5.4), (-1.05, 0.25, 5.1)], [0.78, 0.55, 0.36, 0.22, 0.1], "xp_red", n=16)
+    m.ball((-1.1, 0.26, 5.0), 0.24, "xp_icing", n=12)
+    c.lathe([(1.0, -0.1), (1.3, 1.6), (0.9, 3.0), (0.9, 4.3)], "xp_snow", n=12)
+    export("xpPenguin", m, c)
+
+
+def igloo():
+    """Its entrance faces +x"""
+    m, c = Mesh(), Mesh()
+    radius = 4.6
+    m.ball((0, 0, 0), radius - 0.12, "xp_glacier", n=32)
+    rows = 6
+    for row in range(rows):
+        t0, t1 = pi / 2 * row / (rows + 0.6), pi / 2 * (row + 1) / (rows + 0.6)
+        count = max(5, int(20 * cos((t0 + t1) / 2)))
+        for i in range(count):
+            a0 = 2 * pi * (i + 0.04 + 0.5 * (row % 2)) / count
+            a1 = 2 * pi * (i + 0.96 + 0.5 * (row % 2)) / count
+            t = (t0 + 0.02, t1 - 0.02)
+            if row < 3 and cos((a0 + a1) / 2) > 0.88:
+                continue  # room for the entrance
+            shell = [[(cos(a) * cos(b) * r, sin(a) * cos(b) * r, sin(b) * r) for a, b in ((a0, t[0]), ((a0 + a1) / 2, t[0]), (a1, t[0]), (a1, t[1]), ((a0 + a1) / 2, t[1]), (a0, t[1]))] for r in (radius - 0.3, radius)]
+            m.loft(shell, "xp_snow", uv=3)
+    m.ball((0, 0, radius - 0.1), 0.9, "xp_snow", n=16, scale=(1, 1, 0.3))
+    for k in range(3):  # entrance
+        x = 3.7 + k * 0.85
+        for i in range(7):
+            a0, a1 = pi * (i + 0.04) / 7, pi * (i + 0.96) / 7
+            m.loft([[(x + d, cos(a) * r, sin(a) * r * 1.1) for a, r in ((a0, 1.45), (a0, 1.95), (a1, 1.95), (a1, 1.45))] for d in (0, 0.8)], "xp_snow", uv=3)
+    m.lathe([(1.45, 0), (1.45, 0.1)], "xp_glow_warm", n=24, matrix=T((4.4, 0, 0)) @ R(pi / 2, 4, "Y"))
+    m.tube([(6.35, cos(t) * 2.0, sin(t) * 2.2) for t in (pi * i / 16 for i in range(17))], 0.2, "xp_pine", n=8)
+    for i in range(8):
+        t = pi * (i + 0.5) / 8
+        m.ball((6.55, cos(t) * 2.0, sin(t) * 2.2), 0.15, LIGHTS[i % 4], n=8)
+    c.lathe([(radius, -0.2), (radius * 0.94, 1.6), (radius * 0.7, 3.3), (0.3, radius)], "xp_snow", n=16)
+    c.box((5.0, 0, 0.9), (3.0, 3.6, 2.2), "xp_snow")
+    export("xpIgloo", m, c)
+
+
+def north_pole():
+    m, c = Mesh(), Mesh()
+    m.lathe([(3.0, -0.1), (2.7, 0.35), (1.7, 0.8)], "xp_snow", n=28)
+    m.tube([(0, 0, 0.3 + 13 * k / 24) for k in range(25)], 0.95, "xp_stripes", n=24, around=6)
+    m.lathe([(1.15, 0.5), (1.15, 1.0)], "xp_gold", n=24)
+    m.lathe([(1.1, 13.0), (1.3, 13.3), (1.0, 13.6)], "xp_gold", n=24)
+    m.ball((0, 0, 15.1), 1.7, "xp_gold", n=28)
+    for side in (0, pi):  # sign on both sides
+        turn = R(side, 4, "Z")
+        face = [(1.25, -3.6, 5.0), (1.25, 3.6, 5.0), (1.25, 3.6, 6.8), (1.25, -3.6, 6.8)]
+        back = [(1.0, y, z) for _, y, z in face]
+        m.add(face + back, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], "xp_sign",
+              matrix=turn, uvs=[[(0, 0), (1, 0), (1, 1), (0, 1)]] + [[(0.5, 0.02)] * 4] * 5)
+        m.box((1.1, 0, 6.95), (0.5, 7.5, 0.3), "xp_snow", matrix=turn)
+    c.lathe([(2.6, -0.1), (1.6, 0.8), (1.0, 1.4), (1.0, 13.5)], "xp_snow", n=14)
+    export("xpNorthPole", m, c)
+
+
+def crystals():
+    m, c = Mesh(), Mesh()
+    for i, (x, y, lean, turn, high, r) in enumerate(((0, 0, 0.05, 0, 5.4, 0.95), (1.1, 0.4, 0.45, 0.3, 3.8, 0.65), (-0.9, 0.8, 0.45, 2.4, 3.4, 0.62), (-0.4, -1.1, 0.5, 4.4, 4.0, 0.6), (0.9, -0.9, 0.7, 5.5, 2.4, 0.45))):
+        at = T((x, y, -0.3)) @ R(turn, 4, "Z") @ R(lean, 4, "Y")
+        m.lathe([(r * 0.8, 0), (r, high * 0.7), (0.03, high)], "xp_crystal", n=6, matrix=at)
+    m.lathe([(2.4, -0.1), (1.9, 0.3), (0.4, 0.6)], "xp_snow", n=20)
+    c.lathe([(1.8, -0.1), (1.6, 1.8), (0.5, 5.0)], "xp_snow", n=10)
+    export("xpCrystals", m, c)
+
+
+# ---------------------------------------------------------------- spiral tree
+
+TURNS, WIDTH, PITCH, CLIMB, FOOT = 2.4, 8.5, 10.6, 9.0, 42.0  # the same numbers are in build_arenas.py
+TOP_R, TOP_Z = FOOT - PITCH * TURNS - WIDTH / 2, CLIMB * TURNS
+
+
+def spiral_tree():
+    """A terraced fir. The road winds up once per 9 m, a bank of fir joins every turn to the next"""
+    m, c = Mesh(), Mesh()
+
+    def at(t, r, z):
+        a = 2 * pi * t
+        return cos(a) * r, sin(a) * r, z
+
+    def edges(t):
+        middle = FOOT - PITCH * t
+        return middle + WIDTH / 2, middle - WIDTH / 2, CLIMB * t
+
+    for mesh, per_turn in ((m, 120), (c, 72)):
+        n = int(TURNS * per_turn)
+        ts = [TURNS * i / n for i in range(n + 1)]
+        road, bank, curtain = [], [], []
+        for t in ts:
+            out, inn, z = edges(t)
+            road.append([at(t, out, z), at(t, inn, z), at(t, inn, z - 1.2), at(t, out - 0.3, z - 1.2)])
+            if t <= 1.001:  # closes the space below the first turn
+                curtain.append([at(t, out - 0.6, z - 1.1), at(t, out - 1.6, z - 1.1), at(t, out - 2.6, -2.5), at(t, out - 1.2, -2.5)])
+            if t < TURNS - 1e-6:
+                up_r, up_z = (edges(t + 1)[0], z + CLIMB) if t + 1 <= TURNS else (TOP_R, TOP_Z)
+                bank.append([at(t, inn + 0.05, z), at(t, up_r - 0.02, up_z - 0.01), at(t, up_r - 0.6, up_z - 1.1), at(t, inn - 0.6, z - 1.2)])
+        mesh.loft(road, ["xp_snow", "xp_pine", "xp_pine", "xp_pine"], uv=6)
+        mesh.loft(bank, "xp_pine", uv=4)
+        mesh.loft(curtain, "xp_pine", uv=4)
+        mesh.lathe([(TOP_R - 1, TOP_Z - 1.4), (TOP_R + 0.02, TOP_Z - 0.3), (TOP_R + 0.02, TOP_Z)], ["xp_pine", "xp_pine", "xp_pine", "xp_snow"], n=per_turn, uv=6)
+    # branches with snow on them hang over every outer edge
+    count = 0
+    t = 0.0
+    while t < TURNS:
+        out, inn, z = edges(t)
+        size = 1.5 / (2 * pi * out)
+        turn = R(2 * pi * t, 4, "Z")
+        for mat, low, reach, lift in (("xp_pine", -2.6, 1.5, 0.0), ("xp_snow", -1.15, 0.85, 0.05)):
+            w = 1.35
+            verts = [(out - 0.35, -w, z - 0.03 + lift - 0.02), (out - 0.35, w, z - 0.03 + lift - 0.02), (out + reach, 0, z + low + lift), (out - 0.6, 0, z - 1.4)]
+            m.add(verts, [(0, 1, 2), (0, 2, 3), (1, 3, 2), (0, 3, 1)], mat, matrix=turn)
+        if count % 3 == 0:
+            m.ball((out + 1.45, 0, z - 2.75), 0.28, LIGHTS[(count // 3) % 4], n=8, matrix=turn)
+        if count % 10 == 5:
+            m.ball((out + 1.2, 0, z - 3.6), 0.95, ("xp_gum_red", "xp_gold", "xp_blue")[(count // 10) % 3], n=18, matrix=turn)
+            m.lathe([(0.25, z - 2.75), (0.2, z - 2.4)], "xp_gold", n=10, matrix=turn @ T((out + 1.2, 0, 0)))
+        t += size * 1.55
+        count += 1
+    # rows of branches lie on the banks and the wall below the first turn, like shingles
+    def shingle(t, r0, z0, r1, z1, mat, w):
+        """From (r0, z0) down to a point at (r1, z1), 12 cm off the bank"""
+        turn = R(2 * pi * t, 4, "Z")
+        d = Vector((r1 - r0, 0, z1 - z0)).normalized()
+        off = Vector((-d.z, 0, d.x)) * 0.12
+        a, b, tip = Vector((r0, -w, z0)), Vector((r0, w, z0)), Vector((r1, 0, z1))
+        m.add([a, b, tip + off, Vector((r0, 0, z0)) + off * 1.6], [(0, 1, 2), (0, 3, 1), (1, 3, 2), (0, 2, 3)], mat, matrix=turn)
+
+    t, k = 0.0, 0
+    while t < TURNS - 0.06:
+        out, inn, z = edges(t)
+        up_r, up_z = (edges(t + 1)[0], z + CLIMB) if t + 1 <= TURNS else (TOP_R, TOP_Z)
+        rows = 4
+        for row in range(rows):
+            shift = (row % 2) * 0.55 / inn / 2
+            hi, lo = 1 - row / rows * 0.95, max(0.02, 1 - (row + 1.35) / rows * 0.95)
+            shingle(t + shift, inn + (up_r - inn) * hi, z + (up_z - z) * hi, inn + (up_r - inn) * lo, z + (up_z - z) * lo, "xp_pine", 1.15)
+        if t < 1:
+            for row in range(int((z + 1.4) / 2.4) + 1):
+                top = z - 1.2 - row * 2.4
+                shingle(t, out - 0.55 - row * 0.1, top, out - 0.5 - row * 0.1, top - 3.0, "xp_pine", 1.25)
+        t += 1.9 / (2 * pi * inn)
+        k += 1
+    # what is under it: more fir, and the trunk
+    for r0, z0, r1, z1 in ((36.0, -1.0, 20, -9), (27, -6, 12, -15)):
+        m.lathe([(r1, z1), (r0, z0 - 1.5), (r0 - 1, z0)], "xp_pine", n=96, uv=4, wave=lambda k, a, r, z: (r * (1 + 0.04 * cos(a * 24)), z - 0.8 * (k == 1) * (1 + cos(a * 24))))
+    m.lathe([(5.5, -26), (4.6, -13)], "xp_wood", n=24, uv=5)
+    export("xpSpiralTree", m, c)
+
+
+BUILDS = {
+    "xpWaferBridgeShort": lambda: bridge("xpWaferBridgeShort", 13.6, 1.2, "xp_wafer", "xp_stripes"),
+    "xpWaferBridgeLong": lambda: bridge("xpWaferBridgeLong", 23.6, 1.8, "xp_wafer", "xp_stripes"),
+    "xpToyBridge": lambda: bridge("xpToyBridge", 25.6, 1.6, "xp_planks", "xp_red"),
+    "xpIceBridge": lambda: bridge("xpIceBridge", 12.0, 0.8, "xp_ice", "xp_snow"),
+    "xpCookie": lambda: cookie("xpCookie", DISC, 18, 2.6),
+    "xpCookieBig": lambda: cookie("xpCookieBig", BIG, 32, 3.6),
+    "xpGiftRed": lambda: gift("xpGiftRed", "xp_wrap_red"),
+    "xpGiftGreen": lambda: gift("xpGiftGreen", "xp_wrap_green"),
+    "xpBauble": lambda: bauble("xpBauble", "xp_gum_red"),
+    "xpBaubleGreen": lambda: bauble("xpBaubleGreen", "xp_green"),
+    "xpBaubleBlue": lambda: bauble("xpBaubleBlue", "xp_blue"),
+    "xpFloeBig": lambda: floe("xpFloeBig", 19.0, 7),
+    "xpFloe": lambda: floe("xpFloe", 13.0, 5),
+    "xpFloeSmall": lambda: floe("xpFloeSmall", 8.6, 4),
+}
 for build in (peppermint, gingerbread_house, cane_arch, gumdrops, lollipop, gingerbread_man,
               globe_floor, globe_glass, snowflakes, big_tree, small_tree, snowman, cabin, lamp_post,
-              wagon, coupler, locomotive, smoke, track, bow, nutcracker, blocks, ramp):
-    build()
+              wagon, coupler, locomotive, smoke, track, bow, nutcracker, blocks, ramp,
+              rink, rink_lights, scoreboard, puck, yule_log, mushroom, holly,
+              penguin, igloo, north_pole, crystals, spiral_tree):
+    BUILDS[build.__name__] = build
+
+for o in list(bpy.data.objects):
+    bpy.data.objects.remove(o, do_unlink=True)
+wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(BUILDS)
+for name in wanted:
+    BUILDS[name]()
