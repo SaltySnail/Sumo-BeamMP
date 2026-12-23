@@ -92,7 +92,7 @@ angular.module('beamng.apps')
         <div class="ss-header">
           <div>
             <div class="ss-kicker">{{stage.arena}} · {{stage.class}}</div>
-            <div class="ss-title">Choose your vehicle</div>
+            <div class="ss-title">Pick a car to join</div>
           </div>
           <div class="ss-timer" ng-class="{'ss-urgent': stage.timeLeft <= 5}">{{stage.timeLeft}}<small>s</small></div>
         </div>
@@ -122,7 +122,7 @@ angular.module('beamng.apps')
         </div>
         <div class="ss-footer">
           <div class="ss-desc">{{footerText()}}</div>
-          <div class="ss-ready">{{readyCount}} / {{playerCount}} ready</div>
+          <div class="ss-ready">{{readyCount}} / {{playerCount}} joining</div>
         </div>
       </div>
 
@@ -137,7 +137,8 @@ angular.module('beamng.apps')
         <div class="ss-spec-foot">
           <span>{{spectator.aliveCount}} of {{spectator.total}} alive</span>
           <button class="ss-button" ng-if="spectator.target" ng-click="freeCam()">Free camera</button>
-          <label ng-if="!spectator.inRound">
+          <span ng-if="!spectator.inRound && spectator.pickToJoin">Pick a car before the next round to join</span>
+          <label ng-if="!spectator.inRound && !spectator.pickToJoin">
             <input type="checkbox" ng-checked="spectator.joinNextRound" ng-click="toggleJoinNextRound()"> Join next round
           </label>
         </div>
@@ -225,7 +226,7 @@ angular.module('beamng.apps')
       scope.footerText = function () {
         const opt = scope.hover || scope.mineVehicle;
         if (opt && opt.description) return opt.description;
-        return 'Click a vehicle to select it. Players that do not pick get a random vehicle of this class.';
+        return scope.mineVehicle ? "You're in! You can still change your car until the timer runs out." : 'Pick a car to join. No pick means you sit this round out.';
       };
 
       scope.voteArena = function (index) {

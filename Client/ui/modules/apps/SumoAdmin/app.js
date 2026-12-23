@@ -378,7 +378,7 @@ angular.module('beamng.stuff')
         rounds: [
           { key: 'autoStart', label: 'Auto start rounds' },
           { key: 'randomVehicles', label: 'Random vehicles (a class each round)' },
-          { key: 'vehicleSelection', label: 'Let players pick a car of the class' },
+          { key: 'vehicleSelection', label: 'Let players pick a car of the class (no pick = not in the round)' },
           { key: 'arenaVoting', label: 'Arena voting between rounds' },
           { key: 'safezoneEndAlarm', label: 'Safe zone end alarm' },
         ],

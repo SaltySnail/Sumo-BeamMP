@@ -81,11 +81,12 @@ local gameRunning = false -- this is dumb but needed for comparing if gameRunnin
 local playerPressedReset = true -- primed because the function isn't called yet when this happens
 local teleported = false
 local joinNextRound = false
+local sumoPickToJoin = false -- picking a car in the vehicle selection is the only way to join, joinNextRound does nothing then (sent by the server)
 local autoSpectate = true
 local motd = {}
 motd.title = "This server is running Sumo"
 motd.description = [[
-  [color=#8D8300]Join by Spawning:[/color][br] Spawn any Car to join the game. [br]If a game is already in progress, press [b]ctrl+S[/b] to open the menu and check [b]Join Next Round[/b] to auto-spawn when the current game ends.
+  [color=#8D8300]Join by Spawning:[/color][br] Spawn any Car to join the game. [br]If a game is already in progress, press [b]ctrl+S[/b] to open the menu and check [b]Join Next Round[/b] to auto-spawn when the current game ends. [br]If the server lets you [b]pick a car[/b] before each round, picking one is how you join.
   [color=#8D8300]Automatic Start:[/color][br] The game starts automatically when five or more players have joined.
   [color=#8D8300]Safezone Mechanics:[/color][br] Every 30 seconds, a new smaller safezone appears.
   [color=#8D8300]Explosive Elimination:[/color][br] Still outside the zone when the timer runs out? You’ll explode!
@@ -141,6 +142,10 @@ function angle2D(vec1, vec2) --in degrees, because I thought it would be less co
 	-- if vec1 == nil or vec2 == nil then return end
 	local angle = math.atan2( vec1.y - vec2.y, vec2.x - vec1.x)
 	return angle * (180 / math.pi)
+end
+
+local function isSittingOut() -- this round's players picked a car and you didn't: your own car stays out of it
+	return gamestate.gameRunning == true and gamestate.pickToJoin == true and not (gamestate.players and gamestate.players[MPConfig.getNickname()])
 end
 
 local function updateAlivePlayers()
@@ -691,6 +696,7 @@ function onSumoGameEnd()
 	goalScale = 1
 	goalLocation = nil
 	removeSumoPrefabs("all")
+	if isSittingOut() then return end -- your car never went to the arena
 	local spawnPoint = pickSpawnPoint('player')
 	if not spawnPoint then return end
 	for vehID, vehData in pairs(MPVehicleGE.getOwnMap()) do
@@ -840,6 +846,7 @@ function onSumoTrigger(data)
 		end
 	elseif string.find(trigger, "outOfBoundTrigger") then
 		if gamestate and (gamestate.time and gamestate.time < -3) or not gamestate.gameRunning then return end
+		if isSittingOut() then return end
 		--explode player
 		for vehID, vehData in pairs(MPVehicleGE.getOwnMap()) do
 			if vehID == data.subjectID then
@@ -1629,7 +1636,9 @@ function spawnSumoRandomVehicle()
 		break
 	end 
 	print("Join next round in spawn vehicle: " .. dump(joinNextRound))
-	if not hasCar and not joinNextRound then return end -- skip spectators
+	if gamestate.pickToJoin then
+		if isSittingOut() then return end -- keeps the car they may have
+	elseif not hasCar and not joinNextRound then return end -- skip spectators
 	if not playerName then print("No playername!?!?") return end	
 	career_career.closeAllMenus()
 	local ogCamNameRVeh = core_camera.getActiveCamName(0)
@@ -2402,6 +2411,7 @@ local function setSumoMenuSettings()
 		me = me,
 		admin = isSumoAdmin,
 		joinNextRound = joinNextRound,
+		pickToJoin = sumoPickToJoin,
 		autoSpectate = autoSpectate,
 		gameRunning = running,
 		gameEnding = gamestate.gameEnding == true,
@@ -2464,7 +2474,9 @@ end
 
 -- New players are asked once whether they want to join the next round, in the ctrl+s menu.
 -- Skipped when they already signed up, are already in the round or have another Sumo menu open.
+-- Not needed when the vehicle selection asks everyone before each round.
 showSumoJoinPrompt = function()
+	if sumoPickToJoin then return end
 	if joinPromptShown then return end
 	joinPromptShown = true
 	local me = MPConfig.getNickname()
@@ -2508,12 +2520,19 @@ pushSumoStageUi = function()
 				alive = alivePlayers,
 				aliveCount = #alivePlayers,
 				total = total,
-				joinNextRound = joinNextRound
+				joinNextRound = joinNextRound,
+				pickToJoin = sumoPickToJoin
 			}
 		end
 	end
 	guihooks.trigger('sumoStageState', {stage = sumoStage, me = me, spectator = spectator})
 	if sumoMenuOpen then setSumoMenuSettings() end -- keeps the ctrl+s menu up to date
+end
+
+local function setSumoPickToJoin(data)
+	sumoPickToJoin = data == "true"
+	if sumoPickToJoin then joinPromptOpen = false end
+	pushSumoStageUi()
 end
 
 local function applySumoStageLayout()
@@ -2699,6 +2718,7 @@ if MPGameNetwork then AddEventHandler("cloneVehicleToSpawns",cloneVehicleToSpawn
 if MPGameNetwork then AddEventHandler("sumoTopLeftText",sumoTopLeftText) end
 if MPGameNetwork then AddEventHandler("setSumoStage",setSumoStage) end
 if MPGameNetwork then AddEventHandler("updateSumoStage",updateSumoStage) end
+if MPGameNetwork then AddEventHandler("setSumoPickToJoin",setSumoPickToJoin) end
 if MPGameNetwork then AddEventHandler("setSumoCrowns",setSumoCrowns) end
 
 M.requestSumoGameState = requestSumoGameState

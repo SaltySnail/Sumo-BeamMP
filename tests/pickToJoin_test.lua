@@ -1,0 +1,255 @@
+-- Tests for who joins a round (Server/Sumo/Sumo.lua). Run from the repository root with any Lua 5.3 interpreter:
+--   lua tests/pickToJoin_test.lua
+-- With random vehicles and the car selection on, picking a car is the only way into a round.
+-- With any other settings a car or the "Join next round" toggle signs a player up.
+local CAR1, CAR2 = "vehicles/a/one.pc", "vehicles/b/two.pc"
+
+local files, players, cars, events, chat -- the fake server
+local realOpen, realPrint = io.open, print
+
+-- "JSON" is a key into this table, so the tests don't need a JSON library
+local json = {}
+Util = {
+	JsonEncode = function(data) return data end,
+	JsonPrettify = function(data) return data end,
+	JsonMinify = function(data) return data end,
+	JsonDecode = function(text) return json[text] end,
+}
+MP = {
+	GetPlayers = function() return players end,
+	GetPlayerCount = function() local n = 0 for _ in pairs(players) do n = n + 1 end return n end,
+	GetPlayerName = function(id) return players[id] end,
+	IsPlayerConnected = function(id) return players[id] ~= nil end,
+	GetPlayerVehicles = function(id) return cars[id] end,
+	SendChatMessage = function(_, text) table.insert(chat, text) end,
+	TriggerClientEvent = function(id, name, data) table.insert(events, {id = id, name = name, data = data}) end,
+}
+MP.TriggerClientEventJson = MP.TriggerClientEvent
+
+local function sent(name, id) -- the data of every event with this name (to this player)
+	local found = {}
+	for _, event in ipairs(events) do
+		if event.name == name and (id == nil or event.id == id) then table.insert(found, event.data) end
+	end
+	return found
+end
+
+local function last(name) local all = sent(name) return all[#all] end
+local function stageName() return (last("setSumoStage") or {name = "idle"}).name end
+local function tick(times) for _ = 1, times do sumoTimer() end end
+local function inRound() -- sorted names of the players in the round
+	local names = {}
+	for name in pairs(last("receiveSumoGameState").players or {}) do table.insert(names, name) end
+	table.sort(names)
+	return table.concat(names, ",")
+end
+
+local function equal(actual, expected, what)
+	if actual ~= expected then
+		error(what .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual), 2)
+	end
+end
+
+local function start(settings, connected, withCar) -- a fresh server
+	settings.chatCommands = true
+	settings.vehicleSelectionTime = 20
+	json = {settings = settings, configs = settings.noCars and {} or {Mini = {CAR1, CAR2}}, car = {model = "a"}}
+	files = {["settings.json"] = "settings", ["allowedConfigs.json"] = "configs", [CAR1] = "car", [CAR2] = "car"}
+	players, cars, events, chat = {}, {}, {}, {}
+	for id, name in ipairs(connected) do players[id] = name end
+	for _, id in ipairs(withCar or {}) do cars[id] = {} end
+	io.open = function(path)
+		local contents = files[(path:gsub("^Resources/Server/Sumo/Data/", ""))]
+		if not contents then return nil end
+		return {read = function() return contents end, close = function() end, write = function() end}
+	end
+	print = function() end
+	dofile("Server/Sumo/Sumo.lua")
+	loadSettings()
+	setSumoArenaNames(1, "Alpha Beta")
+	setSumoGoalCount(1, "3")
+end
+
+local tests = {}
+local function test(name, run) table.insert(tests, {name = name, run = run}) end
+local PICK = function(extra)
+	local settings = {randomVehicles = true, vehicleSelection = true, playersNeededForGame = 2}
+	for key, value in pairs(extra or {}) do settings[key] = value end
+	return settings
+end
+
+test("auto start opens the selection for players without a car, pickers are in", function()
+	start(PICK({autoStart = true}), {"ann", "bob", "cas"})
+	tick(30)
+	equal(stageName(), "vehicleSelect", "stage")
+	sumoChooseVehicle(1, "1")
+	sumoChooseVehicle(2, "2")
+	tick(20)
+	equal(stageName(), "round", "stage")
+	equal(inRound(), "ann,bob", "players")
+	local ann = last("receiveSumoGameState").players.ann
+	equal(ann.ID, 1, "ID")
+	equal(ann.dead, false, "dead")
+	equal(ann.chosenConfigPath, CAR1, "car")
+end)
+
+test("a car or the toggle does not count as a pick", function()
+	start(PICK(), {"ann", "bob", "cas", "dan"}, {3})
+	setSumoJoinNextRound(4, "true")
+	sumo({playerID = 1}, "start")
+	sumoChooseVehicle(1, "1")
+	sumoChooseVehicle(2, "1")
+	tick(20)
+	equal(inRound(), "ann,bob", "players")
+end)
+
+test("everyone picked shortens the wait, one missing pick does not", function()
+	start(PICK(), {"ann", "bob", "cas"})
+	sumo({playerID = 1}, "start")
+	sumoChooseVehicle(1, "1")
+	sumoChooseVehicle(2, "1")
+	tick(3)
+	equal(stageName(), "vehicleSelect", "stage with a missing pick")
+	sumoChooseVehicle(3, "1")
+	tick(3)
+	equal(stageName(), "round", "stage")
+end)
+
+test("someone who joins during the selection can pick", function()
+	start(PICK(), {"ann", "bob"})
+	sumo({playerID = 1}, "start")
+	tick(5)
+	players[3] = "cas"
+	sumoChooseVehicle(1, "1")
+	sumoChooseVehicle(3, "2")
+	tick(20)
+	equal(inRound(), "ann,cas", "players")
+end)
+
+test("too few picks cancels, auto start counts down again", function()
+	start(PICK({autoStart = true}), {"ann", "bob"})
+	tick(30)
+	sumoChooseVehicle(1, "1")
+	tick(20)
+	equal(stageName(), "idle", "stage")
+	equal(#sent("receiveSumoGameState"), 0, "rounds started")
+	tick(29)
+	equal(stageName(), "idle", "stage during the countdown")
+	tick(1)
+	equal(stageName(), "vehicleSelect", "stage after the countdown")
+	equal(next(last("setSumoStage").picks), nil, "old picks")
+end)
+
+test("too few picks without auto start stays idle", function()
+	start(PICK(), {"ann", "bob"})
+	sumo({playerID = 1}, "start")
+	tick(80)
+	equal(stageName(), "idle", "stage")
+	equal(#sent("receiveSumoGameState"), 0, "rounds started")
+end)
+
+test("a pick is gone when the player leaves", function()
+	start(PICK(), {"ann", "bob", "cas"})
+	sumo({playerID = 1}, "start")
+	sumoChooseVehicle(1, "1")
+	sumoChooseVehicle(2, "1")
+	onPlayerDisconnect(2)
+	players[2] = nil
+	tick(5)
+	players[4] = "bob" -- rejoined without picking again
+	tick(20)
+	equal(stageName(), "idle", "stage")
+end)
+
+test("only players in the round are teleported and blown up", function()
+	start(PICK(), {"ann", "bob", "cas"}, {3})
+	sumo({playerID = 1}, "start")
+	sumoChooseVehicle(1, "1")
+	sumoChooseVehicle(2, "1")
+	tick(20)
+	markSumoVehicleToExplode(1, "ann")
+	markSumoVehicleToExplode(3, "cas")
+	for _ = 1, 45 + 35 do
+		for id = 1, 2 do if not cars[id] then cars[id] = {} onVehicleSpawn(true, id, 0, "") end end
+		tick(1)
+	end
+	assert(#sent("teleportToSumoArena", 1) > 0, "ann was not teleported")
+	equal(#sent("teleportToSumoArena", 3), 0, "teleports of cas")
+	local exploded = {}
+	for _, name in ipairs(sent("explodeSumoCar")) do exploded[name] = true end
+	equal(exploded.ann, true, "ann exploded")
+	equal(exploded.cas, nil, "cas exploded")
+end)
+
+test("the round stops when pickers leave during the countdown", function()
+	start(PICK(), {"ann", "bob", "cas"}, {3})
+	sumo({playerID = 1}, "start")
+	sumoChooseVehicle(1, "1")
+	sumoChooseVehicle(2, "1")
+	tick(20)
+	onVehicleSpawn(true, 1, 0, "")
+	onPlayerDisconnect(2)
+	players[2] = nil
+	tick(50)
+	equal(stageName(), "idle", "stage")
+end)
+
+test("random vehicles off during the selection cancels it", function()
+	start(PICK(), {"ann", "bob"})
+	sumo({playerID = 1}, "start")
+	sumo({playerID = 1}, "random vehicles false")
+	tick(1)
+	equal(stageName(), "idle", "stage")
+end)
+
+test("random vehicles without selection: a car or the toggle joins", function()
+	start(PICK({vehicleSelection = false}), {"ann", "bob", "cas"}, {1})
+	sumo({playerID = 1}, "start")
+	equal(stageName(), "idle", "one signed up is not enough")
+	setSumoJoinNextRound(2, "true")
+	sumo({playerID = 1}, "start")
+	equal(stageName(), "round", "stage")
+	equal(inRound(), "ann,bob", "players")
+end)
+
+test("own cars: only players with a car join", function()
+	start(PICK({randomVehicles = false, autoStart = true}), {"ann", "bob", "cas"}, {1})
+	tick(40)
+	equal(stageName(), "idle", "one car is not enough")
+	cars[2] = {}
+	tick(30)
+	equal(stageName(), "round", "stage")
+	equal(inRound(), "ann,bob", "players")
+end)
+
+test("no cars to pick from: the car or toggle rule counts", function()
+	start(PICK({noCars = true}), {"ann", "bob"})
+	sumo({playerID = 1}, "start")
+	equal(stageName(), "idle", "stage")
+	equal(last("setSumoPickToJoin"), nil, "nothing sent yet")
+	tick(1)
+	equal(last("setSumoPickToJoin"), "false", "mode")
+end)
+
+test("clients hear when picking a car becomes the way to join", function()
+	start(PICK(), {"ann", "bob"})
+	tick(1)
+	equal(last("setSumoPickToJoin"), "true", "mode")
+	tick(5)
+	equal(#sent("setSumoPickToJoin"), 1, "only sent on a change")
+	sumo({playerID = 1}, "vehicle select false")
+	tick(1)
+	equal(last("setSumoPickToJoin"), "false", "mode")
+	requestSumoStage(2)
+	equal(#sent("setSumoPickToJoin", 2), 1, "sent to a new player")
+end)
+
+local failed = 0
+for _, t in ipairs(tests) do
+	local ok, err = xpcall(t.run, debug.traceback)
+	print, io.open = realPrint, realOpen
+	print((ok and "ok    " or "FAIL  ") .. t.name .. (ok and "" or "\n" .. err))
+	if not ok then failed = failed + 1 end
+end
+print(#tests - failed .. "/" .. #tests .. " passed")
+os.exit(failed == 0)
