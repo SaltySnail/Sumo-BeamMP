@@ -11,6 +11,7 @@
     "arenaVoteOptions":4,
     "crowns":true,
     "playersNeededForGame": 2,
+    "referee":"log",
     "admins": ["Julianstap"],
     "adminPassword": ""
 }
