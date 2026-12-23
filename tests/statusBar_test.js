@@ -64,3 +64,24 @@ assert.ok(zoneFraction(round({ zoneElapsed: 29.5 }), 1000) < 0.05)
   assert.strictEqual(q.current(40000, false), null)
 }
 console.log('statusBar_test: all passed')
+
+// Layouts: players keep a saved copy of every layout, apps that no longer exist have to be in removedApps of the
+// mod's layout file or that copy shows "Unknown app" boxes.
+{
+  const fs = require('fs')
+  const path = require('path')
+  const client = path.join(__dirname, '..', 'Client')
+  const appsDir = path.join(client, 'ui/modules/apps')
+  const apps = fs.readdirSync(appsDir).map(dir => JSON.parse(fs.readFileSync(path.join(appsDir, dir, 'app.json'), 'utf8')).directive)
+  const layoutsDir = path.join(client, 'settings/ui_apps/originalLayouts/default')
+  const readLayout = name => JSON.parse(fs.readFileSync(path.join(layoutsDir, name), 'utf8'))
+  for (const file of fs.readdirSync(layoutsDir)) {
+    for (const app of readLayout(file).apps) {
+      if (app.appName.startsWith('sumo')) assert.ok(apps.includes(app.appName), file + ' uses the unknown app ' + app.appName)
+    }
+  }
+  assert.ok(readLayout('sumo.uilayout.json').removedApps.sumotimer)
+  assert.ok(readLayout('sumo.uilayout.json').removedApps.sumoprecountdown)
+  assert.ok(readLayout('sumo_menu.uilayout.json').removedApps.sumoprecountdown)
+}
+console.log('layouts: all passed')

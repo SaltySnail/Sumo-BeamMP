@@ -107,7 +107,8 @@
   ],
   "removedApps":{
     "multiplayerchat":true,
-    "multiplayersession":true
+    "multiplayersession":true,
+    "sumoprecountdown":true
   },
   "title":"Sumo Menu",
   "type":"sumomenu",
