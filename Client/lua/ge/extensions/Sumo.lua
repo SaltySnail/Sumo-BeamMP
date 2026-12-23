@@ -1116,9 +1116,14 @@ local crownRanking = {} -- rank -> {name, score, vehID}
 local crownRankTimer = 0
 local crownAngle = 0
 local crownBoxes = {} -- vehID -> the car's bounding box, kept in the car's own frame (see sumoCrownBox)
-local CROWN_BOX_REFRESH = 2 -- s between box refreshes while the car is (nearly) standing still
-local CROWN_PROP_MARGIN = 0.1 -- m above a prop's origin, props have no size we can read
-local CROWN_PROP_MAX = 1.5 -- m, props higher than this above the node box are ignored (broken off, glitched boxes)
+-- How high the car's meshes stick out above its node box (one table: the client file is close to Lua's 200 locals)
+local crownHeight = {
+	BOX_REFRESH = 2, -- s between box refreshes while the car is (nearly) standing still
+	PROP_MARGIN = 0.1, -- m above a prop's origin, props have no size we can read
+	MAX_ABOVE = 2.5, -- m, anything higher than this above the node box is ignored (broken off, glitched boxes)
+	SCAN_BUDGET = 4000, -- flexbody vertices read per frame, so measuring a car never stutters
+	flex = {}, -- vehID -> flexbody scan: how far the highest flexbody vertex sits above the highest node, at rest
+}
 
 local function removeSumoCrown(rank)
 	local crown = crownObjects[rank]
@@ -1176,9 +1181,9 @@ local function sumoCarFrame(veh, refNodes)
 end
 
 -- Highest point of the car's meshes above its node box: getSpawnWorldOOBB() only covers the nodes, so
--- props on the roof (light bars, racks, signs) stick out above it. Uses the vehicle's world box, which
--- covers its meshes, and the live position of every prop. 0 when nothing sticks out.
-local function sumoPropsAboveBox(veh, vehData, boxTop)
+-- props on the roof (light bars, racks, signs) stick out above it. Uses the vehicle's world box and the
+-- live position of every prop. 0 when nothing sticks out.
+function crownHeight.propsAboveBox(veh, vehData, boxTop)
 	local highest = boxTop
 	local ok, worldBox = pcall(veh.getWorldBox, veh)
 	if ok and worldBox and worldBox.maxExtents then highest = math.max(highest, worldBox.maxExtents.z) end
@@ -1188,12 +1193,65 @@ local function sumoPropsAboveBox(veh, vehData, boxTop)
 			local okProp, z = pcall(function()
 				return veh:getProp(prop.pid):getLiveTransformWorld():getColumn(3).z + vehZ
 			end)
-			if okProp and type(z) == "number" then highest = math.max(highest, z + CROWN_PROP_MARGIN) end
+			if okProp and type(z) == "number" then highest = math.max(highest, z + crownHeight.PROP_MARGIN) end
 		end
 	end
 	local above = highest - boxTop
-	if above > CROWN_PROP_MAX then above = 0 end
+	if above > crownHeight.MAX_ABOVE then above = 0 end
 	return math.max(0, above)
+end
+
+-- Decorations like the holiday presents and candy canes are flexbodies placed above the roof, which
+-- neither the node box nor the props cover. Their rest-pose vertices (getInitVertexPos, in jbeam space like
+-- the nodes) say how far they reach above the highest node. Read a few thousand per frame, as the game's
+-- part camera does, and only for the crowned cars. Returns {above = m, up = jbeam up in the car's frame}.
+function crownHeight.flexAboveNodes(vehID, veh, vehData)
+	local scan = crownHeight.flex[vehID]
+	if not scan then
+		local vdata = vehData.vdata
+		local refNodes = vdata.refNodes[0]
+		local function restPos(cid) local n = vdata.nodes and vdata.nodes[cid] return n and n.pos and vec3(n.pos.x, n.pos.y, n.pos.z) end
+		local ref, left, back = restPos(refNodes.ref), restPos(refNodes.left), restPos(refNodes.back)
+		scan = {above = 0, list = {}, i = 1, vert = 0, top = -math.huge, nodeTop = -math.huge}
+		crownHeight.flex[vehID] = scan
+		if not (ref and left and back) then scan.done = true return scan end
+		local nx = (left - ref):normalized()
+		local nz = nx:cross(back - ref):normalized()
+		scan.up = vec3(nx.z, nz:cross(nx).z, nz.z) -- jbeam up in the car's frame (see sumoCarFrame)
+		for _, node in pairs(vdata.nodes) do
+			if node.pos and node.pos.z > scan.nodeTop then scan.nodeTop = node.pos.z end
+		end
+		for _, flexbody in pairs(vdata.flexbodies or {}) do
+			if flexbody.fid then table.insert(scan.list, flexbody.fid) end
+		end
+	end
+	local budget = crownHeight.SCAN_BUDGET
+	while not scan.done and budget > 0 do
+		local fid = scan.list[scan.i]
+		if not fid then
+			scan.done = true
+			local above = scan.top - scan.nodeTop
+			scan.above = (above > 0 and above <= crownHeight.MAX_ABOVE) and above or 0
+			break
+		end
+		local ok, mesh = pcall(veh.getFlexmesh, veh, fid)
+		local okCount, count = pcall(function() return mesh:getVertexCount() end)
+		count = (ok and mesh and okCount and count) or 0
+		local last = math.min(count - 1, scan.vert + budget - 1)
+		local okScan = pcall(function()
+			for v = scan.vert, last do
+				local z = mesh:getInitVertexPos(v).z
+				if z > scan.top then scan.top = z end
+			end
+		end)
+		budget = budget - (last - scan.vert + 1)
+		if not okScan or last >= count - 1 then
+			scan.i, scan.vert = scan.i + 1, 0
+		else
+			scan.vert = last + 1
+		end
+	end
+	return scan
 end
 
 -- The bounding box is read when the car is first seen and then only while it (nearly) stands still,
@@ -1203,7 +1261,8 @@ local function sumoCrownBox(vehID, veh, dt)
 	if box == false then return nil end
 	if box then
 		box.age = box.age + dt
-		if box.age < CROWN_BOX_REFRESH or veh:getVelocity():length() > 1 then return box end
+		if box.flex and not box.flex.done then crownHeight.flexAboveNodes(vehID, veh, box.vehData) end
+		if box.age < crownHeight.BOX_REFRESH or veh:getVelocity():length() > 1 then return box end
 	end
 	local vehData = extensions.core_vehicle_manager and extensions.core_vehicle_manager.getVehicleData(vehID)
 	local refNodes = vehData and vehData.vdata and vehData.vdata.refNodes and vehData.vdata.refNodes[0]
@@ -1216,14 +1275,15 @@ local function sumoCrownBox(vehID, veh, dt)
 	local half = oobb:getHalfExtents()
 	local function toCar(v) return vec3(v:dot(nx), v:dot(ny), v:dot(nz)) end
 	box = {
-		refNodes = refNodes, age = 0,
+		refNodes = refNodes, age = 0, vehData = vehData,
 		center = toCar(oobb:getCenter() - (veh:getPosition() + veh:getNodePosition(refNodes.ref))),
 		axes = {toCar(oobb:getAxis(0) * half.x), toCar(oobb:getAxis(1) * half.y), toCar(oobb:getAxis(2) * half.z)},
 		up = toCar(vec3(0, 0, 1)), -- world up when the props were measured
 	}
 	local boxTop = oobb:getCenter().z
 	for _, axis in ipairs({oobb:getAxis(0) * half.x, oobb:getAxis(1) * half.y, oobb:getAxis(2) * half.z}) do boxTop = boxTop + math.abs(axis.z) end
-	box.props = sumoPropsAboveBox(veh, vehData, boxTop)
+	box.props = crownHeight.propsAboveBox(veh, vehData, boxTop)
+	box.flex = crownHeight.flexAboveNodes(vehID, veh, vehData)
 	crownBoxes[vehID] = box
 	return box
 end
@@ -1279,8 +1339,11 @@ local function updateSumoCrowns(dt)
 				center = ref + toWorld(box.center)
 				top = 0
 				for _, axis in ipairs(box.axes) do top = top + math.abs(toWorld(axis).z) end
-				-- props on the roof only stick out up while the car is the same way up as when they were measured
-				top = top + box.props * math.max(0, toWorld(box.up).z)
+				-- roof props and decorations only stick out up while the car is (about) the right way up
+				local props = box.props * math.max(0, toWorld(box.up).z)
+				local flex = box.flex
+				local decorations = (flex and flex.up) and flex.above * math.max(0, toWorld(flex.up).z) or 0
+				top = top + math.max(props, decorations)
 			else -- no ref nodes: the scene object's box, which shakes while driving
 				local oobb = veh:getSpawnWorldOOBB()
 				local half = oobb:getHalfExtents()
@@ -1296,6 +1359,7 @@ end
 
 local function forgetSumoCrownBox(vehID) -- respawned or replaced cars get a new box
 	crownBoxes[vehID] = nil
+	crownHeight.flex[vehID] = nil
 end
 
 function setSumoCrowns(data) -- {enabled = bool, scores = {player name = total score}}
