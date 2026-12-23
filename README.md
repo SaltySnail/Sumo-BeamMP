@@ -9,7 +9,7 @@ Available Commands:
   - `/sumo stop`
   - `/sumo list arenas`
   - `/sumo arena Containers` (Containers can be any arena listed by `/sumo list arenas`)
-  - `/sumo vehicle select true/false` (with random vehicles: players pick a car before each round, only players that pick one join)
+  - `/sumo vehicle select true/false` (with random vehicles: players pick a car before each round. Without a pick, players that already have a car get a random one and the others sit out)
   - `/sumo arena vote true/false`
   - `/sumo carstats` / `/sumo carstats Mini Class` / `/sumo carstats reset`
   - `/sumo disable arena Containers` / `/sumo enable arena Containers` / `/sumo enable all arenas`

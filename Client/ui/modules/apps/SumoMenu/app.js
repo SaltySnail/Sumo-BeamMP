@@ -160,7 +160,7 @@ angular.module('beamng.stuff')
             <span class="sm-caret" ng-if="!ui.rules">&#x25BC;</span>
           </div>
           <div class="sm-rules" ng-if="ui.rules">
-            <div class="sm-rule"><b>Join</b><span ng-if="!s.pickToJoin">Spawn any car to join. If a round is already running, turn on Join next round to spawn automatically when it ends.</span><span ng-if="s.pickToJoin">Pick a car when the selection opens before a round. No pick means you sit that round out.</span></div>
+            <div class="sm-rule"><b>Join</b><span ng-if="!s.pickToJoin">Spawn any car to join. If a round is already running, turn on Join next round to spawn automatically when it ends.</span><span ng-if="s.pickToJoin">Pick a car when the selection opens before a round. If you don't pick, you get a random car when you already have a car, otherwise you sit that round out.</span></div>
             <div class="sm-rule"><b>Stay in the safezone</b><span>Every {{ s.safezoneLength || 30 }} seconds a new, smaller safezone appears. Still outside it when the timer runs out? You explode.</span></div>
             <div class="sm-rule"><b>Resetting</b><span>After surviving a safezone, hold the reset in place button until the bar fills to reset your car. Once eliminated you can't reset until the round ends.</span></div>
             <div class="sm-rule"><b>Winning</b><span>Be the last one standing, or survive until the round ends after {{ clock(s.roundLength || 300) }}.</span></div>
@@ -225,9 +225,9 @@ angular.module('beamng.stuff')
       scope.statusSub = function () {
         const s = scope.s;
         if (!s.gameRunning) {
-          if (s.stage === 'vehicleSelect' && s.pickToJoin) return 'Close this menu and pick a car to join.';
+          if (s.stage === 'vehicleSelect' && s.pickToJoin) return 'Close this menu to pick a car. If you already have one, you get a random car without a pick.';
           if (s.stage === 'arenaVote' || s.stage === 'vehicleSelect') return 'The next round is about to start.';
-          if (s.pickToJoin) return 'Pick a car before the next round to join.';
+          if (s.pickToJoin) return 'Spawn a car now or pick one before the next round to join.';
           return s.joinNextRound ? "You'll join the next round." : 'Spawn a car or turn on Join next round to play.';
         }
         if (s.status === 'playing') return 'Stay inside the safezone and push the others out.';

@@ -92,7 +92,7 @@ angular.module('beamng.apps')
         <div class="ss-header">
           <div>
             <div class="ss-kicker">{{stage.arena}} · {{stage.class}}</div>
-            <div class="ss-title">Pick a car to join</div>
+            <div class="ss-title">{{hasCar ? 'Pick a car' : 'Pick a car to join'}}</div>
           </div>
           <div class="ss-timer" ng-class="{'ss-urgent': stage.timeLeft <= 5}">{{stage.timeLeft}}<small>s</small></div>
         </div>
@@ -198,6 +198,8 @@ angular.module('beamng.apps')
         if (scope.view === 'vehicleSelect') {
           const picks = asMap(stage.picks);
           const players = asArray(stage.players);
+          const withCar = asArray(stage.withCar); // in without a pick, with a random car
+          scope.hasCar = withCar.includes(scope.me);
           scope.vehicleOptions = asArray(stage.options).map((opt, i) => Object.assign({}, opt, {
             index: i + 1,
             mine: picks[scope.me] === i + 1,
@@ -205,7 +207,7 @@ angular.module('beamng.apps')
           }));
           scope.mineVehicle = scope.vehicleOptions.find(opt => opt.mine) || null;
           scope.playerCount = players.length;
-          scope.readyCount = players.filter(name => picks[name] !== undefined).length;
+          scope.readyCount = players.filter(name => picks[name] !== undefined || withCar.includes(name)).length;
         } else {
           scope.hover = null;
         }
@@ -226,7 +228,9 @@ angular.module('beamng.apps')
       scope.footerText = function () {
         const opt = scope.hover || scope.mineVehicle;
         if (opt && opt.description) return opt.description;
-        return scope.mineVehicle ? "You're in! You can still change your car until the timer runs out." : 'Pick a car to join. No pick means you sit this round out.';
+        if (scope.mineVehicle) return "You're in! You can still change your car until the timer runs out.";
+        if (scope.hasCar) return "You're in! If you don't pick, you get a random vehicle of this class.";
+        return 'Pick a car to join. No pick means you sit this round out.';
       };
 
       scope.voteArena = function (index) {

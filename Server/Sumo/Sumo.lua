@@ -622,7 +622,8 @@ function requestSumoStage(playerID)
 	MP.TriggerClientEvent(playerID, "setSumoStage", Util.JsonEncode(stage))
 end
 
--- Who plays. With random vehicles and the vehicle selection on, picking a car in the selection is the only way into a round.
+-- Who plays. With random vehicles and the vehicle selection on, picking a car in the selection joins the round.
+-- Players that already have a car are in without a pick too, they get a random car.
 -- Otherwise having a car or the "Join next round" toggle signs a player up.
 function isSumoPickToJoin()
 	if not randomVehicles or not vehicleSelection then return false end
@@ -638,6 +639,14 @@ end
 
 local function hasPickedSumoVehicle(ID, Name)
 	return MP.IsPlayerConnected(ID) and vehicleChoices[Name] ~= nil
+end
+
+local function hasSumoVehicle(ID)
+	return MP.IsPlayerConnected(ID) and MP.GetPlayerVehicles(ID) and true or false
+end
+
+local function joinsSumoPickRound(ID, Name)
+	return hasPickedSumoVehicle(ID, Name) or hasSumoVehicle(ID)
 end
 
 local function isInSumoRound(ID, Name) -- during a round
@@ -750,9 +759,10 @@ function startSumoVehicleSelect()
 		arena = arena,
 		options = options,
 		picks = {},
-		players = getSumoPlayerNames()
+		players = getSumoPlayerNames(),
+		withCar = getSumoPlayerNames(hasSumoVehicle) -- in without a pick
 	})
-	MP.SendChatMessage(-1, "Pick a car to join the round! This round's class is " .. class .. ".")
+	MP.SendChatMessage(-1, "Pick a car to join the round! This round's class is " .. class .. ". Already have a car? Then you get a random one if you don't pick.")
 end
 
 local function cancelSumoVehicleSelect(message)
@@ -774,15 +784,15 @@ local function tickSumoVehicleSelect()
 	end
 	local timeLeft = (stage.timeLeft or 0) - 1
 	if timeLeft <= 0 then
-		local picked = #getSumoPlayerNames(hasPickedSumoVehicle)
-		if picked < playersNeededForGame then
-			cancelSumoVehicleSelect("Not enough players picked a car (" .. picked .. " of the " .. playersNeededForGame .. " needed), the round was cancelled.")
+		local joining = #getSumoPlayerNames(joinsSumoPickRound)
+		if joining < playersNeededForGame then
+			cancelSumoVehicleSelect("Not enough players joined (" .. joining .. " of the " .. playersNeededForGame .. " needed), the round was cancelled.")
 			return
 		end
 		sumoGameSetup()
 		return
 	end
-	updateSumoStage({timeLeft = timeLeft, players = players})
+	updateSumoStage({timeLeft = timeLeft, players = players, withCar = getSumoPlayerNames(hasSumoVehicle)})
 end
 
 function sumoChooseVehicle(playerID, data)
@@ -931,8 +941,8 @@ function sumoGameSetup()
 		flagTint = defaultFlagTint,
 		distancecolor = defaultDistancecolor
 		}
-	gameState.pickToJoin = stage.name == "vehicleSelect" -- the players that picked a car are in, the others sit out
-	local joinsRound = gameState.pickToJoin and hasPickedSumoVehicle or isSumoSignedUp
+	gameState.pickToJoin = stage.name == "vehicleSelect" -- the players that picked or already have a car are in, the others sit out
+	local joinsRound = gameState.pickToJoin and joinsSumoPickRound or isSumoSignedUp
 	local playerCount = #getSumoPlayerNames(joinsRound)
 	if playerCount % 2 == 0 then
 		teamSize = playerCount / 2
@@ -1232,7 +1242,7 @@ function sumo(player, argument)
 		MP.SendChatMessage(player.playerID, "\"/sumo edit\" to show the current arena so you can edit its obstacles in the World Editor.")
 		MP.SendChatMessage(player.playerID, "\"/sumo save obstacles \'arena\' \" to save your edited obstacles to the server and update them for everyone (defaults to the current arena).")
 		MP.SendChatMessage(player.playerID, "\"/sumo reload arenas\" to reload all arena files from the server's Data folder.")
-		MP.SendChatMessage(player.playerID, "\"/sumo vehicle select \'true/false\' \" to let players pick a vehicle of the random class before a round, only players that pick one join.")
+		MP.SendChatMessage(player.playerID, "\"/sumo vehicle select \'true/false\' \" to let players pick a vehicle of the random class before a round. No pick: a random one if you already have a car, otherwise you sit out.")
 		MP.SendChatMessage(player.playerID, "\"/sumo crowns \'true/false\' \" to show gold, silver and bronze crowns on the cars of the 3 highest total scores (can be turned off per class in the admin menu).")
 		MP.SendChatMessage(player.playerID, "\"/sumo arena vote \'true/false\' \" to let players vote for the next arena in auto mode.")
 		MP.SendChatMessage(player.playerID, "\"/sumo carstats \'class\' \" to show which cars do best in random vehicle rounds (defaults to the current class).")

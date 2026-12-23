@@ -1,6 +1,7 @@
 -- Tests for who joins a round (Server/Sumo/Sumo.lua). Run from the repository root with any Lua 5.3 interpreter:
 --   lua tests/pickToJoin_test.lua
--- With random vehicles and the car selection on, picking a car is the only way into a round.
+-- With random vehicles and the car selection on, picking a car joins the round. Players that already have a car
+-- join without a pick too, with a random car.
 -- With any other settings a car or the "Join next round" toggle signs a player up.
 local CAR1, CAR2 = "vehicles/a/one.pc", "vehicles/b/two.pc"
 
@@ -93,14 +94,44 @@ test("auto start opens the selection for players without a car, pickers are in",
 	equal(ann.chosenConfigPath, CAR1, "car")
 end)
 
-test("a car or the toggle does not count as a pick", function()
+test("having a car joins with a random car, the toggle does not join", function()
 	start(PICK(), {"ann", "bob", "cas", "dan"}, {3})
 	setSumoJoinNextRound(4, "true")
 	sumo({playerID = 1}, "start")
+	equal(table.concat(last("setSumoStage").withCar, ","), "cas", "in without a pick")
 	sumoChooseVehicle(1, "1")
-	sumoChooseVehicle(2, "1")
+	tick(20)
+	equal(inRound(), "ann,cas", "players")
+	local cas = last("receiveSumoGameState").players.cas
+	assert(cas.chosenConfigPath == CAR1 or cas.chosenConfigPath == CAR2, "cas got no random car")
+	equal(cas.ID, 3, "ID")
+end)
+
+test("nobody picks but enough players have a car: everyone gets a random car", function()
+	start(PICK({autoStart = true}), {"ann", "bob", "cas"}, {1, 2})
+	tick(50)
+	equal(stageName(), "round", "stage")
+	equal(inRound(), "ann,bob", "players")
+end)
+
+test("a pick wins over the random car", function()
+	start(PICK(), {"ann", "bob"}, {1, 2})
+	sumo({playerID = 1}, "start")
+	sumoChooseVehicle(1, "2")
 	tick(20)
 	equal(inRound(), "ann,bob", "players")
+	equal(last("receiveSumoGameState").players.ann.chosenConfigPath, CAR2, "car")
+end)
+
+test("a car spawned or removed during the selection counts at the end", function()
+	start(PICK(), {"ann", "bob", "cas"}, {1, 2})
+	sumo({playerID = 1}, "start")
+	tick(5)
+	cars[2], cars[3] = nil, {}
+	tick(1)
+	equal(table.concat(last("updateSumoStage").withCar, ","), "ann,cas", "in without a pick")
+	tick(20)
+	equal(inRound(), "ann,cas", "players")
 end)
 
 test("everyone picked shortens the wait, one missing pick does not", function()
@@ -162,11 +193,12 @@ test("a pick is gone when the player leaves", function()
 end)
 
 test("only players in the round are teleported and blown up", function()
-	start(PICK(), {"ann", "bob", "cas"}, {3})
+	start(PICK(), {"ann", "bob", "cas"})
 	sumo({playerID = 1}, "start")
 	sumoChooseVehicle(1, "1")
 	sumoChooseVehicle(2, "1")
 	tick(20)
+	cars[3] = {} -- spawned a car after the round was set up
 	markSumoVehicleToExplode(1, "ann")
 	markSumoVehicleToExplode(3, "cas")
 	for _ = 1, 45 + 35 do
@@ -182,11 +214,12 @@ test("only players in the round are teleported and blown up", function()
 end)
 
 test("the round stops when pickers leave during the countdown", function()
-	start(PICK(), {"ann", "bob", "cas"}, {3})
+	start(PICK(), {"ann", "bob", "cas"})
 	sumo({playerID = 1}, "start")
 	sumoChooseVehicle(1, "1")
 	sumoChooseVehicle(2, "1")
 	tick(20)
+	cars[3] = {} -- spawned a car after the round was set up
 	onVehicleSpawn(true, 1, 0, "")
 	onPlayerDisconnect(2)
 	players[2] = nil

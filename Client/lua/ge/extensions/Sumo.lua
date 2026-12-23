@@ -81,12 +81,12 @@ local gameRunning = false -- this is dumb but needed for comparing if gameRunnin
 local playerPressedReset = true -- primed because the function isn't called yet when this happens
 local teleported = false
 local joinNextRound = false
-local sumoPickToJoin = false -- picking a car in the vehicle selection is the only way to join, joinNextRound does nothing then (sent by the server)
+local sumoPickToJoin = false -- you join by picking a car in the vehicle selection or by already having one, joinNextRound does nothing then (sent by the server)
 local autoSpectate = true
 local motd = {}
 motd.title = "This server is running Sumo"
 motd.description = [[
-  [color=#8D8300]Join by Spawning:[/color][br] Spawn any Car to join the game. [br]If a game is already in progress, press [b]ctrl+S[/b] to open the menu and check [b]Join Next Round[/b] to auto-spawn when the current game ends. [br]If the server lets you [b]pick a car[/b] before each round, picking one is how you join.
+  [color=#8D8300]Join by Spawning:[/color][br] Spawn any Car to join the game. [br]If a game is already in progress, press [b]ctrl+S[/b] to open the menu and check [b]Join Next Round[/b] to auto-spawn when the current game ends. [br]If the server lets you [b]pick a car[/b] before each round, picking one is how you join. Already have a car? Then you get a random one if you don't pick.
   [color=#8D8300]Automatic Start:[/color][br] The game starts automatically when five or more players have joined.
   [color=#8D8300]Safezone Mechanics:[/color][br] Every 30 seconds, a new smaller safezone appears.
   [color=#8D8300]Explosive Elimination:[/color][br] Still outside the zone when the timer runs out? You’ll explode!
@@ -144,7 +144,7 @@ function angle2D(vec1, vec2) --in degrees, because I thought it would be less co
 	return angle * (180 / math.pi)
 end
 
-local function isSittingOut() -- this round's players picked a car and you didn't: your own car stays out of it
+local function isSittingOut() -- you had no car and didn't pick one when this round was set up: a car you got since stays out of it
 	return gamestate.gameRunning == true and gamestate.pickToJoin == true and not (gamestate.players and gamestate.players[MPConfig.getNickname()])
 end
 
@@ -1637,7 +1637,7 @@ function spawnSumoRandomVehicle()
 	end 
 	print("Join next round in spawn vehicle: " .. dump(joinNextRound))
 	if gamestate.pickToJoin then
-		if isSittingOut() then return end -- keeps the car they may have
+		if isSittingOut() then return end -- keeps a car they got since
 	elseif not hasCar and not joinNextRound then return end -- skip spectators
 	if not playerName then print("No playername!?!?") return end	
 	career_career.closeAllMenus()
