@@ -99,6 +99,7 @@ angular.module('beamng.stuff')
             <button class="sa-tab" ng-class="{on: ui.tab === 'arenas'}" ng-click="ui.tab = 'arenas'">Arena editor</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'classes'}" ng-click="ui.tab = 'classes'">Classes</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'settings'}" ng-click="ui.tab = 'settings'">Settings</button>
+            <button class="sa-tab" ng-class="{on: ui.tab === 'tests'}" ng-click="ui.tab = 'tests'">Tests</button>
           </div>
 
           <!-- ============ GAME ============ -->
@@ -218,6 +219,77 @@ angular.module('beamng.stuff')
               <div class="sa-muted">Saving writes the server's settings.json and applies right away, for everyone.
                 Editing settings.json, allowedConfigs.json or arenas.json on the server by hand also applies within a few seconds.</div>
               <div class="sa-warn" ng-if="anyFromEnv()">Settings marked <span class="sa-tag" style="margin-left:0">env</span> are set by an environment variable of the server, which wins over settings.json.</div>
+            </div>
+          </div>
+
+          <!-- ============ TESTS ============ -->
+          <!-- the tests themselves are in Server/Sumo/SumoTests.lua, new ones show up here by themselves -->
+          <div ng-if="ui.tab === 'tests'">
+            <div class="sa-sec">
+              <h4>What to test</h4>
+              <div class="sa-row">
+                <div class="sa-dd">
+                  <button class="sa-dd-btn" ng-click="ui.ddTestArena = !ui.ddTestArena; ui.ddTestClass = false">{{ form.testArena || 'All arenas' }}</button>
+                  <div class="sa-dd-list" ng-if="ui.ddTestArena">
+                    <div class="sa-dd-item" ng-class="{sel: !form.testArena}" ng-click="form.testArena = ''; ui.ddTestArena = false">All arenas</div>
+                    <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.testArena}" ng-click="form.testArena = a; ui.ddTestArena = false">{{ a }}</div>
+                  </div>
+                </div>
+                <div class="sa-dd">
+                  <button class="sa-dd-btn" ng-click="ui.ddTestClass = !ui.ddTestClass; ui.ddTestArena = false">{{ form.testClass || 'All classes' }}</button>
+                  <div class="sa-dd-list" ng-if="ui.ddTestClass">
+                    <div class="sa-dd-item" ng-class="{sel: !form.testClass}" ng-click="form.testClass = ''; ui.ddTestClass = false">All classes</div>
+                    <div class="sa-dd-item" ng-repeat="c in classNames()" ng-class="{sel: c === form.testClass}" ng-click="form.testClass = c; ui.ddTestClass = false">{{ c }}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="sa-row">
+                <input class="sa-in sa-num" type="number" min="1" max="600" ng-model="form.testWait" />
+                <span class="sa-muted">seconds each car stands on its spawn</span>
+              </div>
+            </div>
+
+            <div class="sa-sec">
+              <h4>Tests</h4>
+              <div class="sa-list" style="max-height:none; margin-bottom:6px;">
+                <div class="sa-item" style="cursor:default;" ng-repeat="t in toList(tests.tests) track by t.id">
+                  <span>{{ t.name }}
+                    <div class="sa-muted">{{ t.description }}</div>
+                    <div class="sa-muted" ng-if="t.perCarAndArena">{{ testEstimate() }}</div>
+                  </span>
+                  <button class="sa-btn" style="flex:none; margin-left:10px;" ng-disabled="!canRunTests()" ng-click="runTests([t.id])">Run</button>
+                </div>
+                <div class="sa-item sa-muted" ng-if="!toList(tests.tests).length">No tests received from the server yet.</div>
+              </div>
+              <div class="sa-row">
+                <button class="sa-btn main" ng-disabled="!canRunTests()" ng-click="runTests()">Run all</button>
+                <button class="sa-btn stop" ng-disabled="!tests.running" ng-click="testAction({ action: 'stop' })">Stop</button>
+              </div>
+              <div class="sa-muted">Test cars are yours, the other players keep their cars. No rounds start while tests are running.</div>
+              <div class="sa-warn" ng-if="editingArena()">You have an arena open for editing. Save it and press Hide arena in the Arena editor first, tests replace the arena that is shown.</div>
+              <div class="sa-warn" ng-if="server.gameRunning">Wait until the round is over to run tests.</div>
+            </div>
+
+            <div class="sa-sec" ng-if="tests.hasRun">
+              <h4>Results</h4>
+              <div class="sa-row">
+                <span ng-if="tests.running">Running: <b>{{ tests.test }}</b><span class="sa-muted" ng-if="tests.status"> &middot; {{ tests.status }}</span></span>
+                <span ng-if="!tests.running">{{ tests.stopped ? 'Not finished, ' + tests.stopped : 'Done' }}</span>
+              </div>
+              <div class="sa-row"><span class="sa-ok">{{ tests.passed }} passed</span><span ng-class="tests.failed ? 'sa-bad' : 'sa-muted'">{{ tests.failed }} failed</span></div>
+              <div class="sa-list" style="max-height:260px; margin-bottom:8px;" ng-if="tests.failed">
+                <div class="sa-item" style="cursor:default;" ng-repeat="r in toList(tests.failures) track by $index">
+                  <span><span class="sa-bad">FAIL</span> {{ r.name }}<div class="sa-muted">{{ r.problem }}</div></span>
+                </div>
+              </div>
+              <div class="sa-muted" ng-if="tests.failed > toList(tests.failures).length">Showing the first {{ toList(tests.failures).length }} failures.</div>
+              <div class="sa-muted" style="margin-bottom:4px;">Latest checks</div>
+              <div class="sa-list">
+                <div class="sa-item" style="cursor:default;" ng-repeat="r in toList(tests.recent) track by $index">
+                  <span><span ng-class="r.ok ? 'sa-ok' : 'sa-bad'">{{ r.ok ? 'PASS' : 'FAIL' }}</span> {{ r.name }}</span>
+                </div>
+              </div>
+              <div class="sa-muted" style="margin-top:6px;" ng-if="!tests.running">Every result is in testResults.json in the server's Data folder.</div>
             </div>
           </div>
 
@@ -393,7 +465,8 @@ angular.module('beamng.stuff')
         { key: 'vehicleSelectionTime', label: 'seconds to pick a car', min: 5, max: 120 },
         { key: 'arenaVoteOptions', label: 'arenas to vote on', min: 2, max: 10 },
       ];
-      scope.form = { minutes: 5, newAdmin: '', arena: '', editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false };
+      scope.form = { minutes: 5, newAdmin: '', arena: '', editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false, testArena: '', testClass: '', testWait: 20 };
+      scope.tests = {}; // the tests and the results of the last run
 
       scope.validName = function (name) { return typeof name === 'string' && /^[A-Za-z0-9_-]+$/.test(name); };
       scope.isExisting = function (name) { return scope.local.arenas.some(a => a.name === name); };
@@ -487,11 +560,35 @@ angular.module('beamng.stuff')
       };
 
       scope.lua = function (call) {
-        bngApi.engineLua('extensions.Sumo.' + call);
+        scope.engineLua('extensions.Sumo.' + call);
       };
+      scope.engineLua = function (code) { bngApi.engineLua(code); };
       scope.cmd = function (command) {
         scope.lua('sumoAdminCommand(' + scope.luaStr(command) + ')');
       };
+
+      // ---- tests ----
+      scope.testAction = function (data) {
+        scope.engineLua('extensions.SumoTests.sumoTestAction(' + scope.luaStr(JSON.stringify(data)) + ')');
+      };
+      function testWait() { return Math.max(1, Math.min(600, parseInt(scope.form.testWait, 10) || 20)); }
+      scope.runTests = function (ids) { // no ids runs all of them
+        scope.testAction({ action: 'run', tests: ids, arena: scope.form.testArena, class: scope.form.testClass, wait: testWait() });
+      };
+      // showing the arena of a test would throw away unsaved edits
+      scope.editingArena = function () { return !!(scope.local.obstaclesUnpacked || scope.local.sceneSpawns); };
+      scope.canRunTests = function () { return !scope.tests.running && !scope.server.gameRunning && !scope.editingArena(); };
+      scope.testEstimate = function () {
+        const classes = scope.form.testClass ? [scope.form.testClass] : scope.classNames();
+        const cars = classes.reduce((sum, c) => sum + scope.classCars(c).length, 0);
+        const count = cars * (scope.form.testArena ? 1 : scope.serverArenas().length);
+        const minutes = Math.ceil(count * (testWait() + 7) / 60); // spawning and removing the cars takes about 7 seconds
+        const time = minutes < 90 ? minutes + ' min' : (minutes / 60).toFixed(1) + ' hours';
+        return count + (count === 1 ? ' check' : ' checks') + ', about ' + time;
+      };
+      scope.$on('sumoTestState', function (_, state) {
+        scope.$evalAsync(function () { scope.tests = state || {}; });
+      });
 
       // ---- settings ----
       // the form is filled from the server until you change something, then it waits for Save or Undo

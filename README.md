@@ -14,3 +14,25 @@ Available Commands:
   - `/sumo carstats` / `/sumo carstats Mini Class` / `/sumo carstats reset`
   - `/sumo disable arena Containers` / `/sumo enable arena Containers` / `/sumo enable all arenas`
   - `/sumo disable class Low End` / `/sumo enable class Low End`
+  - `/sumo test` / `/sumo test 10` (seconds per car) / `/sumo stop test`
+
+## Tests in the admin menu
+The **Tests** tab of the admin menu (ctrl+shift+s) checks arenas and cars in the game, for example by putting every car on every spawn. The results are also saved to `testResults.json` in the server's Data folder.
+
+To add a test, add an entry to [Server/Sumo/SumoTests.lua](Server/Sumo/SumoTests.lua). It shows up in the tab by itself:
+
+```lua
+{
+	id = "enoughSpawns",
+	name = "Enough spawns",
+	description = "Every arena has a spawn for 8 players.",
+	run = function(t)
+		for _, arena in ipairs(t.arenas) do
+			local spawns = t.arena(arena).spawnLocations or {}
+			t.check(arena, #spawns < 8 and "only has " .. #spawns .. " spawns" or nil)
+		end
+	end,
+},
+```
+
+The top of that file lists everything a test can use. Tests that need something new from the game can add an action to `Client/lua/ge/extensions/SumoTests.lua`.
