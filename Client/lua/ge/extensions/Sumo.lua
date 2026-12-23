@@ -1154,8 +1154,107 @@ local arrowThickness = 0.18
 local arrowLightDir = vec3(0.3, -0.4, 0.85):normalized()
 -- The lowest point of the arrow (tilted, bobbing) is about 0.3 m below its centre, so its centre stays
 -- this high above the roof of your car, or above the top of your podium crown when you have one.
-local ARROW_ROOF_CLEARANCE = 0.35
-local ARROW_CROWN_CLEARANCE = 0.45
+-- One table for all of it: the client file is close to Lua's limit of 200 top-level locals.
+local arrowHeight = {
+	roofClearance = 0.5,
+	crownClearance = 0.6,
+	propMargin = 0.1, -- a prop's position is its origin, so its mesh reaches a bit higher
+	maxAbove = 2.5, -- anything higher above the box is a bad reading, not a roof prop or decoration
+	propRefresh = 2, -- seconds between prop measurements
+	scanBudget = 4000, -- flexbody vertices read per frame, so measuring a car never stutters
+	vehID = nil, above = 0, age = math.huge, -- how far roof props stick out above the node box, and when it was measured
+	flex = nil, -- flexbody scan of your car: how far its highest flexbody vertex sits above its highest node, at rest
+}
+
+-- Highest point of the car's meshes above its node box top: getSpawnWorldOOBB() only covers the nodes, so
+-- props on the roof (light bars, racks, signs) stick out above it. Uses the vehicle's world box, which
+-- covers its meshes, and the live position of every prop. 0 when nothing sticks out.
+function arrowHeight.propsAboveBox(veh, vehData, boxTop)
+	local highest = boxTop
+	local ok, worldBox = pcall(veh.getWorldBox, veh)
+	if ok and worldBox and worldBox.maxExtents then highest = math.max(highest, worldBox.maxExtents.z) end
+	local props = vehData and vehData.vdata and vehData.vdata.props
+	local vehZ = veh:getPosition().z
+	for _, prop in pairs(props or {}) do
+		if prop.pid and not prop.disabled and prop.mesh ~= "SPOTLIGHT" and prop.mesh ~= "POINTLIGHT" then
+			local okProp, z = pcall(function()
+				return veh:getProp(prop.pid):getLiveTransformWorld():getColumn(3).z + vehZ
+			end)
+			if okProp and type(z) == "number" then highest = math.max(highest, z + arrowHeight.propMargin) end
+		end
+	end
+	local above = highest - boxTop
+	if above > arrowHeight.maxAbove then return 0 end
+	return math.max(0, above)
+end
+
+-- Decorations like the holiday presents and candy canes are flexbodies placed above the roof, which
+-- neither the node box nor the world box nor the props cover. Their rest-pose vertices (getInitVertexPos,
+-- in jbeam space like the nodes) say how far they reach above the highest node. Reads a few thousand per
+-- frame, as the game's part camera does, once per spawn: a new vehicle data table starts a new scan.
+function arrowHeight.flexAboveNodes(veh, vehData)
+	local scan = arrowHeight.flex
+	if not scan or scan.vehData ~= vehData then
+		scan = {vehData = vehData, above = 0, list = {}, i = 1, vert = 0, top = -math.huge, nodeTop = -math.huge}
+		arrowHeight.flex = scan
+		local vdata = vehData and vehData.vdata
+		if not (vdata and vdata.nodes) then scan.done = true return 0 end
+		for _, node in pairs(vdata.nodes) do
+			if node.pos and node.pos.z > scan.nodeTop then scan.nodeTop = node.pos.z end
+		end
+		for _, flexbody in pairs(vdata.flexbodies or {}) do
+			if flexbody.fid then table.insert(scan.list, flexbody.fid) end
+		end
+	end
+	local budget = arrowHeight.scanBudget
+	while not scan.done and budget > 0 do
+		local fid = scan.list[scan.i]
+		if not fid then
+			scan.done = true
+			local above = scan.top - scan.nodeTop
+			scan.above = (above > 0 and above <= arrowHeight.maxAbove) and above or 0
+			break
+		end
+		local ok, mesh = pcall(veh.getFlexmesh, veh, fid)
+		local okCount, count = pcall(function() return mesh:getVertexCount() end)
+		count = (ok and mesh and okCount and count) or 0
+		local last = math.min(count - 1, scan.vert + budget - 1)
+		local okScan = pcall(function()
+			for v = scan.vert, last do
+				local z = mesh:getInitVertexPos(v).z
+				if z > scan.top then scan.top = z end
+			end
+		end)
+		budget = budget - math.max(1, last - scan.vert + 1)
+		if not okScan or last >= count - 1 then
+			scan.i, scan.vert = scan.i + 1, 0
+		else
+			scan.vert = last + 1
+		end
+	end
+	return scan.above
+end
+
+-- Roof props and decorations sit below the car when it is on its side or roof, so they only count while
+-- it is upright. Props are measured on the first frame for a car, then every few seconds while it is
+-- upright and nearly still, where the meshes and the node box agree; in between the stored offset just
+-- rides on the box top. Decorations are measured once per spawn, at rest, so they never move.
+function arrowHeight.roofProps(dt, veh, boxTop, uprightness)
+	local h = arrowHeight
+	local vehID = veh:getID()
+	local vehData = extensions.core_vehicle_manager and extensions.core_vehicle_manager.getVehicleData(vehID)
+	if h.vehID ~= vehID then
+		h.vehID, h.above, h.age = vehID, 0, math.huge
+	end
+	local firstReading = h.age == math.huge
+	h.age = h.age + dt
+	if h.age >= h.propRefresh and uprightness > 0.9 and (firstReading or veh:getVelocity():length() < 3) then
+		h.above = h.propsAboveBox(veh, vehData, boxTop)
+		h.age = 0
+	end
+	local decorations = h.flexAboveNodes(veh, vehData)
+	return math.max(h.above, decorations) * clamp((uprightness - 0.5) * 2, 0, 1) -- fades out as the car tips over, no jump
+end
 
 local function sumoOwnCrownTop(vehPos) -- top of the podium crown on this car (sumoCrown1-3), or nil
 	for rank = 1, 3 do
@@ -1179,7 +1278,7 @@ local function drawShadedTri(n, a, b, c, r, g, bl, alpha) -- n: outward normal o
 	debugDrawer:drawTriSolid(a, c, b, col) -- both windings, so culling never hides a face
 end
 
-local function drawSafezoneArrow(dt, isInsideSafezone, vehBox)
+local function drawSafezoneArrow(dt, isInsideSafezone, vehBox, veh)
 	if isPlayerDead or not goalPos or not goalPrefabActive then return end
 	local camPos = core_camera.getPosition()
 	local camRot = core_camera.getQuat()
@@ -1193,8 +1292,9 @@ local function drawSafezoneArrow(dt, isInsideSafezone, vehBox)
 	-- highest point of the car, also when it is on its side or roof
 	local vehPos, half = vehBox:getCenter(), vehBox:getHalfExtents()
 	local roof = vehPos.z + math.abs(vehBox:getAxis(0).z) * half.x + math.abs(vehBox:getAxis(1).z) * half.y + math.abs(vehBox:getAxis(2).z) * half.z
+	if veh then roof = roof + arrowHeight.roofProps(dt, veh, roof, vehBox:getAxis(2).z) end -- plus props on the roof
 	local crownTop = sumoOwnCrownTop(vehPos)
-	anchor.z = math.max(anchor.z, roof + ARROW_ROOF_CLEARANCE, crownTop and crownTop + ARROW_CROWN_CLEARANCE or -math.huge)
+	anchor.z = math.max(anchor.z, roof + arrowHeight.roofClearance, crownTop and crownTop + arrowHeight.crownClearance or -math.huge)
 	anchor.z = anchor.z + math.sin(arrowTime * 3) * 0.06 -- bob
 
 	local toGoal = goalPos - anchor
@@ -1581,7 +1681,7 @@ function onPreRender(dt)
 	local half = bb1:getHalfExtents()
 	local carAxes = {bb1:getAxis(0) * half.x, bb1:getAxis(1) * half.y, bb1:getAxis(2) * half.z}
 	local isInsideSafezone = boxTouchesSafezone(bb1:getCenter(), carAxes, goalPos, goalVecX, goalVecY, goalVecZ)
-	drawSafezoneArrow(dt, isInsideSafezone, bb1)
+	drawSafezoneArrow(dt, isInsideSafezone, bb1, playerVehicle)
 
 	-- this checks if player has transistioned from inside to outside the safezone or vice versa or it is the first time checking
 	if not playerVehicle.isInsideSafezone 
