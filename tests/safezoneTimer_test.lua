@@ -1,0 +1,134 @@
+-- Tests for the safezone countdown in Client/lua/ge/extensions/Sumo.lua: the circle and the alarm follow the server's clock
+-- for any safezone length. Run from the repository root with LuaJIT (what the game uses), for example with Neovim:
+--   nvim -l tests/safezoneTimer_test.lua
+local function near(actual, expected, what)
+	if type(actual) ~= "number" or math.abs(actual - expected) > 0.001 then
+		error(what .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual), 2)
+	end
+end
+
+local now = 1000
+package.loaded.socket = {gettime = function() return now end}
+
+-- stands in for everything of the game this test doesn't look at
+local anything = {}
+setmetatable(anything, {
+	__index = function() return anything end, __newindex = function() end, __call = function() return anything end,
+	__add = function() return anything end, __sub = function() return anything end, __mul = function() return anything end,
+	__unm = function() return anything end, __concat = function() return "" end,
+})
+local circle, pulses, removed = nil, {}, 0
+local layouts, menuHides = {}, 0
+local message
+guihooks = {
+	trigger = function(name, data)
+		if name == "sumoSyncTimer" then circle = data end
+		if name == "sumoAnimateCircleSize" then table.insert(pulses, message.time - 1) end
+		if name == "MenuHide" then menuHides = menuHides + 1 end
+		if name == "sumoRemoveTimer" then removed = removed + 1 end
+	end,
+	message = function() end,
+}
+MPVehicleGE = setmetatable({getOwnMap = function() return {} end}, {__index = function() return anything end})
+be = setmetatable({getPlayerVehicle = function() return nil end}, {__index = function() return function() end end})
+core_gamestate = {setGameState = function(_, layout) table.insert(layouts, layout or "other") end}
+MPConfig = {getNickname = function() return "Me" end}
+jsonDecode = function(data) return data end
+jsonEncode = function() return "" end
+dump = function() return "" end
+extensions = setmetatable({getLoadedExtensionsNames = function() return {} end}, {__index = function() return anything end})
+setmetatable(_G, {__index = function(_, name)
+	if name == "MPGameNetwork" or name == "TriggerServerEvent" or name == "editor" then return nil end
+	return anything
+end})
+local realPrint = print
+print = function() end
+local S = dofile("Client/lua/ge/extensions/Sumo.lua")
+S.setSumoArenasData({Star = {goals = {}, spawnLocations = {}}})
+S.setSumoCurrentArena("Star")
+
+-- what the server sends every second, sentTime is the game time that passed
+local function tick(fields)
+	fields.time = fields.time + 1 -- the server counts up before it sends
+	message = setmetatable(fields, {__concat = function() return "" end})
+	S.updateSumoGameState(message)
+end
+local function frame() circle = nil S.onPreRender(0.016) return circle end
+
+tick({time = 0, gameRunning = true, gameEnding = false, roundLength = 300, safezoneLength = 45, safezoneEndTime = 45, players = {}, endtime = -1})
+near(frame(), 0, "circle at the start")
+now = now + 0.5
+near(frame(), 0.5 / 45, "it moves between the server's messages")
+now = now - 0.5
+
+pulses = {}
+for second = 1, 44 do
+	now = now + 1
+	tick({time = second})
+	near(frame(), second / 45, "circle at " .. second)
+end
+assert(table.concat(pulses, " ") == "39 40 41 42 43 44", "the alarm pulses in the last 6 seconds, got " .. table.concat(pulses, " "))
+
+now = now + 1
+tick({time = 45, safezoneEndTime = 90})
+near(frame(), 0, "a new safezone starts a new circle")
+
+now = now + 60 -- the server hangs
+near(frame(), 1, "the circle stays full until the server closes the safezone")
+tick({time = 60})
+near(frame(), 15 / 45, "and goes back to the server's time")
+
+-- a safezone with another length halfway a round
+now = now + 1
+tick({time = 90, safezoneLength = 10, safezoneEndTime = 100})
+pulses = {}
+for second = 91, 99 do
+	now = now + 1
+	tick({time = second})
+	near(frame(), (second - 90) / 10, "short circle at " .. second)
+end
+assert(table.concat(pulses, " ") == "94 95 96 97 98 99", "the alarm fits the short safezone, got " .. table.concat(pulses, " "))
+
+-- a client that hears about the round halfway a safezone
+S.onSumoGameEnd()
+assert(frame() == nil, "no circle after the round")
+tick({time = 120, safezoneLength = 40, safezoneEndTime = 140})
+near(frame(), 0.5, "halfway a safezone")
+
+-- a new round doesn't show the circle of the last one
+S.onSumoGameEnd()
+tick({time = -9, safezoneLength = 30, safezoneEndTime = 30})
+assert(frame() == nil, "no circle during the countdown")
+
+-- a player who joins halfway a round only gets the countdown: no round rules, no closed menus
+S.onSumoGameEnd()
+S.receiveSumoGameState({players = {}, settings = {}, gameEnding = true, endtime = 90}) -- reconnected after an earlier round
+layouts, menuHides = {}, 0
+S.watchSumoRound({time = 101, safezoneLength = 40, safezoneEndTime = 120}) -- server time 100
+near(frame(), 0.5, "joiner's circle")
+tick({time = 101})
+assert(#layouts == 0, "the welcome screen and join prompt come first")
+S.onScenarioUIReady("play") -- closes the welcome screen
+S.onPreRender(2)
+assert(layouts[#layouts] == "sumomenu", "the join prompt opens")
+tick({time = 102})
+assert(layouts[#layouts] == "sumomenu", "the open menu stays open")
+S.sumoAnswerJoinPrompt(false)
+tick({time = 103})
+assert(layouts[#layouts] == "sumo", "then the screen with the circle, got " .. tostring(layouts[#layouts]))
+local count = #layouts
+tick({time = 104})
+assert(#layouts == count, "the layout is only switched once")
+now = now + 4
+near(frame(), 0.7, "it keeps running")
+assert(menuHides == 0, "a joiner's menus are not closed")
+now = now + 12
+tick({time = 120, safezoneEndTime = 160})
+near(frame(), 0, "next safezone")
+S.onSumoGameEnd()
+assert(frame() == nil, "no circle after the round")
+count = #layouts
+tick({time = 5})
+assert(frame() == nil and #layouts == count, "nothing is watched after the round")
+
+realPrint("all safezone timer tests passed")

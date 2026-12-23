@@ -296,7 +296,7 @@ angular.module('beamng.stuff')
               <div class="sa-list">
                 <div class="sa-item" ng-repeat="a in local.arenas" ng-class="{sel: a.name === form.editArena}" ng-click="pickArena(a.name)">
                   <span>{{ a.name }}<span class="sa-tag" ng-if="a.name === server.arena">current</span><span class="sa-tag" ng-if="a.name === local.obstaclesArena">shown</span><span class="sa-tag off" ng-if="arenaDisabled(a.name)">disabled</span></span>
-                  <span class="sa-muted">{{ a.goals }} goals &middot; {{ a.spawns }} spawns</span>
+                  <span class="sa-muted">{{ a.goals }} goals &middot; {{ a.spawns }} spawns &middot; {{ a.safezoneTime }}s</span>
                 </div>
                 <div class="sa-item sa-muted" ng-if="!local.arenas.length">No arenas received from the server yet.</div>
               </div>
@@ -358,6 +358,16 @@ angular.module('beamng.stuff')
             </div>
 
             <div class="sa-sec">
+              <h4>4. Safezone time</h4>
+              <div class="sa-row">
+                <input class="sa-in sa-num" type="number" min="10" max="120" ng-model="form.safezoneTime" ng-change="ui.safezoneTimeEdited = true" /> seconds per safezone
+                <button class="sa-btn main" ng-disabled="!isExisting(form.editArena) || !form.safezoneTime" ng-click="saveSafezoneTime()">Save time to {{ form.editArena || '...' }}</button>
+              </div>
+              <div class="sa-warn" ng-if="validName(form.editArena) && !isExisting(form.editArena)">Save the goals and spawns of this new arena first.</div>
+              <div class="sa-muted">From 10 to 120 seconds, 30 is the default. Applies from the next round.</div>
+            </div>
+
+            <div class="sa-sec">
               <div class="sa-row">
                 <button class="sa-btn" ng-click="cmd('reload arenas')">Reload arenas from server files</button>
                 <button class="sa-btn" ng-click="hide()">Hide arena</button>
@@ -393,7 +403,7 @@ angular.module('beamng.stuff')
         { key: 'vehicleSelectionTime', label: 'seconds to pick a car', min: 5, max: 120 },
         { key: 'arenaVoteOptions', label: 'arenas to vote on', min: 2, max: 10 },
       ];
-      scope.form = { minutes: 5, newAdmin: '', arena: '', editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false };
+      scope.form = { minutes: 5, newAdmin: '', arena: '', editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false, safezoneTime: 30 };
 
       scope.validName = function (name) { return typeof name === 'string' && /^[A-Za-z0-9_-]+$/.test(name); };
       scope.isExisting = function (name) { return scope.local.arenas.some(a => a.name === name); };
@@ -554,6 +564,25 @@ angular.module('beamng.stuff')
       scope.saveObstacles = function () {
         if (!scope.validName(scope.form.editArena)) return;
         scope.cmd('save obstacles ' + scope.form.editArena);
+      };
+
+      // the safezone time field shows the time of the picked arena, until you type another one
+      scope.$watch(function () {
+        const arena = scope.local.arenas.find(a => a.name === scope.form.editArena);
+        return scope.form.editArena + '/' + (arena ? arena.safezoneTime : '');
+      }, function () {
+        const arena = scope.local.arenas.find(a => a.name === scope.form.editArena);
+        if (scope.ui.safezoneTimeEdited && scope.ui.safezoneTimeArena === scope.form.editArena) return;
+        scope.ui.safezoneTimeEdited = false;
+        scope.ui.safezoneTimeArena = scope.form.editArena;
+        scope.form.safezoneTime = arena ? arena.safezoneTime : 30;
+      });
+
+      scope.saveSafezoneTime = function () {
+        const seconds = Math.max(10, Math.min(120, parseInt(scope.form.safezoneTime, 10) || 30));
+        scope.form.safezoneTime = seconds;
+        scope.ui.safezoneTimeEdited = false;
+        scope.cmd('safezone time ' + scope.form.editArena + ' ' + seconds);
       };
 
       scope.savePoints = function () {
