@@ -15,7 +15,7 @@ local function copy(value)
 end
 
 local events, chat = {}, {}
-local function arenaWith(time) return {goals = {{x = 1}, {x = 2}, {x = 3}}, spawnLocations = {{x = 1}, {x = 2}}, safezoneTime = time} end
+local function arenaWith(time) return {goals = {{x = 1, y = 0, z = 0}, {x = 2, y = 0, z = 0}, {x = 3, y = 0, z = 0}}, spawnLocations = {{x = 1}, {x = 2}}, safezoneTime = time} end
 -- "JSON": every encoded table is remembered under a number, the text is that number
 local encoded = {}
 local function encode(data) table.insert(encoded, copy(data)) return "json" .. #encoded end
@@ -58,6 +58,9 @@ os.remove = function(path) -- the lock files around the scores
 end
 local realPrint = print
 print = function() end
+for _, file in ipairs(vim.fn.glob("Server/Sumo/*.lua", true, true)) do -- BeamMP loads every file of the plugin
+	if vim.fn.fnamemodify(file, ":t") ~= "Sumo.lua" then dofile(file) end
+end
 dofile("Server/Sumo/Sumo.lua")
 loadSettings()
 loadSumoArenas()
