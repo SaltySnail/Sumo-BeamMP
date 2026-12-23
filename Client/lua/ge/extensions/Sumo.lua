@@ -2485,8 +2485,14 @@ local function sumoAnswerJoinPrompt(join) -- the buttons of the "Want to play?" 
 	closeSumoMenu()
 end
 
-function M.getSumoPictureContext() -- what SumoPictures.lua needs to know to take pictures of the arenas
+function M.getSumoPictureContext() -- what SumoPictures.lua needs to know to take pictures of the arenas and class cars
+	local ownCar = false
+	for _, car in pairs(MPVehicleGE.getOwnMap()) do
+		if car.gameVehicleID == be:getPlayerVehicleID(0) then ownCar = true end
+	end
 	return {
+		ownCar = ownCar, -- driving our own car, not looking at someone else's
+		randomVehicles = gamestate.randomVehicles == true,
 		admin = isSumoAdmin,
 		roundActive = gamestate.gameRunning == true or sumoStage.name == "vehicleSelect" or sumoStage.name == "round",
 		arenaData = mapData.arenaData or {},
@@ -2795,6 +2801,7 @@ M.spectatePlayer = spectatePlayer
 M.onSumoStopResetting = onSumoStopResetting
 M.onSumoStartResetting = onSumoStartResetting
 M.spawnVehicleConfig = spawnVehicleConfig
+M.captureSumoVehicleConfig = captureSumoVehicleConfig
 M.spawnConfigOnEverySpawn = spawnConfigOnEverySpawn
 M.removeAllVehicles = removeAllVehicles
 M.cloneVehicleToSpawns = cloneVehicleToSpawns

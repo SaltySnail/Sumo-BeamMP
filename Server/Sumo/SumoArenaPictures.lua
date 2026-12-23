@@ -1,4 +1,5 @@
--- Pictures of the arenas for the arena vote, stored as Data/arenas/<arena>/picture.jpg.
+-- Pictures of the arenas for the arena vote, stored as Data/arenas/<arena>/picture.jpg,
+-- and of the class cars for the vehicle selection, stored next to their config: vehicles/bx/Holiday.pc -> Holiday.jpg.
 -- An admin's game takes them (see SumoPictures.lua of the client), players download the ones they don't have yet.
 -- Pure Lua (no BeamMP APIs) so it can be tested standalone, see tests/arenaPictures_test.lua.
 -- BeamMP loads every top-level .lua file of the plugin into one state, so Sumo.lua uses the global below.
@@ -11,7 +12,7 @@ local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 local b64Values = {}
 for i = 1, #B64 do b64Values[B64:byte(i)] = i - 1 end
 
-local cache = {} -- arena name -> {version = string, base64 = string}, or false when the arena has no picture
+local cache = {} -- file -> {version = string, base64 = string once someone needs it}, or false when there is no picture
 
 function SumoArenaPictures.encodeBase64(bytes)
 	local out = {}
@@ -53,51 +54,103 @@ local function picturePath(dataPath, arenaName)
 	return dataPath .. "arenas/" .. arenaName .. "/picture.jpg"
 end
 
-local function remember(arenaName, bytes)
-	cache[arenaName] = {version = SumoArenaPictures.version(bytes), base64 = SumoArenaPictures.encodeBase64(bytes)}
-	return cache[arenaName]
+local function carPicturePath(dataPath, configPath)
+	return dataPath .. configPath:gsub("%.pc$", "") .. ".jpg"
 end
 
-local function isUsablePicture(bytes)
-	return bytes ~= nil and bytes:sub(1, 3) == "\255\216\255" and #bytes <= SumoArenaPictures.MAX_BYTES
+local function readBytes(path)
+	local file = io.open(path, "rb")
+	if not file then return nil end
+	local bytes = file:read("*a")
+	file:close()
+	return bytes
 end
 
-function SumoArenaPictures.get(dataPath, arenaName) -- {version, base64}, or nil without a picture
-	if cache[arenaName] == nil then
-		cache[arenaName] = false
-		local file = io.open(picturePath(dataPath, arenaName), "rb")
-		if file then
-			local bytes = file:read("*a")
-			file:close()
-			if isUsablePicture(bytes) then
-				remember(arenaName, bytes)
-			else
-				print("The picture of arena " .. arenaName .. " is not a JPG of at most " .. SumoArenaPictures.MAX_BYTES / 1024 .. " KB, ignoring it")
-			end
+local function isUsablePicture(bytes) -- a JPG, or a PNG that someone named .jpg (the UI shows those too)
+	return bytes ~= nil and (bytes:sub(1, 3) == "\255\216\255" or bytes:sub(1, 4) == "\137PNG") and #bytes <= SumoArenaPictures.MAX_BYTES
+end
+
+local function getVersion(path) -- nil without a usable picture
+	if cache[path] == nil then
+		cache[path] = false
+		local bytes = readBytes(path)
+		if isUsablePicture(bytes) then
+			cache[path] = {version = SumoArenaPictures.version(bytes)}
+		elseif bytes then
+			print(path .. " is not a JPG of at most " .. SumoArenaPictures.MAX_BYTES / 1024 .. " KB, ignoring it")
 		end
 	end
-	return cache[arenaName] or nil
+	return cache[path] and cache[path].version or nil
+end
+
+local function getPicture(path) -- {version, base64}, or nil without a picture
+	if not getVersion(path) then return nil end
+	if not cache[path].base64 then
+		local bytes = readBytes(path) -- can be another picture by now, so its version is taken again
+		if not isUsablePicture(bytes) then
+			cache[path] = false
+			return nil
+		end
+		cache[path] = {version = SumoArenaPictures.version(bytes), base64 = SumoArenaPictures.encodeBase64(bytes)}
+	end
+	return cache[path]
+end
+
+local function savePicture(path, base64) -- true, or false and what went wrong
+	if type(base64) ~= "string" or #base64 > SumoArenaPictures.MAX_BYTES * 4 / 3 + 4 then return false, "the picture is too big" end
+	local bytes = SumoArenaPictures.decodeBase64((base64:gsub("-", "Z"))) -- see encodeForUpload in the client's SumoPictures.lua
+	if not isUsablePicture(bytes) then return false, "it is not a valid JPG" end
+	local file = io.open(path, "wb")
+	if not file then return false, "couldn't write " .. path end
+	file:write(bytes)
+	file:close()
+	cache[path] = {version = SumoArenaPictures.version(bytes)}
+	return true
+end
+
+function SumoArenaPictures.get(dataPath, arenaName)
+	return getPicture(picturePath(dataPath, arenaName))
 end
 
 function SumoArenaPictures.versions(dataPath, arenaNames) -- arena name -> version, of the arenas that have a picture
 	local versions = {}
 	for _, name in pairs(arenaNames) do
-		local picture = SumoArenaPictures.get(dataPath, name)
-		if picture then versions[name] = picture.version end
+		versions[name] = getVersion(picturePath(dataPath, name))
 	end
 	return versions
 end
 
-function SumoArenaPictures.save(dataPath, arenaName, base64) -- true, or false and what went wrong
-	if type(base64) ~= "string" or #base64 > SumoArenaPictures.MAX_BYTES * 4 / 3 + 4 then return false, "the picture is too big" end
-	local bytes = SumoArenaPictures.decodeBase64((base64:gsub("-", "Z"))) -- see encodeForUpload in the client's SumoPictures.lua
-	if not isUsablePicture(bytes) then return false, "it is not a valid JPG" end
-	local file = io.open(picturePath(dataPath, arenaName), "wb")
-	if not file then return false, "couldn't write " .. picturePath(dataPath, arenaName) end
-	file:write(bytes)
-	file:close()
-	remember(arenaName, bytes)
-	return true
+function SumoArenaPictures.save(dataPath, arenaName, base64)
+	return savePicture(picturePath(dataPath, arenaName), base64)
+end
+
+function SumoArenaPictures.getCar(dataPath, configPath)
+	return getPicture(carPicturePath(dataPath, configPath))
+end
+
+function SumoArenaPictures.carVersions(dataPath, classes) -- config path -> version, or "" for a car without a picture
+	local versions = {}
+	for _, cars in pairs(classes) do
+		for _, configPath in ipairs(cars) do
+			versions[configPath] = versions[configPath] or getVersion(carPicturePath(dataPath, configPath)) or ""
+		end
+	end
+	return versions
+end
+
+function SumoArenaPictures.saveCar(dataPath, configPath, base64)
+	local path = carPicturePath(dataPath, configPath)
+	local original = readBytes(path)
+	local saved, reason = savePicture(path, base64)
+	-- the first picture is kept, it may be hand made
+	if saved and original and not readBytes(path .. ".bak") then
+		local backup = io.open(path .. ".bak", "wb")
+		if backup then
+			backup:write(original)
+			backup:close()
+		end
+	end
+	return saved, reason
 end
 
 function SumoArenaPictures.forget() -- read the files again, someone may have replaced them by hand

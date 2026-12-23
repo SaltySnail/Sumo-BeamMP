@@ -159,6 +159,7 @@ angular.module('beamng.apps')
       scope.spectator = {active: false};
       scope.me = '';
       scope.pictures = {};
+      scope.carPictures = {};
       scope.hover = null;
 
       function asArray(value) {
@@ -208,6 +209,7 @@ angular.module('beamng.apps')
           const players = asArray(stage.players);
           scope.vehicleOptions = asArray(stage.options).map((opt, i) => Object.assign({}, opt, {
             index: i + 1,
+            preview: scope.carPictures[opt.path] || opt.preview, // without its own picture: the game's one of the model
             mine: picks[scope.me] === i + 1,
             pickers: Object.keys(picks).filter(name => picks[name] === i + 1).sort()
           }));
@@ -232,6 +234,13 @@ angular.module('beamng.apps')
       scope.$on('sumoArenaPictures', function (event, pictures) { // arena name -> path of its picture
         scope.$evalAsync(function () {
           scope.pictures = asMap(pictures);
+          refresh();
+        });
+      });
+
+      scope.$on('sumoCarPictures', function (event, pictures) { // config path -> path of its picture
+        scope.$evalAsync(function () {
+          scope.carPictures = asMap(pictures);
           refresh();
         });
       });

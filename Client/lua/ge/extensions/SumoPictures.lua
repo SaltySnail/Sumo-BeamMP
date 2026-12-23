@@ -1,4 +1,4 @@
--- Pictures of the arenas for the arena vote.
+-- Pictures of the arenas for the arena vote, and of the class cars for the vehicle selection.
 -- Admins: takes them with BeamNG's off-screen camera and uploads them to the server.
 -- Everyone: downloads the ones the server has and passes them to the UI.
 -- Separate from Sumo.lua, which is close to Lua's limit of 200 local variables per file.
@@ -12,17 +12,72 @@ local FOV = 40 -- vertical, in degrees
 local MAX_BYTES = 400 * 1024 -- the server refuses bigger ones
 local SERVER_TIMEOUT = 10 -- seconds to wait for the obstacles of an arena
 
-local versions = {} -- arena name -> version of the picture on the server
-local pictures = {} -- arena name -> path of the downloaded picture
-local downloading = nil -- arena being downloaded, one at a time so joining stays smooth
+local CAR_FOV = 20 -- a long lens like BeamNG's own vehicle pictures
+local CAR_PITCH = 8 -- degrees the camera looks down
+local CAR_MARGIN = 0.1 -- meters around the car
+local BACKGROUND = {205, 207, 210} -- of the car pictures
+
+-- versions: arena name or config path -> version of the picture on the server ("" for a car without a picture)
+-- pictures: the same -> path of the downloaded picture
+local collections = {
+	arena = {versions = {}, pictures = {}, request = "requestSumoArenaPicture"},
+	car = {versions = {}, pictures = {}, request = "requestSumoCarPicture"}
+}
+local downloading = nil -- {kind, key, version, started} being downloaded, one at a time so joining stays smooth
 local downloadQueue = {}
 local busy = false -- taking pictures
 local status = "" -- shown in the admin menu
 local receivedObstacles = nil -- {arena = name, data = json} sent by the server for a picture
+local receivedCar = nil -- {path = config path, config = json} sent by the server for a picture
+local takingCars = false
+local stopRequested = false -- by the stop button of the car pictures
+local retakesWaiting = {} -- config path -> true, saved while pictures were being taken
+local retakeWaitingCars -- function, defined with the car pictures
+local carsKnown = false -- the server sent its list of cars
+local listsRequested = nil -- os.clock() when the lists were asked for
+local takeWhenKnown = nil -- {take = function, since = os.clock()}, asked for before the list of cars was here
 
 -- Camera ------------------------------------------------------------------------------------------
 
--- Looks down at an angle, far enough away to see all goals and spawns. Works on plain {x, y, z} tables.
+-- Looks from yaw and pitch (radians), just far enough away to see all points with a margin around them.
+-- Works on plain {x, y, z} tables.
+local function framePoints(points, margin, yaw, pitch, fovDeg, aspect)
+	local forward = {x = math.sin(yaw) * math.cos(pitch), y = math.cos(yaw) * math.cos(pitch), z = -math.sin(pitch)}
+	local right = {x = math.cos(yaw), y = -math.sin(yaw), z = 0}
+	local up = {x = math.sin(yaw) * math.sin(pitch), y = math.cos(yaw) * math.sin(pitch), z = math.cos(pitch)}
+	local tanV = math.tan(math.rad(fovDeg) / 2)
+	local tanH = tanV * aspect
+
+	-- Seen from (h, v, d) on the right, up and forward axes, every point has to be inside the sloped sides of the view.
+	-- Opposite sides together give the distance, and the position that keeps the points in the middle.
+	local function dot(p, axis) return p.x * axis.x + p.y * axis.y + p.z * axis.z end
+	local function fit(axis, tan) -- how far back the camera has to be, and its position along the axis
+		local highest, lowest = -math.huge, -math.huge
+		for _, p in ipairs(points) do
+			local across, depth = dot(p, axis), dot(p, forward)
+			highest = math.max(highest, across + margin - depth * tan)
+			lowest = math.max(lowest, -across + margin - depth * tan)
+		end
+		return -(highest + lowest) / (2 * tan), (highest - lowest) / 2
+	end
+	local depthH, h = fit(right, tanH)
+	local depthV, v = fit(up, tanV)
+	local d = math.min(depthH, depthV)
+	local front = math.huge -- distance to the nearest point
+	for _, p in ipairs(points) do front = math.min(front, dot(p, forward) - d) end
+	return {
+		points = points,
+		front = math.max(0.1, front - margin * 1.5),
+		pos = {
+			x = right.x * h + up.x * v + forward.x * d,
+			y = right.y * h + up.y * v + forward.y * d,
+			z = right.z * h + up.z * v + forward.z * d
+		},
+		dir = forward
+	}
+end
+
+-- Looks down at an angle, far enough away to see all goals and spawns.
 function M.frameArena(arenaData, fovDeg, aspect, turn, pitchDeg) -- turn: degrees to walk around the arena
 	local points = {}
 	local low, high = {x = math.huge, y = math.huge, z = math.huge}, {x = -math.huge, y = -math.huge, z = -math.huge}
@@ -40,39 +95,7 @@ function M.frameArena(arenaData, fovDeg, aspect, turn, pitchDeg) -- turn: degree
 
 	local yaw = math.rad((sizeX >= sizeY and 25 or 65) + (turn or 0)) -- the long side of the arena goes across the picture
 	local pitch = math.rad(pitchDeg or 35)
-	local forward = {x = math.sin(yaw) * math.cos(pitch), y = math.cos(yaw) * math.cos(pitch), z = -math.sin(pitch)}
-	local right = {x = math.cos(yaw), y = -math.sin(yaw), z = 0}
-	local up = {x = math.sin(yaw) * math.sin(pitch), y = math.cos(yaw) * math.sin(pitch), z = math.cos(pitch)}
-	local tanV = math.tan(math.rad(fovDeg) / 2)
-	local tanH = tanV * aspect
-
-	-- Seen from (h, v, d) on the right, up and forward axes, every point has to be inside the sloped sides of the view.
-	-- Opposite sides together give the distance, and the position that keeps the arena in the middle.
-	local function dot(p, axis) return p.x * axis.x + p.y * axis.y + p.z * axis.z end
-	local function fit(axis, tan) -- how far back the camera has to be, and its position along the axis
-		local highest, lowest = -math.huge, -math.huge
-		for _, p in ipairs(points) do
-			local across, depth = dot(p, axis), dot(p, forward)
-			highest = math.max(highest, across + margin - depth * tan)
-			lowest = math.max(lowest, -across + margin - depth * tan)
-		end
-		return -(highest + lowest) / (2 * tan), (highest - lowest) / 2
-	end
-	local depthH, h = fit(right, tanH)
-	local depthV, v = fit(up, tanV)
-	local d = math.min(depthH, depthV)
-	local front = math.huge -- distance to the front of the arena
-	for _, p in ipairs(points) do front = math.min(front, dot(p, forward) - d) end
-	return {
-		points = points,
-		front = math.max(0.1, front - margin * 1.5),
-		pos = {
-			x = right.x * h + up.x * v + forward.x * d,
-			y = right.y * h + up.y * v + forward.y * d,
-			z = right.z * h + up.z * v + forward.z * d
-		},
-		dir = forward
-	}
+	return framePoints(points, margin, yaw, pitch, fovDeg, aspect)
 end
 
 -- Arenas can be inside a building (sumo_dojo), where the camera ends up behind a wall. So look from several sides and
@@ -109,9 +132,19 @@ end
 
 -- Taking pictures ---------------------------------------------------------------------------------
 
+local function sendStatusToUi()
+	guihooks.trigger('sumoPictureStatus', {
+		busy = busy,
+		text = status,
+		cars = takingCars,
+		carsKnown = carsKnown,
+		carsMissing = #M.carsToTake(collections.car.versions, true)
+	})
+end
+
 local function sendStatus(text)
 	status = text
-	guihooks.trigger('sumoPictureStatus', {busy = busy, text = status})
+	sendStatusToUi()
 end
 
 local function toast(type, msg)
@@ -151,15 +184,14 @@ function M.encodeForUpload(bytes)
 	return (require("mime").b64(bytes):gsub("Z", "-"))
 end
 
-local function captureAndUpload(job, arena, camera) -- true, or false and what went wrong
-	local file = PICTURE_FOLDER .. "new_" .. arena .. ".jpg"
+local function capture(job, camera, options) -- the JPG, or nil and what went wrong
+	local file = PICTURE_FOLDER .. "new.jpg"
 	FS:removeFile(file)
 	local mainView = RenderViewManagerInstance:getView("main")
 	local done, success = false, false
-	local showGoalMarkers = hideGoalMarkers()
 	extensions.load("render_renderViews")
 	render_renderViews.takeScreenshot({
-		renderViewName = "sumoArenaPicture",
+		renderViewName = "sumoPicture",
 		filename = file,
 		pos = camera.pos,
 		rot = camera.rot,
@@ -170,7 +202,9 @@ local function captureAndUpload(job, arena, camera) -- true, or false and what w
 		copyMainViewExposure = true,
 		allowAntialiasing = true,
 		farClip = mainView and mainView.frustum:getFarDist() or nil,
-		objectTypeBlacklistMask = SOTVehicle, -- no cars in the picture
+		objectTypeBlacklistMask = options.objectTypeBlacklistMask,
+		focusObjects = options.focusObjects,
+		clearColor = options.clearColor,
 		screenshotDelay = 1 -- the first frames of a new view are too dark
 	}, function(result) done, success = true, result == true end)
 	local waited = 0
@@ -178,11 +212,18 @@ local function captureAndUpload(job, arena, camera) -- true, or false and what w
 		job.sleep(0.1)
 		waited = waited + 0.1
 	end
-	showGoalMarkers()
 	local bytes = success and readBytes(file)
 	FS:removeFile(file)
-	if not bytes or #bytes == 0 then return false, "the game could not save the picture" end
-	if #bytes > MAX_BYTES then return false, "the picture is too big" end
+	if not bytes or #bytes == 0 then return nil, "the game could not save the picture" end
+	if #bytes > MAX_BYTES then return nil, "the picture is too big" end
+	return bytes
+end
+
+local function captureAndUpload(job, arena, camera) -- true, or false and what went wrong
+	local showGoalMarkers = hideGoalMarkers()
+	local bytes, reason = capture(job, camera, {objectTypeBlacklistMask = SOTVehicle}) -- no cars in the picture
+	showGoalMarkers()
+	if not bytes then return false, reason end
 	TriggerServerEvent("sumoSaveArenaPicture", jsonEncode({arena = arena, data = M.encodeForUpload(bytes)}))
 	return true
 end
@@ -209,7 +250,7 @@ end
 
 local function startJob(work)
 	if busy then
-		toast("warning", "Already taking arena pictures.")
+		toast("warning", "Already taking pictures.")
 		return
 	end
 	busy = true
@@ -218,11 +259,12 @@ local function startJob(work)
 		busy = false
 		if not ok then
 			log('E', logTag, tostring(err))
-			toast("error", "Taking arena pictures failed, see the console.")
+			toast("error", "Taking pictures failed, see the console.")
 			sendStatus("Failed")
 		else
 			sendStatus(status)
 		end
+		retakeWaitingCars()
 	end)
 end
 
@@ -230,7 +272,7 @@ local function canTakePictures()
 	local state = Sumo.getSumoPictureContext()
 	if not state.admin then return nil end
 	if state.roundActive then
-		toast("warning", "Arena pictures can't be taken during a round.")
+		toast("warning", "Pictures can't be taken during a round.")
 		return nil
 	end
 	return state
@@ -342,70 +384,277 @@ local function sumoPictureObstacles(data)
 	if type(decoded) == "table" then receivedObstacles = {arena = decoded.arena, data = data} end
 end
 
--- Downloading pictures ----------------------------------------------------------------------------
+-- Pictures of the class cars ----------------------------------------------------------------------
 
-function M.sendToUi() -- called by the UI apps when they are (re)loaded
-	guihooks.trigger('sumoArenaPictures', pictures)
-	guihooks.trigger('sumoPictureStatus', {busy = busy, text = status})
+-- Every car from the same side against the same plain background. corners: of its bounding box, forward: where it points.
+function M.frameCar(corners, forward, fovDeg, aspect)
+	-- in front of the car on its right side, looking back at it. The right side of a car that points to (x, y) is (y, -x)
+	local lookX = -(0.66 * forward.x + 0.75 * forward.y)
+	local lookY = -(0.66 * forward.y - 0.75 * forward.x)
+	return framePoints(corners, CAR_MARGIN, (math.atan2 or math.atan)(lookX, lookY), math.rad(CAR_PITCH), fovDeg, aspect)
 end
 
-local function pictureFile(name, version) -- the names end up in a path, so only accept safe ones
-	if type(name) ~= "string" or not name:match("^[%w_%-]+$") then return nil end
-	if type(version) ~= "string" or not version:match("^%x+$") then return nil end
-	return PICTURE_FOLDER .. name .. "_" .. version .. ".jpg"
+local function carCamera(veh)
+	local box = veh:getSpawnWorldOOBB()
+	local corners = {}
+	for i = 0, 7 do
+		local p = box:getPoint(i)
+		table.insert(corners, {x = p.x, y = p.y, z = p.z})
+	end
+	local forward = veh:getDirectionVector()
+	local length = math.max(0.01, math.sqrt(forward.x * forward.x + forward.y * forward.y))
+	local camera = M.frameCar(corners, {x = forward.x / length, y = forward.y / length}, CAR_FOV, PICTURE_WIDTH / PICTURE_HEIGHT)
+	return {
+		pos = vec3(camera.pos.x, camera.pos.y, camera.pos.z),
+		rot = quatFromDir(vec3(camera.dir.x, camera.dir.y, camera.dir.z), vec3(0, 0, 1)),
+		fov = CAR_FOV
+	}
+end
+
+local function sameLight() -- noon for every picture, returns a function that brings the time of day back
+	local before = core_environment.getTimeOfDay()
+	if not before or not before.time then return function() end end
+	core_environment.setTimeOfDay({time = 0.06, play = false})
+	return function() core_environment.setTimeOfDay({time = before.time, play = before.play}) end
+end
+
+local function waitForCar(job, path) -- the config of a class car, or nil
+	receivedCar = nil
+	TriggerServerEvent("requestSumoPictureCar", path)
+	local waited = 0
+	while not (receivedCar and receivedCar.path == path) and waited < SERVER_TIMEOUT do
+		job.sleep(0.1)
+		waited = waited + 0.1
+	end
+	local config = receivedCar and receivedCar.path == path and type(receivedCar.config) == "string" and jsonDecode(receivedCar.config)
+	return type(config) == "table" and (config.model or config.mainPartName) and config or nil
+end
+
+local function takeCar(job, path) -- "taken", "failed" or "interrupted"
+	local config = waitForCar(job, path)
+	if Sumo.getSumoPictureContext().roundActive then return "interrupted" end
+	if not config then return "failed" end
+	Sumo.spawnVehicleConfig(config)
+	job.sleep(0.5)
+	local veh = getPlayerVehicle(0)
+	if veh then veh:queueLuaCommand("input.event('parkingbrake', 1, 1)") end
+	job.sleep(2) -- let it drop on its wheels and the textures load
+	local state = Sumo.getSumoPictureContext()
+	if state.roundActive then return "interrupted" end
+	veh = getPlayerVehicle(0)
+	if not veh or not state.ownCar or veh:getJBeamFilename() ~= (config.model or config.mainPartName) then return "failed" end
+	local id = veh:getID()
+	local bytes, reason = capture(job, carCamera(veh), {
+		focusObjects = {veh}, -- only the car, so the map doesn't matter
+		clearColor = ColorI(BACKGROUND[1], BACKGROUND[2], BACKGROUND[3], 255)
+	})
+	-- a round that started meanwhile can have given us another car
+	if Sumo.getSumoPictureContext().roundActive then return "interrupted" end
+	veh = getPlayerVehicle(0)
+	if not bytes or not veh or veh:getID() ~= id then
+		log('E', logTag, "No picture of " .. path .. ": " .. tostring(reason or "the car changed"))
+		return "failed"
+	end
+	TriggerServerEvent("sumoSaveCarPicture", jsonEncode({car = path, data = M.encodeForUpload(bytes)}))
+	return "taken"
+end
+
+local function takeCarPictures(paths)
+	if #paths == 0 then return end
+	local before = canTakePictures()
+	if not before then return end
+	local myCar = before.ownCar and Sumo.captureSumoVehicleConfig()
+	if not myCar then
+		toast("warning", "Spawn a car first, it changes into each class car for its picture.")
+		return
+	end
+	local plate = getPlayerVehicle(0):getDynDataFieldbyName("licenseText", 0)
+	if type(plate) == "string" and plate ~= "" then myCar.licenseName = plate end
+	stopRequested = false
+	takingCars = true
+	startJob(function(job)
+		local failed, taken, interrupted = {}, 0, false
+		local restoreLight = sameLight()
+		local ok, err = pcall(function()
+			for i, path in ipairs(paths) do
+				if stopRequested then break end
+				sendStatus("Taking picture " .. i .. " of " .. #paths .. ": " .. path:match("([^/]+)%.pc$"))
+				local result = takeCar(job, path)
+				if result == "interrupted" then interrupted = true break end
+				if result == "taken" then taken = taken + 1 else table.insert(failed, path:match("([^/]+)%.pc$")) end
+			end
+		end)
+		restoreLight()
+		takingCars = false
+		-- a round with random vehicles gives us a car itself, otherwise we want our own back
+		local state = Sumo.getSumoPictureContext()
+		if not (state.roundActive and state.randomVehicles) then Sumo.spawnVehicleConfig(myCar) end
+		if not ok then error(err, 0) end
+		local text = "Took " .. taken .. " of " .. #paths .. " car pictures."
+		if interrupted then text = text .. " Stopped because a round started." end
+		if #failed > 0 then text = text .. " Failed: " .. table.concat(failed, ", ") .. "." end
+		sendStatus(text)
+		toast((interrupted or #failed > 0) and "warning" or "success", text)
+	end)
+end
+
+function M.carsToTake(versions, onlyMissing) -- config paths in a fixed order
+	local paths = {}
+	for path, version in pairs(versions) do
+		if not onlyMissing or version == "" then table.insert(paths, path) end
+	end
+	table.sort(paths)
+	return paths
+end
+
+-- The server sends its lists when we join, which is too early when this script is loaded after that
+local function requestLists()
+	if carsKnown or not MPGameNetwork then return end
+	if listsRequested and os.clock() - listsRequested < 5 then return end
+	listsRequested = os.clock()
+	TriggerServerEvent("requestSumoPictureLists", "nil")
+end
+
+local function takeCars(onlyMissing)
+	if not carsKnown then
+		takeWhenKnown = {take = function() takeCars(onlyMissing) end, since = os.clock()}
+		requestLists()
+		toast("info", "Asking the server for its list of cars...")
+		return
+	end
+	local paths = M.carsToTake(collections.car.versions, onlyMissing)
+	if #paths == 0 then
+		toast("info", next(collections.car.versions) and "Every car has a picture already." or "There are no cars in the classes.")
+		return
+	end
+	takeCarPictures(paths)
+end
+
+function M.takeMissingCars() takeCars(true) end
+function M.takeAllCars() takeCars(false) end -- also the ones that have a picture
+function M.takeCar(path) takeCarPictures({path}) end
+function M.stopCars() stopRequested = true end
+
+local function retakeSumoCarPicture(path) -- the server saved a car of ours
+	if type(path) ~= "string" then return end
+	if busy then
+		retakesWaiting[path] = true
+	elseif not Sumo.getSumoPictureContext().roundActive then
+		takeCarPictures({path})
+	end
+end
+
+retakeWaitingCars = function()
+	local paths = {}
+	for path in pairs(retakesWaiting) do table.insert(paths, path) end
+	retakesWaiting = {}
+	table.sort(paths)
+	if #paths > 0 and not Sumo.getSumoPictureContext().roundActive then takeCarPictures(paths) end
+end
+
+local function sumoPictureCar(data)
+	local decoded = jsonDecode(data)
+	if type(decoded) == "table" then receivedCar = decoded end
+end
+
+-- Downloading pictures ----------------------------------------------------------------------------
+
+local function sendPicturesToUi()
+	guihooks.trigger('sumoArenaPictures', collections.arena.pictures)
+	guihooks.trigger('sumoCarPictures', collections.car.pictures)
+	sendStatusToUi()
+end
+
+function M.sendToUi() -- called by the UI apps when they are (re)loaded
+	sendPicturesToUi()
+	requestLists()
+end
+
+-- Arena names and config paths end up in a file name, so only accept safe ones
+function M.pictureFile(kind, key, version)
+	if type(key) ~= "string" or type(version) ~= "string" or not version:match("^%x+$") then return nil end
+	if kind == "arena" and key:match("^[%w_%-]+$") then
+		return PICTURE_FOLDER .. key .. "_" .. version .. ".jpg"
+	elseif kind == "car" and key:match("^vehicles/[%w_%-]+/[%w _%-]+%.pc$") then
+		return PICTURE_FOLDER .. "car_" .. key:sub(10, -4):gsub("[/ ]", "_") .. "_" .. version .. ".jpg"
+	end
+	return nil
 end
 
 local function downloadNext()
 	downloading = table.remove(downloadQueue, 1)
-	if downloading then TriggerServerEvent("requestSumoArenaPicture", downloading) end
+	if downloading then
+		downloading.started = os.clock()
+		TriggerServerEvent(collections[downloading.kind].request, downloading.key)
+	end
 end
 
-local function setSumoArenaPictures(data) -- which pictures the server has
+local function setPictures(kind, data) -- which pictures the server has
 	local decoded = jsonDecode(data)
 	if type(decoded) ~= "table" then return end
-	versions = {}
-	downloadQueue = {}
-	for name, version in pairs(decoded) do
-		local file = pictureFile(name, version)
+	local collection = collections[kind]
+	collection.versions = {}
+	if kind == "car" then carsKnown = true end
+	for i = #downloadQueue, 1, -1 do
+		if downloadQueue[i].kind == kind then table.remove(downloadQueue, i) end
+	end
+	-- the server answers every request, only ask again when that took too long
+	if downloading and os.clock() - downloading.started > SERVER_TIMEOUT then downloading = nil end
+	local wanted = {}
+	for key, version in pairs(decoded) do
+		collection.versions[key] = version
+		local file = M.pictureFile(kind, key, version)
 		if file then
-			versions[name] = version
 			if FS:fileExists(file) then
-				pictures[name] = file
-			else
-				table.insert(downloadQueue, name) -- the old picture stays until the new one is here
+				collection.pictures[key] = file
+			elseif not (downloading and downloading.kind == kind and downloading.key == key and downloading.version == version) then
+				table.insert(wanted, {kind = kind, key = key, version = version}) -- the old picture stays until the new one is here
 			end
 		end
 	end
-	for name in pairs(pictures) do
-		if not versions[name] then pictures[name] = nil end
+	table.sort(wanted, function(a, b) return a.key < b.key end)
+	for _, entry in ipairs(wanted) do table.insert(downloadQueue, entry) end
+	for key in pairs(collection.pictures) do
+		if (collection.versions[key] or "") == "" then collection.pictures[key] = nil end
 	end
-	M.sendToUi()
-	downloadNext()
+	sendPicturesToUi()
+	if not downloading then downloadNext() end
+	local waiting = takeWhenKnown
+	if kind == "car" and waiting then
+		takeWhenKnown = nil
+		if os.clock() - waiting.since < SERVER_TIMEOUT then waiting.take() end
+	end
 end
 
-local function setSumoArenaPicture(data)
+local function setPicture(kind, data)
 	local decoded = jsonDecode(data)
 	if type(decoded) ~= "table" then return end
-	local file = pictureFile(decoded.arena, decoded.version)
+	local key = decoded[kind]
+	local collection = collections[kind]
+	local file = M.pictureFile(kind, key, decoded.version)
 	local bytes = type(decoded.data) == "string" and require("mime").unb64(decoded.data)
-	if file and bytes and bytes:sub(1, 3) == "\255\216\255" then
+	if file and collection.versions[key] and bytes and (bytes:sub(1, 3) == "\255\216\255" or bytes:sub(1, 4) == "\137PNG") then
 		if not FS:directoryExists(PICTURE_FOLDER) then FS:directoryCreate(PICTURE_FOLDER, true) end
 		local out = io.open(file, "wb")
 		if out then
 			out:write(bytes)
 			out:close()
-			pictures[decoded.arena] = file
-			M.sendToUi()
+			collection.pictures[key] = file
+			sendPicturesToUi()
 		else
 			log('E', logTag, "Could not write " .. file)
 		end
 	end
-	if decoded.arena == downloading then downloadNext() end
+	if downloading and downloading.kind == kind and downloading.key == key then downloadNext() end
 end
 
 if MPGameNetwork then
-	AddEventHandler("setSumoArenaPictures", setSumoArenaPictures)
-	AddEventHandler("setSumoArenaPicture", setSumoArenaPicture)
+	AddEventHandler("setSumoArenaPictures", function(data) setPictures("arena", data) end)
+	AddEventHandler("setSumoArenaPicture", function(data) setPicture("arena", data) end)
+	AddEventHandler("setSumoCarPictures", function(data) setPictures("car", data) end)
+	AddEventHandler("setSumoCarPicture", function(data) setPicture("car", data) end)
+	AddEventHandler("sumoPictureCar", sumoPictureCar)
+	AddEventHandler("retakeSumoCarPicture", retakeSumoCarPicture)
 	AddEventHandler("sumoPictureObstacles", sumoPictureObstacles)
 	AddEventHandler("retakeSumoArenaPicture", retakeSumoArenaPicture)
 end
