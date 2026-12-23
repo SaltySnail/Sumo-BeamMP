@@ -14,3 +14,8 @@ Available Commands:
   - `/sumo carstats` / `/sumo carstats Mini Class` / `/sumo carstats reset`
   - `/sumo disable arena Containers` / `/sumo enable arena Containers` / `/sumo enable all arenas`
   - `/sumo disable class Low End` / `/sumo enable class Low End`
+
+Arena pictures:
+  - The arena vote shows a picture of each arena. In the admin menu, go to Arena editor > Pictures and click "Take pictures of all arenas", your game does the rest.
+  - Saving an arena in the arena editor takes its picture again.
+  - Pictures are stored on the server as `Data/arenas/<arena>/picture.jpg`. You can also put your own JPG there (at most 400 KB) and use `/sumo reload arenas`.

@@ -427,6 +427,7 @@ end
 
 function spawnSumoObstacles(data)
 	career_career.closeAllMenus() -- just to be sure
+	M.shownObstaclesData = data -- SumoPictures.lua puts it back after taking pictures of other arenas
 	data = jsonDecode(data)
 	if not data or not data.arena or not data.prefab or not data.arena:match("^[%w_%-]+$") then
 		log('E', logTag, 'spawnSumoObstacles received invalid data')
@@ -2484,6 +2485,18 @@ local function sumoAnswerJoinPrompt(join) -- the buttons of the "Want to play?" 
 	closeSumoMenu()
 end
 
+function M.getSumoPictureContext() -- what SumoPictures.lua needs to know to take pictures of the arenas
+	return {
+		admin = isSumoAdmin,
+		roundActive = gamestate.gameRunning == true or sumoStage.name == "vehicleSelect" or sumoStage.name == "round",
+		arenaData = mapData.arenaData or {},
+		obstaclesArena = obstaclesArena,
+		obstaclesData = M.shownObstaclesData,
+		editing = obstaclesUnpackedInto ~= nil or scenetree.findObject("SumoObstacles") ~= nil
+			or (obstaclesArena ~= nil and scenetree.findObject(sumoObstaclesPrefabName(obstaclesArena) .. "_unpacked") ~= nil)
+	}
+end
+
 -- Stages ------------------------------------------------------------------------------------------
 -- The server tells which stage the game is in, the SumoStages UI app shows the matching screen:
 -- arenaVote and vehicleSelect (in their own sumostage app layout), and the spectator bar during a round
@@ -2714,6 +2727,7 @@ M.spawnFlag = spawnFlag
 M.spawnSumoGoal = spawnSumoGoal
 M.onSumoCreateGoal = onSumoCreateGoal
 M.spawnSumoObstacles = spawnSumoObstacles
+M.removeSumoObstacles = removeSumoObstacles
 M.updateSumoObstacles = updateSumoObstacles
 M.onSumoSaveObstacles = onSumoSaveObstacles
 M.removeSumoPrefabs = removeSumoPrefabs

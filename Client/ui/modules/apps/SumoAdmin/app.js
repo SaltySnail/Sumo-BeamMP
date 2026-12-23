@@ -358,6 +358,21 @@ angular.module('beamng.stuff')
             </div>
 
             <div class="sa-sec">
+              <h4>4. Pictures</h4>
+              <img ng-if="pictures[form.editArena]" ng-src="{{ pictures[form.editArena] }}" style="display:block; width:100%; max-width:320px; margin-bottom:6px;" />
+              <div class="sa-row sa-muted" ng-if="!pictures[form.editArena] && isExisting(form.editArena)">{{ form.editArena }} has no picture yet.</div>
+              <div class="sa-row">
+                <button class="sa-btn main" ng-disabled="pictureStatus.busy || server.gameRunning || !local.arenas.length" ng-click="picturesLua('takeAll()')">Take pictures of all arenas</button>
+              </div>
+              <div class="sa-row">
+                <button class="sa-btn" ng-disabled="pictureStatus.busy || server.gameRunning || !isExisting(form.editArena)" ng-click="picturesLua('takeOne(' + luaStr(form.editArena) + ')')">Retake {{ form.editArena || '...' }}</button>
+                <button class="sa-btn" ng-disabled="pictureStatus.busy || server.gameRunning || !isExisting(form.editArena)" ng-click="picturesLua('takeFromMyView(' + luaStr(form.editArena) + ')')">Use my current view</button>
+              </div>
+              <div class="sa-row sa-muted" ng-if="pictureStatus.text">{{ pictureStatus.text }}</div>
+              <div class="sa-muted">Shown in the arena vote. Your game loads each arena and takes its picture, the UI disappears for a moment every time. Saving obstacles or goals &amp; spawns retakes the picture of that arena.</div>
+            </div>
+
+            <div class="sa-sec">
               <div class="sa-row">
                 <button class="sa-btn" ng-click="cmd('reload arenas')">Reload arenas from server files</button>
                 <button class="sa-btn" ng-click="hide()">Hide arena</button>
@@ -537,6 +552,17 @@ angular.module('beamng.stuff')
         scope.cmd('start ' + minutes);
       };
 
+      // ---- pictures ----
+      scope.pictures = {};
+      scope.pictureStatus = { busy: false, text: '' };
+      scope.picturesLua = function (call) { bngApi.engineLua('extensions.SumoPictures.' + call); };
+      scope.$on('sumoArenaPictures', function (_, pictures) {
+        scope.$evalAsync(function () { scope.pictures = pictures || {}; });
+      });
+      scope.$on('sumoPictureStatus', function (_, state) {
+        scope.$evalAsync(function () { scope.pictureStatus = state || {}; });
+      });
+
       scope.pickArena = function (name) { scope.form.editArena = name; };
 
       scope.editArena = function (name) {
@@ -593,6 +619,7 @@ angular.module('beamng.stuff')
       scope.$on('$destroy', function () { $interval.cancel(poll); });
 
       scope.lua('getSumoAdminState(true)');
+      scope.picturesLua('sendToUi()');
     }
   };
 }]);

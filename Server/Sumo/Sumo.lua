@@ -441,6 +441,9 @@ function onInit()
 	MP.RegisterEvent("onStopServer", "onStopServer")
 	MP.RegisterEvent("sumoSaveArena", "sumoSaveArena")
 	MP.RegisterEvent("sumoSaveObstacles", "sumoSaveObstacles")
+	MP.RegisterEvent("sumoSaveArenaPicture", "sumoSaveArenaPicture")
+	MP.RegisterEvent("requestSumoArenaPicture", "requestSumoArenaPicture")
+	MP.RegisterEvent("requestSumoPictureObstacles", "requestSumoPictureObstacles")
 	MP.RegisterEvent("sumoAdminCommand", "sumoAdminCommand")
 	MP.RegisterEvent("requestSumoAdminState", "requestSumoAdminState")
 	MP.RegisterEvent("sumoClassAction", "sumoClassAction")
@@ -1338,6 +1341,8 @@ function sumo(player, argument)
 		for _, arenaName in pairs(arenaNames) do
 			sendSumoObstacles(-1, arenaName, "updateSumoObstacles")
 		end
+		SumoArenaPictures.forget() -- they may have been replaced by hand
+		sendSumoArenaPictures(-1)
 		MP.SendChatMessage(player.playerID, "Reloaded arenas from the server's Data folder.")
 	elseif string.find(argument, "save as %S") then
 		if not canEditSumoArenas(player.playerID) then return 1 end
@@ -1702,6 +1707,7 @@ function onPlayerJoin(playerID)
 	local contents = loadSumoArenas()
 	if not contents then return end
 	MP.TriggerClientEvent(playerID, "setSumoArenasData", Util.JsonMinify(contents))
+	sendSumoArenaPictures(playerID)
 	if arena and gameState.gameRunning then
 		sendSumoObstacles(playerID, arena)
 		MP.TriggerClientEvent(playerID, "spawnSumoGoal", "art/goal" .. goalID .. ".prefab.json")
@@ -2267,6 +2273,49 @@ function sumoSaveArena(playerID, data)
 	file:close()
 	broadcastSumoArenas() -- push the new goals and spawns to everyone right away
 	MP.SendChatMessage(playerID, "Saved goals and spawns of arena " .. arenaName .. ".")
+	retakeSumoArenaPicture(playerID, arenaName)
+end
+
+-- Arena pictures: taken by the game of an admin, shown to everyone in the arena vote (see SumoArenaPictures.lua)
+function sendSumoArenaPictures(playerID) -- only which pictures there are, players request the ones they don't have
+	MP.TriggerClientEvent(playerID, "setSumoArenaPictures", Util.JsonEncode(SumoArenaPictures.versions(SUMO_SERVER_DATA_PATH, arenaNames)))
+end
+
+function requestSumoArenaPicture(playerID, arenaName)
+	if not isValidArenaName(arenaName) or not arenaData[arenaName] then return end
+	local picture = SumoArenaPictures.get(SUMO_SERVER_DATA_PATH, arenaName)
+	MP.TriggerClientEvent(playerID, "setSumoArenaPicture", Util.JsonEncode({
+		arena = arenaName,
+		version = picture and picture.version or "",
+		data = picture and picture.base64 or ""
+	}))
+end
+
+function requestSumoPictureObstacles(playerID, arenaName) -- an admin is about to take a picture of this arena
+	if not canEditSumoArenas(playerID) or gameState.gameRunning then return end
+	sendSumoObstacles(playerID, arenaName, "sumoPictureObstacles")
+end
+
+function retakeSumoArenaPicture(playerID, arenaName) -- after an edit, by the game of the admin that made it
+	if gameState.gameRunning or not arenaData[arenaName] or not readSumoObstacles(arenaName) then return end
+	MP.TriggerClientEvent(playerID, "retakeSumoArenaPicture", arenaName)
+end
+
+function sumoSaveArenaPicture(playerID, data)
+	if not canEditSumoArenas(playerID) then return end
+	local ok, decoded = pcall(Util.JsonDecode, data)
+	if not ok or type(decoded) ~= "table" or not isValidArenaName(decoded.arena) or not arenaData[decoded.arena] then
+		MP.SendChatMessage(playerID, "Saving the arena picture failed: invalid data.")
+		return
+	end
+	pcall(FS.CreateDirectory, SUMO_SERVER_DATA_PATH .. "arenas/" .. decoded.arena)
+	local saved, reason = SumoArenaPictures.save(SUMO_SERVER_DATA_PATH, decoded.arena, decoded.data)
+	if not saved then
+		MP.SendChatMessage(playerID, "Saving the picture of arena " .. decoded.arena .. " failed: " .. reason .. ".")
+		return
+	end
+	print(MP.GetPlayerName(playerID) .. " saved a picture of arena " .. decoded.arena)
+	sendSumoArenaPictures(-1)
 end
 
 function sumoSaveObstacles(playerID, data)
@@ -2311,6 +2360,7 @@ function sumoSaveObstacles(playerID, data)
 	MP.SendChatMessage(-1, editorName .. " updated the obstacles of arena " .. data.arena .. ".")
 	sendSumoObstacles(-1, data.arena, "updateSumoObstacles", editorName) -- live update everyone currently showing this arena
 	warnIfSumoArenaIncomplete(playerID, data.arena)
+	retakeSumoArenaPicture(playerID, data.arena)
 end
 
 -- The admin menu runs /sumo commands through this event, so they also work when chat commands are turned off
@@ -2768,6 +2818,9 @@ M.sumo = sumo
 M.SUMO = SUMO
 M.sumoSaveArena = sumoSaveArena
 M.sumoSaveObstacles = sumoSaveObstacles
+M.sumoSaveArenaPicture = sumoSaveArenaPicture
+M.requestSumoArenaPicture = requestSumoArenaPicture
+M.requestSumoPictureObstacles = requestSumoPictureObstacles
 M.loadSumoArenas = loadSumoArenas
 M.loadScores = loadScores
 M.saveScores = saveScores
