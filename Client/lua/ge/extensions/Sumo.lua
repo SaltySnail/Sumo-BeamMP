@@ -1114,17 +1114,20 @@ local arrowThickness = 0.18
 local arrowLightDir = vec3(0.3, -0.4, 0.85):normalized()
 -- The lowest point of the arrow (tilted, bobbing) is about 0.3 m below its centre, so its centre stays
 -- this high above the roof of your car, or above the top of your podium crown when you have one.
-local ARROW_ROOF_CLEARANCE = 0.5
-local ARROW_CROWN_CLEARANCE = 0.6
-local ARROW_PROP_MARGIN = 0.1 -- a prop's position is its origin, so its mesh reaches a bit higher
-local ARROW_PROP_MAX = 1.5 -- anything higher above the box is a bad reading, not a roof prop
-local ARROW_PROP_REFRESH = 2 -- seconds between prop measurements
-local arrowProps = {vehID = nil, above = 0, age = math.huge} -- how far roof props stick out above the node box
+-- One table for all of it: the client file is close to Lua's limit of 200 top-level locals.
+local arrowHeight = {
+	roofClearance = 0.5,
+	crownClearance = 0.6,
+	propMargin = 0.1, -- a prop's position is its origin, so its mesh reaches a bit higher
+	propMax = 1.5, -- anything higher above the box is a bad reading, not a roof prop
+	propRefresh = 2, -- seconds between prop measurements
+	vehID = nil, above = 0, age = math.huge, -- how far roof props stick out above the node box, and when it was measured
+}
 
 -- Highest point of the car's meshes above its node box top: getSpawnWorldOOBB() only covers the nodes, so
 -- props on the roof (light bars, racks, signs) stick out above it. Uses the vehicle's world box, which
 -- covers its meshes, and the live position of every prop. 0 when nothing sticks out.
-local function arrowPropsAboveBox(veh, boxTop)
+function arrowHeight.propsAboveBox(veh, boxTop)
 	local highest = boxTop
 	local ok, worldBox = pcall(veh.getWorldBox, veh)
 	if ok and worldBox and worldBox.maxExtents then highest = math.max(highest, worldBox.maxExtents.z) end
@@ -1136,29 +1139,30 @@ local function arrowPropsAboveBox(veh, boxTop)
 			local okProp, z = pcall(function()
 				return veh:getProp(prop.pid):getLiveTransformWorld():getColumn(3).z + vehZ
 			end)
-			if okProp and type(z) == "number" then highest = math.max(highest, z + ARROW_PROP_MARGIN) end
+			if okProp and type(z) == "number" then highest = math.max(highest, z + arrowHeight.propMargin) end
 		end
 	end
 	local above = highest - boxTop
-	if above > ARROW_PROP_MAX then return 0 end
+	if above > arrowHeight.propMax then return 0 end
 	return math.max(0, above)
 end
 
 -- Roof props sit below the car when it is on its side or roof, so they only count while it is upright.
 -- Measured on the first frame for a car, then every few seconds while it is upright and nearly still,
 -- where the meshes and the node box agree; in between the stored offset just rides on the box top.
-local function arrowRoofProps(dt, veh, boxTop, uprightness)
+function arrowHeight.roofProps(dt, veh, boxTop, uprightness)
+	local h = arrowHeight
 	local vehID = veh:getID()
-	if arrowProps.vehID ~= vehID then
-		arrowProps.vehID, arrowProps.above, arrowProps.age = vehID, 0, math.huge
+	if h.vehID ~= vehID then
+		h.vehID, h.above, h.age = vehID, 0, math.huge
 	end
-	local firstReading = arrowProps.age == math.huge
-	arrowProps.age = arrowProps.age + dt
-	if arrowProps.age >= ARROW_PROP_REFRESH and uprightness > 0.9 and (firstReading or veh:getVelocity():length() < 3) then
-		arrowProps.above = arrowPropsAboveBox(veh, boxTop)
-		arrowProps.age = 0
+	local firstReading = h.age == math.huge
+	h.age = h.age + dt
+	if h.age >= h.propRefresh and uprightness > 0.9 and (firstReading or veh:getVelocity():length() < 3) then
+		h.above = h.propsAboveBox(veh, boxTop)
+		h.age = 0
 	end
-	return arrowProps.above * clamp((uprightness - 0.5) * 2, 0, 1) -- fades out as the car tips over, no jump
+	return h.above * clamp((uprightness - 0.5) * 2, 0, 1) -- fades out as the car tips over, no jump
 end
 
 local function sumoOwnCrownTop(vehPos) -- top of the podium crown on this car (sumoCrown1-3), or nil
@@ -1197,9 +1201,9 @@ local function drawSafezoneArrow(dt, isInsideSafezone, vehBox, veh)
 	-- highest point of the car, also when it is on its side or roof
 	local vehPos, half = vehBox:getCenter(), vehBox:getHalfExtents()
 	local roof = vehPos.z + math.abs(vehBox:getAxis(0).z) * half.x + math.abs(vehBox:getAxis(1).z) * half.y + math.abs(vehBox:getAxis(2).z) * half.z
-	if veh then roof = roof + arrowRoofProps(dt, veh, roof, vehBox:getAxis(2).z) end -- plus props on the roof
+	if veh then roof = roof + arrowHeight.roofProps(dt, veh, roof, vehBox:getAxis(2).z) end -- plus props on the roof
 	local crownTop = sumoOwnCrownTop(vehPos)
-	anchor.z = math.max(anchor.z, roof + ARROW_ROOF_CLEARANCE, crownTop and crownTop + ARROW_CROWN_CLEARANCE or -math.huge)
+	anchor.z = math.max(anchor.z, roof + arrowHeight.roofClearance, crownTop and crownTop + arrowHeight.crownClearance or -math.huge)
 	anchor.z = anchor.z + math.sin(arrowTime * 3) * 0.06 -- bob
 
 	local toGoal = goalPos - anchor
