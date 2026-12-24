@@ -115,7 +115,7 @@ def load(shape):
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
-verts, faces, triggers, lights = [], [], [], []
+verts, faces, triggers, lights, placed = [], [], [], [], []
 low, high = Vector((1e9,) * 3), Vector((-1e9,) * 3)
 for entry in (json.loads(l) for l in (DATA / "arenas" / ARENA / "obstacles.prefab.json").read_text().splitlines()):
     if entry["class"] == "BeamNGTrigger":
@@ -141,6 +141,7 @@ for entry in (json.loads(l) for l in (DATA / "arenas" / ARENA / "obstacles.prefa
     if not collision:
         fail(f"{entry['shapeName']} is solid but has no collision mesh")
         continue
+    placed.append((entry["shapeName"], matrix))
     offset = len(verts)
     verts += [matrix @ v.co for v in collision.vertices]
     faces += [[offset + i for i in p.vertices] for p in collision.polygons]
@@ -251,6 +252,38 @@ def drive(label, path, z=0.0, most=0.45):
         fail(f"{label}: {steepest * 100:.0f}% is too steep")
 
 
+def push_off(label, start, out, z, reach):
+    """Slides sideways off an edge: no wall to run into or to end up on top of, only a gentle lip, then down"""
+    step, height, lip = 0.02, z, 0
+    for i in range(int(reach / step) + 1):
+        found = ground(start[0] + out[0] * i * step, start[1] + out[1] * i * step, z + 1.5)
+        if found is None or found < z - 1.5:
+            print(f"EDGE {label}: ok, lip of {lip * 100:.0f} cm")
+            return
+        if found - height > 0.4 * step + 0.004:
+            return fail(f"{label}: wall of {found - height:.2f} m, {i * step:.2f} m out")
+        height, lip = found, max(lip, found - z)
+        if lip > 0.25:
+            return fail(f"{label}: lip of more than 25 cm, cars get stuck on top")
+    fail(f"{label}: no way down within {reach} m")
+
+
+def check_bridges(*names):
+    """A car can be pushed off both sides of these, all along the middle part"""
+    before = len(problems)
+    for shape, matrix in placed:
+        if Path(shape).stem not in names:
+            continue
+        reach = max(v.co.x for v in models[shape][1].vertices)
+        for k in range(-3, 4):
+            for s in (-1, 1):
+                spot = matrix @ Vector((reach * 0.2 * k, 0, 0))
+                out = (matrix.to_3x3() @ Vector((0, s, 0))).normalized()
+                z = ground(spot.x, spot.y, spot.z + 4)
+                push_off(f"{Path(shape).stem} at {spot.x:.0f}, {spot.y:.0f}, side {s}", spot, out, z, 6)
+    print(f"BRIDGES {len(problems) - before} places to get stuck")
+
+
 def line(*corners):
     path = []
     for a, b in zip(corners, corners[1:]):
@@ -357,6 +390,7 @@ def setup_render(sky, sun_color, sun_energy):
 
 
 def moon_base():
+    check_bridges("gaCauseway17", "gaCauseway29")
     for k in range(6):
         t = 60 * k
         a, b = polar(t, 57.2), polar(t + 60, 57.2)
@@ -441,6 +475,7 @@ def volcano_climb():
 
 
 def pirate_cove():
+    check_bridges("gaRopeBridge33", "gaRopeBridge51")
     for k in range(4):
         t, d = 90 * k, 84
         ship = lambda along: polar(t, d + 2.5, along)
