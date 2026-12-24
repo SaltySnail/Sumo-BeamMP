@@ -342,19 +342,7 @@ def yule_log():
 def north_pole():
     for k in range(5):
         drive(f"bridge to floe {k + 1}", polar(72 * k, 7), polar(72 * k, 42.5 if k % 2 == 0 else 46))
-        a, b = Vector(polar(72 * k, 40)), Vector(polar(72 * k + 72, 40))
-        d = (b - a).normalized()
-        misses = [ground(*(a + d * i * 0.05)) is None for i in range(int((b - a).length / 0.05))]
-        cracks, run = [], 0
-        for miss in misses + [False]:
-            if miss:
-                run += 0.05
-            elif run:
-                cracks.append(round(run, 2))
-                run = 0
-        print(f"CRACKS from floe {k + 1}: {cracks} m")
-        if len(cracks) != 2 or not all(1.0 < c < 3.2 for c in cracks):
-            fail(f"cracks from floe {k + 1} are {cracks} m")
+        drive(f"floe {k + 1} over the small one to the next", polar(72 * k, 40), polar(72 * k + 72, 40))
     return [("overview", (-58, -92, 56), (0, 6, -2), 28), ("floe", (17, -30, 6), (39, 6, 2), 22), ("pole", (-24, -24, 5.5), (4, 6, 7.5), 20)]
 
 

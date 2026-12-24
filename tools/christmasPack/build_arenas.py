@@ -238,7 +238,7 @@ def yule_log():
 
 
 def north_pole():
-    """Ice floes around the North Pole: slippery bridges to the middle, cracks to jump along the outside"""
+    """Ice floes around the North Pole: slippery bridges to the middle and along the outside"""
     a, d = Arena(), 40.0
     a.put("FloeBig", 0, 0)
     a.put("NorthPole", 0, 0, turn=36)
@@ -247,6 +247,8 @@ def north_pole():
         a.put("Floe", *at(t, d), turn=t)
         a.put("IceBridge", *at(t, 23), turn=t)
         a.put("FloeSmall", *at(t + 36, d * cos(radians(36))), turn=t + 36)
+        for s in (-1, 1):  # from the small floe to the big ones on both sides of it
+            a.put("IceBridgeShort", *at(t + 36, d * cos(radians(36)), s * 9.5), turn=t + 126)
         a.goal(*at(t, d))
         if k < 3:
             a.goal(*at(t * 2 + 36, d * cos(radians(36))))
