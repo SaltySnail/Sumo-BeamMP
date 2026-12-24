@@ -1258,6 +1258,9 @@ function sumo(player, argument)
 		local number = tonumber(string.sub(argument,11,10000))
 		roundLength = number * 60
 		print("Sumo game time limit is now: " .. roundLength)
+	elseif argument == "unlimited boost true" or argument == "unlimited boost false" then -- debug, for taking pictures of the holiday cars
+		MP.TriggerClientEvent(-1, "setSumoUnlimitedBoost", string.sub(argument, 17, 10000))
+		MP.SendChatMessage(player.playerID, "Unlimited boost: " .. string.sub(argument, 17, 10000))
 	elseif string.find(argument, "^crowns %S") then
 		local value = string.sub(argument,8,10000)
 		if value == "true" or value == "false" then
