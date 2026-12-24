@@ -2820,6 +2820,7 @@
         ]
     },
     "SpiralTree": {
+        "safezoneTime": 60,
         "goals": [
             {
                 "x": -64.7,
