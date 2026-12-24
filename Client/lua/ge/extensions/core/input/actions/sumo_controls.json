@@ -1,4 +1,9 @@
 {
     "ToggleSumoMenu":{"cat":"gameplay","order":1,"ctx":"tlua","onDown":"Sumo.onToggleSumoMenu()", "isCentered":true, "title": "Toggle Sumo menu", "desc": "This lets you open up the menu to let you configure settings for the Sumo gamemode" },
-    "ToggleSumoAdminMenu":{"cat":"gameplay","order":2,"ctx":"tlua","onDown":"Sumo.onToggleSumoAdminMenu()", "isCentered":true, "title": "Toggle Sumo admin menu", "desc": "Opens the Sumo admin menu to run games and edit arenas, only for admins" }
+    "ToggleSumoAdminMenu":{"cat":"gameplay","order":2,"ctx":"tlua","onDown":"Sumo.onToggleSumoAdminMenu()", "isCentered":true, "title": "Toggle Sumo admin menu", "desc": "Opens the Sumo admin menu to run games and edit arenas, only for admins" },
+    "SumoSelectorUp":{"cat":"gameplay","order":3,"ctx":"tlua","actionMap":"SumoSelector","onDown":"if Sumo then Sumo.onSelectorKey('up') end", "title": "Sumo selector: up", "desc": "Moves the highlight up in the Sumo arena vote and vehicle selection" },
+    "SumoSelectorDown":{"cat":"gameplay","order":4,"ctx":"tlua","actionMap":"SumoSelector","onDown":"if Sumo then Sumo.onSelectorKey('down') end", "title": "Sumo selector: down", "desc": "Moves the highlight down in the Sumo arena vote and vehicle selection" },
+    "SumoSelectorLeft":{"cat":"gameplay","order":5,"ctx":"tlua","actionMap":"SumoSelector","onDown":"if Sumo then Sumo.onSelectorKey('left') end", "title": "Sumo selector: left", "desc": "Moves the highlight left in the Sumo arena vote and vehicle selection" },
+    "SumoSelectorRight":{"cat":"gameplay","order":6,"ctx":"tlua","actionMap":"SumoSelector","onDown":"if Sumo then Sumo.onSelectorKey('right') end", "title": "Sumo selector: right", "desc": "Moves the highlight right in the Sumo arena vote and vehicle selection" },
+    "SumoSelectorSelect":{"cat":"gameplay","order":7,"ctx":"tlua","actionMap":"SumoSelector","onDown":"if Sumo then Sumo.onSelectorKey('select') end", "title": "Sumo selector: select", "desc": "Picks the highlighted arena or vehicle in the Sumo arena vote and vehicle selection" }
 }

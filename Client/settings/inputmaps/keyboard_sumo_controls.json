@@ -1,6 +1,11 @@
 {
   "bindings": [
     {"action": "ToggleSumoMenu", "control": "ctrl s"},
-    {"action": "ToggleSumoAdminMenu", "control": "ctrl shift s"}
+    {"action": "ToggleSumoAdminMenu", "control": "ctrl shift s"},
+    {"action": "SumoSelectorUp", "control": "up"},
+    {"action": "SumoSelectorDown", "control": "down"},
+    {"action": "SumoSelectorLeft", "control": "left"},
+    {"action": "SumoSelectorRight", "control": "right"},
+    {"action": "SumoSelectorSelect", "control": "enter"}
   ]
 }
