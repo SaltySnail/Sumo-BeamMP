@@ -27,6 +27,8 @@ HeliCam = {
 	setAllInOne = function() heliSpawned = true camera = "helicam" end,
 	despawnHeli = function() heliSpawned = false end,
 	toggleUiRender = function() end,
+	setAltitude = function() end,
+	setRadius = function() end,
 }
 function getObjectByID() return nil end -- the car is irrelevant here
 MPConfig = { getNickname = function() return "me" end }
