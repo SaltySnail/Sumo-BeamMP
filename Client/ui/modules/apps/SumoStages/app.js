@@ -85,7 +85,7 @@ angular.module('beamng.apps')
             <div class="ss-card-foot">{{opt.votes}} vote{{opt.votes === 1 ? '' : 's'}}</div>
           </div>
         </div>
-        <div class="ss-hint">Click an arena or use the arrow keys and Enter to vote, you can change your vote until the timer runs out. Ties are decided randomly.</div>
+        <div class="ss-hint">Click an arena to vote, or use the arrow keys and Enter or a controller. You can change your vote until the timer runs out. Ties are decided randomly.</div>
       </div>
 
       <!-- Vehicle selection -->

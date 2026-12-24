@@ -71,4 +71,9 @@ const bindings = read('Client/settings/inputmaps/keyboard_sumo_controls.json').b
 bindings.forEach(b => assert.ok(actions[b.action], b.action))
 assert.deepStrictEqual(bindings.filter(b => actions[b.action].actionMap === 'SumoSelector').map(b => b.control).sort(), ['down', 'enter', 'left', 'right', 'up'])
 
+const pads = fs.readdirSync(path.join(root, 'Client/settings/inputmaps')).filter(file => /_sumo_controls\.json$/.test(file) && !file.startsWith('keyboard'))
+assert.strictEqual(pads.length, 7)
+const selectorActions = Object.keys(actions).filter(name => actions[name].actionMap === 'SumoSelector').sort()
+pads.forEach(file => assert.deepStrictEqual(read('Client/settings/inputmaps/' + file).bindings.map(b => b.action).sort(), selectorActions, file))
+
 console.log('selectorKeys: all tests passed')

@@ -1,0 +1,11 @@
+{
+  "bindings": [
+    {"action": "SumoSelectorUp", "control": "upov"},
+    {"action": "SumoSelectorDown", "control": "dpov"},
+    {"action": "SumoSelectorLeft", "control": "lpov"},
+    {"action": "SumoSelectorRight", "control": "rpov"},
+    {"action": "SumoSelectorSelect", "control": "button1"},
+    {"action": "SumoSelectorStickX", "control": "xaxis", "deadzoneResting": 0.1},
+    {"action": "SumoSelectorStickY", "control": "yaxis", "deadzoneResting": 0.1, "isInverted": true}
+  ]
+}
