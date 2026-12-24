@@ -1,0 +1,42 @@
+{
+"boostfx_space": {
+    "information":{
+        "authors":"Sideswipe, Sumo",
+        "name":"Space Boost (three charges)",
+        "value":0,
+    },
+
+    "slotType" : "sunburst2_mod",
+
+    "controller": [
+        ["fileName"],
+        ["ab3", {"motorstorm":false, "multitank":3, "superBoost":true, "startingTanks":1, "startingPercent":0.05, "physBoostStrength":5,
+                 "physBoostSpeed":0, "physBoostSpeedWidth":25, "engBoostStrengthBase":0, "engBoostStrengthMax":0, "delayTime":0.4, "lockoutTime":0.75,
+                 "useTime":1.2, "chargeSlipAngle":30, "chargeSlipMinSpeed":2, "chargeSlipMaxSpeed":7, "chargeSlipTime":3, "chargeAirTime":1.5,
+                 "chargeAirMinTime":0.2, "soundVolume":1.5, "soundSuper":"file:>art>sound>boost>PowerBoost2.mp3", "flameCount":1}],
+    ],
+
+    "flexbodies": [
+        ["mesh", "[group]:", "nonFlexMaterials"],
+        ["tp_rover", ["sunburst2_body"], [], {"pos":{"x":0, "y":0.4, "z":1.385}, "rot":{"x":0, "y":0, "z":0}, "scale":{"x":1, "y":1, "z":1}}],
+    ],
+
+    "props": [
+        ["func", "mesh", "idRef:", "idX:", "idY:", "baseRotation", "rotation", "translation", "min", "max", "offset", "multiplier"],
+        ["ab_rot", "ab_flame_1", "f4r","f4l","f14r", {"x":245, "y":0, "z":140}, {"x":0, "y":360, "z":0}, {"x":0, "y":0, "z":0}, 0, 1, 0, 1, {"baseTranslation":{"x":0.70, "y":-1.205, "z":0.2175}}],
+    ],
+
+    "glowMap": {
+        "mat_ab_1a":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>9) and 1 or 0"}, "off":"invis", "on":"mat_ab_cyanzap"},
+        "mat_ab_1b":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=8 and ab_flamesize_1<9) and 1 or 0"}, "off":"invis", "on":"mat_ab_cyanzap"},
+        "mat_ab_1c":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=7 and ab_flamesize_1<8) and 1 or 0"}, "off":"invis", "on":"mat_ab_cyanzap"},
+        "mat_ab_1d":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=6 and ab_flamesize_1<7) and 1 or 0"}, "off":"invis", "on":"mat_ab_cyanzap"},
+        "mat_ab_1e":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=5 and ab_flamesize_1<6) and 1 or 0"}, "off":"invis", "on":"mat_ab_cyanzap"},
+        "mat_ab_1f":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=4 and ab_flamesize_1<5) and 1 or 0"}, "off":"invis", "on":"mat_ab_cyanzap"},
+        "mat_ab_1g":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=3 and ab_flamesize_1<4) and 1 or 0"}, "off":"invis", "on":"mat_ab_cyanzap"},
+        "mat_ab_1h":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=2 and ab_flamesize_1<3) and 1 or 0"}, "off":"invis", "on":"mat_ab_cyanzap"},
+        "mat_ab_1i":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=1 and ab_flamesize_1<2) and 1 or 0"}, "off":"invis", "on":"mat_ab_cyanzap"},
+        "mat_ab_1j":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>0 and ab_flamesize_1<1) and 1 or 0"}, "off":"invis", "on":"mat_ab_cyanzap"},
+    },
+},
+}
