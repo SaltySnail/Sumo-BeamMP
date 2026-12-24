@@ -2578,18 +2578,17 @@ local function requestSumoStageUi() -- called by the SumoStages app when it is (
 	if not stageReceived and TriggerServerEvent then TriggerServerEvent("requestSumoStage", "nil") end
 end
 
--- Arrow keys and Enter, or a controller, in the arena vote and vehicle selection. Their actions are in the SumoSelector action map
--- (sumo_controls.json), which is only on while one of those screens is shown, so the keys still drive the car otherwise.
+-- Arrow keys and Enter, or a controller's d-pad and A/Cross, in the arena vote and vehicle selection.
+-- Their actions are in the SumoSelector action map (sumo_controls.json), which is only on while one of those screens is shown, so the keys still work as usual otherwise.
+-- The stick and triggers are left alone: you can drive around while choosing.
 -- It's off while a menu of the game is open, which uses the same keys.
 M.selectorShown = false
 M.selectorKeysOn = false
-M.selectorStickAxis = nil -- axis of the left stick that is pushed, until it's back near the center
 
 function M.updateSelectorKeys(gameMenuOpen)
 	local on = M.selectorShown and not gameMenuOpen
 	if on == M.selectorKeysOn then return end
 	M.selectorKeysOn = on
-	M.selectorStickAxis = nil
 	if on then pushActionMapHighestPriority("SumoSelector") else popActionMap("SumoSelector") end
 end
 
@@ -2604,19 +2603,6 @@ end
 
 function M.onSelectorKey(key) -- up, down, left, right or select
 	guihooks.trigger('sumoSelectorKey', key)
-end
-
-function M.onSelectorStick(axis, value) -- x or y, -1 to 1: one step per push, with the thresholds of the game's own menus
-	if M.selectorStickAxis == axis then
-		if math.abs(value) < 0.35 then M.selectorStickAxis = nil end
-	elseif not M.selectorStickAxis and math.abs(value) > 0.5 then
-		M.selectorStickAxis = axis
-		if axis == "x" then
-			M.onSelectorKey(value > 0 and "right" or "left")
-		else
-			M.onSelectorKey(value > 0 and "up" or "down")
-		end
-	end
 end
 
 local function sumoChooseVehicle(index)
