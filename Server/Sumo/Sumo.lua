@@ -1790,9 +1790,7 @@ function onSumoPlayerExplode(playerID)
 	player.diedAt = gameState.time -- for the car stats survival time
 	player.dead = true
 	local state = refereeStates[playerName]
-	if refereeMode ~= "off" and state and not state.exploded and (state.outOfBounds or 0) == 0 then
-		refereeLog(playerName, "early death", "reported their own death, but the server doesn't see them out of bounds")
-	end
+	if state and not state.exploded then state.confirmDeath = true end -- sumoRefereeTick looks whether they really fell
 end
 
 function markSumoVehicleToExplode(playerID)
@@ -1831,13 +1829,13 @@ function startSumoReferee() -- a new round starts in arena
 	end
 end
 
-function killSumoPlayer(name, reason) -- only used when the referee enforces
+function killSumoPlayer(name, reason) -- the referee takes a player out of the round
 	local player = gameState.players[name]
 	if not player or player.dead then return end
 	player.dead = true
 	player.diedAt = gameState.time
 	if refereeStates[name] then refereeStates[name].exploded = true end
-	print("[referee enforce] " .. tostring(gameState.time) .. "s " .. name .. " is out: " .. reason)
+	print("[referee " .. refereeMode .. "] " .. tostring(gameState.time) .. "s " .. name .. " is out: " .. reason)
 	MP.TriggerClientEvent(-1, "explodeSumoCar", name)
 end
 
@@ -1852,22 +1850,34 @@ end
 
 function sumoRefereeTick(clientID)
 	if clientID ~= nil then return end -- sent by a client, timers pass nothing
-	if refereeMode == "off" or not gameState.gameRunning or gameState.gameEnding or (gameState.time or 0) <= 0 then return end
+	if refereeMode == "off" or not gameState.gameRunning or (gameState.time or 0) <= 0 then return end
 	for playerID, name in pairs(MP.GetPlayers() or {}) do
 		local player = gameState.players[name]
-		if player then
+		-- once the round is ending only the last death still has to be confirmed
+		if player and (not gameState.gameEnding or refereeStates[name] and refereeStates[name].confirmDeath) then
 			local state = refereeStates[name] or {}
 			refereeStates[name] = state
 			local hasCar = findSumoCar(playerID, state)
 			local position = hasCar and SumoReferee.readPosition((MP.GetPositionRaw(playerID, state.vehID))) or nil
 			local reason, jump = SumoReferee.check(state, hasCar, position, refereeBounds)
 			if jump then refereeLog(name, "jump", "moved at " .. floor(jump) .. " m/s, that is probably a teleport") end
+			if state.confirmDeath then
+				local result = SumoReferee.confirmDeath(state)
+				if result then state.confirmDeath = nil end
+				if result == "unseen" then
+					local p = state.pos or {}
+					refereeLog(name, "early death", string.format("reported their own death, but the server didn't see them out of bounds (car %.1f %.1f %.1f)",
+						p.x or 0, p.y or 0, p.z or 0))
+				end
+			end
 			if player.dead then
 				if SumoReferee.isDrivingWhileDead(state) then
 					refereeLog(name, "dead driving", "keeps driving after dying")
 					if refereeMode == "enforce" then MP.RemoveVehicle(playerID, state.vehID) end
 				end
-			elseif reason and refereeMode == "enforce" then
+			elseif reason and (refereeMode == "enforce" or reason == "no car") then
+				-- a missing car counts in log mode too: the server is sure about it, and no client would ever report it,
+				-- so the player would score until the end of the round
 				killSumoPlayer(name, reason)
 			elseif reason then
 				state.unreported = (state.unreported or 0) + 1
