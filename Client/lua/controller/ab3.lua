@@ -25,6 +25,7 @@ local abUsedEver = false -- keeping track of this was really useful before, we s
 local useTimer = 0
 local delayTimer = 0
 local dontPlayNopeSoundSwitch = false
+local unlimitedBoost = false -- debug: the tank never empties (/sumo unlimited boost true), one tap boosts until you brake
 
 -- universal vars
 local airTime = 0
@@ -99,6 +100,10 @@ end
 
 local function abInputUp()
 	abInputActive = false
+end
+
+local function setUnlimitedBoost(enabled)
+	unlimitedBoost = enabled == true
 end
 
 -- yes this works lol
@@ -601,6 +606,8 @@ local function updateGFX(dt)
 		end
 	end
 		
+	if unlimitedBoost then tank = 1 end -- before the check below, or the full tank sound repeats every frame
+
 	if tunables.multitank > 0 then
 		if tank < 1 then soundPlayed.tank = false soundPlayed.alltanks = false end
 	else
@@ -693,5 +700,6 @@ M.updateGFX = updateGFX
 
 M.abInputDown = abInputDown
 M.abInputUp = abInputUp
+M.setUnlimitedBoost = setUnlimitedBoost
 
 return M
