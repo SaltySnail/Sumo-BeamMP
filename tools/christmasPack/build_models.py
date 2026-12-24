@@ -839,7 +839,7 @@ def nutcracker():
         shoulder = T((0, s * 1.75, 6.7))
         m.ball((0, 0, 0), 0.55, "xp_gold", n=14, scale=(1, 1, 0.75), matrix=shoulder)
         m.tube([(0, 0, 0), (0, s * 0.15, -2.2)], [0.42, 0.36], "xp_red", n=14, matrix=shoulder)
-        m.tube([(0, s * 0.13, -1.9), (0, s * 0.15, -2.2)], 0.42, "xp_gold", n=14, matrix=shoulder)
+        m.tube([(0, s * 0.13, -1.9), (0, s * 0.15, -2.24)], 0.42, "xp_gold", n=14, matrix=shoulder)
         m.ball((0, s * 0.16, -2.5), 0.38, "xp_cream", n=12, matrix=shoulder)
         m.ball((0.95, s * 0.42, 8.55), 0.17, "xp_icing", n=10)
         m.ball((1.08, s * 0.42, 8.55), 0.09, "xp_dark", n=8)
