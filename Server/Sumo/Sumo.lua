@@ -86,6 +86,7 @@ local AUTO_START_WAIT_TIME = 30 -- seconds between rounds in auto mode
 local stage = {name = "idle"}
 local vehicleChoices = {} -- player name -> config path picked during vehicle selection
 local classPreselected = false -- the class was already picked for the vehicle selection
+local sentPickToJoin = nil -- the last join rule the clients were told, see isSumoPickToJoin
 local vehicleOptionCache = {}
 local sumoAdmins = {} -- player names that are always admin (settings.json "admins")
 local adminPassword = "" -- players can make themselves admin with "/sumo admin <password>" (settings.json "adminPassword")
@@ -620,21 +621,61 @@ function updateSumoStage(fields)
 end
 
 function requestSumoStage(playerID)
+	MP.TriggerClientEvent(playerID, "setSumoPickToJoin", tostring(isSumoPickToJoin()))
 	MP.TriggerClientEvent(playerID, "setSumoStage", Util.JsonEncode(stage))
 end
 
-local function isSumoParticipant(ID, Name)
-	return MP.IsPlayerConnected(ID) and (MP.GetPlayerVehicles(ID) or playerJoinsNextRound[Name])
+-- Who plays. With random vehicles and the vehicle selection on, picking a car in the selection joins the round.
+-- Players that already have a car are in without a pick too, they get a random car.
+-- Otherwise having a car or the "Join next round" toggle signs a player up.
+function isSumoPickToJoin()
+	if not randomVehicles or not vehicleSelection then return false end
+	for _, configs in pairs(allowedConfigs) do
+		if #configs > 0 then return true end
+	end
+	return false -- there is nothing to pick from
 end
 
-local function getSumoParticipants()
+local function isSumoSignedUp(ID, Name)
+	return MP.IsPlayerConnected(ID) and (MP.GetPlayerVehicles(ID) or playerJoinsNextRound[Name]) and true or false
+end
+
+local function hasPickedSumoVehicle(ID, Name)
+	return MP.IsPlayerConnected(ID) and vehicleChoices[Name] ~= nil
+end
+
+local function hasSumoVehicle(ID)
+	return MP.IsPlayerConnected(ID) and MP.GetPlayerVehicles(ID) and true or false
+end
+
+local function joinsSumoPickRound(ID, Name)
+	return hasPickedSumoVehicle(ID, Name) or hasSumoVehicle(ID)
+end
+
+local function isInSumoRound(ID, Name) -- during a round
+	if not gameState.pickToJoin then return isSumoSignedUp(ID, Name) end
+	return MP.IsPlayerConnected(ID) and gameState.players[Name] ~= nil
+end
+
+local function getSumoPlayerNames(condition) -- the connected players, only those that meet the condition when there is one
 	local names = {}
 	for ID, Name in pairs(MP.GetPlayers()) do
-		if isSumoParticipant(ID, Name) then
+		if MP.IsPlayerConnected(ID) and (not condition or condition(ID, Name)) then
 			table.insert(names, Name)
 		end
 	end
 	return names
+end
+
+local function countSumoCandidates() -- players that count towards starting a round: everyone can still pick a car in the selection
+	return #getSumoPlayerNames(not isSumoPickToJoin() and isSumoSignedUp or nil)
+end
+
+local function syncSumoPickToJoin() -- tells the clients when the join rule changed, they hide the toggle when it does nothing
+	local pickToJoin = isSumoPickToJoin()
+	if pickToJoin == sentPickToJoin then return end
+	sentPickToJoin = pickToJoin
+	MP.TriggerClientEvent(-1, "setSumoPickToJoin", tostring(pickToJoin))
 end
 
 local function pickSumoClass()
@@ -721,25 +762,40 @@ function startSumoVehicleSelect()
 		arena = arena,
 		options = options,
 		picks = {},
-		players = getSumoParticipants()
+		players = getSumoPlayerNames(),
+		withCar = getSumoPlayerNames(hasSumoVehicle) -- in without a pick
 	})
-	MP.SendChatMessage(-1, "Choose your vehicle! This round's class is " .. class .. ".")
+	MP.SendChatMessage(-1, "Pick a car to join the round! This round's class is " .. class .. ". Already have a car? Then you get a random one if you don't pick.")
+end
+
+local function cancelSumoVehicleSelect(message)
+	classPreselected = false
+	vehicleChoices = {}
+	setSumoStage("idle")
+	MP.SendChatMessage(-1, message)
 end
 
 local function tickSumoVehicleSelect()
-	if #getSumoParticipants() < playersNeededForGame then
-		classPreselected = false
-		vehicleChoices = {}
-		setSumoStage("idle")
-		MP.SendChatMessage(-1, "Not enough players left, the round was cancelled.")
+	if not randomVehicles then
+		cancelSumoVehicleSelect("Random vehicles were turned off, the round was cancelled.")
+		return
+	end
+	local players = getSumoPlayerNames()
+	if #players < playersNeededForGame then
+		cancelSumoVehicleSelect("Not enough players left, the round was cancelled.")
 		return
 	end
 	local timeLeft = (stage.timeLeft or 0) - 1
 	if timeLeft <= 0 then
+		local joining = #getSumoPlayerNames(joinsSumoPickRound)
+		if joining < playersNeededForGame then
+			cancelSumoVehicleSelect("Not enough players joined (" .. joining .. " of the " .. playersNeededForGame .. " needed), the round was cancelled.")
+			return
+		end
 		sumoGameSetup()
 		return
 	end
-	updateSumoStage({timeLeft = timeLeft, players = getSumoParticipants()})
+	updateSumoStage({timeLeft = timeLeft, players = players, withCar = getSumoPlayerNames(hasSumoVehicle)})
 end
 
 function sumoChooseVehicle(playerID, data)
@@ -752,8 +808,8 @@ function sumoChooseVehicle(playerID, data)
 	local picks = stage.picks or {}
 	picks[name] = index
 	updateSumoStage({picks = picks})
-	for _, participant in ipairs(stage.players or {}) do
-		if not picks[participant] then return end
+	for _, connected in ipairs(getSumoPlayerNames()) do
+		if not picks[connected] then return end
 	end
 	if stage.timeLeft and stage.timeLeft > 3 then -- everyone picked, no need to keep waiting
 		updateSumoStage({timeLeft = 3})
@@ -888,12 +944,9 @@ function sumoGameSetup()
 		flagTint = defaultFlagTint,
 		distancecolor = defaultDistancecolor
 		}
-	local playerCount = 0
-	for ID,Player in pairs(MP.GetPlayers()) do
-		if MP.IsPlayerConnected(ID) and (MP.GetPlayerVehicles(ID) or playerJoinsNextRound[Player]) then
-			playerCount = playerCount + 1
-		end
-	end
+	gameState.pickToJoin = stage.name == "vehicleSelect" -- the players that picked or already have a car are in, the others sit out
+	local joinsRound = gameState.pickToJoin and joinsSumoPickRound or isSumoSignedUp
+	local playerCount = #getSumoPlayerNames(joinsRound)
 	if playerCount % 2 == 0 then
 		teamSize = playerCount / 2
 	elseif playerCount % 3 == 0 then
@@ -931,7 +984,7 @@ function sumoGameSetup()
 		--print(dump(possibleConfigs))
 		if MP.IsPlayerConnected(ID) then
 			local player = {}
-			if randomVehicles and (MP.GetPlayerVehicles(ID) or playerJoinsNextRound[Name]) then		
+			if randomVehicles and joinsRound(ID, Name) then
 				if not gameState then gameState = {} end
 				if not gameState.players then gameState.players = {} end
 				if not gameState.players[Name] then gameState.players[Name] = {} end
@@ -961,7 +1014,7 @@ function sumoGameSetup()
 				if chosenConfig then table.remove(possibleConfigs, chosenConfig) end
 				--print("Chosen config: " .. dump(gameState.players[Name].chosenConfig))
 			end
-			if MP.GetPlayerVehicles(ID) then
+			if joinsRound(ID, Name) and (randomVehicles or MP.GetPlayerVehicles(ID)) then -- without random vehicles you need your own car
 				if not gameState then gameState = {} end
 				if not gameState.players then gameState.players = {} end
 				if not gameState.players[Name] then gameState.players[Name] = {} end
@@ -1193,7 +1246,7 @@ function sumo(player, argument)
 		MP.SendChatMessage(player.playerID, "\"/sumo edit\" to show the current arena so you can edit its obstacles in the World Editor.")
 		MP.SendChatMessage(player.playerID, "\"/sumo save obstacles \'arena\' \" to save your edited obstacles to the server and update them for everyone (defaults to the current arena).")
 		MP.SendChatMessage(player.playerID, "\"/sumo reload arenas\" to reload all arena files from the server's Data folder.")
-		MP.SendChatMessage(player.playerID, "\"/sumo vehicle select \'true/false\' \" to let players pick a vehicle of the random class before a round.")
+		MP.SendChatMessage(player.playerID, "\"/sumo vehicle select \'true/false\' \" to let players pick a vehicle of the random class before a round. No pick: a random one if you already have a car, otherwise you sit out.")
 		MP.SendChatMessage(player.playerID, "\"/sumo crowns \'true/false\' \" to show gold, silver and bronze crowns on the cars of the 3 highest total scores (can be turned off per class in the admin menu).")
 		MP.SendChatMessage(player.playerID, "\"/sumo arena vote \'true/false\' \" to let players vote for the next arena in auto mode.")
 		MP.SendChatMessage(player.playerID, "\"/sumo carstats \'class\' \" to show which cars do best in random vehicle rounds (defaults to the current class).")
@@ -1236,12 +1289,7 @@ function sumo(player, argument)
 			roundLength = number * 60
 			print("Sumo game starting with duration: " .. number)
 		end
-		local playerCount = 0
-		for ID,Player in pairs(MP.GetPlayers()) do
-			if MP.IsPlayerConnected(ID) and (MP.GetPlayerVehicles(ID) or playerJoinsNextRound[Player]) then
-				playerCount = playerCount + 1
-			end
-		end
+		local playerCount = countSumoCandidates()
 		if playerCount < playersNeededForGame then
 			MP.SendChatMessage(player.playerID, "Can't start the game with less than " .. playersNeededForGame .. ".")
 			return 1
@@ -1410,13 +1458,7 @@ end
 function sumoGameRunningLoop()
 	if gameState.time < 0 then
 		if gameState.time > gameState.randomVehicleStartWaitTime + 20 then 
-			local playerCount = 0
-			for ID,Player in pairs(MP.GetPlayers()) do
-				if MP.IsPlayerConnected(ID) and (MP.GetPlayerVehicles(ID) or playerJoinsNextRound[Player]) then
-					print(MP.GetPlayerName(ID) .. " counted as in the game during countdown")
-					playerCount = playerCount + 1
-				end
-			end
+			local playerCount = #getSumoPlayerNames(isInSumoRound)
 			if not gameState.gameEnding and playerCount < playersNeededForGame then
 				sumoGameEnd('manual')
 			end
@@ -1428,7 +1470,7 @@ function sumoGameRunningLoop()
 	if gameState.time < -3 and gameState.time > -10 then
 		local possibleSpawns = {}
 		for ID,Player in pairs(MP.GetPlayers()) do
-			if MP.IsPlayerConnected(ID) and (MP.GetPlayerVehicles(ID) or playerJoinsNextRound[Player]) then
+			if isInSumoRound(ID, Player) then
 				if amountOfSpawnsOnArena and requestedArena and amountOfSpawnsOnArena[arena] then
 					if #possibleSpawns == 0 then
 						for i=1, amountOfSpawnsOnArena[arena] do
@@ -1487,7 +1529,9 @@ function sumoGameRunningLoop()
 	if gameState.gameRunning then
 		if gameState.time == goalEndTime then
 			for playername, explode in pairs(vehiclesToExplode) do
-				if explode then
+				if explode and gameState.pickToJoin and not gameState.players[playername] then -- sitting this round out with a car
+					vehiclesToExplode[playername] = false
+				elseif explode then
 					MP.TriggerClientEvent(-1, "explodeSumoCar", playername)
 					vehiclesToExplode[playername] = false
 				end
@@ -1521,6 +1565,7 @@ end
 
 function sumoTimer()
 	checkSumoDataFiles()
+	syncSumoPickToJoin()
 	if randomVehicles and waitingForVehiclesToSpawn then
 		vehicleSpawnWaitTime = vehicleSpawnWaitTime + 1
 		if vehicleSpawnWaitTime > MAX_VEHICLE_SPAWN_WAIT_TIME then
@@ -1560,12 +1605,7 @@ function sumoTimer()
 	elseif SumoTestRunner.isRunning() then -- no automatic rounds during the tests
 		SumoTestRunner.tick()
 	elseif autoStart and MP.GetPlayerCount() >= playersNeededForGame then
-		local playerCount = 0
-		for ID,Player in pairs(MP.GetPlayers()) do
-			if MP.IsPlayerConnected(ID) and (MP.GetPlayerVehicles(ID) or playerJoinsNextRound[Player]) then
-				playerCount = playerCount + 1
-			end
-		end
+		local playerCount = countSumoCandidates()
 		if playerCount < playersNeededForGame then
 			neededPlayers = playersNeededForGame - playerCount
 			if stage.name == "arenaVote" then -- not enough players anymore, vote again once they are back
@@ -1650,6 +1690,11 @@ function onPlayerDisconnect(playerID)
 	if playerID == testPlayerID then SumoTestRunner.stop("the admin running the tests left") end
 	sendSumoCrowns(-1, nil, MP.GetPlayerName(playerID)) -- their crown goes to the next highest score
 	gameState.players[MP.GetPlayerName(playerID)] = nil
+	vehicleChoices[MP.GetPlayerName(playerID)] = nil
+	if stage.picks and stage.picks[MP.GetPlayerName(playerID)] then
+		stage.picks[MP.GetPlayerName(playerID)] = nil
+		updateSumoStage({picks = stage.picks})
+	end
 	playerJoinsNextRound[MP.GetPlayerName(playerID)] = nil
 end
 
@@ -1686,22 +1731,21 @@ function onVehicleSpawn(spawnConfirmed, playerID, vehID,  data)
 	if (not randomVehicles and gameState and gameState.gameRunning) 
 		or (randomVehicles and gameState and gameState.gameRunning and gameState.time and gameState.randomVehicleStartWaitTime 
 		and gameState.time > (gameState.randomVehicleStartWaitTime + 20)) then -- 20 seconds to allow slower PC's to spawn a car
-		MP.SendChatMessage(playerID, "You can't spawn during a round, press \'ctrl+s\' and check join next round.")
+		if isSumoPickToJoin() then
+			MP.SendChatMessage(playerID, "You can't spawn during a round, pick a car before the next round to join.")
+		else
+			MP.SendChatMessage(playerID, "You can't spawn during a round, press \'ctrl+s\' and check join next round.")
+		end
 		return 1
 	end	
 	if autoStart and not SumoTestRunner.isRunning() then
-		local playerCount = 0
-		for ID,Player in pairs(MP.GetPlayers()) do
-			if MP.IsPlayerConnected(ID) and (MP.GetPlayerVehicles(ID) or playerJoinsNextRound[Player]) then
-				playerCount = playerCount + 1
-			end
-		end
+		local playerCount = countSumoCandidates()
 		neededPlayers = playersNeededForGame - playerCount
 		if neededPlayers < 0 then
 			neededPlayers = 0
 		end
 	end
-	if autoStart and not SumoTestRunner.isRunning() and neededPlayers > 1 then
+	if autoStart and not SumoTestRunner.isRunning() and neededPlayers > 1 and not isSumoPickToJoin() then
 		MP.SendChatMessage(-1, "Not enough players to start a game, " .. neededPlayers - 1 .. " more player(s) need to spawn a car.")
 	end	
 	if waitingForVehicleOf[MP.GetPlayerName(playerID)] then
