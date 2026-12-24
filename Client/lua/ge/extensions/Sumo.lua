@@ -167,6 +167,134 @@ local function getPlayerList()
 	end
 end
 
+-- The spectator helicopter hovers above the car it follows, or below it while the car is upside down in a
+-- reverse gravity zone. HeliCam takes a negative altitude as the distance to keep below the car.
+-- In arenas with a roof it stays between the car and the roof (or the floor, for an upside down car).
+sumoHeli = {
+	DISTANCE = 25, -- m above or below the car, also the radius around it. Less when there is no room
+	JUMP_COOLDOWN = 2, -- s, a car bouncing on the edge of a zone shouldn't make the picture jump every time
+	UPDATE_INTERVAL = 0.25, -- s
+	MAX_BLOCKED = 0.75, -- s, jump to a free spot when a wall is in front of the car for longer than this
+	upsideDownCars = {}, -- by vehicle id, every car that is in a reverse gravity zone
+	target = nil, -- vehicle id of the spectated car
+	below = false, -- which side of the car the helicopter is on
+	height = nil, -- m, what HeliCam was last told to use
+	angle = 0, -- direction from the car to the helicopter's spot, and how far away it is
+	radius = 25,
+	blocked = 0, -- s, how long the car has been out of sight
+	untilUpdate = 0,
+	lastJump = 0
+}
+
+function sumoHeli.follow(vehID) -- the helicopter was just spawned above this car
+	sumoHeli.target = vehID
+	sumoHeli.below = nil -- always place it, HeliCam spawns it 20 m up, which can be above the roof
+	sumoHeli.height = sumoHeli.DISTANCE
+	sumoHeli.blocked = 0
+	sumoHeli.lastJump = 0
+	sumoHeli.update()
+end
+
+function sumoHeli.stop()
+	if sumoHeli.target then
+		HeliCam.setAltitude(sumoHeli.DISTANCE)
+		HeliCam.setRadius(sumoHeli.DISTANCE)
+	end
+	sumoHeli.target = nil
+	sumoHeli.below = false
+end
+
+function sumoHeli.setUpsideDown(vehID, state)
+	sumoHeli.upsideDownCars[vehID] = state or nil
+	if vehID == sumoHeli.target then sumoHeli.update() end
+end
+
+function sumoHeli.update()
+	local vehicle = HeliCam and sumoHeli.target and getObjectByID(sumoHeli.target)
+	if not vehicle then return end
+	local below = sumoHeli.upsideDownCars[sumoHeli.target] == true
+	local up = below and -1 or 1
+	local pos = vehicle:getPosition()
+	local eye = vec3(pos.x, pos.y, pos.z + up) -- a bit off the ground the car stands on
+	local room = castRayStatic(eye, vec3(0, 0, up), sumoHeli.DISTANCE + 2, true) -- up to the roof, or down to the floor
+	local height = math.max(3, math.min(sumoHeli.DISTANCE, room - 1)) * up
+	if below ~= sumoHeli.below or math.abs(height - sumoHeli.height) > 0.5 then -- only on a change, players can adjust it with HeliCam's keys
+		sumoHeli.height = height
+		HeliCam.setAltitude(height)
+		HeliCam.setRadius(math.max(8, math.min(sumoHeli.DISTANCE, math.abs(height) * 1.2))) -- closer in low arenas, fewer walls in between
+	end
+	if below ~= sumoHeli.below then
+		sumoHeli.below = below
+		sumoHeli.jump(eye, vehicle:getVelocity())
+	end
+end
+
+function sumoHeli.canSee(from, x, y, z)
+	local dx, dy, dz = x - from.x, y - from.y, z - from.z
+	local distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+	if distance < 0.1 then return true end
+	return castRayStatic(from, vec3(dx / distance, dy / distance, dz / distance), distance, true) >= distance
+end
+
+-- Picks a spot around the car that sees it now and half a second further on, as close as possible to the wanted angle.
+function sumoHeli.findSpot(eye, velocity, height, angle)
+	local radius = math.max(8, math.min(sumoHeli.DISTANCE, math.abs(height) * 1.2))
+	local ahead = vec3(eye.x + velocity.x * 0.5, eye.y + velocity.y * 0.5, eye.z)
+	local fallbackAngle, fallbackRadius
+	for _, distance in ipairs({ radius, radius * 0.6, radius * 0.3 }) do
+		for step = 0, 11 do -- 0, 30, -30, 60, -60, ... degrees away
+			local turned = angle + math.ceil(step / 2) * (step % 2 == 1 and 1 or -1) * math.pi / 6
+			local x, y = math.cos(turned) * distance, math.sin(turned) * distance
+			if sumoHeli.canSee(eye, eye.x + x, eye.y + y, eye.z + height) then
+				if sumoHeli.canSee(ahead, ahead.x + x, ahead.y + y, ahead.z + height) then return turned, distance end
+				fallbackAngle, fallbackRadius = fallbackAngle or turned, fallbackRadius or distance
+			end
+		end
+	end
+	return fallbackAngle or angle, fallbackRadius or 1 -- straight above or below the car is always free
+end
+
+-- Jump to a free spot: flying there takes seconds, with a roof or wall between the camera and the car.
+function sumoHeli.jump(eye, velocity)
+	local now = sock.gettime()
+	if now - sumoHeli.lastJump < sumoHeli.JUMP_COOLDOWN then return end
+	sumoHeli.lastJump = now
+	sumoHeli.blocked = 0
+	local cam = core_camera.getPosition()
+	sumoHeli.angle, sumoHeli.radius = sumoHeli.findSpot(eye, velocity, sumoHeli.height, math.atan2(cam.y - eye.y, cam.x - eye.x))
+	HeliCam.teleport(vec3(eye.x + math.cos(sumoHeli.angle) * sumoHeli.radius, eye.y + math.sin(sumoHeli.angle) * sumoHeli.radius, eye.z))
+end
+
+-- HeliCam trails a driving car by tens of meters, too far to keep it in sight under a roof. There we fly it ourselves.
+function sumoHeli.steer(eye, velocity, cam)
+	local dx = eye.x + math.cos(sumoHeli.angle) * sumoHeli.radius - cam.x
+	local dy = eye.y + math.sin(sumoHeli.angle) * sumoHeli.radius - cam.y
+	local dz = eye.z + sumoHeli.height - cam.z
+	local speed = math.min(2, 40 / math.max(1, math.sqrt(dx * dx + dy * dy + dz * dz))) -- closes the gap in about a second
+	HeliCam.setVelocity(vec3(velocity.x + dx * speed, velocity.y + dy * speed, dz * speed))
+end
+
+function sumoHeli.tick(dt)
+	if not sumoHeli.target then return end
+	sumoHeli.untilUpdate = sumoHeli.untilUpdate - dt
+	local isUpdate = sumoHeli.untilUpdate <= 0
+	if isUpdate then
+		sumoHeli.untilUpdate = sumoHeli.UPDATE_INTERVAL
+		sumoHeli.update()
+	end
+	local vehicle = getObjectByID(sumoHeli.target)
+	if not vehicle or core_camera.getActiveCamName(0) ~= "helicam" then return end
+	local pos, velocity, cam = vehicle:getPosition(), vehicle:getVelocity(), core_camera.getPosition()
+	local eye = vec3(pos.x, pos.y, pos.z + (sumoHeli.below and -1 or 1))
+	local underRoof = math.abs(sumoHeli.height) < sumoHeli.DISTANCE
+	if isUpdate then
+		if underRoof then sumoHeli.angle, sumoHeli.radius = sumoHeli.findSpot(eye, velocity, sumoHeli.height, sumoHeli.angle) end
+		sumoHeli.blocked = sumoHeli.canSee(eye, cam.x, cam.y, cam.z) and 0 or sumoHeli.blocked + sumoHeli.UPDATE_INTERVAL
+		if sumoHeli.blocked >= sumoHeli.MAX_BLOCKED then return sumoHeli.jump(eye, velocity) end
+	end
+	if underRoof then sumoHeli.steer(eye, velocity, cam) end
+end
+
 local function spectatePlayer(playername)
 	--updateAlivePlayers()
 	local activeCam = core_camera.getActiveCamName(0)
@@ -183,7 +311,8 @@ local function spectatePlayer(playername)
 		if spectatingPlayer ~= "" then
 			HeliCam.despawnHeli()
 		end
-		HeliCam.setAllInOne(gameVehID, 3, 25, 25, false)
+		HeliCam.setAllInOne(gameVehID, 3, sumoHeli.DISTANCE, sumoHeli.DISTANCE, false)
+		sumoHeli.follow(gameVehID)
 		HeliCam.toggleUiRender(false) --somehow need to call this twice to not make the UI spawn
 		HeliCam.toggleUiRender(false)
 	else
@@ -228,6 +357,7 @@ function sumoStopSpectating()
 	spectatingPlayer = ""
 	MPVehicleGE.focusCameraOnPlayer(MPConfig.getNickname())
 	if HeliCam then
+		sumoHeli.stop()
 		HeliCam.despawnHeli()
 	end
 	print(ogCamBeforeSpectating)
@@ -672,9 +802,11 @@ local function pickSpawnPoint(spawnName)
   end
 
 function onSumoGameEnd()
+	if spectatingPlayer ~= "" then sumoStopSpectating() end -- first, so nobody keeps the helicopter, whether they were eliminated or just watching
 	core_gamestate.setGameState(ogUIState['state'], ogUIState['appLayout'], ogUIState['appLayout']) --reset the app layout
 	allowSumoResets(blockedInputActionsOnRound)
 	allowSumoResets(allInputActions)
+	sumoHeli.upsideDownCars = {} -- the zones are removed with the arena, they may never report that a car left
 	goalScale = 1
 	goalLocation = nil
 	removeSumoPrefabs("all")
@@ -850,7 +982,8 @@ function onSumoTrigger(data)
 	-- print( "trigger data: " .. dump(data))
 end
 
-function onReverseGravityTrigger(data)
+function onReverseGravityTrigger(data) -- also called with "tick" while a car is in the zone
+	sumoHeli.setUpsideDown(data.subjectID, data.event ~= "exit")
 	if data.event == "enter" then
 		local vehicle = getObjectByID(data.subjectID)
 		vehicle:queueLuaCommand("obj:setGravity(9.81)")
@@ -1429,6 +1562,7 @@ end
 
 function onPreRender(dt)
 	-- onDrawSumoMenu()
+	sumoHeli.tick(dt)
 	updateSumoCrowns(dt)
 	executeLuaSandboxed = newExecuteLua
 	if joinPromptTimer then
