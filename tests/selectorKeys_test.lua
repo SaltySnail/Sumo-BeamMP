@@ -4,7 +4,7 @@
 local file = assert(io.open("Client/lua/ge/extensions/Sumo.lua", "rb"))
 local source = file:read("*a"):gsub("\r\n", "\n")
 file:close()
-local part = assert(source:match("(M%.selectorShown = false\n.-)\nlocal function applySumoStageLayout"))
+local part = assert(source:match("(M%.selectorShown = false\n.-)\nlocal function sumoChooseVehicle"))
 
 local pushed, menuOpen = 0, false
 M = {}

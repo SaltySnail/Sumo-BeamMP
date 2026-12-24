@@ -268,12 +268,6 @@ angular.module('beamng.apps')
         });
       });
 
-      scope.$on('sumoSelectorKey', function (event, key) {
-        scope.$evalAsync(function () { onSelectorKey(key); });
-      });
-
-      scope.$on('$destroy', function () { setSelectorShown(false); });
-
       scope.setHover = function (opt) { scope.hover = opt; };
 
       scope.footerText = function () {
@@ -281,6 +275,12 @@ angular.module('beamng.apps')
         if (opt && opt.description) return opt.description;
         return 'Click a vehicle to select it. Players that do not pick get a random vehicle of this class.';
       };
+
+      scope.$on('sumoSelectorKey', function (event, key) {
+        scope.$evalAsync(function () { onSelectorKey(key); });
+      });
+
+      scope.$on('$destroy', function () { setSelectorShown(false); });
 
       scope.voteArena = function (index) {
         bngApi.engineLua(`extensions.Sumo.sumoVoteArena(${Number(index)})`);
