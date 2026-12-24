@@ -25,3 +25,10 @@
 {"class":"TSStatic","__parent":"SimGroup_","position":[-87.5474,170.7126,435.0],"collisionType":"None","decalType":"None","isRenderEnabled":false,"rotationMatrix":[1.0,0.0,0,-0.0,1.0,0,0,0,1],"scale":[2.0,2.0,2.0],"shapeName":"/art/ChristmasPackAssets/xpMushroom.dae","useInstanceRenderData":true}
 {"class":"TSStatic","__parent":"SimGroup_","position":[-54.3741,186.7594,455.0],"collisionType":"None","decalType":"None","isRenderEnabled":false,"rotationMatrix":[1.0,0.0,0,-0.0,1.0,0,0,0,1],"scale":[1.9,1.9,1.9],"shapeName":"/art/ChristmasPackAssets/xpBaubleBlue.dae","useInstanceRenderData":true}
 {"class":"TSStatic","__parent":"SimGroup_","position":[-35.2215,214.5532,442.0],"collisionType":"None","decalType":"None","isRenderEnabled":false,"rotationMatrix":[1.0,0.0,0,-0.0,1.0,0,0,0,1],"scale":[2.0,2.0,2.0],"shapeName":"/art/ChristmasPackAssets/xpMushroom.dae","useInstanceRenderData":true}
+{"class":"PointLight","__parent":"SimGroup_","position":[-144.7,230.6,446.0],"brightness":12,"castShadows":false,"color":[1.0,0.84,0.64,1],"radius":32}
+{"class":"PointLight","__parent":"SimGroup_","position":[-125.7,230.6,446.0],"brightness":12,"castShadows":false,"color":[1.0,0.84,0.64,1],"radius":32}
+{"class":"PointLight","__parent":"SimGroup_","position":[-106.7,230.6,446.0],"brightness":12,"castShadows":false,"color":[1.0,0.84,0.64,1],"radius":32}
+{"class":"PointLight","__parent":"SimGroup_","position":[-87.7,230.6,446.0],"brightness":12,"castShadows":false,"color":[1.0,0.84,0.64,1],"radius":32}
+{"class":"PointLight","__parent":"SimGroup_","position":[-68.7,230.6,446.0],"brightness":12,"castShadows":false,"color":[1.0,0.84,0.64,1],"radius":32}
+{"class":"PointLight","__parent":"SimGroup_","position":[-122.7,257.6,445.0],"brightness":12,"castShadows":false,"color":[1.0,0.84,0.64,1],"radius":32}
+{"class":"PointLight","__parent":"SimGroup_","position":[-86.7,203.6,445.0],"brightness":12,"castShadows":false,"color":[1.0,0.84,0.64,1],"radius":32}
