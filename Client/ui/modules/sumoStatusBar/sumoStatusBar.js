@@ -87,6 +87,7 @@
     return
   }
 
+  if (window.sumoStatusBar) window.sumoStatusBar.remove() // an older version
   const root = document.createElement('div')
   root.id = 'sumo-status-bar'
   root.innerHTML = `

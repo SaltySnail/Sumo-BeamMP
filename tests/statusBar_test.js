@@ -85,3 +85,51 @@ console.log('statusBar_test: all passed')
   assert.ok(readLayout('sumo_menu.uilayout.json').removedApps.sumoprecountdown)
 }
 console.log('layouts: all passed')
+
+// Loading: the JS that Sumo.lua runs in the UI. The UI page stays when the mod is updated, so an older bar has to go.
+{
+  const fs = require('fs')
+  const path = require('path')
+  const lua = fs.readFileSync(path.join(__dirname, '..', 'Client/lua/ge/extensions/Sumo.lua'), 'utf8')
+  const template = lua.match(/be:queueJS\(string\.format\(\[\[(\(function\(\)\{[\s\S]*?\}\)\(\))\]\], path/)[1]
+  const page = () => {
+    const w = { scripts: [], calls: [] }
+    w.document = { createElement: () => ({}), head: { appendChild: script => w.scripts.push(script) } }
+    w.call = (version, method, data) => {
+      const values = ['/bar.js', version, method, JSON.stringify(data)]
+      new Function('window', 'document', template.replace(/%s/g, () => values.shift()))(w, w.document)
+    }
+    w.finish = name => { // the script has loaded: it makes a bar and takes over the queued calls
+      const bar = { remove() { w.calls.push(name + ' removed'); delete w.sumoStatusBar }, state: data => w.calls.push(name + ' ' + data) }
+      w.sumoStatusBar = bar
+      const queue = w.sumoStatusBarQueue || []
+      delete w.sumoStatusBarQueue
+      queue.forEach(call => bar[call[0]](call[1]))
+      w.scripts.shift().onload()
+    }
+    return w
+  }
+  const w = page()
+  w.call('1', 'state', 'a'); w.call('1', 'state', 'b')
+  assert.strictEqual(w.scripts.length, 1, 'loaded once')
+  assert.strictEqual(w.scripts[0].src, '/bar.js?v=1')
+  w.finish('v1'); w.call('1', 'state', 'c')
+  assert.deepStrictEqual(w.calls, ['v1 a', 'v1 b', 'v1 c'])
+  w.calls.length = 0
+  w.call('2', 'state', 'd'); w.call('2', 'state', 'e')
+  assert.strictEqual(w.scripts[0].src, '/bar.js?v=2')
+  w.finish('v2'); w.call('2', 'state', 'f')
+  assert.deepStrictEqual(w.calls, ['v1 removed', 'v2 d', 'v2 e', 'v2 f'])
+
+  const old = page() // the first releases had no version at all
+  old.sumoStatusBar = { remove() { old.calls.push('old removed'); delete old.sumoStatusBar }, state() { assert.fail('talked to the old bar') } }
+  old.call('3', 'state', 'g')
+  assert.deepStrictEqual(old.calls, ['old removed'])
+
+  const failing = page()
+  failing.call('1', 'state', 'a'); failing.scripts.shift().onerror()
+  assert.strictEqual(failing.scripts[0].src, '/bar.js', 'without the version when that does not load')
+  failing.scripts.shift().onerror(); failing.call('1', 'state', 'b')
+  assert.strictEqual(failing.scripts.length, 1, 'tries again later')
+}
+console.log('loading: all passed')
