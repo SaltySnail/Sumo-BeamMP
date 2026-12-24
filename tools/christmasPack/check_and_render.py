@@ -1,13 +1,13 @@
 """Loads the exported models the way the arena files place them, checks the arenas and renders pictures.
 
 Run from the repo root:
-blender -b --factory-startup --python tools/christmasPack/check_and_render.py -- <picture folder> <arena> [--no-render]
+blender -b --factory-startup --python tools/christmasPack/check_and_render.py -- <picture folder> <arena> [--no-render] [--day]
 <arena> is one of the names in VIEWS at the bottom. They are independent, so run them at the same time.
 """
 import json
 import os
 import sys
-from math import cos, radians, sin
+from math import ceil, cos, radians, sin
 from pathlib import Path
 
 import bpy
@@ -107,9 +107,11 @@ def load(shape):
     return models[shape]
 
 
-verts, faces, grounds = [], [], []
+verts, faces, grounds, lights = [], [], [], []
 objects = 0
 for entry in (json.loads(l) for l in (DATA / "arenas" / ARENA / "obstacles.prefab.json").read_text().splitlines()):
+    if entry["class"] == "PointLight":
+        lights.append((Vector(entry["position"]) - CENTER, entry))
     if entry["class"] != "TSStatic":
         continue
     visual, collision, names = load(entry["shapeName"])
@@ -172,6 +174,39 @@ def check_places():
         if ahead[0] and ahead[1].z < 0.6:
             fail(f"spawn {i} faces an obstacle {ahead[3]:.1f} m ahead")
     print(f"PLACES {len(arena['goals'])} goals and {len(spots)} spawns looked at")
+
+
+def lux(p):
+    """Light that reaches a spot, without shadows. Brightness 1 is 5000 candela, and nothing gets past the radius"""
+    total = 0
+    for pos, light in lights:
+        d = max(1, (pos - p).length)
+        total += 5000 * light["brightness"] / d ** 2 * max(0, 1 - (d / light["radius"]) ** 4) ** 2
+    return total
+
+
+def check_lights():
+    arena = json.loads((DATA / "arenas.json").read_text())[ARENA]
+    for kind in ("goals", "spawnLocations"):
+        values = [lux(Vector((p["x"], p["y"], p["z"])) - CENTER) for p in arena[kind]]
+        print(f"LIGHT {kind}: {min(values):.0f} to {max(values):.0f} lux")
+        if min(values) < 150:
+            fail(f"{kind} {values.index(min(values)) + 1} is dark: {min(values):.0f} lux")
+    top = 40 if ARENA == "SpiralTree" else 4.4
+    reach = ceil(max(max(abs(v.x), abs(v.y)) for v in verts))
+    spots = []
+    for x in range(-reach, reach + 1, 2):
+        for y in range(-reach, reach + 1, 2):
+            hit = tree.ray_cast(Vector((x, y, top)), Vector((0, 0, -1)))
+            if hit[0] and hit[1].z > 0.85 and hit[0].z > -1.5:
+                spots.append((lux(hit[0]), x, y))
+    dark = [s for s in spots if s[0] < 100]
+    spots.sort()
+    print(f"LIGHT floor: darkest {spots[0][0]:.0f} lux at {spots[0][1:]}, middle {spots[len(spots) // 2][0]:.0f}, brightest {spots[-1][0]:.0f}, {len(dark)} of {len(spots)} spots under 100")
+    if len(dark) > len(spots) * 0.03:
+        fail(f"{len(dark) / len(spots):.0%} of the floor is dark")
+    overlap = max(sum((pos - q).length < light["radius"] for pos, light in lights) for q in (pos for pos, _ in lights))
+    print(f"LIGHT {len(lights)} lights, at most {overlap} reach the same spot")
 
 
 def drive(label, *corners, top=4.4):
@@ -239,11 +274,19 @@ def setup_render():
     scene.world = scene.world or bpy.data.worlds.new("World")
     scene.world.use_nodes = True
     sky = scene.world.node_tree.nodes["Background"]
-    sky.inputs[0].default_value, sky.inputs[1].default_value = (0.36, 0.50, 0.80, 1), 0.6
+    day = "--day" in args
+    sky.inputs[0].default_value, sky.inputs[1].default_value = ((0.36, 0.50, 0.80, 1), 0.6) if day else ((0.05, 0.09, 0.22, 1), 0.12)
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    sun.data.energy, sun.data.color, sun.data.angle = 3.2, (1, 0.88, 0.72), radians(2)
+    sun.data.energy, sun.data.color, sun.data.angle = 3.2 if day else 0.04, (1, 0.88, 0.72) if day else (0.6, 0.75, 1), radians(2)
     sun.rotation_euler = (radians(48), radians(12), radians(35))
     scene.collection.objects.link(sun)
+    for pos, light in lights:
+        lamp = bpy.data.objects.new("lamp", bpy.data.lights.new("lamp", "POINT"))
+        lamp.location = pos
+        lamp.data.energy, lamp.data.color = 250 * light["brightness"], light["color"][:3]  # the exposure is a guess, the balance is not
+        lamp.data.cycles.cast_shadow, lamp.data.shadow_soft_size = light["castShadows"], 0.1
+        lamp.visible_camera = False
+        scene.collection.objects.link(lamp)
 
 
 def gingerbread_village():
@@ -337,6 +380,7 @@ def spiral_tree():
 VIEWS = {"GingerbreadVillage": gingerbread_village, "SnowGlobe": snow_globe, "ToyExpress": toy_express,
          "IceRink": ice_rink, "YuleLog": yule_log, "NorthPole": north_pole, "SpiralTree": spiral_tree}
 check_places()
+check_lights()
 views = VIEWS[ARENA]()
 if "--no-render" not in args:
     setup_render()

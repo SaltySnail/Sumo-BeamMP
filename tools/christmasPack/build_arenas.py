@@ -8,10 +8,13 @@ import sys
 from math import cos, hypot, pi, radians, sin
 from pathlib import Path
 
+from lights import lights_of
+
 DATA = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "Server/Sumo/Data"
 CX, CY, CZ = -106.7, 230.6, 435.0  # same place in the sky as the first Christmas arena
 ART = "/art/ChristmasPackAssets/"
 GUMDROPS = ("Red", "Green", "Yellow", "Purple")
+WARM, COLD = (1.0, 0.84, 0.64), (0.70, 0.85, 1.0)  # colors of the lights that light up the arena itself
 BAUBLES = ("Bauble", "BaubleGreen", "BaubleBlue")
 
 
@@ -22,7 +25,7 @@ class Arena:
              "luaFunction": "onSumoTrigger", "scale": [400, 400, 20], "triggerMode": "Overlaps", "triggerTestType": "Bounding box"},
             {"name": "SimGroup_", "class": "SimGroup", "groupPosition": "0 0 0"},
         ]
-        self.goals, self.spawns = [], []
+        self.goals, self.spawns, self.lights = [], [], []
 
     def put(self, shape, x, y, z=0.0, turn=0.0, scale=1.0, solid=True):
         """turn: degrees counter clockwise, seen from above"""
@@ -33,6 +36,16 @@ class Arena:
             "isRenderEnabled": False,
             "rotationMatrix": [round(v, 9) for v in (c, s, 0, -s, c, 0, 0, 0, 1)],
             "scale": [scale] * 3, "shapeName": f"{ART}xp{shape}.dae", "useInstanceRenderData": True})
+        for lx, ly, lz, color, radius, brightness, flare in lights_of(shape):
+            self.light(x + (c * lx - s * ly) * scale, y + (s * lx + c * ly) * scale, z + lz * scale, color, radius, brightness, flare)
+
+    def light(self, x, y, z, color=WARM, radius=32, brightness=6, flare=0):
+        """No shadows: dozens of lights with shadows would cost too many frames"""
+        light = {"class": "PointLight", "__parent": "SimGroup_", "position": [round(CX + x, 4), round(CY + y, 4), round(CZ + z, 4)],
+                 "brightness": brightness, "castShadows": False, "color": [*color, 1], "radius": radius}
+        if flare:  # the visible glow around a bulb
+            light |= {"flareType": "BNG_LightFlare_1", "flareScale": flare}
+        self.lights.append(light)
 
     def goal(self, x, y, z=0.0):
         self.goals.append({"x": round(CX + x, 4), "y": round(CY + y, 4), "z": round(CZ + z + 0.15, 4), "rx": 0, "ry": 0, "rz": 0})
@@ -85,6 +98,10 @@ def gingerbread_village():
             a.put("Lollipop", x, y, z - 6, turn=30 * k + 105, scale=1.6, solid=False)
         else:
             a.put("Gumdrop" + GUMDROPS[k % 4], x, y, z, scale=2.4, solid=False)
+    for k in range(6):
+        a.light(*at(60 * k, d), 11)
+        a.light(*at(60 * k + 30, 20), 11)
+        a.light(*at(60 * k + 30, 42), 9, radius=24, brightness=3)
     return a
 
 
@@ -121,6 +138,8 @@ def snow_globe():
         a.spawn(x, y, t + 180, globe_height(x, y))
     for k in range(10):
         a.put(BAUBLES[k % 3], *at(36 * k, 66 if k % 2 else 60), (16, 0, 26, 8, 34)[k % 5], scale=2.2 if k % 2 else 1.6, solid=False)
+    for k in range(8):
+        a.light(*at(45 * k + 22.5, 28), 13, COLD, brightness=8)
     return a
 
 
@@ -153,6 +172,11 @@ def toy_express():
     for k in range(12):
         x, y = at(30 * k + 15, 1)
         a.put(BAUBLES[k % 3], x * 82, y * 62, (12, 2, 20, 7)[k % 4], scale=2.4 if k % 2 else 1.7, solid=False)
+    for x in (-33, -11, 11, 33, 55):
+        a.light(x, 0, 12)
+    for sy in (-1, 1):
+        for x in (-22, 0, 22):
+            a.light(x, sy * 31, 13)
     return a
 
 
@@ -174,6 +198,9 @@ def ice_rink():
     for k in range(10):
         x, y = at(36 * k + 18, 1)
         a.put(BAUBLES[k % 3], x * 72, y * 56, (12, 2, 20, 6, 15)[k % 5], scale=2.2 if k % 2 else 1.6, solid=False)
+    for x in (-28, 0, 28):
+        for sy in (-1, 1):
+            a.light(x, sy * 10, 13, COLD)
     return a
 
 
@@ -202,6 +229,10 @@ def yule_log():
             a.put("Mushroom", x * 74, y * 62, z, scale=2.0, solid=False)
         else:
             a.put(BAUBLES[k // 2 % 3], x * 74, y * 62, z, scale=1.9, solid=False)
+    for x in (-38, -19, 0, 19, 38):
+        a.light(x, 0, 11, brightness=12)
+    for x, sy in ((-16, 1), (20, -1)):
+        a.light(x, sy * 27, 10, brightness=12)
     return a
 
 
@@ -234,6 +265,10 @@ def north_pole():
         z = (-6, 2, -12)[k % 3]
         a.put("FloeSmall", x, y, z, turn=33 * k, scale=1.3, solid=False)
         a.put("Penguin" if k % 3 else "SnowyFir", x, y, z, turn=40 * k + 200, scale=1.6, solid=False)
+    a.light(0, 0, 16, COLD, brightness=14)
+    for k in range(5):
+        a.light(*at(72 * k, d), 11, COLD)
+        a.light(*at(72 * k + 36, d * cos(radians(36))), 11, COLD)
     return a
 
 
@@ -277,6 +312,10 @@ def spiral_tree():
         a.put("Gumdrop" + GUMDROPS[k % 4], x, y, z - 0.1, scale=0.75)
     for k in range(12):
         a.put(BAUBLES[k % 3], *at(30 * k + 15, 74 if k % 2 else 82), (18, -4, 34, 8)[k % 4], scale=2.4 if k % 2 else 1.7, solid=False)
+    a.light(FOOT + 2, -13, 9)
+    for k in range(13):
+        x, y, z, _ = road(after(0.02 + 0.079 * k))
+        a.light(x, y, z + 9, brightness=4)
     return a
 
 
@@ -288,10 +327,10 @@ def main():
                         ("IceRink", ice_rink()), ("YuleLog", yule_log()), ("NorthPole", north_pole()), ("SpiralTree", spiral_tree())):
         folder = DATA / "arenas" / name
         folder.mkdir(parents=True, exist_ok=True)
-        text = "\n".join(json.dumps(line, separators=(",", ":")) for line in arena.lines) + "\n"
+        text = "\n".join(json.dumps(line, separators=(",", ":")) for line in arena.lines + arena.lights) + "\n"
         (folder / "obstacles.prefab.json").write_text(text, encoding="utf-8", newline="\n")
         arenas[name] = {"goals": arena.goals, "spawnLocations": arena.spawns}
-        print(f"{name}: {len(arena.lines)} objects, {len(arena.goals)} goals, {len(arena.spawns)} spawns")
+        print(f"{name}: {len(arena.lines)} objects, {len(arena.lights)} lights, {len(arena.goals)} goals, {len(arena.spawns)} spawns")
     path.write_text(json.dumps(arenas, indent=4), encoding="utf-8")
 
 
