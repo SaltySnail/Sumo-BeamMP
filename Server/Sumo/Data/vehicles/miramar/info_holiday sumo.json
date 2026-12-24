@@ -1,0 +1,22 @@
+{
+  "Configuration":"Holiday Sumo",
+  "defaultMultiPaintSetup":{
+    "name":"holiday sumo Multi Paint Setup",
+    "paint1":{
+      "baseColor":[
+        0.090000003576279,
+        0.28999999165535,
+        0.20000000298023,
+        1
+      ],
+      "class":"hidden",
+      "clearcoat":1,
+      "clearcoatRoughness":0.100000001,
+      "metallic":0.800000012,
+      "name":"holiday sumo Paint 1",
+      "roughness":0.400000006
+    },
+    "paint2":"Crystal White",
+    "paint3":"Black"
+  }
+}

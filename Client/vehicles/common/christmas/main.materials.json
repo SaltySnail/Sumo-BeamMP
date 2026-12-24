@@ -1,0 +1,101 @@
+{
+	"candyCaneRed": {
+		"name": "candyCaneRed",
+		"class": "Material",
+		"mapTo": "candyCaneRed",
+		"Stages": [
+			{
+				"normalMap": "/vehicles/common/christmas/camso_col_0xffffffff.dds",
+				"instanceDiffuse": false,
+				"roughnessFactor": 0.2,
+				"metallicFactor": 0,
+				"diffuseColor": [ 1, 0, 0, 1 ],
+				"useAnisotropic": true
+			},
+			{
+			},
+			{
+			},
+			{
+			}
+		],
+		"alphaRef": 1,
+		"alphaTest": true,
+		"translucent": false,
+		"translucentBlendOp": "None",
+		"doubleSided": true,
+		"invertBackFaceNormals": true,
+		"dynamicCubemap": true,
+		"activeLayers": 1,
+		"materialTag0": "beamng",
+		"order_simset": 0,
+		"version": 1.5
+	},
+	
+	"candyCaneGreen": {
+		"name": "candyCaneGreen",
+		"class": "Material",
+		"mapTo": "candyCaneGreen",
+		"Stages": [
+			{
+				"normalMap": "/vehicles/common/christmas/camso_col_0xffffffff.dds",
+				"instanceDiffuse": false,
+				"roughnessFactor": 0.2,
+				"metallicFactor": 0,
+				"diffuseColor": [ 0, 0.7, 0, 1 ],
+				"useAnisotropic": true
+			},
+			{
+			},
+			{
+			},
+			{
+			}
+		],
+		"alphaRef": 1,
+		"alphaTest": true,
+		"translucent": false,
+		"translucentBlendOp": "None",
+		"doubleSided": true,
+		"invertBackFaceNormals": true,
+		"dynamicCubemap": true,
+		"activeLayers": 1,
+		"materialTag0": "beamng",
+		"order_simset": 0,
+		"version": 1.5
+	},
+	
+	"candyCaneWhite": {
+		"name": "candyCaneWhite",
+		"class": "Material",
+		"mapTo": "candyCaneWhite",
+		"Stages": [
+			{
+				"normalMap": "/vehicles/common/christmas/camso_col_0xffffffff.dds",
+				"instanceDiffuse": false,
+				"roughnessFactor": 0.2,
+				"metallicFactor": 0,
+				"diffuseColor": [ 1, 1, 1, 1 ],
+				"useAnisotropic": true
+			},
+			{
+			},
+			{
+			},
+			{
+			}
+		],
+		"alphaRef": 1,
+		"alphaTest": true,
+		"translucent": false,
+		"translucentBlendOp": "None",
+		"doubleSided": true,
+		"invertBackFaceNormals": true,
+		"dynamicCubemap": true,
+		"activeLayers": 1,
+		"materialTag0": "beamng",
+		"order_simset": 0,
+		"version": 1.5
+	},
+	
+}

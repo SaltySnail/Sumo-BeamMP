@@ -1,0 +1,49 @@
+{
+"boostfx1": {
+    "information":{
+        "authors":"Sideswipe",
+        "name":"Boost FX Sumo (Holiday)",
+        "value":0,
+    },
+	
+	 
+    "slotType" : "miramar_mod",
+	
+	
+	"controller": [
+    ["fileName"],
+	["ab3", {"engBoostStrengthBase":0, "soundVolume": 1.5, "physBoostStrength": -10, "physBoostSpeed": 0, "physBoostSpeedWidth":25, "multitank": 1, "soundVolume": 1.5, "explosionForce": 150, "engBoostStrengthMax":0 "useTime":1.5, "chargeSlipTime":0, "chargePureMinSpeed":11,  "chargePureTime":7.5, "debugVisuals":false, "numFlames":1 "debugMode": false}],
+    ],
+	
+	"flexbodies": [
+        ["mesh", "[group]:", "nonFlexMaterials"],
+		["carcandyCane", ["miramar_body"], [], {"pos":{"x":0, "y":0.4, "z":1.58}, "rot":{"x":90, "y":0, "z":0}, "scale":{"x":0.4, "y":0.4, "z":0.4}}],
+		
+		]
+	
+
+    "props": [
+        ["func",     "mesh",        "idRef:", "idX:", "idY:","baseRotation",        "rotation",            "translation",         "min", "max", "offset", "multiplier"],
+		
+        ["ab_rot", "ab_flame_1", "f2r", "f3r", "f2l", {"x":30, "y":0, "z":270}, {"x":0, "y":360, "z":0}, {"x":0, "y":0, "z":0}, 0, 1, 0, 1, {"baseTranslation":{"x":2.42, "y":0.8, "z":0.020}}]
+		
+		
+     ]
+	 
+	 
+	"glowMap": {
+   	 "mat_ab_1a":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>9) and 1 or 0"}, "off":"invis", "on":"mat_ab_redzap"},
+   	 "mat_ab_1b":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=8 and ab_flamesize_1<9) and 1 or 0"}, "off":"invis", "on":"mat_ab_redzap"},
+   	 "mat_ab_1c":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=7 and ab_flamesize_1<8) and 1 or 0"}, "off":"invis", "on":"mat_ab_redzap"},
+   	 "mat_ab_1d":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=6 and ab_flamesize_1<7) and 1 or 0"}, "off":"invis", "on":"mat_ab_redzap"},
+   	 "mat_ab_1e":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=5 and ab_flamesize_1<6) and 1 or 0"}, "off":"invis", "on":"mat_ab_redzap"},
+   	 "mat_ab_1f":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=4 and ab_flamesize_1<5) and 1 or 0"}, "off":"invis", "on":"mat_ab_redzap"},
+   	 "mat_ab_1g":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=3 and ab_flamesize_1<4) and 1 or 0"}, "off":"invis", "on":"mat_ab_redzap"},
+   	 "mat_ab_1h":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=2 and ab_flamesize_1<3) and 1 or 0"}, "off":"invis", "on":"mat_ab_redzap"},
+   	 "mat_ab_1i":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=1 and ab_flamesize_1<2) and 1 or 0"}, "off":"invis", "on":"mat_ab_redzap"},
+   	 "mat_ab_1j":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>0 and ab_flamesize_1<1) and 1 or 0"}, "off":"invis", "on":"mat_ab_redzap"},
+   	 },
+
+
+	},
+}

@@ -1,0 +1,48 @@
+{
+  "Configuration":"Holiday Sumo",
+  "defaultMultiPaintSetup":{
+    "name":"holiday sumo Multi Paint Setup",
+    "paint1":{
+      "baseColor":[
+        0.97000002861023,
+        0.98000001907349,
+        0.94999998807907,
+        1.3999999761581
+      ],
+      "class":"hidden",
+      "clearcoat":0.800000012,
+      "clearcoatRoughness":0.0700000003,
+      "metallic":0.800000012,
+      "name":"holiday sumo Paint 1",
+      "roughness":0.649999976
+    },
+    "paint2":{
+      "baseColor":[
+        0.41999998688698,
+        0.12999999523163,
+        0.12999999523163,
+        1
+      ],
+      "class":"hidden",
+      "clearcoat":1,
+      "clearcoatRoughness":0.100000001,
+      "metallic":0.800000012,
+      "name":"holiday sumo Paint 2",
+      "roughness":0.400000006
+    },
+    "paint3":{
+      "baseColor":[
+        0.0099999997764826,
+        0.0099999997764826,
+        0.0099999997764826,
+        2
+      ],
+      "class":"hidden",
+      "clearcoat":0,
+      "clearcoatRoughness":0,
+      "metallic":0,
+      "name":"holiday sumo Paint 3",
+      "roughness":1
+    }
+  }
+}

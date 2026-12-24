@@ -1,0 +1,1020 @@
+{
+	"mat_ab_redfire":
+	{
+	  "name": "mat_ab_redfire",
+	  "mapTo": "mat_ab_redfire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 0, 0 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_orangefire":
+	{
+	  "name": "mat_ab_orangefire",
+	  "mapTo": "mat_ab_orangefire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 1, 0 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_yellowfire":
+	{
+	  "name": "mat_ab_yellowfire",
+	  "mapTo": "mat_ab_yellowfire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 2, 0 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_limefire":
+	{
+	  "name": "mat_ab_limefire",
+	  "mapTo": "mat_ab_limefire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 3, 5, 0 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_greenfire":
+	{
+	  "name": "mat_ab_greenfire",
+	  "mapTo": "mat_ab_greenfire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0, 5, 0 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_tealfire":
+	{
+	  "name": "mat_ab_tealfire",
+	  "mapTo": "mat_ab_tealfire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0, 5, 2 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_cyanfire":
+	{
+	  "name": "mat_ab_cyanfire",
+	  "mapTo": "mat_ab_cyanfire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0, 4, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_bluefire":
+	{
+	  "name": "mat_ab_bluefire",
+	  "mapTo": "mat_ab_bluefire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0, 2, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_deepbluefire":
+	{
+	  "name": "mat_ab_deepbluefire",
+	  "mapTo": "mat_ab_deepbluefire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0, 0.75, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_ultravioletfire":
+	{
+	  "name": "mat_ab_ultravioletfire",
+	  "mapTo": "mat_ab_ultravioletfire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0, 0, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_purplefire":
+	{
+	  "name": "mat_ab_purplefire",
+	  "mapTo": "mat_ab_purplefire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0.75, 0, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_magentafire":
+	{
+	  "name": "mat_ab_magentafire",
+	  "mapTo": "mat_ab_magentafire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 2, 0, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_pinkfire":
+	{
+	  "name": "mat_ab_pinkfire",
+	  "mapTo": "mat_ab_pinkfire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 0, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_deeppinkfire":
+	{
+	  "name": "mat_ab_deeppinkfire",
+	  "mapTo": "mat_ab_deeppinkfire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 0, 0.5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_whitefire":
+	{
+	  "name": "mat_ab_whitefire",
+	  "mapTo": "mat_ab_whitefire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 5, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_slot1fire":
+	{
+	  "name": "mat_ab_slot1fire",
+	  "mapTo": "mat_ab_slot1fire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 5, 5 ],
+		  "instanceEmissive":true,
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_slot2fire":
+	{
+	  "name": "mat_ab_slot2fire",
+	  "mapTo": "mat_ab_slot2fire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 5, 5 ],
+		  "instanceEmissive":true,
+		  "colorPaletteMap":"/vehicles/common/textures/camso_col_0xff00ff00.dds",
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_slot3fire":
+	{
+	  "name": "mat_ab_slot3fire",
+	  "mapTo": "mat_ab_slot3fire",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 5, 5 ],
+		  "instanceEmissive":true,
+		  "colorPaletteMap":"/vehicles/common/textures/camso_col_0xff0000ff.dds",
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_heat.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_redzap":
+	{
+	  "name": "mat_ab_redzap",
+	  "mapTo": "mat_ab_redzap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 0, 0 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_orangezap":
+	{
+	  "name": "mat_ab_orangezap",
+	  "mapTo": "mat_ab_orangezap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 1, 0 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_yellowzap":
+	{
+	  "name": "mat_ab_yellowzap",
+	  "mapTo": "mat_ab_yellowzap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 2, 0 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_limezap":
+	{
+	  "name": "mat_ab_limezap",
+	  "mapTo": "mat_ab_limezap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 3, 5, 0 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_greenzap":
+	{
+	  "name": "mat_ab_greenzap",
+	  "mapTo": "mat_ab_greenzap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0, 5, 0 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_tealzap":
+	{
+	  "name": "mat_ab_tealzap",
+	  "mapTo": "mat_ab_tealzap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0, 5, 2 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_cyanzap":
+	{
+	  "name": "mat_ab_cyanzap",
+	  "mapTo": "mat_ab_cyanzap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0, 4, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_bluezap":
+	{
+	  "name": "mat_ab_bluezap",
+	  "mapTo": "mat_ab_bluezap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0, 2, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_deepbluezap":
+	{
+	  "name": "mat_ab_deepbluezap",
+	  "mapTo": "mat_ab_deepbluezap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0, 0.75, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_ultravioletzap":
+	{
+	  "name": "mat_ab_ultravioletzap",
+	  "mapTo": "mat_ab_ultravioletzap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0, 0, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_purplezap":
+	{
+	  "name": "mat_ab_purplezap",
+	  "mapTo": "mat_ab_purplezap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 0.75, 0, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_magentazap":
+	{
+	  "name": "mat_ab_magentazap",
+	  "mapTo": "mat_ab_magentazap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 2, 0, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_pinkzap":
+	{
+	  "name": "mat_ab_pinkzap",
+	  "mapTo": "mat_ab_pinkzap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 0, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_deeppinkzap":
+	{
+	  "name": "mat_ab_deeppinkzap",
+	  "mapTo": "mat_ab_deeppinkzap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 0, 0.5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_whitezap":
+	{
+	  "name": "mat_ab_whitezap",
+	  "mapTo": "mat_ab_whitezap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 5, 5 ],
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_slot1zap":
+	{
+	  "name": "mat_ab_slot1zap",
+	  "mapTo": "mat_ab_slot1zap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 5, 5 ],
+		  "instanceEmissive":true,
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_slot2zap":
+	{
+	  "name": "mat_ab_slot2zap",
+	  "mapTo": "mat_ab_slot2zap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 5, 5 ],
+		  "instanceEmissive":true,
+		  "colorPaletteMap":"/vehicles/common/textures/camso_col_0xff00ff00.dds",
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	},
+	"mat_ab_slot3zap":
+	{
+	  "name": "mat_ab_slot3zap",
+	  "mapTo": "mat_ab_slot3zap",
+	  "class": "Material",
+	  "Stages": [
+	  {
+		  "useAnisotropic":true,
+		  "emissiveFactor":[ 5, 5, 5 ],
+		  "instanceEmissive":true,
+		  "colorPaletteMap":"/vehicles/common/textures/camso_col_0xff0000ff.dds",
+		  "roughnessFactor": 1,
+		  "opacityMap":"/vehicles/common/boostfx/boostflame_power.dds",
+		  "opacityMapUseUV": 0,
+		  "emissiveIntensityNits":5,
+		  "emissiveIgnoreExposure":true
+	  },
+	  {},
+	  {},
+	  {}
+	  ],
+	  "alphaRef": 100,
+	  "alphaTest": true,
+	  "doubleSided":true,
+	  "translucent":true,
+	  "translucentBlendOp":"AddAlpha",
+	  "materialTag0": "beamng",
+	  "materialTag1": "vehicle",
+	  "version": 1.5
+	}
+}
