@@ -15,6 +15,7 @@ SumoReferee.JUMP_SPEED = 120 -- m/s, moving faster than this between two checks 
 SumoReferee.DRIVING_SPEED = 5 -- m/s, an exploded car can roll, but not keep this up
 SumoReferee.DEAD_GRACE_CHECKS = 32 -- checks after dying in which the car may still move (8 s)
 SumoReferee.DEAD_DRIVING_CHECKS = 8 -- checks in a row a dead car has to drive after that
+SumoReferee.DEATH_CHECKS = 8 -- checks after a client reported its death in which the server should see it out of bounds (2 s)
 
 -- The client tests the box of the whole car, the server only knows its center of gravity.
 -- A car within this distance of the zone may be touching it: the "edge", which counts as safe.
@@ -150,6 +151,15 @@ function SumoReferee.isDrivingWhileDead(state)
 		and state.outOfBounds == 0 and (state.speed or 0) > SumoReferee.DRIVING_SPEED
 	state.deadDriving = driving and (state.deadDriving or 0) + 1 or 0
 	return state.deadDriving >= SumoReferee.DEAD_DRIVING_CHECKS
+end
+
+-- After check() for a player whose client reported the death itself. The client notices the out of bounds box the moment
+-- the car touches it, the server only at a later check, so this gives the falling car time to get there.
+-- Returns "seen" once it is out of bounds, "unseen" when that didn't happen in time, nil while waiting.
+function SumoReferee.confirmDeath(state)
+	if (state.outOfBounds or 0) > 0 then return "seen" end
+	state.deathChecks = (state.deathChecks or 0) + 1
+	return state.deathChecks >= SumoReferee.DEATH_CHECKS and "unseen" or nil
 end
 
 -- When the safezone timer runs out: "inside", "edge" or "outside". Without a position the player gets the benefit
