@@ -9,13 +9,16 @@ Collision meshes keep their materials: those decide the grip.
 """
 import random
 import sys
+from collections import Counter
 from math import cos, hypot, pi, radians, sin
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy  # noqa: E402
+import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
+import skull  # noqa: E402
 from meshes import OUT, R, T, Mesh, around, export  # noqa: E402
 
 OUT.mkdir(parents=True, exist_ok=True)
@@ -574,20 +577,31 @@ def isle(name, radius, seed, top="ga_sand"):
 
 
 def skull_rock():
+    """Sculpted in skull.py. The collision mesh is a coarse copy without the teeth"""
     m, c = Mesh(), Mesh()
-    m.ball((0, 0, 6.6), 4.6, "ga_bone", n=32, scale=(1.08, 0.98, 0.98))
-    m.loft([[(x, -w, z), (x, w, z), (x, w * 0.92, z + 4.2), (x, -w * 0.92, z + 4.2)] for x, w, z in ((-2.8, 2.5, 0.2), (1.0, 3.0, 0), (4.1, 2.4, 0.1))], "ga_bone", uv=6)
-    for s in (-1, 1):
-        m.ball((3.75, s * 1.75, 6.5), 1.3, "ga_dark", n=20, scale=(0.95, 1, 1.1))
-        m.ball((4.75, s * 1.75, 6.5), 0.38, "ga_neon_yellow", n=12)
-        m.ball((2.6, s * 3.2, 4.9), 1.25, "ga_bone", n=16)
-    m.add([(4.3, -0.65, 4.0), (4.3, 0.65, 4.0), (4.3, 0, 5.3), (5.15, -0.6, 4.0), (5.15, 0.6, 4.0), (4.95, 0, 5.2)],
-          [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)], "ga_dark")
-    m.box((4.05, 0, 1.9), (0.3, 4.0, 0.22), "ga_dark")
-    for i in range(6):
-        m.box((4.12, -2.0 + i * 0.8, 1.9), (0.25, 0.16, 2.6), "ga_dark")
-    c.lathe([(4.2, -0.2), (4.4, 2), (4.9, 5), (4.6, 8), (2.5, 10.8)], "ga_bone", n=16)
-    export("gaSkullRock", m, c)
+    for mesh, step, rough, triangles in ((m, 0.08, True, 16000), (c, 0.2, False, 700)):
+        verts, faces = skull.surface(step, rough)
+        data = bpy.data.meshes.new("skull")
+        data.from_pydata(verts.tolist(), [], faces.tolist())
+        obj = bpy.data.objects.new("skull", data)
+        bpy.context.scene.collection.objects.link(obj)
+        less = obj.modifiers.new("less", "DECIMATE")
+        less.ratio = triangles / (2 * len(faces))
+        slim = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+        verts = [tuple(p.co) for p in slim.vertices]
+        faces = [tuple(p.vertices) for p in slim.polygons]
+        same = Counter(frozenset(f) for f in faces)
+        faces = [f for f in faces if same[frozenset(f)] == 1]  # thin spots can collapse into a face and its back
+        bpy.data.objects.remove(obj, do_unlink=True)
+        uvs = []
+        for f in faces:
+            u, w = skull.texture_place([verts[i] for i in f])
+            if u.max() - u.min() > 0.5:  # crosses the seam at the back
+                u = np.where(u < 0.5, u + 1, u)
+            uvs.append(list(zip(u.tolist(), w.tolist())))
+        middles = [[sum(verts[i][k] for i in f) / len(f) for k in range(3)] for f in faces]
+        mesh.add(verts, faces, ["ga_dark" if skull.in_throat(p) else "ga_skull" for p in middles], uvs=uvs)
+    export("gaSkullRock", m, c, sharp=radians(70))
 
 
 def palm():
