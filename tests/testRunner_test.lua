@@ -241,7 +241,9 @@ do
 	end
 
 	sumo({playerID = 0}, "start")
-	assert(chat[#chat]:find("test"), "no round during a test")
+	-- the answer is a pop-up unless the command was typed in chat (claude/sumo-status-bar: replySumo)
+	local notes = sentTo("sumoNotify", 0)
+	assert((chat[#chat] or ""):find("test") or tostring(type(notes[#notes]) == "table" and notes[#notes].message or notes[#notes] or ""):find("test"), "no round during a test")
 	for _ = 1, 40 do sumoTimer() end -- auto start is on with enough players
 	equal(#sentTo("setSumoStage"), 0, "auto start waits for the tests")
 
