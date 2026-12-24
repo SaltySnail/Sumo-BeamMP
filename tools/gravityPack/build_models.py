@@ -233,7 +233,7 @@ def asteroid(name, seed):
     rough = wobble(seed)
     r = ASTEROID
     profile = [(0.08 * r, -15), (0.35 * r, -13), (0.62 * r, -9.5), (0.84 * r, -5.5), (0.97 * r, -2.2),
-               (r, -0.7), (r - 1.4, -0.18), (r - 3.2, 0), (0.45 * r, 0), (0.05, 0)]
+               (r, -0.5), (r - 0.4, -0.08), (r - 0.9, 0), (0.45 * r, 0), (0.05, 0)]  # flat up to the edge, so cars do not dive off
 
     def wave(k, a, q, z):
         square = (abs(cos(a)) ** 4 + abs(sin(a)) ** 4) ** -0.25
@@ -269,9 +269,9 @@ def station():
     def octagon(h, z, k=cut):
         return [(h, -h + k, z), (h, h - k, z), (h - k, h, z), (-h + k, h, z), (-h, h - k, z), (-h, -h + k, z), (-h + k, -h, z), (h - k, -h, z)]
 
-    both(m, c, "loft", [octagon(r - 0.6, -1.6), octagon(r, -0.7), octagon(r - 1.2, 0)], "ga_panel", uv=6)
-    m.loft([octagon(r - 1.2, -0.05), octagon(r - 1.2, 0.012)], "ga_hazard", uv=3)
-    m.loft([octagon(r - 2.2, -0.05), octagon(r - 2.2, 0.024)], "ga_panel", uv=6)
+    both(m, c, "loft", [octagon(r - 0.6, -1.6), octagon(r, -0.5), octagon(r - 0.5, 0)], "ga_panel", uv=6)
+    m.loft([octagon(r - 0.5, -0.05), octagon(r - 0.5, 0.012)], "ga_hazard", uv=3)
+    m.loft([octagon(r - 1.7, -0.05), octagon(r - 1.7, 0.024)], "ga_panel", uv=6)
     m.loft([octagon(7, -7, 3), octagon(11, -1.6, 4)], "ga_panel_dark", uv=5)
     m.lathe([(2.0, -12), (3.4, -9), (3.4, -7)], "ga_panel_dark", n=16)
     m.lathe([(1.8, -13.5), (2.1, -12)], "ga_neon_cyan", n=16)

@@ -31,7 +31,7 @@ local playerSpeedKmh = 0
 local resetPromptVisible = false -- the SumoResetBar prompt is shown while the reset button is held
 local isPlayerInReverseGravity = false
 local reverseGravitySubjectId = 0 -- may be unnecessary
-local gravityZones = {cars = {}} -- cars[vehicle id][trigger id] = gravity of a zone that car is in, see onSumoGravityTrigger
+local gravityZones = {cars = {}, guides = {}} -- cars[vehicle id][trigger id] = {gravity, guide} of a zone that car is in, see onSumoGravityTrigger. guides[vehicle id] = trigger id of the zone that guides it
 local spectatingPlayer = "" -- player that is being spectated
 
 -- stage sent by the server (idle, arenaVote, vehicleSelect, round), shown by the SumoStages UI app
@@ -579,12 +579,24 @@ end
 -- Low and zero gravity zones. An arena's trigger calls this from its luaFunction, for example MoonBase:
 --   local function lowGravity(data) onSumoGravityTrigger(data, -3.5) end  lowGravity
 -- gravity: -9.81 is normal, 0 floats. push: m/s a car gets when it enters, so nobody floats on the spot.
+-- guide: {x, y, x, y, z}, the middles of the two edges of a gap and their height. The player's car is helped across it,
+-- see lua/vehicle/extensions/auto/SumoFloat.lua.
 function gravityZones.apply(vehID)
 	local vehicle = getObjectByID(vehID)
 	if not vehicle then return end
 	local gravity
-	for _, zoneGravity in pairs(gravityZones.cars[vehID] or {}) do gravity = math.max(gravity or zoneGravity, zoneGravity) end
+	local zones, guiding = gravityZones.cars[vehID] or {}, gravityZones.guides[vehID]
+	if guiding and not zones[guiding] then guiding = nil end -- where two zones overlap the first one keeps the car
+	for triggerID, zone in pairs(zones) do
+		gravity = math.max(gravity or zone.gravity, zone.gravity)
+		if zone.guide and not guiding then guiding = triggerID end
+	end
 	vehicle:queueLuaCommand("obj:setGravity(" .. (gravity or -9.81) .. ")")
+	if (guiding or gravityZones.guides[vehID]) and MPVehicleGE.isOwn(vehID) then
+		local guide = guiding and table.concat(zones[guiding].guide, ",") or ""
+		vehicle:queueLuaCommand("if SumoFloat then SumoFloat.setGuide(" .. guide .. ") end")
+	end
+	gravityZones.guides[vehID] = guiding
 end
 
 function gravityZones.applyAll()
@@ -592,10 +604,11 @@ function gravityZones.applyAll()
 end
 
 function gravityZones.reset() -- the arena is gone, its triggers may never report that a car left
-	gravityZones.cars = {}
+	gravityZones.cars, gravityZones.guides = {}, {}
 	isPlayerInReverseGravity = false
 	core_environment.setGravity(-9.81) -- CastleIslands changes the whole level's gravity
 	be:queueAllObjectLua("obj:setGravity(-9.81)")
+	be:queueAllObjectLua("if SumoFloat then SumoFloat.setGuide() end")
 end
 
 function gravityZones.push(vehID, speed) -- the way the car moves, or faces when it stands still
@@ -610,14 +623,14 @@ function gravityZones.push(vehID, speed) -- the way the car moves, or faces when
 	vehicle:applyClusterVelocityScaleAdd(vehicle:getRefNodeId(), 1, direction.x / length * speed, direction.y / length * speed, 0)
 end
 
-function onSumoGravityTrigger(data, gravity, push)
+function onSumoGravityTrigger(data, gravity, push, guide)
 	local vehID, zones = data.subjectID, gravityZones.cars[data.subjectID]
 	if data.event == "enter" then
 		if not zones then
 			zones = {}
 			gravityZones.cars[vehID] = zones
 		end
-		zones[data.triggerID] = gravity
+		zones[data.triggerID] = {gravity = gravity, guide = guide}
 		gravityZones.apply(vehID)
 		if push and MPVehicleGE.isOwn(vehID) then gravityZones.push(vehID, push) end
 	elseif data.event == "exit" and zones and zones[data.triggerID] then
@@ -3231,7 +3244,7 @@ M.setSumoCurrentArena = setSumoCurrentArena
 M.onExtensionUnloaded = onExtensionUnloaded
 M.onVehicleSpawned = onSumoCarSpawned
 function M.onVehicleDestroyed(vehID)
-	gravityZones.cars[vehID] = nil
+	gravityZones.cars[vehID], gravityZones.guides[vehID] = nil, nil
 	forgetSumoCrownBox(vehID)
 end
 M.onResetGameplay = onResetGameplay

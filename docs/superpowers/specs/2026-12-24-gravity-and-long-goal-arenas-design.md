@@ -29,3 +29,10 @@ repeatable. (2) existing blocks: quicker, looks generic. (3) by hand in the Worl
 
 **Tests:** `tests/gravityZones_test.lua`; `tools/gravityPack/check_and_render.py` for fit, spawns, goals, routes and pictures.
 How the jumps, flips and floats feel can only be judged by driving them.
+
+## AsteroidBelt: help across the gaps (after the first play test)
+
+Cars dived off the sloping edges and ended up under the next asteroid. The edges are now flat, and `SumoFloat.lua` (in the
+player's own car) guides it while it is over a gap: level, 1.1 m above the islands, onto the island it was roughly aimed at,
+and arriving at about 50 km/h or less. The zones also catch cars up to 6 m beside the lane and 14 m below it. There is no
+help on the islands, off the outer sides of the belt, or diagonally between islands.
