@@ -102,6 +102,7 @@ angular.module('beamng.stuff')
             <button class="sa-tab" ng-class="{on: ui.tab === 'game'}" ng-click="ui.tab = 'game'">Game</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'arenas'}" ng-click="ui.tab = 'arenas'">Arena editor</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'classes'}" ng-click="ui.tab = 'classes'">Classes</button>
+            <button class="sa-tab" ng-class="{on: ui.tab === 'scores'}" ng-click="openScores()">Scores</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'settings'}" ng-click="ui.tab = 'settings'">Settings</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'tests'}" ng-click="ui.tab = 'tests'">Tests</button>
           </div>
@@ -168,6 +169,21 @@ angular.module('beamng.stuff')
               <label class="sa-check"><input type="checkbox" ng-model="server.randomVehicles" ng-change="cmd('random vehicles ' + server.randomVehicles)" /> Random vehicles</label>
               <label class="sa-check"><input type="checkbox" ng-model="server.autoStart" ng-change="cmd('auto ' + server.autoStart)" /> Auto start rounds</label>
               <label class="sa-check" title="Gold, silver and bronze crowns on the cars of the 3 highest total scores. Can be turned off per class in the Classes tab."><input type="checkbox" ng-model="server.crowns" ng-change="cmd('crowns ' + server.crowns)" /> Crowns for the top 3</label>
+            </div>
+          </div>
+
+          <!-- ============ SCORES ============ -->
+          <div ng-if="ui.tab === 'scores'">
+            <div class="sa-sec">
+              <h4>Total scores</h4>
+              <div class="sa-muted" style="margin-bottom:6px;">Everyone with a saved score, also players who are not on the server.</div>
+              <div class="sa-list" style="max-height:none;">
+                <div class="sa-item" style="cursor:default;" ng-repeat="p in scores track by p.name">
+                  <span><span class="sa-muted" style="display:inline-block; min-width:30px;">{{ $index + 1 }}.</span>{{ p.name }}<span class="sa-tag" ng-if="p.online">online</span></span>
+                  <b>{{ p.score }}</b>
+                </div>
+                <div class="sa-item sa-muted" style="cursor:default;" ng-if="!scores.length">{{ scores ? 'No scores saved yet.' : 'Loading scores...' }}</div>
+              </div>
             </div>
           </div>
 
@@ -681,6 +697,16 @@ angular.module('beamng.stuff')
         $timeout(function () { scope.lua('getSumoAdminState(true)'); }, 500);
       };
 
+      // ---- scores ----
+      scope.scores = null; // null until the server answered
+      scope.openScores = function () {
+        scope.ui.tab = 'scores';
+        scope.lua('getSumoAdminScores()');
+      };
+      scope.$on('sumoAdminScores', function (_, data) {
+        scope.$evalAsync(function () { scope.scores = scope.toList((data || {}).scores); });
+      });
+
       scope.close = function () { scope.lua('openSumoAdminMenu(false)'); };
 
       scope.startGame = function () {
@@ -788,6 +814,7 @@ angular.module('beamng.stuff')
       const poll = $interval(function () {
         ticks++;
         scope.lua('getSumoAdminState(' + (ticks % 5 === 0) + ')');
+        if (ticks % 5 === 0 && scope.ui.tab === 'scores') scope.lua('getSumoAdminScores()');
       }, 1000);
       scope.$on('$destroy', function () { $interval.cancel(poll); });
 

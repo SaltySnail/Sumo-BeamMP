@@ -2544,6 +2544,14 @@ local function setSumoAdminState(data) -- what the server knows: current arena, 
 	guihooks.trigger('sumoAdminServerState', jsonDecode(data) or {})
 end
 
+local function getSumoAdminScores()
+	if isSumoAdmin and TriggerServerEvent then TriggerServerEvent("requestSumoAdminScores", "nil") end
+end
+
+local function setSumoAdminScores(data) -- the total scores of everyone who ever played, also players who are offline
+	guihooks.trigger('sumoAdminScores', jsonDecode(data) or {})
+end
+
 local function sumoAdminSaveSettings(json) -- saves the Settings tab to the server's settings.json
 	if not isSumoAdmin or type(json) ~= "string" or json == "" then return end
 	if TriggerServerEvent then TriggerServerEvent("sumoSaveSettings", json) end
@@ -3083,6 +3091,7 @@ if MPGameNetwork then AddEventHandler("blockConsole", blockConsole) end
 if MPGameNetwork then AddEventHandler("blockEditor", blockEditor) end
 if MPGameNetwork then AddEventHandler("setSumoAdmin", setSumoAdmin) end
 if MPGameNetwork then AddEventHandler("setSumoAdminState", setSumoAdminState) end
+if MPGameNetwork then AddEventHandler("setSumoAdminScores", setSumoAdminScores) end
 if MPGameNetwork then AddEventHandler("sumoPreviewClassCar", sumoPreviewClassCar) end
 if MPGameNetwork then AddEventHandler("spawnConfigOnEverySpawn",spawnConfigOnEverySpawn) end
 if MPGameNetwork then AddEventHandler("spawnVehicleConfig",spawnVehicleConfig) end
@@ -3145,6 +3154,8 @@ M.onToggleSumoAdminMenu = onToggleSumoAdminMenu
 M.setSumoAdmin = setSumoAdmin
 M.setSumoAdminState = setSumoAdminState
 M.getSumoAdminState = getSumoAdminState
+M.setSumoAdminScores = setSumoAdminScores
+M.getSumoAdminScores = getSumoAdminScores
 M.sumoAdminCommand = sumoAdminCommand
 M.sumoAdminSaveSettings = sumoAdminSaveSettings
 M.openSumoAdminMenu = openSumoAdminMenu

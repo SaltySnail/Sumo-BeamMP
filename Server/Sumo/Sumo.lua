@@ -502,6 +502,7 @@ function onInit()
 	MP.RegisterEvent("sumoArenaPicturesDone", "sumoArenaPicturesDone")
 	MP.RegisterEvent("sumoAdminCommand", "sumoAdminCommand")
 	MP.RegisterEvent("requestSumoAdminState", "requestSumoAdminState")
+	MP.RegisterEvent("requestSumoAdminScores", "requestSumoAdminScores")
 	MP.RegisterEvent("sumoClassAction", "sumoClassAction")
 	MP.RegisterEvent("sumoSaveClassCar", "sumoSaveClassCar")
 	MP.RegisterEvent("sumoSaveSettings", "sumoSaveSettings")
@@ -2603,6 +2604,24 @@ function sumoTestReply(playerID, data) -- the game of the admin finished an acti
 	if playerID ~= testPlayerID then return end
 	data = decodeJson(data)
 	if data then SumoTestRunner.reply(data.id, data.result, data.error) end
+end
+
+-- The saved total score of everyone who ever played, highest first, for the admin menu's Scores tab.
+-- Not part of the admin state: this reads the scores file or database, so it's only sent while that tab is open.
+function requestSumoAdminScores(playerID)
+	if not isSumoAdmin(playerID) then return end
+	local online = {}
+	for _, name in pairs(MP.GetPlayers() or {}) do online[name] = true end
+	local scores = {}
+	for name, score in pairs(readSumoTotalScores()) do
+		name = tostring(name)
+		table.insert(scores, {name = name, score = tonumber(score) or 0, online = online[name] == true})
+	end
+	table.sort(scores, function(a, b)
+		if a.score ~= b.score then return a.score > b.score end
+		return a.name < b.name
+	end)
+	MP.TriggerClientEvent(playerID, "setSumoAdminScores", Util.JsonEncode({scores = scores}))
 end
 
 function setSumoArenaEnabled(playerID, arenaName, enable)
