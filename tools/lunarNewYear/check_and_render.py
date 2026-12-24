@@ -7,10 +7,11 @@ The arenas are independent, so they can be checked at the same time in two Blend
 import json
 import os
 import sys
-from math import cos, pi, radians, sin
+from math import atan2, cos, degrees, pi, radians, sin
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
@@ -184,6 +185,44 @@ def drive(tree, name, label, path):
     print(f"ROUTE {name} {label}: ok, steepest {steepest * 100:.0f}%")
 
 
+def ledges(tree, name, half, skip, step=0.05, lip=0.01):
+    """Scans everything you can drive on, in both directions, for edges that catch a tire when a car slides into them.
+
+    An edge is a sudden change in slope: a lip of 1 cm or more. The outer 20 cm next to a drop
+    is left out, and so is every spot where skip(x, y) is true.
+    """
+    n = int(2 * half / step) + 1
+    z = np.full((n, n), np.nan)
+    for i in range(n):
+        for j in range(n):
+            h = ground(tree, i * step - half, j * step - half)
+            if h is not None and h > -0.15:
+                z[i, j] = h
+    near_drop = np.isnan(z)
+    for _ in range(4):
+        grown = near_drop.copy()
+        grown[1:] |= near_drop[:-1]
+        grown[:-1] |= near_drop[1:]
+        grown[:, 1:] |= near_drop[:, :-1]
+        grown[:, :-1] |= near_drop[:, 1:]
+        near_drop = grown
+    kink = np.zeros((n, n))
+    kink[1:-1] = np.abs(z[2:] - 2 * z[1:-1] + z[:-2])
+    kink[:, 1:-1] = np.fmax(kink[:, 1:-1], np.abs(z[:, 2:] - 2 * z[:, 1:-1] + z[:, :-2]))
+    kink[near_drop | np.isnan(kink)] = 0
+    for i, j in np.argwhere(kink > lip):
+        if skip(i * step - half, j * step - half):
+            kink[i, j] = 0
+    spots = {}  # worst edge per 4 x 4 m
+    for i, j in np.argwhere(kink > lip):
+        x, y = i * step - half, j * step - half
+        key = round(x / 4), round(y / 4)
+        spots[key] = max(spots.get(key, (0, 0, 0)), (float(kink[i, j]), x, y))
+    for size, x, y in sorted(spots.values(), reverse=True):
+        fail(f"{name}: ledge of {size * 100:.0f} cm at {x:.1f}, {y:.1f}")
+    print(f"LEDGES {name}: {len(spots)} places, {int((~near_drop).sum())} points checked, worst {kink.max() * 100:.1f} cm")
+
+
 def line(a, b, step=0.1):
     a, b = Vector((*a, 0)), Vector((*b, 0))
     n = int((b - a).length / step)
@@ -237,6 +276,8 @@ if render:
 def lantern_temple():
     objects, tree = build("LanternTemple")
     check("LanternTemple", tree)
+    # only the roads over the bridges: beside them are posts, gates and ingots you are meant to hit
+    ledges(tree, "LanternTemple", 41, lambda x, y: min(abs(v - s) for v in (x, y) for s in (-35, 0, 35)) > 3.4)
     drive(tree, "LanternTemple", "west to east", line((-41, 0), (41, 0)))
     drive(tree, "LanternTemple", "south to north", line((0, -41), (0, 41)))
     for s in (-35, 35):
@@ -251,6 +292,16 @@ def lantern_temple():
 def dragon_ring():
     objects, tree = build("DragonRing")
     check("DragonRing", tree)
+
+    def no_road(x, y):
+        r, a = (x * x + y * y) ** 0.5, degrees(atan2(y, x)) % 360
+        if r > 28 and 345.3 < a < 359.9:  # past the top of the skull up to the tip of the tail: the dragon's face
+            return True
+        # the far ends of the aprons beside the bridges: narrow, and lower than the edge they lie against
+        aside = radians(min(abs(a - t) for t in (67.5, 157.5, 202.5, 292.5))) * r - 3.05
+        return 12.7 < r < 31.6 and aside > 2
+
+    ledges(tree, "DragonRing", 41, no_road)
     arc = [Vector((36 * cos(t), 36 * sin(t), 0)) for t in (radians(23 + 0.15 * i) for i in range(int(314 / 0.15)))]
     drive(tree, "DragonRing", "along the dragon", arc)
     for t in (67.5, 157.5, 202.5, 292.5):

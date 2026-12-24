@@ -6,7 +6,7 @@ blender -b --factory-startup --python tools/lunarNewYear/build_models.py
 Everything you drive on has its origin on the driving surface (z = 0).
 Dragon parts have their origin in the middle of the ring they form.
 """
-from math import cos, pi, radians, sin
+from math import asin, cos, pi, radians, sin
 from pathlib import Path
 
 import bmesh
@@ -18,8 +18,12 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 DRUM_RADIUS = 13.0
 BRIDGE_LENGTH = 15.2
+BRIDGE_HALF_WIDTH = 3.05
 RING_RADIUS = 36.0
 RING_HALF_WIDTH = 4.5
+# also in build_arenas.py
+HUMP = 1.2  # height of the humps in the dragon's back
+SADDLE = 6.2  # degrees at both ends of a body part that are flat: as wide as the bridges that land there
 
 
 class Mesh:
@@ -201,31 +205,40 @@ def platform():
     export("lnyPlatform", m, c)
 
 
+def deck(x):
+    """Height of a bridge, x meters from its middle"""
+    return 1.4 * (1 + cos(pi * min(1, abs(x) / (BRIDGE_LENGTH / 2 - 0.7)))) / 2  # flat where it overlaps what it lands on
+
+
+def curl(x):
+    """Height of a bridge's sides. They fade out before the ends, so there is nothing to hit when you drive on"""
+    t = min(1, max(0, (7.1 - abs(x)) / 2.2))
+    return 0.25 * (1 - cos(pi * t)) / 2
+
+
 def bridge():
     m, c = Mesh(), Mesh()
-    half, steps = BRIDGE_LENGTH / 2, 32
+    half, steps, edge = BRIDGE_LENGTH / 2, 48, BRIDGE_HALF_WIDTH
+    inner, crest = 1.8, 2.8  # the deck curls up from inner to crest, so a car can slide into it
+    n = 8
+    bank = [(inner + (crest - inner) * i / n, (1 - cos(pi * i / n)) / 2) for i in range(n + 1)]
+    top = [(edge, 1), *reversed(bank), *((-y, h) for y, h in bank), (-edge, 1)]
+    mats = ["lny_lacquer"] * 2 + ["lny_gold"] + ["lny_lacquer"] * n + ["lny_stone"] + ["lny_lacquer"] * n + ["lny_gold", "lny_lacquer"]
 
-    def deck(x):
-        return 1.4 * (1 + cos(2 * pi * x / BRIDGE_LENGTH)) / 2 - 0.015
-
-    def strip(mesh, x0, x1, y0, y1, low, high, mats, n=steps):
+    def slab(mesh, sink, mats):
         rings = []
-        for i in range(n + 1):
-            x = x0 + (x1 - x0) * i / n
-            z = deck(x)
-            rings.append([(x, y0, z + low), (x, y1, z + low), (x, y1, z + high), (x, y0, z + high)])
+        for i in range(steps + 1):
+            x = -half + BRIDGE_LENGTH * i / steps
+            z = deck(x) - sink
+            rings.append([(x, -edge, z - 0.6), (x, edge, z - 0.6)] + [(x, y, z + h * curl(x)) for y, h in top])
         mesh.loft(rings, mats, uv=3)
 
-    strip(m, -half, half, -3, 3, -0.45, 0, ["lny_lacquer", "lny_lacquer", "lny_stone", "lny_lacquer"])
-    strip(c, -half, half, -3, 3, -0.45, 0, "col")
+    slab(m, 0.015, mats)  # a hair lower than what it lies on, so they don't flicker
+    slab(c, 0, "col")  # exactly level with what it lies on
     for side in (-1, 1):
-        y = sorted((side * 2.75, side * 3.05))
-        strip(m, -6.8, 6.8, *y, -0.6, 0.3, "lny_lacquer", 28)
-        strip(m, -6.8, 6.8, *y, 0.3, 0.38, "lny_gold", 28)
-        strip(c, -6.8, 6.8, *y, -0.6, 0.38, "col", 28)
         for i in range(-3, 4):  # posts hang below the deck so they never catch a car
             x = i * 2.1
-            m.box((x, side * 3.12, deck(x) - 0.2), (0.35, 0.2, 1.1), "lny_gold")
+            m.box((x, side * 3.12, deck(x) - 0.35), (0.35, 0.2, 0.9), "lny_gold")
     export("lnyBridge", m, c)
 
 
@@ -354,12 +367,16 @@ def side_fins(m, angles, height, width):
                   [(0, 1, 2, 3), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], "lny_gold")
 
 
+def hump(a):
+    """Height of the dragon's back, at an angle from the start of a body part"""
+    saddle = radians(SADDLE)
+    t = min(1, max(0, (a - saddle) / (radians(45) - 2 * saddle)))
+    return HUMP * (1 - cos(2 * pi * t)) / 2
+
+
 def dragon_body():
     m, c = Mesh(), Mesh()
-    arc, n = radians(45), 30
-
-    def height(a):
-        return 1.5 * (1 - cos(2 * pi * a / arc)) / 2
+    arc, n, height = radians(45), 48, hump
 
     outline = body_outline(RING_HALF_WIDTH, 3.4)
     rings = [[on_ring(arc * i / n, x, height(arc * i / n) + z) for x, z in outline] for i in range(n + 1)]
@@ -370,6 +387,61 @@ def dragon_body():
     c.loft([ends[0], *rings, ends[1]], "col")
     side_fins(m, [arc * (i + 0.5) / 12 for i in range(12)], height, lambda a: RING_HALF_WIDTH)
     export("lnyDragonBody", m, c)
+
+
+def dragon_aprons():
+    """Fill the corners beside a bridge, where it meets the dragon and the drum. Origin in the middle of the ring.
+
+    A wheel that hangs over the edge would hit the side of the bridge there. The aprons start narrow and low and
+    get wider and higher towards the bridge, so they lift the wheel back up.
+    """
+    m, c = Mesh(), Mesh()
+    inner, outer = DRUM_RADIUS - 0.6, RING_RADIUS - RING_HALF_WIDTH + 0.6  # ends of the bridge, as in build_arenas.py
+    length, widest, low = 6.0, 2.2, 0.7
+
+    def smooth(t):
+        return (1 - cos(pi * min(1, max(0, t)))) / 2
+
+    def apron(rim, inwards, rim_height, side, mat):
+        along, across = 30, 12
+        rings = []
+        for i in range(-1, along + 1):
+            # starts inside the bridge. No points right on its side: joining the pieces can't handle that
+            s = 0.05 + length * i / along if i >= 0 else -0.3
+            width = 0.1 + (widest - 0.1) * (1 - min(1, max(0, s) / length)) ** 2
+            top = []
+            for j in range(-1, across + 1):
+                d = 0.03 + (width - 0.03) * j / across if j >= 0 else -0.5  # and inside what the bridge lands on
+                r = rim - d if inwards else rim + d
+                a = asin(BRIDGE_HALF_WIDTH / r) + s / rim
+                x = (r * cos(asin(BRIDGE_HALF_WIDTH / r)) - (inner + outer) / 2) / (outer - inner) * BRIDGE_LENGTH
+                at_bridge = deck(x) + curl(x)
+                drop = -low * smooth(d / width)
+                z = rim_height(max(0, a)) + at_bridge + (drop - at_bridge) * smooth(s / 3)
+                # crosses the edges it touches at a slight angle: exactly level would leave slivers when they are joined
+                z += -0.015 if i < 0 or j < 0 else 0.005
+                top.append((r * cos(a), side * r * sin(a), z))
+            rings.append(top)
+        # a slab in strips: its ends are bent, too bent for one face
+        n, rows = len(rings[0]), len(rings)
+        top, count = [p for ring in rings for p in ring], rows * n
+        faces = []
+        for i in range(rows - 1):
+            for j in range(n - 1):
+                quad = [i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j]
+                for tri in ((quad[0], quad[1], quad[2]), (quad[0], quad[2], quad[3])):
+                    faces += [tri, tuple(k + count for k in reversed(tri))]
+        border = [j for j in range(n)] + [i * n + n - 1 for i in range(1, rows)]
+        border += [(rows - 1) * n + j for j in range(n - 2, -1, -1)] + [i * n for i in range(rows - 2, 0, -1)]
+        for a, b in zip(border, border[1:] + border[:1]):
+            faces.append((b, a, a + count, b + count))
+        for mesh, sink, name in ((m, 0.01, mat), (c, 0, "col")):
+            mesh.add([(x, y, z - sink - under) for under in (0, 0.5) for x, y, z in top], faces, name, uv=3)
+
+    for side in (-1, 1):
+        apron(RING_RADIUS - RING_HALF_WIDTH, True, hump, side, "lny_scales")
+        apron(DRUM_RADIUS - 0.15, False, lambda a: 0, side, "lny_lacquer")
+    export("lnyDragonApron", m, c)
 
 
 def dragon_tail():
@@ -401,7 +473,14 @@ def dragon_tail():
 def dragon_head():
     m, c = Mesh(), Mesh()
     neck = radians(4)
-    rings = [[on_ring(neck * i / 3, x, z) for x, z in body_outline(RING_HALF_WIDTH, 3.4)] for i in range(4)]
+    # the neck starts on the flat end of the last body part and slopes up to the top of the skull
+    first, last, n = -radians(SADDLE), neck + 2.6 / RING_RADIUS, 24
+    rings = []
+    for i in range(n + 1):
+        t = i / n
+        rise = 3.2 * (1 - cos(pi * t)) / 2 - 0.01  # starts just inside the body, so they don't flicker
+        width = RING_HALF_WIDTH + 0.02 - 0.5 * t ** 3
+        rings.append([on_ring(first + (last - first) * t, x, rise + z * (3.42 + rise) / 3.42) for x, z in body_outline(width, 3.42)])
     m.loft(rings, SKIN, uv=3)
     c.loft(rings, "col")
     # x = forward out of the neck, y = left, z = up
@@ -461,5 +540,5 @@ def pearl():
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
-for build in (drum, platform, bridge, gate, lantern, firecrackers, ingot, dragon_body, dragon_tail, dragon_head, pearl):
+for build in (drum, platform, bridge, gate, lantern, firecrackers, ingot, dragon_body, dragon_aprons, dragon_tail, dragon_head, pearl):
     build()

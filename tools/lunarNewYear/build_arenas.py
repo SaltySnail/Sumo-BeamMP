@@ -11,6 +11,7 @@ from pathlib import Path
 DATA = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "Server/Sumo/Data"
 CX, CY, CZ = -106.7, 230.6, 435.0  # same place in the sky as the Christmas arenas
 ART = "/art/LunarNewYearAssets/"
+HUMP, SADDLE = 1.2, 6.2  # shape of the dragon's back, see build_models.py
 
 
 class Arena:
@@ -88,29 +89,31 @@ def lantern_temple():
 def dragon_ring():
     """A dragon curled around a drum, chasing its pearl. You drive on its back"""
     a, ring = Arena(), 36.0
-    a.put("lnyDrum", 0, 0)
+    a.put("lnyDragonRoad", 0, 0)  # what you drive on, as one piece (build_dragon_road.py). The rest is only for show
+    a.put("lnyDrum", 0, 0, solid=False)
     a.goal(0, 0)
     first = 22.5
     for k in range(7):
-        a.put("lnyDragonBody", 0, 0, turn=first + 45 * k)
-    a.put("lnyDragonHead", 0, 0, turn=first + 45 * 7)
-    a.put("lnyDragonTail", 0, 0, turn=first)
+        a.put("lnyDragonBody", 0, 0, turn=first + 45 * k, solid=False)
+    a.put("lnyDragonHead", 0, 0, turn=first + 45 * 7, solid=False)
+    a.put("lnyDragonTail", 0, 0, turn=first, solid=False)
     a.put("lnyPearl", cos(radians(1)) * ring, sin(radians(1)) * ring, 4.6, solid=False)
     length = ring - 4.5 - 13 + 1.2
     for k in (1, 3, 4, 6):  # bridges reach the dragon where its back is low
         t = first + 45 * k
         r = 13 - 0.6 + length / 2
-        a.put("lnyBridge", cos(radians(t)) * r, sin(radians(t)) * r, turn=t, scale=(round(length / 15.2, 5), 1, 1))
+        a.put("lnyBridge", cos(radians(t)) * r, sin(radians(t)) * r, turn=t, scale=(round(length / 15.2, 5), 1, 1), solid=False)
+        a.put("lnyDragonApron", 0, 0, turn=t, solid=False)
     for k in range(1, 7):
         t = radians(first + 45 * k)
         a.goal(cos(t) * ring, sin(t) * ring)
     for t in (90, 270):  # on top of a hump
-        a.goal(cos(radians(t)) * ring, sin(radians(t)) * ring, 1.5)
+        a.goal(cos(radians(t)) * ring, sin(radians(t)) * ring, HUMP)
     # around the ring, following the dragon; between the bridges and off the steepest bits
     for k in range(10):
         t = 36 + 32 * k
-        local = ((t - first) % 45) / 45
-        z = 1.5 * (1 - cos(2 * pi * local)) / 2
+        local = min(1, max(0, ((t - first) % 45 - SADDLE) / (45 - 2 * SADDLE)))
+        z = HUMP * (1 - cos(2 * pi * local)) / 2
         a.spawn(cos(radians(t)) * ring, sin(radians(t)) * ring, t + 90, z)
     for t in (0, 180):
         a.spawn(cos(radians(t)) * 7, sin(radians(t)) * 7, t + 180)
