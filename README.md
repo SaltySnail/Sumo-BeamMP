@@ -1,7 +1,7 @@
 # Sumo-BeamMP
 Sumo gamemode from GTA V in BeamMP. This can be played on any level.
 
- The gamemode teleports you to the arena. Once there you will see a glowing blue dome, which is the safe zone. Whenever 30 seconds pass all cars outside the safezone will explode. If you fall off the arena you will also explode. Last car alive wins!
+ The gamemode teleports you to the arena. Once there you will see a glowing blue dome, which is the safe zone. Whenever the circle at the top is full (after 30 seconds, unless the arena has its own time) all cars outside the safezone will explode. If you fall off the arena you will also explode. Last car alive wins!
 
 Available Commands:
   - `/sumo help`
@@ -13,6 +13,7 @@ Available Commands:
   - `/sumo vehicle select true/false` (with random vehicles: players pick a car before each round. Without a pick, players that already have a car get a random one and the others sit out)
   - `/sumo arena vote true/false`
   - `/sumo carstats` / `/sumo carstats Mini Class` / `/sumo carstats reset`
+  - `/sumo safezone time Containers 45` (seconds per safezone on that arena, 10 to 120)
   - `/sumo disable arena Containers` / `/sumo enable arena Containers` / `/sumo enable all arenas`
   - `/sumo disable class Low End` / `/sumo enable class Low End`
   - `/sumo test` / `/sumo test 10` (seconds per car) / `/sumo stop test`
