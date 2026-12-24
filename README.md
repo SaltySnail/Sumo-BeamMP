@@ -29,6 +29,7 @@ Car pictures:
   - Adding a car to a class or overwriting one takes its picture.
   - Pictures are stored next to the config, `Data/vehicles/bx/Holiday.pc` has `Holiday.jpg`. Your own JPGs work too (at most 400 KB), use `/sumo reload arenas` after changing them. The first picture that gets replaced is kept as `.jpg.bak`.
 
+
 ## Tests in the admin menu
 The **Tests** tab of the admin menu (ctrl+shift+s) checks arenas and cars in the game, for example by putting every car on every spawn. The results are also saved to `testResults.json` in the server's Data folder.
 
