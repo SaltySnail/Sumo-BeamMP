@@ -443,7 +443,7 @@ def pirate_cove():
         away = Vector((end[0] - isle[0], end[1] - isle[1], 0)).normalized()
         drive(f"ship {k} to island {(k + 3) % 4}", line(end, (isle[0] + away.x * 5, isle[1] + away.y * 5)))
         drive(f"skull island to island {k}", line(polar(t + 45, 8), polar(t + 45, d + 4)))
-    return ((0.42, 0.56, 0.80), (1, 0.9, 0.74), 3.4), (("overview", (112, -124, 70), (0, 4, -4)), ("closeup", (62, -44, 12), (92, 4, 7), 24), ("skull", (7, -27, 6), (0, 0, 5), 24))
+    return ((0.42, 0.56, 0.80), (1, 0.9, 0.74), 3.4), (("overview", (112, -124, 70), (0, 4, -4)), ("closeup", (62, -44, 12), (92, 4, 7), 24), ("skull", (-3.5, -16.2, 4), (0, 0, 5.4), 20))
 
 
 CHECKS = {"MoonBase": moon_base, "AsteroidBelt": asteroid_belt, "MirrorCity": mirror_city, "Hourglass": hourglass,

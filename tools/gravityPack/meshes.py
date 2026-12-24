@@ -144,12 +144,12 @@ class Mesh:
         return obj
 
 
-def export(name, visual, collision=None):
+def export(name, visual, collision=None, sharp=radians(38)):
     base, start = bpy.data.objects.new("base00", None), bpy.data.objects.new("start01", None)
     for o in (base, start):
         bpy.context.scene.collection.objects.link(o)
     start.parent = base
-    shape = visual.to_object(name)
+    shape = visual.to_object(name, sharp)
     shape.parent = start
     triangles = [len(shape.data.polygons), 0]
     if collision:
