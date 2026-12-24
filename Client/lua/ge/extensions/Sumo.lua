@@ -29,8 +29,6 @@ local resetDelay = 1.5 --s
 local resetSpeedLimitKmh = 20 -- players can only reset below this speed
 local playerSpeedKmh = 0
 local resetPromptVisible = false -- the SumoResetBar prompt is shown while the reset button is held
-local isPlayerInReverseGravity = false
-local reverseGravitySubjectId = 0 -- may be unnecessary
 local gravityZones = {cars = {}, guides = {}} -- cars[vehicle id][trigger id] = {gravity, guide} of a zone that car is in, see onSumoGravityTrigger. guides[vehicle id] = trigger id of the zone that guides it
 local spectatingPlayer = "" -- player that is being spectated
 
@@ -78,7 +76,6 @@ local ogLuaExecute = executeLuaSandboxed
 
 local gameRunning = false -- this is dumb but needed for comparing if gameRunning state has changed
 
-local playerPressedReset = true -- primed because the function isn't called yet when this happens
 local teleported = false
 local joinNextRound = false
 local sumoPickToJoin = false -- you join by picking a car in the vehicle selection or by already having one, joinNextRound does nothing then (sent by the server)
@@ -609,7 +606,7 @@ end
 
 function gravityZones.reset() -- the arena is gone, its triggers may never report that a car left
 	gravityZones.cars, gravityZones.guides = {}, {}
-	isPlayerInReverseGravity = false
+	SumoUpsideDown.clear()
 	core_environment.setGravity(-9.81) -- CastleIslands changes the whole level's gravity
 	be:queueAllObjectLua("obj:setGravity(-9.81)")
 	be:queueAllObjectLua("if SumoFloat then SumoFloat.setGuide() end")
@@ -999,6 +996,12 @@ local function updateResetHold()
 	setResetPrompt({state = 'holding', progress = (timeNow - startResettingTime) / resetDelay})
 end
 
+function M.recoverSumoCar(vehID) -- the reset button was held long enough, called by lua/vehicle/extensions/auto/Sumo.lua
+	if SumoUpsideDown.reset(vehID) then return end
+	local vehicle = getObjectByID(vehID)
+	if vehicle then vehicle:queueLuaCommand("recovery.recoverInPlace()") end -- don't allow for rewinds when gameIsRunning
+end
+
 -- Function to explode a car by its vehicle ID
 function explodeSumoCar(playername)
 	print('explodeSumoCar called: ' .. playername)
@@ -1110,8 +1113,7 @@ function onReverseGravityTrigger(data) -- also called with "tick" while a car is
 				core_camera.setByName(0,"chase")
 				core_camera.resetCamera(0)
 			end
-			isPlayerInReverseGravity = true
-			reverseGravitySubjectId = data.subjectID
+			SumoUpsideDown.enter(data.subjectID)
 		end
 	elseif data.event == "exit" then
 		local vehicle = getObjectByID(data.subjectID)
@@ -1122,7 +1124,7 @@ function onReverseGravityTrigger(data) -- also called with "tick" while a car is
 				core_camera.resetCamera(0)
 				ogCamName = ""
 			end
-			isPlayerInReverseGravity = false
+			SumoUpsideDown.leave(data.subjectID)
 		end
 	end
 end
@@ -2119,49 +2121,7 @@ end
 function onVehicleResetted(vehID)
 	print( "onVehicleResetted called")
 	if gravityZones.cars[vehID] then gravityZones.apply(vehID) end
-  if not playerPressedReset then 
-		playerPressedReset = true
-		return
-  end
-	if MPVehicleGE 
-		and isPlayerInReverseGravity then 
-		-- and gamestate 
-		-- and gamestate.gameRunning 
-		-- and gamestate.time 
-		-- and gamestate.time > 0 then -- roll the vehicle so the wheels touch the ground when resetting in the reverse gravity area
-		if MPVehicleGE.isOwn(vehID) then
-			local veh = be:getObjectByID(reverseGravitySubjectId)
-			-- Get current rotation and position
-			local currentRot = quat(veh:getRotation())
-			local currentPos = veh:getPosition()
-
-			-- Get vehicle's up vector
-			-- local vehicleUp = currentRot:xform(vec3(0, 0, 1))
-			local vehicleUp = currentRot * vec3(0, 0, 1)
-			local targetUp = vec3(0, 0, -1) -- world down for upside down flip
-			local dot = vehicleUp:dot(targetUp)
-			print("Dot is: " .. dot)
-			--if dot > 0 then return end
-
-			-- Calculate rotation to align up vector with world down
-			local rotAxis = vehicleUp:cross(targetUp)
-			local angle = math.acos(math.min(math.max(dot, -1), 1)) -- Clamp dot for safety
-
-			local newRot = currentRot 
-			print("Angle is: " .. angle)
-			if angle > 0.001 then
-				rotAxis = rotAxis:normalized()
-				local alignQuat = quatFromAxisAngle(rotAxis, angle)
-				newRot = alignQuat * currentRot
-				
-				-- Apply position and new rotation
-				playerPressedReset = false -- make sure we now when this function is called recursively and cancel that
-				-- spawn.safeTeleport(veh, currentPos, newRot)
-				veh:setPositionRotation(currentPos.x, currentPos.y, currentPos.z, newRot.x, newRot.y, newRot.z, newRot.w)
-				return
-			end
-		end
-	end
+	if MPVehicleGE and MPVehicleGE.isOwn(vehID) then SumoUpsideDown.onReset(vehID) end
 end
 
 function onSumoShowScoreboard(data)
@@ -3296,6 +3256,7 @@ M.onExtensionUnloaded = onExtensionUnloaded
 M.onVehicleSpawned = onSumoCarSpawned
 function M.onVehicleDestroyed(vehID)
 	gravityZones.cars[vehID], gravityZones.guides[vehID] = nil, nil
+	SumoUpsideDown.leave(vehID)
 	forgetSumoCrownBox(vehID)
 end
 M.onResetGameplay = onResetGameplay
