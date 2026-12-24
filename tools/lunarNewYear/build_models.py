@@ -256,7 +256,7 @@ def gate():
     m.box((0, 0, 6.26), (13.5, 0.62, 0.12), "lny_gold")
     for x in (-3.6, 3.6):
         m.box((x, 0, 6.8), (2.4, 0.2, 0.9), "lny_roof")
-    m.box((0, 0, 6.75), (2.3, 0.7, 2.3), "lny_gold")
+    m.box((0, 0, 6.75), (2.3, 0.7, 2.36), "lny_gold")
     for side in (-1, 1):  # both sides of the sign, with their own UVs
         y = side * 0.36
         quad = [(-side * -1.0, y, 5.75), (-side * 1.0, y, 5.75), (-side * 1.0, y, 7.75), (-side * -1.0, y, 7.75)]

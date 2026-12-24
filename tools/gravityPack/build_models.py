@@ -88,7 +88,8 @@ def ramp(name, length, height, width, deck, trim):
         mesh.loft([[(x, -width / 2, -1.2), (x, width / 2, -1.2), (x, width / 2, z), (x, -width / 2, z)] for x, z in curve], deck, uv=4)
     for s in (-1, 1):
         y = s * (width / 2 - 0.3)
-        m.loft([[(x, y - 0.3, z - 0.1), (x, y + 0.3, z - 0.1), (x, y + 0.3, z + 0.015), (x, y - 0.3, z + 0.015)] for x, z in curve], trim, uv=2)
+        y0, y1 = sorted((y - s * 0.3, y + s * 0.34))  # sticks out 4 cm, in line with the deck it would flicker
+        m.loft([[(x, y0, z - 0.1), (x, y1, z - 0.1), (x, y1, z + 0.015), (x, y0, z + 0.015)] for x, z in curve[:-1] + [(length + 0.03, height)]], trim, uv=2)
     export(name, m, c)
 
 
@@ -98,19 +99,19 @@ def loop(name, radius, width, deck, rail, back, ribs):
     steps = 56
     inner = radius + 0.015  # tucks in 1.5 cm under the floor and above the ceiling
 
-    def path(r):  # a point on the loop at distance r from its middle, with short straight ends
-        points = [(-0.6, radius - r)]
+    def path(r, end=0.6):  # a point on the loop at distance r from its middle, with short straight ends
+        points = [(-end, radius - r)]
         points += [(r * cos(a), radius + r * sin(a)) for a in (-pi / 2 + pi * i / steps for i in range(steps + 1))]
-        return points + [(-0.6, radius + r)]
+        return points + [(-end, radius + r)]
 
-    def strip(mesh, r0, r1, y0, y1, mats, uv=4):
-        mesh.loft([[(a[0], y0, a[1]), (a[0], y1, a[1]), (b[0], y1, b[1]), (b[0], y0, b[1])] for a, b in zip(path(r0), path(r1))], mats, uv=uv)
+    def strip(mesh, r0, r1, y0, y1, mats, uv=4, end=0.6):
+        mesh.loft([[(a[0], y0, a[1]), (a[0], y1, a[1]), (b[0], y1, b[1]), (b[0], y0, b[1])] for a, b in zip(path(r0, end), path(r1, end))], mats, uv=uv)
 
     strip(m, inner, inner + 0.6, -width / 2, width / 2, [deck, back, back, back])
     strip(c, inner, inner + 0.6, -width / 2, width / 2, deck)
     for s in (-1, 1):
         y = sorted((s * (width / 2 - 0.35), s * width / 2))
-        strip(m, inner - 0.7, inner + 0.1, *y, rail)
+        strip(m, inner - 0.7, inner + 0.1, *sorted((s * (width / 2 - 0.35), s * (width / 2 + 0.04))), rail, end=0.56)  # not in line with the deck, that flickers
         strip(c, inner - 0.7, inner + 0.1, *y, deck)
     for i in range(ribs):
         a = -pi / 2 + pi * (i + 0.5) / ribs
@@ -191,7 +192,7 @@ def solar_array():
     tilt = T((0, 0, 2.7)) @ R(radians(35), 4, "Y")
     for s in (-1, 1):
         m.box((0, s * 1.75, 0), (2.4, 3.1, 0.1), "ga_solar", matrix=tilt, uv=2.4)
-    m.tube([(0, -3.3, 0), (0, 3.3, 0)], 0.09, "ga_panel", n=8, matrix=tilt)
+    m.tube([(0, -3.35, 0), (0, 3.35, 0)], 0.09, "ga_panel", n=8, matrix=tilt)
     c.box((0, 0, 1.2), (0.6, 0.6, 3.0), "ga_panel")
     export("gaSolarArray", m, c)
 

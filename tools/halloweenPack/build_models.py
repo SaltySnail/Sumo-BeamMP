@@ -718,7 +718,7 @@ def web_pad(name, radius, spokes):
     for i in range(1, int(radius / 2)):
         r = i * 2.0 + 0.6
         revolve(m, [(r - 0.09, -0.05), (r + 0.09, -0.05), (r + 0.09, 0.013), (r - 0.09, 0.013)], "hw_white", n=48)
-    revolve(m, [(radius - 0.1, -0.3), (radius + 0.12, -0.3), (radius + 0.12, 0.0), (radius - 0.1, 0.0)], "hw_glow_purple", n=48)
+    revolve(m, [(radius - 0.1, -0.3), (radius + 0.12, -0.3), (radius + 0.12, 0.015), (radius - 0.1, 0.015)], "hw_glow_purple", n=48)
     export(name, m, c)
 
 
@@ -821,7 +821,8 @@ def ballroom():
         turn = R(pi / 2 * k, 4, "Z")
         stairs = k % 2 == 0
         for y0, y1 in ((-b, -4.7), (4.7, b)) if stairs else ((-b, -9), (-3.5, 3.5), (9, b)):  # inner railing, with gaps to be pushed through
-            both(m, c, "box", (b + 0.15, (y0 + y1) / 2, up + 0.25), (0.3, y1 - y0, 0.9), "hw_gold", matrix=turn)
+            m.box((b + 0.13, (y0 + y1) / 2, up + 0.25), (0.34, y1 - y0, 0.9), "hw_gold", matrix=turn)  # in line with the balcony it would flicker
+            c.box((b + 0.15, (y0 + y1) / 2, up + 0.25), (0.3, y1 - y0, 0.9), "hw_gold", matrix=turn)
         for y in (-29, -17.5, -6.5, 6.5, 17.5):  # pillars
             m.lathe([(0.9, 0), (0.9, 0.4), (0.6, 0.7), (0.52, up - 1.2), (0.9, up - 0.7)], "hw_marble", n=16, matrix=turn @ T((b + 1.0, y, 0)), uv=5)
             c.lathe([(0.85, -0.2), (0.7, 1), (0.7, up - 0.5)], "hw_marble", n=8, matrix=turn @ T((b + 1.0, y, 0)))
@@ -860,7 +861,7 @@ def ruined_wall():
             outline_prism(q, [(y - 1.4, 7.4), (y + 1.4, 7.4), (y + 1.4, 11), (y + 0.9, 12.2), (y, 13), (y - 0.9, 12.2), (y - 1.4, 11)], -2, 2)
     add(m, carved(body, holes), lambda p, n: "hw_wallpaper" if n.x < -0.5 else "hw_stone", uv=5)
     add(c, carved(body, lambda q: holes(q)), "hw_stone")
-    m.box((-0.5, 0, 0.8), (0.2, 2 * w, 1.6), "hw_bark", uv=4)
+    m.box((-0.5, 0, 0.8), (0.2, 2 * w - 0.04, 1.6), "hw_bark", uv=4)
     for y in (-3.4, 3.4):
         m.box((0, y, 10), (0.14, 0.14, 5.6), "hw_iron")
         m.box((0, y, 9.6), (0.14, 2.8, 0.14), "hw_iron")
@@ -953,7 +954,8 @@ def serpent():
     while t < 536:
         r = S.coil(t)[0]
         half = degrees(0.16 / r)
-        m.loft([[point(t + d, y, z) for y, z in ((-w * 0.97, -0.1), (w * 0.97, -0.1), (w * 0.97, 0.016), (-w * 0.97, 0.016))] for d in (-half, half)], "hw_black")
+        high = 0.04 if t > 500 else 0.016  # there the road runs over the nest, which lies 1.5 cm higher
+        m.loft([[point(t + d, y, z) for y, z in ((-w * 0.97, -0.1), (w * 0.97, -0.1), (w * 0.97, high), (-w * 0.97, high))] for d in (-half, half)], "hw_black")
         m.tube([point(t, 0, -1.6), point(t, 0, -3.2), point(t - degrees(1.2 / r), 0, -5.2)], [0.75, 0.5, 0.05], "hw_bone", n=6)
         for s in (-1, 1):
             m.ball(point(t, s * w, -0.6), 0.75, "hw_bone", n=8, scale=(1, 1, 0.8))
@@ -1129,7 +1131,7 @@ def jump_ramp():
     curve = [(11 * i / 14, 1.7 * (i / 14) ** 1.6 - 0.015 * (i == 0)) for i in range(15)]
     both(m, c, "loft", [[(x, -3.5, max(-1.0, z - 1.0) if x > 2.2 else -0.6), (x, 3.5, max(-1.0, z - 1.0) if x > 2.2 else -0.6), (x, 3.5, z), (x, -3.5, z)] for x, z in curve], "hw_plate", uv=4)
     for s in (-1, 1):
-        m.loft([[(x, s * 3.1 - 0.3, z - 0.1), (x, s * 3.1 + 0.3, z - 0.1), (x, s * 3.1 + 0.3, z + 0.015), (x, s * 3.1 - 0.3, z + 0.015)] for x, z in curve], "hw_hazard", uv=2)
+        m.loft([[(x, y, z + h) for y, h in ((s * 3.1 - 0.3, -0.1), (s * 3.1 + 0.3, -0.1), (s * 3.1 + 0.3, 0.015), (s * 3.1 - 0.3, 0.015))] for x, z in [(0.03, curve[0][1])] + curve[1:-1] + [(11.03, 1.7)]], "hw_hazard", uv=2)
         m.tube([(1.5, s * 2.6, -1.5), (9.5, s * 2.6, 0.5)], 0.25, "hw_iron", n=8)
     export("hwJumpRamp", m, c)
 

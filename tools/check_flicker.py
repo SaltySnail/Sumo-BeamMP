@@ -10,12 +10,15 @@ from collections import defaultdict
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[1]
 ARENAS = ROOT / "Server/Sumo/Data/arenas"
 CLOSE = 0.004  # meters between two surfaces that still flicker
+PARALLEL = 0.9999  # within 0.8 degrees: where a ramp or bridge crosses the ground at an angle is no flicker
+ENOUGH = 30  # spots of a pair to look at closely, that is slow
 models = {}
 
 
@@ -39,6 +42,15 @@ def load(shape):
     return models[shape]
 
 
+def inside(p, soup):
+    """Is a point within any closed shape? Adds up how much of the view every triangle takes, with its sign"""
+    a, b, c = (soup[:, k] - np.array(p) for k in range(3))
+    la, lb, lc = (np.linalg.norm(v, axis=1) for v in (a, b, c))
+    top = np.einsum("ij,ij->i", a, np.cross(b, c))
+    bottom = la * lb * lc + np.einsum("ij,ij->i", a, b) * lc + np.einsum("ij,ij->i", b, c) * la + np.einsum("ij,ij->i", c, a) * lb
+    return np.arctan2(top, bottom).sum() / (2 * np.pi) > 0.5
+
+
 def scan(arena):
     verts, faces, info = [], [], []
     for entry in (json.loads(l) for l in (ARENAS / arena / "obstacles.prefab.json").read_text().splitlines()):
@@ -56,7 +68,8 @@ def scan(arena):
             verts += [a, b, c]
             info.append((normal.normalized(), normal.length / 2, material, Path(entry["shapeName"]).stem))
     tree = BVHTree.FromPolygons(verts, faces)
-    spots = defaultdict(lambda: [0, 0.0, None])
+    soup = np.array(verts).reshape(-1, 3, 3)
+    spots, hidden = defaultdict(lambda: [0, 0.0, None, None]), defaultdict(int)
     for i, (normal, area, material, shape) in enumerate(info):
         a, b, c = verts[3 * i:3 * i + 3]
         weights = ((1 / 3, 1 / 3), (0.6, 0.2), (0.2, 0.6), (0.2, 0.2), (0.45, 0.45), (0.1, 0.45), (0.45, 0.1), (0.8, 0.1), (0.1, 0.8), (0.1, 0.1))
@@ -64,7 +77,7 @@ def scan(arena):
             p = a * u + b * v + c * (1 - u - v)
             for near, _, j, _ in tree.find_nearest_range(p, CLOSE):
                 other = info[j]
-                if other[2] == material or (other[2], other[3]) < (material, shape) or normal.dot(other[0]) < 0.999:
+                if other[2] == material or (other[2], other[3]) < (material, shape) or normal.dot(other[0]) < PARALLEL:
                     continue
                 offset = p - near
                 if (offset - normal * offset.dot(normal)).length > 0.0005:  # next to it, not on it
@@ -72,11 +85,19 @@ def scan(arena):
                 out = tree.ray_cast(p + normal * (CLOSE * 1.5), normal, 60)
                 if out[0] and out[1].dot(normal) > 0:  # inside something, out of sight
                     continue
-                spot = spots[f"{shape}:{material} / {other[3]}:{other[2]}"]
-                spot[0], spot[1], spot[2] = spot[0] + 1, spot[1] + area / len(weights), spot[2] or p.copy()
+                pair = f"{shape}:{material} / {other[3]}:{other[2]}"
+                if spots[pair][0] < ENOUGH and hidden[pair] < 10 * ENOUGH and inside(p + normal * (CLOSE * 1.5), soup):
+                    hidden[pair] += 1
+                    continue
+                if spots[pair][0] == 0 and hidden[pair] >= 10 * ENOUGH:
+                    continue
+                spot = spots[pair]
+                spot[0], spot[1] = spot[0] + 1, spot[1] + area / len(weights)
+                spot[2], spot[3] = spot[2] or p.copy(), spot[3] or normal
                 break
-    for name, (count, area, p) in sorted(spots.items(), key=lambda s: -s[1][1]):
-        print(f"FLICKER {arena}: {name}, about {area:.1f} m2 in {count} spots, first at {p.x:.1f}, {p.y:.1f}, {p.z:.2f}")
+    spots = {name: spot for name, spot in spots.items() if spot[0]}
+    for name, (count, area, p, n) in sorted(spots.items(), key=lambda s: -s[1][1]):
+        print(f"FLICKER {arena}: {name}, about {area:.1f} m2 in {count} spots, first at {p.x:.1f}, {p.y:.1f}, {p.z:.2f}, facing {n.x:.1f}, {n.y:.1f}, {n.z:.1f}")
     print(f"RESULT {arena}: {len(spots)} flickering pair(s) in {len(faces)} triangles")
 
 
