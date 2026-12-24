@@ -162,6 +162,60 @@ local function getPlayerList()
 	end
 end
 
+-- The spectator helicopter hovers above the car it follows, or below it while the car is upside down in a
+-- reverse gravity zone. HeliCam takes a negative altitude as the distance to keep below the car.
+sumoHeli = {
+	DISTANCE = 25, -- m above or below the car, also the radius around it
+	JUMP_COOLDOWN = 2, -- s, a car bouncing on the edge of a zone shouldn't make the picture jump every time
+	upsideDownCars = {}, -- by vehicle id, every car that is in a reverse gravity zone
+	target = nil, -- vehicle id of the spectated car
+	below = false, -- which side of the car the helicopter is on
+	lastJump = 0
+}
+
+function sumoHeli.follow(vehID) -- the helicopter was just spawned above this car
+	sumoHeli.target = vehID
+	sumoHeli.below = false
+	sumoHeli.lastJump = 0
+	sumoHeli.update()
+end
+
+function sumoHeli.stop()
+	if sumoHeli.below then HeliCam.setAltitude(sumoHeli.DISTANCE) end
+	sumoHeli.target = nil
+	sumoHeli.below = false
+end
+
+function sumoHeli.setUpsideDown(vehID, state)
+	sumoHeli.upsideDownCars[vehID] = state or nil
+	if vehID == sumoHeli.target then sumoHeli.update() end
+end
+
+function sumoHeli.update()
+	local vehicle = HeliCam and sumoHeli.target and getObjectByID(sumoHeli.target)
+	if not vehicle then return end
+	local below = sumoHeli.upsideDownCars[sumoHeli.target] == true
+	if not below and not sumoHeli.below then return end
+	local pos = vehicle:getPosition()
+	local altitude = sumoHeli.DISTANCE
+	if below then -- stay above the floor under the car
+		local clearance = castRayStatic(pos, vec3(0, 0, -1), sumoHeli.DISTANCE + 2)
+		altitude = -math.max(5, math.min(sumoHeli.DISTANCE, clearance - 2))
+	end
+	HeliCam.setAltitude(altitude)
+	if below == sumoHeli.below then return end
+	sumoHeli.below = below
+	-- Jump to the other side: flying there takes seconds, with the ceiling between the camera and the car
+	local now = sock.gettime()
+	if now - sumoHeli.lastJump < sumoHeli.JUMP_COOLDOWN then return end
+	sumoHeli.lastJump = now
+	local cam = core_camera.getPosition()
+	local dx, dy = cam.x - pos.x, cam.y - pos.y
+	local length = math.sqrt(dx * dx + dy * dy)
+	if length < 1 then dx, dy, length = 1, 0, 1 end
+	HeliCam.teleport(vec3(pos.x + dx / length * sumoHeli.DISTANCE, pos.y + dy / length * sumoHeli.DISTANCE, pos.z))
+end
+
 local function spectatePlayer(playername)
 	--updateAlivePlayers()
 	local activeCam = core_camera.getActiveCamName(0)
@@ -178,7 +232,8 @@ local function spectatePlayer(playername)
 		if spectatingPlayer ~= "" then
 			HeliCam.despawnHeli()
 		end
-		HeliCam.setAllInOne(gameVehID, 3, 25, 25, false)
+		HeliCam.setAllInOne(gameVehID, 3, sumoHeli.DISTANCE, sumoHeli.DISTANCE, false)
+		sumoHeli.follow(gameVehID)
 		HeliCam.toggleUiRender(false) --somehow need to call this twice to not make the UI spawn
 		HeliCam.toggleUiRender(false)
 	else
@@ -223,6 +278,7 @@ function sumoStopSpectating()
 	spectatingPlayer = ""
 	MPVehicleGE.focusCameraOnPlayer(MPConfig.getNickname())
 	if HeliCam then
+		sumoHeli.stop()
 		HeliCam.despawnHeli()
 	end
 	print(ogCamBeforeSpectating)
@@ -689,6 +745,7 @@ function onSumoGameEnd()
 	core_gamestate.setGameState(ogUIState['state'], ogUIState['appLayout'], ogUIState['appLayout']) --reset the app layout
 	allowSumoResets(blockedInputActionsOnRound)
 	allowSumoResets(allInputActions)
+	sumoHeli.upsideDownCars = {} -- the zones are removed with the arena, they may never report that a car left
 	goalScale = 1
 	goalLocation = nil
 	removeSumoPrefabs("all")
@@ -862,7 +919,8 @@ function onSumoTrigger(data)
 	-- print( "trigger data: " .. dump(data))
 end
 
-function onReverseGravityTrigger(data)
+function onReverseGravityTrigger(data) -- also called with "tick" while a car is in the zone
+	sumoHeli.setUpsideDown(data.subjectID, data.event ~= "exit")
 	if data.event == "enter" then
 		local vehicle = getObjectByID(data.subjectID)
 		vehicle:queueLuaCommand("obj:setGravity(9.81)")

@@ -28,6 +28,7 @@ HeliCam = {
 	despawnHeli = function() heliSpawned = false end,
 	toggleUiRender = function() end,
 }
+function getObjectByID() return nil end -- the car is irrelevant here
 MPConfig = { getNickname = function() return "me" end }
 MPVehicleGE = {
 	getPlayerByName = function() return { vehicles = { { gameVehicleID = 1 } } } end,
