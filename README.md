@@ -18,6 +18,7 @@ Available Commands:
 
 Arena pictures:
   - The arena vote shows a picture of each arena. In the admin menu, go to Arena editor > Pictures and click "Take pictures of all arenas", your game does the rest.
+  - Cars near the arena are moved up in the air while its picture is taken and put back afterwards.
   - Saving an arena in the arena editor takes its picture again.
   - Pictures are stored on the server as `Data/arenas/<arena>/picture.jpg`. You can also put your own JPG there (at most 400 KB) and use `/sumo reload arenas`.
 

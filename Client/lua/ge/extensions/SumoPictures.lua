@@ -11,6 +11,9 @@ local SUPERSAMPLING = 2
 local FOV = 40 -- vertical, in degrees
 local MAX_BYTES = 400 * 1024 -- the server refuses bigger ones
 local SERVER_TIMEOUT = 10 -- seconds to wait for the obstacles of an arena
+local CLEAR_DISTANCE = 150 -- meters around an arena without cars while its picture is taken
+local CLEAR_HEIGHT = 1000 -- meters the cars go up, the camera always looks down so it never sees them there
+local CLEAR_TIME = 30 -- seconds until the cars come back by themselves, every picture starts it again. Longer than one picture takes
 
 local CAR_FOV = 20 -- a long lens like BeamNG's own vehicle pictures
 local CAR_PITCH = 8 -- degrees the camera looks down
@@ -27,6 +30,7 @@ local downloading = nil -- {kind, key, version, started} being downloaded, one a
 local downloadQueue = {}
 local busy = false -- taking pictures
 local status = "" -- shown in the admin menu
+local previewArena = nil -- the last arena that got its picture while taking them, shown in the admin menu
 local receivedObstacles = nil -- {arena = name, data = json} sent by the server for a picture
 local receivedCar = nil -- {path = config path, config = json} sent by the server for a picture
 local takingCars = false
@@ -136,6 +140,7 @@ local function sendStatusToUi()
 	guihooks.trigger('sumoPictureStatus', {
 		busy = busy,
 		text = status,
+		arena = busy and previewArena or nil,
 		cars = takingCars,
 		carsKnown = carsKnown,
 		carsMissing = #M.carsToTake(collections.car.versions, true)
@@ -221,8 +226,10 @@ end
 
 local function captureAndUpload(job, arena, camera) -- true, or false and what went wrong
 	local showGoalMarkers = hideGoalMarkers()
+	if MPVehicleGE and MPVehicleGE.hideNicknames then MPVehicleGE.hideNicknames(true) end
 	local bytes, reason = capture(job, camera, {objectTypeBlacklistMask = SOTVehicle}) -- no cars in the picture
 	showGoalMarkers()
+	if MPVehicleGE and MPVehicleGE.hideNicknames then MPVehicleGE.hideNicknames(false) end
 	if not bytes then return false, reason end
 	TriggerServerEvent("sumoSaveArenaPicture", jsonEncode({arena = arena, data = M.encodeForUpload(bytes)}))
 	return true
@@ -232,7 +239,9 @@ local function hasPoints(arenaData)
 	return M.frameArena(arenaData, FOV, PICTURE_WIDTH / PICTURE_HEIGHT) ~= nil
 end
 
-local function automaticCamera(arenaData) -- the obstacles have to be spawned already, they can be in the way too
+-- Best without the obstacles of the arena: a goal inside a tunnel is not visible from anywhere, and then every camera
+-- looks equally bad, also the ones behind a wall of the map.
+local function automaticCamera(arenaData)
 	local camera = M.chooseCamera(arenaData, FOV, PICTURE_WIDTH / PICTURE_HEIGHT, function(from, to)
 		local dir = vec3(to.x - from.x, to.y - from.y, to.z - from.z)
 		local distance = dir:length()
@@ -254,6 +263,7 @@ local function startJob(work)
 		return
 	end
 	busy = true
+	previewArena = nil
 	core_jobsystem.create(function(job)
 		local ok, err = pcall(work, job)
 		busy = false
@@ -265,6 +275,14 @@ local function startJob(work)
 			sendStatus(status)
 		end
 		retakeWaitingCars()
+	end)
+end
+
+local function startArenaJob(work) -- the cars that were moved away for the pictures always come back at the end
+	startJob(function(job)
+		local ok, err = pcall(work, job)
+		TriggerServerEvent("sumoArenaPicturesDone", "nil")
+		if not ok then error(err, 0) end
 	end)
 end
 
@@ -286,11 +304,12 @@ local function takeArenaPictures(names)
 		toast("warning", "Save your obstacles and hide the arena first, taking pictures replaces what is shown.")
 		return
 	end
-	startJob(function(job)
+	startArenaJob(function(job)
 		local failed, taken, interrupted = {}, 0, false
 		for i, name in ipairs(names) do
 			sendStatus("Taking picture " .. i .. " of " .. #names .. ": " .. name)
 			receivedObstacles = nil
+			TriggerServerEvent("sumoClearArenaForPicture", name)
 			TriggerServerEvent("requestSumoPictureObstacles", name)
 			local waited = 0
 			while not (receivedObstacles and receivedObstacles.arena == name) and waited < SERVER_TIMEOUT do
@@ -302,9 +321,11 @@ local function takeArenaPictures(names)
 			if not hasPoints(state.arenaData[name]) or not receivedObstacles or receivedObstacles.arena ~= name then
 				table.insert(failed, name)
 			else
+				Sumo.removeSumoObstacles() -- of the previous arena, see automaticCamera
+				local camera = automaticCamera(state.arenaData[name])
 				Sumo.spawnSumoObstacles(receivedObstacles.data)
-				job.sleep(1.5) -- let the models and textures load
-				local ok, reason = captureAndUpload(job, name, automaticCamera(state.arenaData[name]))
+				job.sleep(1.5) -- let the models and textures load, and the cars of the others move away
+				local ok, reason = captureAndUpload(job, name, camera)
 				-- a round that starts, or an admin that shows another arena, replaces the obstacles while we work
 				if Sumo.getSumoPictureContext().obstaclesArena ~= name then interrupted = true break end
 				if ok then
@@ -338,20 +359,22 @@ function M.takeAll()
 end
 
 local function takeOfShownArena(name, camera)
-	startJob(function(job)
+	startArenaJob(function(job)
 		sendStatus("Taking a picture of " .. name)
+		TriggerServerEvent("sumoClearArenaForPicture", name)
+		job.sleep(1.5) -- let the cars move away
 		local ok, reason = captureAndUpload(job, name, camera)
 		sendStatus(ok and ("Took a picture of " .. name .. ".") or ("No picture of " .. name .. ": " .. reason .. "."))
 		if not ok then toast("error", status) end
 	end)
 end
 
-function M.takeOne(name) -- with the obstacles that are shown when it is this arena, otherwise it is loaded first
+function M.takeOne(name) -- with the obstacles that are being edited when it is this arena, otherwise it is loaded first
 	local state = canTakePictures()
 	if not state then return end
 	if not hasPoints(state.arenaData[name]) then
 		toast("error", tostring(name) .. " has no goals or spawns yet.")
-	elseif state.obstaclesArena == name then
+	elseif state.editing and state.obstaclesArena == name then
 		takeOfShownArena(name, automaticCamera(state.arenaData[name]))
 	else
 		takeArenaPictures({name})
@@ -372,7 +395,7 @@ local function retakeSumoArenaPicture(name) -- the server saved an edit of ours
 	local state = Sumo.getSumoPictureContext()
 	if busy or not state.admin or state.roundActive then return end
 	if not hasPoints(state.arenaData[name]) then return end -- a new arena without goals and spawns, the picture is taken when those are saved
-	if state.obstaclesArena == name or (state.editing and not state.obstaclesArena) then
+	if state.editing and (state.obstaclesArena == name or not state.obstaclesArena) then
 		takeOfShownArena(name, automaticCamera(state.arenaData[name]))
 	elseif not state.editing then
 		takeArenaPictures({name})
@@ -557,6 +580,85 @@ local function sumoPictureCar(data)
 	if type(decoded) == "table" then receivedCar = decoded end
 end
 
+-- Keeping the cars out of the pictures --------------------------------------------------------------
+-- Every game moves its own cars, the others see that through BeamMP. They go straight up and are held there.
+
+local movedCars = {} -- vehicle ID -> {pos, rot} from before it was moved
+local clearArena = nil -- name of the arena that is kept clear
+local clearTimeLeft, holdTimer = 0, 0
+
+function M.isNearArena(arenaData, pos, distance) -- seen from above, on plain {x, y, z} tables
+	local lowX, highX, lowY, highY = math.huge, -math.huge, math.huge, -math.huge
+	for _, list in ipairs({arenaData and arenaData.goals or {}, arenaData and arenaData.spawnLocations or {}}) do
+		for _, p in ipairs(list) do
+			lowX, highX = math.min(lowX, p.x), math.max(highX, p.x)
+			lowY, highY = math.min(lowY, p.y), math.max(highY, p.y)
+		end
+	end
+	return pos.x >= lowX - distance and pos.x <= highX + distance and pos.y >= lowY - distance and pos.y <= highY + distance
+end
+
+local function carRotation(veh)
+	return quatFromDir(-veh:getDirectionVector(), veh:getDirectionVectorUp())
+end
+
+local function placeCar(veh, pos, rot) -- standing still, and without repairing it
+	local node = veh:getRefNodeId()
+	local turn = carRotation(veh):inversed() * rot
+	veh:setClusterPosRelRot(node, pos.x, pos.y, pos.z, turn.x, turn.y, turn.z, turn.w)
+	veh:applyClusterVelocityScaleAdd(node, 0, 0, 0, 0)
+end
+
+local function heldPosition(car) return vec3(car.pos.x, car.pos.y, car.pos.z + CLEAR_HEIGHT) end
+
+local function holdCars() -- moves the cars near the arena up, and the ones that are there already back to where they fell from
+	local arenaData = Sumo.getSumoPictureContext().arenaData[clearArena]
+	for id in pairs(MPVehicleGE.getOwnMap()) do
+		local veh = be:getObjectByID(id)
+		if veh then
+			local pos = veh:getPosition()
+			if not movedCars[id] and M.isNearArena(arenaData, pos, CLEAR_DISTANCE) then
+				movedCars[id] = {pos = vec3(pos.x, pos.y, pos.z), rot = carRotation(veh)}
+			end
+			if movedCars[id] then placeCar(veh, heldPosition(movedCars[id]), movedCars[id].rot) end
+		end
+	end
+end
+
+local function returnCars()
+	local roundActive = Sumo.getSumoPictureContext().roundActive
+	for id, car in pairs(movedCars) do
+		local veh = be:getObjectByID(id)
+		-- a round that started can have put the car on its spawn already
+		if veh and (not roundActive or (veh:getPosition() - heldPosition(car)):length() < CLEAR_HEIGHT / 2) then
+			placeCar(veh, car.pos, car.rot)
+		end
+	end
+	movedCars = {}
+	clearArena = nil
+end
+
+local function sumoClearArenaForPicture(name)
+	if Sumo.getSumoPictureContext().roundActive then return end
+	if not clearArena then toast("info", "Taking arena pictures. If your car is in the way it is moved up for a moment.") end
+	clearArena = name
+	clearTimeLeft, holdTimer = CLEAR_TIME, 0
+	holdCars()
+end
+
+function M.onUpdate(dtReal)
+	if not clearArena then return end
+	clearTimeLeft = clearTimeLeft - dtReal
+	holdTimer = holdTimer + dtReal
+	if holdTimer < 0.25 then return end
+	holdTimer = 0
+	if clearTimeLeft <= 0 or Sumo.getSumoPictureContext().roundActive then
+		returnCars()
+	else
+		holdCars()
+	end
+end
+
 -- Downloading pictures ----------------------------------------------------------------------------
 
 local function sendPicturesToUi()
@@ -640,6 +742,7 @@ local function setPicture(kind, data)
 			out:write(bytes)
 			out:close()
 			collection.pictures[key] = file
+			if kind == "arena" then previewArena = key end
 			sendPicturesToUi()
 		else
 			log('E', logTag, "Could not write " .. file)
@@ -657,6 +760,8 @@ if MPGameNetwork then
 	AddEventHandler("retakeSumoCarPicture", retakeSumoCarPicture)
 	AddEventHandler("sumoPictureObstacles", sumoPictureObstacles)
 	AddEventHandler("retakeSumoArenaPicture", retakeSumoArenaPicture)
+	AddEventHandler("sumoClearArenaForPicture", sumoClearArenaForPicture)
+	AddEventHandler("sumoArenaPicturesDone", returnCars)
 end
 
 return M

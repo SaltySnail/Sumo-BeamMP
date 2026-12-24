@@ -389,8 +389,9 @@ angular.module('beamng.stuff')
 
             <div class="sa-sec">
               <h4>4. Pictures</h4>
-              <img ng-if="pictures[form.editArena]" ng-src="{{ pictures[form.editArena] }}" style="display:block; width:100%; max-width:320px; margin-bottom:6px;" />
-              <div class="sa-row sa-muted" ng-if="!pictures[form.editArena] && isExisting(form.editArena)">{{ form.editArena }} has no picture yet.</div>
+              <img ng-if="pictures[previewArena()]" ng-src="{{ pictures[previewArena()] }}" style="display:block; width:100%; max-width:320px; margin-bottom:6px;" />
+              <div class="sa-row sa-muted" ng-if="pictures[previewArena()]">{{ previewArena() }}</div>
+              <div class="sa-row sa-muted" ng-if="!pictures[previewArena()] && isExisting(previewArena())">{{ previewArena() }} has no picture yet.</div>
               <div class="sa-row">
                 <button class="sa-btn main" ng-disabled="pictureStatus.busy || server.gameRunning || !local.arenas.length" ng-click="picturesLua('takeAll()')">Take pictures of all arenas</button>
               </div>
@@ -585,6 +586,8 @@ angular.module('beamng.stuff')
       // ---- pictures ----
       scope.pictures = {};
       scope.pictureStatus = { busy: false, text: '' };
+      // while pictures are taken the last new one, otherwise the one of the chosen arena
+      scope.previewArena = function () { return (scope.pictureStatus.busy && scope.pictureStatus.arena) || scope.form.editArena; };
       scope.picturesLua = function (call) { bngApi.engineLua('extensions.SumoPictures.' + call); };
       scope.$on('sumoArenaPictures', function (_, pictures) {
         scope.$evalAsync(function () { scope.pictures = pictures || {}; });
