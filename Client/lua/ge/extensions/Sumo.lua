@@ -676,7 +676,17 @@ function spawnSumoObstacles(data)
 	removeSumoObstacles()
 	obstaclesFileVersion = obstaclesFileVersion + 1 -- new file name every time, so an old cached prefab is never reused
 	local file = "/temp/sumo/" .. data.arena .. "_" .. obstaclesFileVersion .. ".prefab.json"
-	if not writeFile(file, data.prefab) then
+	-- Arena lights only burn when it's dark: the game switches every light with nightLight set. It finds lights by name,
+	-- so each gets one that nothing else has. A light with nightLight "0" always burns.
+	local lightCount = 0
+	local prefab = data.prefab:gsub("[^\r\n]+", function(line)
+		if not line:find('"class"%s*:%s*"PointLight"') and not line:find('"class"%s*:%s*"SpotLight"') then return end
+		lightCount = lightCount + 1
+		local fields = string.format('"name":"sumoLight_%s_%d_%d",', data.arena, obstaclesFileVersion, lightCount)
+		if not line:find('"nightLight"%s*:') then fields = fields .. '"nightLight":"1",' end
+		return (line:gsub('"name"%s*:%s*"[^"]*"%s*,?%s*', "", 1):gsub(",%s*}%s*$", "}"):gsub("{", function() return "{" .. fields end, 1))
+	end)
+	if not writeFile(file, prefab) then
 		log('E', logTag, 'Could not write obstacles to ' .. file)
 		return
 	end
@@ -684,6 +694,7 @@ function spawnSumoObstacles(data)
 	print("Spawning prefab: " .. prefabName .. " from " .. file)
 	spawnPrefab(prefabName, file, '0 0 0', '0 0 1', '1 1 1')
 	table.insert(spawnedObstaclePrefabs, prefabName)
+	if core_environment.refreshnightLightsObjects then core_environment.refreshnightLightsObjects() end -- it only looks for them when a level loads
 	obstaclesPrefabActive = true
 	obstaclesArena = data.arena
 	be:reloadStaticCollision(true)
