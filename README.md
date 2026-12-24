@@ -52,6 +52,6 @@ To add a test, add an entry to [Server/Sumo/SumoTests.lua](Server/Sumo/SumoTests
 The top of that file lists everything a test can use. Tests that need something new from the game can add an action to `Client/lua/ge/extensions/SumoTests.lua`.
 
 Referee (`"referee"` in `settings.json`, or the `SUMO_REFEREE` environment variable, applies without a restart):
-  - `log`: the clients decide who is out, the server prints a `[referee log]` line whenever it disagrees (default)
+  - `log`: the clients decide who is out, the server prints a `[referee log]` line whenever it disagrees (default). Only a player without a car is out right away, because nobody would report that
   - `enforce`: the server decides who is out from the positions of the cars, whatever the clients say
   - `off`: no checks
