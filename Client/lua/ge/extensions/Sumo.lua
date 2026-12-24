@@ -31,6 +31,7 @@ local playerSpeedKmh = 0
 local resetPromptVisible = false -- the SumoResetBar prompt is shown while the reset button is held
 local isPlayerInReverseGravity = false
 local reverseGravitySubjectId = 0 -- may be unnecessary
+local gravityZones = {cars = {}} -- cars[vehicle id][trigger id] = gravity of a zone that car is in, see onSumoGravityTrigger
 local spectatingPlayer = "" -- player that is being spectated
 
 -- stage sent by the server (idle, arenaVote, vehicleSelect, round), shown by the SumoStages UI app
@@ -575,6 +576,57 @@ function onSumoRemoveSpawns()
 		newArena.spawnLocations = {}
 	end
 end
+-- Low and zero gravity zones. An arena's trigger calls this from its luaFunction, for example MoonBase:
+--   local function lowGravity(data) onSumoGravityTrigger(data, -3.5) end  lowGravity
+-- gravity: -9.81 is normal, 0 floats. push: m/s a car gets when it enters, so nobody floats on the spot.
+function gravityZones.apply(vehID)
+	local vehicle = getObjectByID(vehID)
+	if not vehicle then return end
+	local gravity
+	for _, zoneGravity in pairs(gravityZones.cars[vehID] or {}) do gravity = math.max(gravity or zoneGravity, zoneGravity) end
+	vehicle:queueLuaCommand("obj:setGravity(" .. (gravity or -9.81) .. ")")
+end
+
+function gravityZones.applyAll()
+	for vehID in pairs(gravityZones.cars) do gravityZones.apply(vehID) end
+end
+
+function gravityZones.reset() -- the arena is gone, its triggers may never report that a car left
+	gravityZones.cars = {}
+	isPlayerInReverseGravity = false
+	core_environment.setGravity(-9.81) -- CastleIslands changes the whole level's gravity
+	be:queueAllObjectLua("obj:setGravity(-9.81)")
+end
+
+function gravityZones.push(vehID, speed) -- the way the car moves, or faces when it stands still
+	local vehicle = getObjectByID(vehID)
+	if not vehicle then return end
+	local direction = vehicle:getVelocity()
+	local length = math.sqrt(direction.x ^ 2 + direction.y ^ 2)
+	if length < 1 then
+		direction = vehicle:getDirectionVector()
+		length = math.max(math.sqrt(direction.x ^ 2 + direction.y ^ 2), 0.01)
+	end
+	vehicle:applyClusterVelocityScaleAdd(vehicle:getRefNodeId(), 1, direction.x / length * speed, direction.y / length * speed, 0)
+end
+
+function onSumoGravityTrigger(data, gravity, push)
+	local vehID, zones = data.subjectID, gravityZones.cars[data.subjectID]
+	if data.event == "enter" then
+		if not zones then
+			zones = {}
+			gravityZones.cars[vehID] = zones
+		end
+		zones[data.triggerID] = gravity
+		gravityZones.apply(vehID)
+		if push and MPVehicleGE.isOwn(vehID) then gravityZones.push(vehID, push) end
+	elseif data.event == "exit" and zones and zones[data.triggerID] then
+		zones[data.triggerID] = nil
+		if not next(zones) then gravityZones.cars[vehID] = nil end
+		gravityZones.apply(vehID)
+	end
+end
+
 -- Obstacles are sent by the server as prefab text (one object per line), so arenas can be edited live.
 -- The text is written to a temp file and spawned as a regular prefab named sumoObstacles_<arena>.
 local function sumoObstaclesPrefabName(arena)
@@ -591,6 +643,7 @@ local function removeSumoObstacles()
 	spawnedObstaclePrefabs = {}
 	obstaclesPrefabActive = false
 	obstaclesArena = nil
+	gravityZones.reset()
 	if sumoAdminOnObstaclesRemoved then sumoAdminOnObstaclesRemoved() end
 	be:reloadStaticCollision(true)
 end
@@ -1154,6 +1207,7 @@ function updateSumoGameState(data)
 		MPVehicleGE.applyQueuedEvents()
 		--TODO: find a better spot for the gravity and collision stuff
 		be:queueAllObjectLua("obj:setGravity(-9.81)")
+		gravityZones.applyAll()
 		core_environment.setWindSpeed(0)
 		be:setDynamicCollisionEnabled(true)
 	end
@@ -2027,6 +2081,7 @@ end
 
 function onVehicleResetted(vehID)
 	print( "onVehicleResetted called")
+	if gravityZones.cars[vehID] then gravityZones.apply(vehID) end
   if not playerPressedReset then 
 		playerPressedReset = true
 		return
@@ -3175,7 +3230,10 @@ M.removeSumoPrefabs = removeSumoPrefabs
 M.setSumoCurrentArena = setSumoCurrentArena
 M.onExtensionUnloaded = onExtensionUnloaded
 M.onVehicleSpawned = onSumoCarSpawned
-M.onVehicleDestroyed = forgetSumoCrownBox
+function M.onVehicleDestroyed(vehID)
+	gravityZones.cars[vehID] = nil
+	forgetSumoCrownBox(vehID)
+end
 M.onResetGameplay = onResetGameplay
 M.allowSumoResets = allowSumoResets
 M.disallowSumoResets = disallowSumoResets
@@ -3189,6 +3247,7 @@ M.setSumoArenasData = setSumoArenasData
 M.onSumoSaveArena = onSumoSaveArena
 M.onSumoCreateSpawn = onSumoCreateSpawn
 M.onReverseGravityTrigger = onReverseGravityTrigger
+M.onSumoGravityTrigger = onSumoGravityTrigger
 M.spawnSumoRandomVehicle = spawnSumoRandomVehicle
 M.onSumoShowScoreboard = onSumoShowScoreboard
 M.setSumoUnlimitedBoost = setSumoUnlimitedBoost
