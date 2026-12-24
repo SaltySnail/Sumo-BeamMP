@@ -196,6 +196,10 @@ function sumoHeli.setUpsideDown(vehID, state)
 	if vehID == sumoHeli.target then sumoHeli.update() end
 end
 
+function sumoHeli.upSign(vehID) -- which way is up for this car: 1 normally, -1 in reverse gravity (the crown and the arrow use it)
+	return sumoHeli.upsideDownCars[vehID] and -1 or 1
+end
+
 function sumoHeli.update()
 	local vehicle = HeliCam and sumoHeli.target and getObjectByID(sumoHeli.target)
 	if not vehicle then return end
@@ -1410,10 +1414,10 @@ local arrowHeight = {
 -- Highest point of the car's meshes above its node box top: getSpawnWorldOOBB() only covers the nodes, so
 -- props on the roof (light bars, racks, signs) stick out above it. Uses the vehicle's world box, which
 -- covers its meshes, and the live position of every prop. 0 when nothing sticks out.
-function arrowHeight.propsAboveBox(veh, vehData, boxTop)
+function arrowHeight.propsAboveBox(veh, vehData, boxTop, upSign) -- boxTop is a height: z * upSign
 	local highest = boxTop
 	local ok, worldBox = pcall(veh.getWorldBox, veh)
-	if ok and worldBox and worldBox.maxExtents then highest = math.max(highest, worldBox.maxExtents.z) end
+	if ok and worldBox and worldBox.maxExtents then highest = math.max(highest, upSign > 0 and worldBox.maxExtents.z or -worldBox.minExtents.z) end
 	local props = vehData and vehData.vdata and vehData.vdata.props
 	local vehZ = veh:getPosition().z
 	for _, prop in pairs(props or {}) do
@@ -1421,7 +1425,7 @@ function arrowHeight.propsAboveBox(veh, vehData, boxTop)
 			local okProp, z = pcall(function()
 				return veh:getProp(prop.pid):getLiveTransformWorld():getColumn(3).z + vehZ
 			end)
-			if okProp and type(z) == "number" then highest = math.max(highest, z + arrowHeight.propMargin) end
+			if okProp and type(z) == "number" then highest = math.max(highest, z * upSign + arrowHeight.propMargin) end
 		end
 	end
 	local above = highest - boxTop
@@ -1480,7 +1484,7 @@ end
 -- it is upright. Props are measured on the first frame for a car, then every few seconds while it is
 -- upright and nearly still, where the meshes and the node box agree; in between the stored offset just
 -- rides on the box top. Decorations are measured once per spawn, at rest, so they never move.
-function arrowHeight.roofProps(dt, veh, boxTop, uprightness)
+function arrowHeight.roofProps(dt, veh, boxTop, uprightness, upSign)
 	local h = arrowHeight
 	local vehID = veh:getID()
 	local vehData = extensions.core_vehicle_manager and extensions.core_vehicle_manager.getVehicleData(vehID)
@@ -1490,28 +1494,29 @@ function arrowHeight.roofProps(dt, veh, boxTop, uprightness)
 	local firstReading = h.age == math.huge
 	h.age = h.age + dt
 	if h.age >= h.propRefresh and uprightness > 0.9 and (firstReading or veh:getVelocity():length() < 3) then
-		h.above = h.propsAboveBox(veh, vehData, boxTop)
+		h.above = h.propsAboveBox(veh, vehData, boxTop, upSign)
 		h.age = 0
 	end
 	local decorations = h.flexAboveNodes(veh, vehData)
 	return math.max(h.above, decorations) * clamp((uprightness - 0.5) * 2, 0, 1) -- fades out as the car tips over, no jump
 end
 
-local function sumoOwnCrownTop(vehPos) -- top of the podium crown on this car (sumoCrown1-3), or nil
+local function sumoOwnCrownTop(vehPos, upSign) -- top of the podium crown on this car (sumoCrown1-3), or nil
 	for rank = 1, 3 do
 		local crown = scenetree.findObject("sumoCrown" .. rank)
 		if crown then
 			local pos = crown:getPosition()
-			if (vec3(pos.x, pos.y, 0) - vec3(vehPos.x, vehPos.y, 0)):length() < 2 then
+			if (vec3(pos.x, pos.y, 0) - vec3(vehPos.x, vehPos.y, 0)):length() < 2
+				and math.abs(pos.z - vehPos.z) < 8 then -- not the crown of a car on the ceiling above, or on the floor below
 				local box = crown:getWorldBox()
-				return box.maxExtents.z
+				return upSign > 0 and box.maxExtents.z or box.minExtents.z
 			end
 		end
 	end
 end
 
-local function drawShadedTri(n, a, b, c, r, g, bl, alpha) -- n: outward normal of the face
-	local light = 0.45 + 0.55 * math.max(0, n:dot(arrowLightDir)) -- flat shading with some ambient
+local function drawShadedTri(lightDir, n, a, b, c, r, g, bl, alpha) -- n: outward normal of the face
+	local light = 0.45 + 0.55 * math.max(0, n:dot(lightDir)) -- flat shading with some ambient
 	local cr, cg, cb = floor(r * light), floor(g * light), floor(bl * light)
 	-- drawTriSolid takes a packed colour number, which BeamNG's global color() makes
 	local col = color and color(cr, cg, cb, alpha) or bit.bor(bit.lshift(cr, 24), bit.lshift(cg, 16), bit.lshift(cb, 8), alpha)
@@ -1530,13 +1535,15 @@ local function drawSafezoneArrow(dt, isInsideSafezone, vehBox, veh)
 
 	arrowTime = arrowTime + dt
 	local anchor = camPos + camForward * 6 + camUp * 1.4
-	-- highest point of the car, also when it is on its side or roof
+	-- highest point of the car, also when it is on its side or roof. Heights are z * upSign, so higher is always
+	-- further from the surface the car drives on, also on the ceiling in reverse gravity.
+	local upSign = veh and sumoHeli.upSign(veh:getID()) or 1
 	local vehPos, half = vehBox:getCenter(), vehBox:getHalfExtents()
-	local roof = vehPos.z + math.abs(vehBox:getAxis(0).z) * half.x + math.abs(vehBox:getAxis(1).z) * half.y + math.abs(vehBox:getAxis(2).z) * half.z
-	if veh then roof = roof + arrowHeight.roofProps(dt, veh, roof, vehBox:getAxis(2).z) end -- plus props on the roof
-	local crownTop = sumoOwnCrownTop(vehPos)
-	anchor.z = math.max(anchor.z, roof + arrowHeight.roofClearance, crownTop and crownTop + arrowHeight.crownClearance or -math.huge)
-	anchor.z = anchor.z + math.sin(arrowTime * 3) * 0.06 -- bob
+	local roof = vehPos.z * upSign + math.abs(vehBox:getAxis(0).z) * half.x + math.abs(vehBox:getAxis(1).z) * half.y + math.abs(vehBox:getAxis(2).z) * half.z
+	if veh then roof = roof + arrowHeight.roofProps(dt, veh, roof, vehBox:getAxis(2).z * upSign, upSign) end -- plus props on the roof
+	local crownTop = sumoOwnCrownTop(vehPos, upSign)
+	local height = math.max(anchor.z * upSign, roof + arrowHeight.roofClearance, crownTop and crownTop * upSign + arrowHeight.crownClearance or -math.huge)
+	anchor.z = (height + math.sin(arrowTime * 3) * 0.06) * upSign -- bob
 
 	local toGoal = goalPos - anchor
 	if toGoal:length() < 0.01 then return end
@@ -1548,7 +1555,8 @@ local function drawSafezoneArrow(dt, isInsideSafezone, vehBox, veh)
 	local blended = arrowDir + (target - arrowDir) * math.min(1, dt * 8) -- swing smoothly when the safezone moves
 	arrowDir = blended:length() > 1e-3 and blended:normalized() or target
 
-	local worldUp = vec3(0, 0, 1)
+	local worldUp = vec3(0, 0, upSign)
+	local lightDir = vec3(arrowLightDir.x, arrowLightDir.y, arrowLightDir.z * upSign)
 	local right = arrowDir:cross(worldUp)
 	if right:length() < 1e-3 then right = camRot * vecX end
 	right = right:normalized()
@@ -1570,8 +1578,8 @@ local function drawSafezoneArrow(dt, isInsideSafezone, vehBox, veh)
 		bottom[i] = base - up * (half * scale)
 	end
 	for _, t in ipairs(arrowTopTris) do
-		drawShadedTri(up, top[t[1]], top[t[2]], top[t[3]], r, g, b, alpha)
-		drawShadedTri(-up, bottom[t[1]], bottom[t[3]], bottom[t[2]], r, g, b, alpha)
+		drawShadedTri(lightDir, up, top[t[1]], top[t[2]], top[t[3]], r, g, b, alpha)
+		drawShadedTri(lightDir, -up, bottom[t[1]], bottom[t[3]], bottom[t[2]], r, g, b, alpha)
 	end
 	local n = #arrowOutline
 	for i = 1, n do
@@ -1579,8 +1587,8 @@ local function drawSafezoneArrow(dt, isInsideSafezone, vehBox, veh)
 		-- the outline goes counterclockwise, so (dy, -dx) of an edge points out of the arrow
 		local dx, dy = arrowOutline[j][1] - arrowOutline[i][1], arrowOutline[j][2] - arrowOutline[i][2]
 		local side = (right * dy - arrowDir * dx):normalized()
-		drawShadedTri(side, top[i], bottom[i], bottom[j], r, g, b, alpha)
-		drawShadedTri(side, top[i], bottom[j], top[j], r, g, b, alpha)
+		drawShadedTri(lightDir, side, top[i], bottom[i], bottom[j], r, g, b, alpha)
+		drawShadedTri(lightDir, side, top[i], bottom[j], top[j], r, g, b, alpha)
 	end
 
 	if not isInsideSafezone then
@@ -1675,17 +1683,17 @@ end
 -- Highest point of the car's meshes above its node box: getSpawnWorldOOBB() only covers the nodes, so
 -- props on the roof (light bars, racks, signs) stick out above it. Uses the vehicle's world box and the
 -- live position of every prop. 0 when nothing sticks out.
-function crownHeight.propsAboveBox(veh, vehData, boxTop)
+function crownHeight.propsAboveBox(veh, vehData, boxTop, upSign) -- boxTop is a height: z * upSign
 	local highest = boxTop
 	local ok, worldBox = pcall(veh.getWorldBox, veh)
-	if ok and worldBox and worldBox.maxExtents then highest = math.max(highest, worldBox.maxExtents.z) end
+	if ok and worldBox and worldBox.maxExtents then highest = math.max(highest, upSign > 0 and worldBox.maxExtents.z or -worldBox.minExtents.z) end
 	local vehZ = veh:getPosition().z
 	for _, prop in pairs(vehData.vdata.props or {}) do
 		if prop.pid and not prop.disabled and prop.mesh ~= "SPOTLIGHT" and prop.mesh ~= "POINTLIGHT" then
 			local okProp, z = pcall(function()
 				return veh:getProp(prop.pid):getLiveTransformWorld():getColumn(3).z + vehZ
 			end)
-			if okProp and type(z) == "number" then highest = math.max(highest, z + crownHeight.PROP_MARGIN) end
+			if okProp and type(z) == "number" then highest = math.max(highest, z * upSign + crownHeight.PROP_MARGIN) end
 		end
 	end
 	local above = highest - boxTop
@@ -1748,7 +1756,7 @@ end
 
 -- The bounding box is read when the car is first seen and then only while it (nearly) stands still,
 -- where the box and the nodes agree, and stored relative to the car's frame.
-local function sumoCrownBox(vehID, veh, dt)
+local function sumoCrownBox(vehID, veh, dt, upSign)
 	local box = crownBoxes[vehID]
 	if box == false then return nil end
 	if box then
@@ -1770,11 +1778,11 @@ local function sumoCrownBox(vehID, veh, dt)
 		refNodes = refNodes, age = 0, vehData = vehData,
 		center = toCar(oobb:getCenter() - (veh:getPosition() + veh:getNodePosition(refNodes.ref))),
 		axes = {toCar(oobb:getAxis(0) * half.x), toCar(oobb:getAxis(1) * half.y), toCar(oobb:getAxis(2) * half.z)},
-		up = toCar(vec3(0, 0, 1)), -- world up when the props were measured
+		up = toCar(vec3(0, 0, upSign)), -- up for the car when the props were measured
 	}
-	local boxTop = oobb:getCenter().z
+	local boxTop = oobb:getCenter().z * upSign
 	for _, axis in ipairs({oobb:getAxis(0) * half.x, oobb:getAxis(1) * half.y, oobb:getAxis(2) * half.z}) do boxTop = boxTop + math.abs(axis.z) end
-	box.props = crownHeight.propsAboveBox(veh, vehData, boxTop)
+	box.props = crownHeight.propsAboveBox(veh, vehData, boxTop, upSign)
 	box.flex = crownHeight.flexAboveNodes(vehID, veh, vehData)
 	crownBoxes[vehID] = box
 	return box
@@ -1791,7 +1799,8 @@ local function updateSumoCrowns(dt)
 		rankSumoCrowns()
 	end
 	crownAngle = (crownAngle + dt * CROWN_SPIN) % (2 * math.pi)
-	local rot = quatFromEuler(0, 0, crownAngle)
+	local spin = quatFromEuler(0, 0, crownAngle)
+	local spinUpsideDown = quatFromAxisAngle(vec3(1, 0, 0), math.pi) * spin
 	for rank = 1, 3 do
 		local ranked = crownRanking[rank]
 		local veh = ranked and ranked.vehID and be:getObjectByID(ranked.vehID) -- no car: no crown, the rank stays theirs
@@ -1822,9 +1831,12 @@ local function updateSumoCrowns(dt)
 				crownObjects[rank] = crown
 				crownObj = obj
 			end
-			-- straight up above the highest point of the car, also when it is on its side or roof
+			-- straight up above the highest point of the car, also when it is on its side or roof.
+			-- In reverse gravity up is world down, so the crown hangs upside down on the roof side of the car.
+			local upSign = sumoHeli.upSign(ranked.vehID)
+			local rot = upSign > 0 and spin or spinUpsideDown
 			local center, top
-			local box = sumoCrownBox(ranked.vehID, veh, dt)
+			local box = sumoCrownBox(ranked.vehID, veh, dt, upSign)
 			if box then
 				local ref, nx, ny, nz = sumoCarFrame(veh, box.refNodes)
 				local function toWorld(v) return nx * v.x + ny * v.y + nz * v.z end
@@ -1832,9 +1844,9 @@ local function updateSumoCrowns(dt)
 				top = 0
 				for _, axis in ipairs(box.axes) do top = top + math.abs(toWorld(axis).z) end
 				-- roof props and decorations only stick out up while the car is (about) the right way up
-				local props = box.props * math.max(0, toWorld(box.up).z)
+				local props = box.props * math.max(0, toWorld(box.up).z * upSign)
 				local flex = box.flex
-				local decorations = (flex and flex.up) and flex.above * math.max(0, toWorld(flex.up).z) or 0
+				local decorations = (flex and flex.up) and flex.above * math.max(0, toWorld(flex.up).z * upSign) or 0
 				top = top + math.max(props, decorations)
 			else -- no ref nodes: the scene object's box, which shakes while driving
 				local oobb = veh:getSpawnWorldOOBB()
@@ -1843,7 +1855,7 @@ local function updateSumoCrowns(dt)
 				top = math.abs(oobb:getAxis(0).z) * half.x + math.abs(oobb:getAxis(1).z) * half.y + math.abs(oobb:getAxis(2).z) * half.z
 			end
 			local transform = QuatF(rot.x, rot.y, rot.z, rot.w):getMatrix()
-			transform:setPosition(vec3(center.x, center.y, center.z + top + CROWN_GAP))
+			transform:setPosition(vec3(center.x, center.y, center.z + (top + CROWN_GAP) * upSign))
 			crownObj:setTransform(transform)
 		end
 	end
