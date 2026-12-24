@@ -1,4 +1,4 @@
--- Tests for when the arrow keys work in the arena vote and vehicle selection (Client/lua/ge/extensions/Sumo.lua).
+-- Tests for when the d-pad works in the arena vote and vehicle selection (Client/lua/ge/extensions/Sumo.lua).
 -- Run from the repository root with any Lua interpreter:
 --   lua tests/selectorKeys_test.lua
 local file = assert(io.open("Client/lua/ge/extensions/Sumo.lua", "rb"))
