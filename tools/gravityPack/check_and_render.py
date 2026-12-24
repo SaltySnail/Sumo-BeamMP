@@ -6,6 +6,7 @@ blender -b --factory-startup --python tools/gravityPack/check_and_render.py -- <
 """
 import json
 import os
+import re
 import sys
 from math import cos, pi, radians, sin, sqrt
 from pathlib import Path
@@ -377,7 +378,12 @@ def asteroid_belt():
         fail(f"{len(zones)} zero gravity zones instead of 12")
     for t in zones:
         center, size = Vector(t["position"]) - CENTER, Vector(t["scale"])
+        center.z = 0
         along = Vector((1, 0, 0)) if size.x > size.y else Vector((0, 1, 0))
+        numbers = [float(n) for n in re.search(r"\{(.+?)\}", t["luaFunction"]).group(1).split(",")]
+        for s, (x, y) in ((-1, numbers[0:2]), (1, numbers[2:4])):
+            if (Vector((x, y, numbers[4])) - CENTER - center - along * s * max(size.x, size.y) / 2).length > 0.01:
+                fail(f"{t['name']}: guides cars to the wrong place")
         side = Vector((-along.y, along.x, 0))
         for s in (-1, 1):
             for across in (-9, 0, 9):  # solid ground right up to the zone, and no lip that stops a car that floats in
@@ -386,6 +392,10 @@ def asteroid_belt():
                 z = ground(q.x, q.y, 3)
                 if z is None or not -0.8 < z < 0.05:
                     fail(f"{t['name']}: edge at {q.x:.0f}, {q.y:.0f} is at {z}")
+                q = edge + along * s * 1.6  # the corners are round
+                z = ground(q.x, q.y, 3)
+                if z is None or abs(z) > 0.05:
+                    fail(f"{t['name']}: slopes down at the edge, cars dive off at {q.x:.0f}, {q.y:.0f}")
                 hit = tree.ray_cast(center + side * across + Vector((0, 0, 0.3)), along * s, 34)
                 if hit[0]:
                     fail(f"{t['name']}: something is in the way at {tuple(round(c) for c in hit[0])}")

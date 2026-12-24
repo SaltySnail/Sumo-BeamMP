@@ -9,12 +9,13 @@ setmetatable(anything, {
 	__unm = function() return anything end, __concat = function() return "" end,
 })
 
-local gravity, pushes = {}, {}
+local gravity, pushes, guides = {}, {}, {}
 local function car(id, velocity, facing)
 	return {
 		queueLuaCommand = function(_, command)
 			local value = command:match("^obj:setGravity%((.-)%)$")
 			if value then gravity[id] = tonumber(value) end
+			guides[id] = command:match("SumoFloat%.setGuide%((.-)%)") or guides[id]
 		end,
 		getVelocity = function() return velocity end,
 		getDirectionVector = function() return facing end,
@@ -50,8 +51,8 @@ local realPrint = print
 print = function() end
 local S = dofile("Client/lua/ge/extensions/Sumo.lua")
 
-local function trigger(event, carID, zone, strength, push)
-	S.onSumoGravityTrigger({event = event, subjectID = carID, triggerID = zone}, strength, push)
+local function trigger(event, carID, zone, strength, push, guide)
+	S.onSumoGravityTrigger({event = event, subjectID = carID, triggerID = zone}, strength, push, guide)
 end
 local function expect(carID, value, what)
 	if gravity[carID] ~= value then error(what .. ": expected " .. value .. ", got " .. tostring(gravity[carID]), 2) end
@@ -81,6 +82,24 @@ assert(#pushes == 1, "but their own game pushes them")
 trigger("enter", 3, 100, 0, 6)
 assert(#pushes == 2 and math.abs(pushes[2].y + 6) < 1e-6, "a car standing still is pushed the way it faces")
 
+local east, north = {0, 0, 45, 0, 435}, {0, 0, 0, 45, 435}
+trigger("exit", 1, 100, 0)
+trigger("enter", 1, 200, 0, 6, east)
+assert(guides[1] == "0,0,45,0,435", "my car is guided across")
+trigger("enter", 1, 201, 0, 6, north)
+assert(guides[1] == "0,0,45,0,435", "the first of two overlapping zones keeps guiding")
+trigger("exit", 1, 200, 0, 6, east)
+assert(guides[1] == "0,0,0,45,435", "then the other one takes over")
+guides = {}
+S.onVehicleResetted(1)
+assert(guides[1] == "0,0,0,45,435", "a reset car is still guided")
+trigger("exit", 1, 201, 0, 6, north)
+assert(guides[1] == "", "no guide after leaving")
+trigger("enter", 2, 200, 0, 6, east)
+assert(guides[2] == nil, "other players' cars are guided by their own game")
+trigger("exit", 2, 200, 0, 6, east)
+trigger("enter", 1, 200, 0, 6, east)
+
 gravity = {}
 S.onVehicleResetted(1)
 expect(1, 0, "a reset car keeps the zone's gravity")
@@ -91,6 +110,7 @@ expect(3, -3.5, "a new car with an old id starts without zones")
 
 S.spawnSumoObstacles({arena = "Star", prefab = "{}"})
 for id = 1, 3 do expect(id, -9.81, "normal gravity for car " .. id .. " once the arena is gone") end
-trigger("exit", 1, 100, 0)
+assert(guides[1] == "", "no guide once the arena is gone")
+trigger("exit", 1, 200, 0)
 expect(1, -9.81, "a late exit changes nothing")
 realPrint("gravityZones_test: ok")

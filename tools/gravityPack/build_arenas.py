@@ -34,8 +34,13 @@ class Arena:
             "name": name, "class": "BeamNGTrigger", "__parent": "SimGroup_", "position": self.world(*center), "luaFunction": function,
             "scale": list(size), "triggerMode": "Overlaps", "triggerTestType": "Bounding box"})
 
-    def gravity(self, name, center, size, strength, push=None):
-        call = f"onSumoGravityTrigger(data, {strength}{f', {push}' if push else ''})"
+    def gravity(self, name, center, size, strength, push=None, guide=None):
+        """guide: the middles of the two edges of a gap, cars are helped across to the other one"""
+        call = f"onSumoGravityTrigger(data, {strength}{f', {push}' if push else ''}"
+        if guide:
+            (ax, ay, z), (bx, by, _) = (self.world(*edge, 0) for edge in guide)
+            call += f", {{{ax}, {ay}, {bx}, {by}, {z}}}"
+        call += ")"
         self.trigger(name, center, size, f"local function zoneGravity(data)\n\t{call}\nend\n\nzoneGravity")
 
     def put(self, shape, x, y, z=0.0, turn=0.0, scale=1.0, solid=True, flip=False, tilt=0.0):
@@ -109,7 +114,8 @@ def moon_base():
 
 
 def asteroid_belt():
-    """Eight asteroids around a wrecked station. There is no gravity in between: drive off straight and you float across"""
+    """Eight asteroids around a wrecked station. There is no gravity in between: drive off towards the next one and
+    you float across. The zones are wider and deeper than the asteroids, so they also catch cars that go a bit wrong"""
     a, d, half = Arena(75), 75.0, 15.0
     for x in (-1, 0, 1):
         for y in (-1, 0, 1):
@@ -130,8 +136,9 @@ def asteroid_belt():
     gap = d - 2 * half
     for i, across in enumerate((-1, 0, 1)):
         for j, along in enumerate((-0.5, 0.5)):  # exactly from edge to edge: gravity lets go when the nose sticks out
-            a.gravity(f"gravityTriggerX{i}{j}", (along * d, across * d, 9), (gap, 2 * half, 30), 0, 6)
-            a.gravity(f"gravityTriggerY{i}{j}", (across * d, along * d, 9), (2 * half, gap, 30), 0, 6)
+            near, far, side = along * d - gap / 2, along * d + gap / 2, across * d
+            a.gravity(f"gravityTriggerX{i}{j}", (along * d, side, 5), (gap, 2 * half + 12, 38), 0, 6, ((near, side), (far, side)))
+            a.gravity(f"gravityTriggerY{i}{j}", (side, along * d, 5), (2 * half + 12, gap, 38), 0, 6, ((side, near), (side, far)))
     for k in range(4):
         a.light(*at(90 * k + 45, 9), 10, COLD, 7, 34)
     a.light(0, 0, 27, WHITE, 12, 42)
