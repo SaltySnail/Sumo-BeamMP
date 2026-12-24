@@ -23,21 +23,4 @@ menu(false); check(1, "game menu closed again")
 M.setSelectorShown(false); M.setSelectorShown(false); check(0, "selection gone")
 menu(true); M.setSelectorShown(true); check(0, "selection opens behind a menu")
 M.setSelectorShown(false); menu(false); check(0, "selection gone behind a menu")
-
--- left stick: one step per push
-local keys = {}
-guihooks = { trigger = function(name, key) assert(name == "sumoSelectorKey"); table.insert(keys, key) end }
-local function push(expected, ...)
-	keys = {}
-	for _, move in ipairs({...}) do M.onSelectorStick(move[1], move[2]) end
-	local got = table.concat(keys, " ")
-	assert(got == expected, "expected '" .. expected .. "', got '" .. got .. "'")
-end
-push("", {"x", 0.1}, {"x", 0.5}, {"x", 0})
-push("right", {"x", 0.6}, {"x", 1}, {"x", 0.45}, {"x", 0.7}, {"x", 0})
-push("left up down", {"x", -0.9}, {"x", 0}, {"y", 0.9}, {"y", 0}, {"y", -0.9}, {"y", 0})
-push("right", {"x", 0.8}, {"y", 0.8}, {"y", 0}, {"x", 0}) -- a diagonal push goes one way
-push("right", {"x", 0.8})
-M.setSelectorShown(true) -- opens while the stick is still pushed from the last time
-push("up", {"y", 0.9}, {"y", 0})
 print("selectorKeys: all tests passed")

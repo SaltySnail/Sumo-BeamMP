@@ -4,8 +4,6 @@
     {"action": "SumoSelectorDown", "control": "dpov"},
     {"action": "SumoSelectorLeft", "control": "lpov"},
     {"action": "SumoSelectorRight", "control": "rpov"},
-    {"action": "SumoSelectorSelect", "control": "btn_a"},
-    {"action": "SumoSelectorStickX", "control": "thumblx", "deadzoneResting": 0.1},
-    {"action": "SumoSelectorStickY", "control": "thumbly", "deadzoneResting": 0.1}
+    {"action": "SumoSelectorSelect", "control": "btn_a"}
   ]
 }

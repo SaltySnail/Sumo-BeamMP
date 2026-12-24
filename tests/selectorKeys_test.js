@@ -75,5 +75,7 @@ const pads = fs.readdirSync(path.join(root, 'Client/settings/inputmaps')).filter
 assert.strictEqual(pads.length, 7)
 const selectorActions = Object.keys(actions).filter(name => actions[name].actionMap === 'SumoSelector').sort()
 pads.forEach(file => assert.deepStrictEqual(read('Client/settings/inputmaps/' + file).bindings.map(b => b.action).sort(), selectorActions, file))
+// the stick and triggers keep driving the car
+pads.forEach(file => read('Client/settings/inputmaps/' + file).bindings.forEach(b => assert.ok(/^([udlr]pov|btn_a|button1)$/.test(b.control), file + ' ' + b.control)))
 
 console.log('selectorKeys: all tests passed')
