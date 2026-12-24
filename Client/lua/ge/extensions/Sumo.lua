@@ -934,19 +934,29 @@ function setSumoLayout(appLayout)
 	end
 end
 
--- The status bar at the top of the screen (Client/ui/modules/sumoStatusBar). It isn't a UI app because it has to show
--- in every app layout, also the player's own one between rounds, so the first call loads its script into the UI.
+-- The countdowns at the top of the screen (Client/ui/modules/sumoStatusBar). They aren't a UI app because they have to
+-- show in every app layout, also the player's own one between rounds, so the first call loads the script into the UI.
+-- The UI page outlives mod updates, so a bar of another version (the hash of its file) is replaced.
 function callSumoStatusBar(method, data)
+	local path = "/ui/modules/sumoStatusBar/sumoStatusBar.js"
+	sumoStatusBarVersion = sumoStatusBarVersion or tostring(FS:hashFile(path)) -- global: this file is close to Lua's limit of 200 locals
 	be:queueJS(string.format([[(function(){
-		var w = window, method = "%s", data = %s;
-		if (w.sumoStatusBar) { w.sumoStatusBar[method](data); return; }
+		var w = window, path = "%s", version = "%s", method = "%s", data = %s, bar = w.sumoStatusBar;
+		if (bar && bar.version === version) { bar[method](data); return; }
 		(w.sumoStatusBarQueue = w.sumoStatusBarQueue || []).push([method, data]);
-		if (w.sumoStatusBarQueue.length > 1) return;
-		var script = document.createElement("script");
-		script.src = "/ui/modules/sumoStatusBar/sumoStatusBar.js";
-		script.onerror = function() { delete w.sumoStatusBarQueue; };
-		document.head.appendChild(script);
-	})()]], method, jsonEncode(data)))
+		if (w.sumoStatusBarLoading === version) return;
+		w.sumoStatusBarLoading = version;
+		if (bar) bar.remove();
+		function done() { if (w.sumoStatusBarLoading === version) delete w.sumoStatusBarLoading; }
+		function load(src, fallback) {
+			var script = document.createElement("script");
+			script.src = src;
+			script.onload = function() { if (w.sumoStatusBar) w.sumoStatusBar.version = version; done(); };
+			script.onerror = function() { if (fallback) load(fallback); else { delete w.sumoStatusBarQueue; done(); } };
+			document.head.appendChild(script);
+		}
+		load(path + "?v=" + version, path); // the version keeps the UI from using its cached copy of an older file
+	})()]], path, sumoStatusBarVersion, method, jsonEncode(data)))
 end
 
 function pushSumoStatusBar()
@@ -1772,7 +1782,7 @@ end
 function onExtensionUnloaded()
 	-- resetSumoCarColors()
 	setSumoCrowns('{"enabled":false}') -- removes the crowns
-	be:queueJS("delete window.sumoStatusBarQueue; if (window.sumoStatusBar) window.sumoStatusBar.remove()")
+	be:queueJS("delete window.sumoStatusBarQueue; delete window.sumoStatusBarLoading; if (window.sumoStatusBar) window.sumoStatusBar.remove()")
 	executeLuaSandboxed = ogLuaExecute
 	M.showSumoOverlay("sumoadmin", false)
 	M.showSumoOverlay("sumomenu", false)

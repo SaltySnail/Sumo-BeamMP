@@ -148,7 +148,9 @@
   ],
   "removedApps":{
     "multiplayerchat":true,
-    "multiplayersession":true
+    "multiplayersession":true,
+    "sumotimer":true,
+    "sumoprecountdown":true
   },
   "title":"Sumo",
   "type":"sumo",
