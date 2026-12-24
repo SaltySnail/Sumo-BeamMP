@@ -1922,6 +1922,7 @@ function onResetGameplay(id)
 end
 
 function onExtensionUnloaded()
+	M.setSelectorShown(false)
 	-- resetSumoCarColors()
 	setSumoCrowns('{"enabled":false}') -- removes the crowns
 	be:queueJS("delete window.sumoStatusBarQueue; delete window.sumoStatusBarLoading; if (window.sumoStatusBar) window.sumoStatusBar.remove()")
@@ -3027,6 +3028,32 @@ end
 local function requestSumoStageUi() -- called by the SumoStages app when it is (re)loaded
 	pushSumoStageUi()
 	if not stageReceived and TriggerServerEvent then TriggerServerEvent("requestSumoStage", "nil") end
+end
+
+-- Arrow keys and Enter in the arena vote and vehicle selection. Their actions are in the SumoSelector action map
+-- (sumo_controls.json), which is only on while one of those screens is shown, so the keys still drive the car otherwise.
+-- It's off while a menu of the game is open, which uses the same keys.
+M.selectorShown = false
+M.selectorKeysOn = false
+
+function M.updateSelectorKeys(gameMenuOpen)
+	local on = M.selectorShown and not gameMenuOpen
+	if on == M.selectorKeysOn then return end
+	M.selectorKeysOn = on
+	if on then pushActionMapHighestPriority("SumoSelector") else popActionMap("SumoSelector") end
+end
+
+function M.setSelectorShown(shown) -- called by the SumoStages app
+	M.selectorShown = shown == true
+	M.updateSelectorKeys(core_input_bindings.getMenuActionMapEnabled() == true)
+end
+
+function M.onMenuActionMapEnabled(enabled) -- game hook: a menu of the game opened or closed
+	M.updateSelectorKeys(enabled == true)
+end
+
+function M.onSelectorKey(key) -- up, down, left, right or select
+	guihooks.trigger('sumoSelectorKey', key)
 end
 
 local function sumoChooseVehicle(index)
