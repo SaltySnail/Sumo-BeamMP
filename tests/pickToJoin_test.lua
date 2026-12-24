@@ -206,7 +206,7 @@ test("only players in the round are teleported and blown up", function()
 	markSumoVehicleToExplode(1, "ann")
 	markSumoVehicleToExplode(3, "cas")
 	for _ = 1, 45 + 35 do
-		for id = 1, 2 do if not cars[id] then cars[id] = {} onVehicleSpawn(true, id, 0, "") end end
+		for id = 1, 2 do if not cars[id] then cars[id] = {} onVehicleSpawn(id, 0, "") end end
 		tick(1)
 	end
 	assert(#sent("teleportToSumoArena", 1) > 0, "ann was not teleported")
@@ -224,11 +224,119 @@ test("the round stops when pickers leave during the countdown", function()
 	sumoChooseVehicle(2, "1")
 	tick(20)
 	cars[3] = {} -- spawned a car after the round was set up
-	onVehicleSpawn(true, 1, 0, "")
+	onVehicleSpawn(1, 0, "")
 	onPlayerDisconnect(2)
 	players[2] = nil
 	tick(50)
 	equal(stageName(), "idle", "stage")
+end)
+
+local function startPicked(names, settings) -- a round in which everyone picked a car, up to the moment the cars have to spawn
+	start(PICK(settings), names)
+	sumo({playerID = 1}, "start")
+	for id = 1, #names do sumoChooseVehicle(id, "1") end
+	while stageName() ~= "round" do tick(1) end
+end
+local function clock() -- the round time the clients have
+	local time
+	for _, state in ipairs(sent("updateSumoGameState")) do time = state.time or time end
+	return time
+end
+local function spawnCar(id) cars[id] = {[0] = "car"} return onVehicleSpawn(id, 0, '{"jbm":"a"}') end
+
+test("the round waits for the car of everyone", function()
+	startPicked({"ann", "bob", "cas"})
+	tick(5)
+	local updates = #sent("updateSumoGameState")
+	equal(clock(), -42, "the clients spawn their car at this time")
+	spawnCar(1)
+	spawnCar(2)
+	tick(35)
+	equal(#sent("updateSumoGameState"), updates, "an update now would make every client spawn again")
+	equal(table.concat(last("setSumoStatus").names, ","), "cas", "waiting for")
+	equal(spawnCar(3), nil, "a slow car is allowed")
+	tick(1)
+	equal(clock(), -41, "clock")
+	tick(41)
+	equal(clock(), 0, "the round starts")
+end)
+
+test("a player whose car never comes is out of the round", function()
+	startPicked({"ann", "bob", "cas"})
+	spawnCar(1)
+	spawnCar(2)
+	tick(60)
+	equal(clock(), -42, "still waiting")
+	tick(1)
+	equal(clock(), -41, "the others go on")
+	equal(last("updateSumoGameState").players.cas, "remove", "the clients know")
+	equal(spawnCar(3), 1, "their car is too late")
+	tick(45)
+	equal(#sent("teleportToSumoArena", 3), 0, "teleports of cas")
+	assert(#sent("teleportToSumoArena", 1) > 0, "ann plays")
+end)
+
+test("the round stops when too few cars came", function()
+	for _, selection in ipairs({true, false}) do
+		if selection then
+			startPicked({"ann", "bob"})
+		else
+			start(PICK({vehicleSelection = false}), {"ann", "bob"})
+			setSumoJoinNextRound(1, "true")
+			setSumoJoinNextRound(2, "true")
+			sumo({playerID = 1}, "start")
+		end
+		equal(stageName(), "round", "stage")
+		spawnCar(1)
+		tick(61 + 40)
+		equal(stageName(), "idle", "stage with selection " .. tostring(selection))
+	end
+end)
+
+test("nobody waits for a player that left", function()
+	startPicked({"ann", "bob", "cas"})
+	spawnCar(1)
+	spawnCar(2)
+	tick(10)
+	onPlayerDisconnect(3)
+	players[3] = nil
+	tick(1)
+	equal(clock(), -41, "clock")
+end)
+
+test("stopping while waiting ends the round", function()
+	startPicked({"ann", "bob"})
+	spawnCar(1)
+	tick(10)
+	sumo({playerID = 1}, "stop")
+	tick(12)
+	equal(stageName(), "idle", "stage")
+end)
+
+test("walking around doesn't count as a car", function()
+	startPicked({"ann", "bob"})
+	spawnCar(1)
+	onVehicleSpawn(2, 0, '{"jbm":"unicycle"}')
+	tick(10)
+	equal(clock(), -42, "clock")
+end)
+
+test("the wait starts over in the next round", function()
+	startPicked({"ann", "bob", "cas"})
+	spawnCar(1)
+	spawnCar(2)
+	tick(50)
+	sumo({playerID = 1}, "stop")
+	tick(12)
+	cars = {}
+	sumo({playerID = 1}, "start")
+	for id = 1, 3 do sumoChooseVehicle(id, "1") end
+	tick(20)
+	spawnCar(1)
+	spawnCar(2)
+	tick(30)
+	equal(clock(), -42, "still waiting")
+	equal(spawnCar(3), nil, "cas is in again")
 end)
 
 test("random vehicles off during the selection cancels it", function()
