@@ -37,9 +37,9 @@ gameState.safezoneEndAlarm = true
 gameState.randomVehicleCountdown = 0
 
 local roundLength = 5*60 -- length of the game in seconds
-local safezoneLength = 30
-local goalTime = 30 --TODO make it work with a higher goalTime than 30s
-local goalEndTime = -10000
+-- Seconds a safezone lasts, for arenas without a "safezoneTime" in arenas.json. The goals shrink to 0.7 times their size per this many seconds.
+local DEFAULT_SAFEZONE_TIME = 30
+local MIN_SAFEZONE_TIME, MAX_SAFEZONE_TIME = 10, 120
 local defaultRedFadeDistance = 100 -- the distance between a flag carrier and someone that doesn't have the flag, where the screen of the flag carrier will turn red
 local defaultColorPulse = true -- if the car color should pulse between the car color and blue
 local defaultFlagTint = true -- if the infecor should have a blue tint
@@ -308,6 +308,17 @@ function sendSumoObstacles(playerID, arenaName, eventName, editorName)
 	MP.TriggerClientEvent(playerID, eventName or "spawnSumoObstacles", Util.JsonEncode({arena = arenaName, prefab = contents, editor = editorName or ""}))
 end
 
+local function cleanSafezoneTime(value) -- whole seconds within the limits, or nil when it isn't a number
+	value = tonumber(value)
+	if not value or value ~= value then return nil end
+	return floor(math.max(MIN_SAFEZONE_TIME, math.min(MAX_SAFEZONE_TIME, value)))
+end
+
+local function arenaSafezoneTime(arenaName)
+	local data = arenaData[arenaName]
+	return data and cleanSafezoneTime(data.safezoneTime) or DEFAULT_SAFEZONE_TIME
+end
+
 function loadSumoArenas() -- (re)reads arenas.json, returns the raw file contents
 	local file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "r")
 	if not file then
@@ -573,7 +584,6 @@ function sumoGameStarting()
 		end
 	end
 
-	goalEndTime = goalTime
 	MP.SendChatMessage(-1,"Sumo game started, you have to survive for "..(days or "")..""..(hours or "")..""..(minutes or "")..""..(seconds or "").."")
 end
 
@@ -882,9 +892,10 @@ function beginSumoRound()
 end
 
 function spawnSumoGoal()
-	-- gameState.goalScale = (gameState.goalScale or 1) - gameState.goalScaleResize
-	gameState.goalScale = gameState.goalScale * 0.7
-	
+	-- The clients spawn this goal with the scale they already have, so this is the scale of the next one.
+	-- It follows the time and not the number of goals, otherwise arenas with short safezones shrink to nothing.
+	gameState.goalScale = 0.7 ^ (gameState.safezoneEndTime / DEFAULT_SAFEZONE_TIME)
+
 	local goalIndexList = {}
 	print('SpawnSumoGoal called ' .. goalPrefabCount)
 	for i=1, goalPrefabCount do
@@ -1050,7 +1061,8 @@ function sumoGameSetup()
 		gameState.time = -9
 	end
 	gameState.roundLength = roundLength
-	gameState.safezoneLength = safezoneLength
+	gameState.safezoneLength = arenaSafezoneTime(arena) -- for the whole round, edits apply from the next one
+	gameState.safezoneEndTime = gameState.safezoneLength -- game time at which the current safezone closes
 	gameState.endtime = -1
 	gameState.gameRunning = true
 	gameState.gameEnding = false
@@ -1258,6 +1270,7 @@ function sumo(player, argument)
 		MP.SendChatMessage(player.playerID, "\"/sumo carstats \'class\' \" to show which cars do best in random vehicle rounds (defaults to the current class).")
 		MP.SendChatMessage(player.playerID, "\"/sumo carstats reset\" to reset the car stats.")
 		MP.SendChatMessage(player.playerID, "\"/sumo disable/enable arena \'arena\' \" to leave an arena out of random picks and votes, or put it back.")
+		MP.SendChatMessage(player.playerID, "\"/sumo safezone time \'arena\' \'seconds\' \" to set how long every safezone on an arena lasts.")
 		MP.SendChatMessage(player.playerID, "\"/sumo enable all arenas\" to enable every disabled arena.")
 		MP.SendChatMessage(player.playerID, "\"/sumo disable/enable class \'class\' \" to leave a vehicle class out of random picks, or put it back.")
 		MP.SendChatMessage(player.playerID, "\"/sumo test \'seconds\' \" to run every test of the admin menu's Tests tab, \"/sumo stop test\" to stop.")
@@ -1270,6 +1283,13 @@ function sumo(player, argument)
 	elseif string.find(argument, "^disable class %S") or string.find(argument, "^enable class %S") then
 		local enable = string.find(argument, "^enable") ~= nil
 		setSumoClassEnabled(player.playerID, argument:match("^%a+ class (.+)$"), enable)
+	elseif string.find(argument, "^safezone time ") then
+		local arenaName, seconds = argument:match("^safezone time (%S+) (%S+)$")
+		if arenaName then
+			setSumoSafezoneTime(player.playerID, arenaName, seconds)
+		else
+			MP.SendChatMessage(player.playerID, "Use \"/sumo safezone time 'arena' 'seconds'\".")
+		end
 	elseif argument == "show all" then
 		onSumoArenaChange()
 		showSumoPrefabs(player, true)
@@ -1533,7 +1553,7 @@ function sumoGameRunningLoop()
 		MP.TriggerClientEvent(-1, "removeSumoPrefabs", "all")
 	end
 	if gameState.gameRunning then
-		if gameState.time == goalEndTime then
+		if gameState.time == gameState.safezoneEndTime then
 			for playername, explode in pairs(vehiclesToExplode) do
 				if explode and gameState.pickToJoin and not gameState.players[playername] then -- sitting this round out with a car
 					vehiclesToExplode[playername] = false
@@ -1553,8 +1573,8 @@ function sumoGameRunningLoop()
 					end
 				end
 			end
+			gameState.safezoneEndTime = gameState.time + gameState.safezoneLength
 			spawnSumoGoal()
-			goalEndTime = gameState.time + goalTime
 			print("It's time to blow some stuff up " .. dump(vehiclesToExplode))
 		end
 		-- print("TEST: " .. tostring(randomVehicles) .. " and (" .. tostring(not waitingForVehiclesToSpawn) .. " or " .. tostring(gameState.time < randomVehicleStartWaitTime + 3) .. ")")
@@ -1678,6 +1698,13 @@ function onPlayerJoin(playerID)
 	if arena and gameState.gameRunning then
 		sendSumoObstacles(playerID, arena)
 		MP.TriggerClientEvent(playerID, "spawnSumoGoal", "art/goal" .. goalID .. ".prefab.json")
+		if not gameState.gameEnding then -- only the countdown: with the whole game state their game would apply the rules of the round to them
+			MP.TriggerClientEventJson(playerID, "watchSumoRound", {
+				time = gameState.time,
+				safezoneLength = gameState.safezoneLength,
+				safezoneEndTime = gameState.safezoneEndTime
+			})
+		end
 	end
 	if blockConsole then
 		MP.TriggerClientEvent(playerID, "blockConsole", "nil")
@@ -2258,6 +2285,7 @@ function sumoSaveArena(playerID, data)
 	end
 	local arenaName = data.name
 	data.name = nil
+	data.safezoneTime = jsonTable[arenaName] and jsonTable[arenaName].safezoneTime -- set separately, see setSumoSafezoneTime
 	jsonTable[arenaName] = data
 	file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
 	if not file then
@@ -2321,6 +2349,37 @@ function sumoSaveArenaPicture(playerID, data)
 	end
 	print(MP.GetPlayerName(playerID) .. " saved a picture of arena " .. decoded.arena)
 	sendSumoArenaPictures(-1)
+end
+
+function setSumoSafezoneTime(playerID, arenaName, value)
+	if not canEditSumoArenas(playerID) then return end
+	local seconds = cleanSafezoneTime(value)
+	if not seconds then
+		MP.SendChatMessage(playerID, "The safezone time has to be a number of seconds, from " .. MIN_SAFEZONE_TIME .. " to " .. MAX_SAFEZONE_TIME .. ".")
+		return
+	end
+	local contents = readDataFile("arenas.json")
+	local arenas = contents and decodeJson(contents)
+	if not arenas then
+		MP.SendChatMessage(playerID, "Couldn't read arenas.json on the server, nothing saved.")
+		return
+	end
+	if not arenas[arenaName] then
+		MP.SendChatMessage(playerID, "There is no arena called " .. arenaName .. ", save its goals and spawns first.")
+		return
+	end
+	arenas[arenaName].safezoneTime = seconds
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
+	if not file then
+		MP.SendChatMessage(playerID, "Couldn't write arenas.json on the server.")
+		return
+	end
+	file:write(Util.JsonPrettify(Util.JsonEncode(arenas)))
+	file:close()
+	broadcastSumoArenas()
+	local message = "Safezones on " .. arenaName .. " last " .. seconds .. " seconds now"
+	if gameState.gameRunning and arena == arenaName then message = message .. ", starting next round" end
+	MP.SendChatMessage(playerID, message .. ".")
 end
 
 function sumoSaveObstacles(playerID, data)

@@ -1,7 +1,7 @@
 local M = {}
 
 local sock = require('socket')
-local sumoStartTime
+local safezoneTimer = {} -- countdown of the current safezone, empty when no round is being timed
 
 local floor = math.floor
 local mod = math.fmod
@@ -88,7 +88,7 @@ motd.title = "This server is running Sumo"
 motd.description = [[
   [color=#8D8300]Join by Spawning:[/color][br] Spawn any Car to join the game. [br]If a game is already in progress, press [b]ctrl+S[/b] to open the menu and check [b]Join Next Round[/b] to auto-spawn when the current game ends. [br]If the server lets you [b]pick a car[/b] before each round, picking one is how you join. Already have a car? Then you get a random one if you don't pick.
   [color=#8D8300]Automatic Start:[/color][br] The game starts automatically when five or more players have joined.
-  [color=#8D8300]Safezone Mechanics:[/color][br] Every 30 seconds, a new smaller safezone appears.
+  [color=#8D8300]Safezone Mechanics:[/color][br] When the circle at the top is full, the safezone closes and a new smaller one appears. How long that takes depends on the arena.
   [color=#8D8300]Explosive Elimination:[/color][br] Still outside the zone when the timer runs out? You’ll explode!
   [color=#8D8300]Vehicle Reset:[/color][br] [b]Hold the reset in place button[/b] until the bar fills to repair your car. You must be outside the safezone and below 20 km/h; if you can't reset yet, holding the button tells you why.
   [color=#8D8300]No Resets After Death:[/color][br] Once eliminated, all reset functions are disabled until the round ends.
@@ -457,10 +457,40 @@ local function boxTouchesSafezone(boxCenter, boxAxes, center, radiusX, radiusY, 
 	return false
 end
 
-function spawnSumoGoal(filepath, offset, rotation) 
-	if sumoStartTime then
-		sumoStartTime = sock.gettime() -- if sumo already started, sync on every safezone length
+-- The server decides when a safezone closes (gamestate.safezoneEndTime, in game time). This puts that moment on our own clock,
+-- so everything that shows the countdown can move smoothly between the server's messages.
+function safezoneTimer.sync(time)
+	if not gamestate.safezoneEndTime or not gamestate.safezoneLength then return end
+	local closesAt = sock.gettime() + gamestate.safezoneEndTime - time
+	-- small differences are messages that arrive a bit early or late, following those would make the circle stutter
+	if safezoneTimer.endTime ~= gamestate.safezoneEndTime or math.abs(closesAt - safezoneTimer.closesAt) > 0.5 then
+		safezoneTimer.closesAt = closesAt
+		safezoneTimer.endTime = gamestate.safezoneEndTime
 	end
+end
+
+function safezoneTimer.stop()
+	safezoneTimer.closesAt = nil
+	safezoneTimer.endTime = nil
+	safezoneTimer.watching = false
+end
+
+-- Players who join halfway a round are not in it: gamestate.gameRunning stays off for them, so they keep their menus and
+-- resets. They only get the countdown, the server's messages every second keep it up to date.
+function watchSumoRound(data)
+	gamestate.gameEnding, gamestate.endtime = false, nil -- can be left over from a round before reconnecting
+	mergeSumoTable(jsonDecode(data), gamestate)
+	safezoneTimer.watching = true
+	safezoneTimer.layoutShown = false
+	if gamestate.time > 0 then safezoneTimer.sync(gamestate.time - 1) end
+end
+
+function safezoneTimer.progress() -- 0 when the safezone appears, 1 when it closes, nil when nothing is being timed
+	if not safezoneTimer.closesAt or not gamestate.safezoneLength then return nil end
+	return math.max(0, math.min(1, 1 - (safezoneTimer.closesAt - sock.gettime()) / gamestate.safezoneLength))
+end
+
+function spawnSumoGoal(filepath, offset, rotation) 
 	goalPrefabActive = true
 	goalPrefabPath   = filepath
 	goalPrefabName   = string.gsub(filepath, "(.*/)(.*)", "%2"):sub(1, -13)
@@ -827,6 +857,7 @@ function onSumoGameEnd()
 	allowSumoResets(allInputActions)
 	sumoHeli.upsideDownCars = {} -- the zones are removed with the arena, they may never report that a car left
 	goalScale = 1
+	safezoneTimer.stop()
 	goalLocation = nil
 	removeSumoPrefabs("all")
 	if isSittingOut() then return end -- your car never went to the arena
@@ -1131,8 +1162,6 @@ function updateSumoGameState(data)
 		isPlayerDead = false
 	end
 	if gamestate.gameRunning and time and time == 0 then 
-		--guihooks.trigger('sumoStartTimer', gamestate.safezoneLength)
-		sumoStartTime = sock.gettime()
 		be:queueAllObjectLua("controller.setFreeze(0)")
 		-- for vehID, vehData in pairs(MPVehicleGE.getOwnMap()) do
 		--	local veh = be:getObjectByID(vehID)
@@ -1141,6 +1170,11 @@ function updateSumoGameState(data)
 		-- allowSumoResets(allInputActions)
 		disallowSumoResets(blockedInputActionsOnRound)
 	end
+	if gamestate.gameRunning then safezoneTimer.watching = false end -- a new round started, this one we are told all about
+	if (gamestate.gameRunning or safezoneTimer.watching) and not gamestate.gameEnding and time >= 0 then
+		safezoneTimer.sync(time)
+	end
+	if safezoneTimer.watching then safezoneTimer.showWatchLayout() end
 	if gamestate.gameRunning and time and time <= 0 and time > -4 then
 		if gamestate.players[MPConfig.getNickname()] and next(MPVehicleGE.getOwnMap()) == nil then gamestate.players[MPConfig.getNickname()] = nil end -- failsafe for people without vehicles counting in game
 		guihooks.trigger('sumoCountdown', math.abs(time))
@@ -1166,7 +1200,8 @@ function updateSumoGameState(data)
 			local timeLeft = seconds_to_days_hours_minutes_seconds(gamestate.roundLength - time)
 			txt = "Sumo Time Left: ".. timeLeft --game is still going
 		end
-		if time and time > 0 and time % gamestate.safezoneLength >= gamestate.safezoneLength - 6 and time % gamestate.safezoneLength <= gamestate.safezoneLength - 1 then
+		local secondsLeft = gamestate.safezoneEndTime and gamestate.safezoneEndTime - time or 0
+		if time > 0 and secondsLeft >= 1 and secondsLeft <= 6 then
 			guihooks.trigger('sumoAnimateCircleSize', gamestate.safezoneLength)
 			if gamestate.safezoneEndAlarm then
 				Engine.Audio.playOnce('AudioGui', "/art/sound/timerTick", {volume = 3})
@@ -1185,7 +1220,7 @@ function updateSumoGameState(data)
 		local timeLeft = gamestate.endtime - time
 		txt = "Arena will be removed in "..math.abs(timeLeft-1).." seconds" --game ended
 		guihooks.trigger('sumoRemoveTimer', 0)
-		sumoStartTime = nil
+		safezoneTimer.stop()
 	end
 	if TriggerServerEvent then TriggerServerEvent('setSumoList', jsonEncode(extensions.getLoadedExtensionsNames())) end
 	if txt ~= "" then
@@ -1448,10 +1483,7 @@ local function drawSafezoneArrow(dt, isInsideSafezone, vehBox, veh)
 	local up = right:cross(arrowDir):normalized()
 
 	-- green when there is time, red when the safezone is about to close, faded when you are already safe
-	local phase = 0
-	if sumoStartTime and gamestate.safezoneLength then
-		phase = ((sock.gettime() - sumoStartTime) % gamestate.safezoneLength) / gamestate.safezoneLength
-	end
+	local phase = safezoneTimer.progress() or 0
 	local urgency = clamp((phase - 0.5) * 2, 0, 1)
 	local r, g, b = floor(40 + 215 * urgency), floor(230 - 170 * urgency), 40
 	local alpha = isInsideSafezone and 90 or 235
@@ -1792,16 +1824,14 @@ function onPreRender(dt)
 	if isSumoAdminEditing and isSumoAdminEditing() then drawSumoAdminMarkers(dt) end
 	if not gamestate.gameRunning then
 		if resetPromptVisible then setResetPrompt({state = 'hidden'}) end
+		if safezoneTimer.watching and safezoneTimer.progress() then guihooks.trigger('sumoSyncTimer', safezoneTimer.progress()) end
 		return
 	end
 	handleResetState()
 	blockSumoMenuDuringRound(dt)
 	settings.setValue("trafficSimpleVehicles", false)
-	--normalize to fit safezoneLength and give a value between 0 and 1 that indicates how far the time is before exploding:
-	if sumoStartTime and gamestate and gamestate.safezoneLength then
-		-- print("Sumo sync timer: " .. sock.gettime() .. " start time: " .. sumoStartTime .. " safezoneLength: " .. gamestate.safezoneLength)
-		guihooks.trigger('sumoSyncTimer', ((sock.gettime() - sumoStartTime) % (gamestate.safezoneLength))/(gamestate.safezoneLength)) -- all in s, but sock.gettime() is with ms precision 
-	end
+	local safezoneProgress = safezoneTimer.progress()
+	if safezoneProgress then guihooks.trigger('sumoSyncTimer', safezoneProgress) end
 	updateResetHold()
 	if simTimeAuthority.get ~= 1 then
 		simTimeAuthority.setInstant(1)
@@ -2423,7 +2453,7 @@ local unpackObstaclesFor = nil -- arena whose obstacles get unpacked as soon as 
 local function sendSumoAdminLocalState() -- what only this client knows: arena data, the edited obstacles, new goals and spawns
 	local arenas = {}
 	for name, data in pairs(mapData.arenaData or {}) do
-		table.insert(arenas, {name = name, goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0})
+		table.insert(arenas, {name = name, goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0, safezoneTime = tonumber(data.safezoneTime) or 30})
 	end
 	table.sort(arenas, function(a, b) return a.name:lower() < b.name:lower() end)
 	local myCarModel, myCarConfig = sumoAdminCurrentCar()
@@ -2739,7 +2769,7 @@ local function setSumoMenuSettings()
 		timeLeft = timeLeft,
 		countdown = countdown,
 		roundLength = gamestate.roundLength,
-		safezoneLength = gamestate.safezoneLength,
+		safezoneLength = running and gamestate.safezoneLength or tonumber(((mapData.arenaData or {})[currentArena] or {}).safezoneTime) or 30,
 		teams = gamestate.teams == true,
 		joinPrompt = joinPromptOpen
 	})
@@ -2802,6 +2832,13 @@ showSumoJoinPrompt = function()
 	else
 		onToggleSumoMenu()
 	end
+end
+
+-- The circle is part of the sumo app layout. Wait for the welcome screen, the join prompt and any other Sumo menu to close first.
+function safezoneTimer.showWatchLayout()
+	if safezoneTimer.layoutShown or not joinPromptShown or sumoMenuOpen or sumoAdminMenuOpen or stageLayoutActive then return end
+	safezoneTimer.layoutShown = true
+	core_gamestate.setGameState(nil, 'sumo', nil)
 end
 
 local function sumoAnswerJoinPrompt(join) -- the buttons of the "Want to play?" card
@@ -3023,6 +3060,7 @@ if MPGameNetwork then AddEventHandler("requestSumoGoalCount", requestSumoGoalCou
 if MPGameNetwork then AddEventHandler("receiveSumoGameState", receiveSumoGameState) end
 if MPGameNetwork then AddEventHandler("requestSumoGameState", requestSumoGameState) end
 if MPGameNetwork then AddEventHandler("updateSumoGameState", updateSumoGameState) end
+if MPGameNetwork then AddEventHandler("watchSumoRound", watchSumoRound) end
 if MPGameNetwork then AddEventHandler("allowSumoResets", allowSumoResets) end
 if MPGameNetwork then AddEventHandler("disallowSumoResets", disallowSumoResets) end
 if MPGameNetwork then AddEventHandler("explodeSumoCar", explodeSumoCar) end
@@ -3055,6 +3093,7 @@ if MPGameNetwork then AddEventHandler("setSafezoneArrow",setSafezoneArrow) end
 M.requestSumoGameState = requestSumoGameState
 M.receiveSumoGameState = receiveSumoGameState
 M.updateSumoGameState = updateSumoGameState
+M.watchSumoRound = watchSumoRound
 M.requestSumoLevelName = requestSumoLevelName
 M.requestSumoArenaNames = requestSumoArenaNames
 M.requestSumoLevels = requestSumoLevels
