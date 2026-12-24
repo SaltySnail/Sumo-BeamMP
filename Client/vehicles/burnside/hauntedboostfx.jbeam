@@ -1,0 +1,53 @@
+{
+"boostfx_haunted": {
+    "information":{
+        "authors":"Sideswipe, Sumo",
+        "name":"Haunted Boost (overheats)",
+        "value":0,
+    },
+
+    "slotType" : "burnside_mod",
+
+    "controller": [
+        ["fileName"],
+        ["ab3", {"motorstorm":true, "multitank":0, "physBoostStrength":-4.5, "physBoostSpeed":0, "physBoostSpeedWidth":25, "engBoostStrengthBase":0,
+                 "engBoostStrengthMax":0, "delayTime":0.15, "minUseTime":0.3, "lockoutTime":0.75, "useTime":3, "critTime":1.5,
+                 "critLockoutTime":3, "coolingTime":8, "coolingBonus":4, "explosionForce":35, "chargeSlipTime":0, "chargeAirTime":0,
+                 "soundVolume":1.5, "flameCount":2}],
+    ],
+
+    "flexbodies": [
+        ["mesh", "[group]:", "nonFlexMaterials"],
+        ["tp_coffin", ["burnside_roof"], [], {"pos":{"x":0, "y":0.45, "z":1.575}, "rot":{"x":0, "y":0, "z":0}, "scale":{"x":1, "y":1, "z":1}}],
+    ],
+
+    "props": [
+        ["func", "mesh", "idRef:", "idX:", "idY:", "baseRotation", "rotation", "translation", "min", "max", "offset", "multiplier"],
+        ["ab_rot", "ab_flame_1", "f3rr", "f4rr", "f3ll", {"x":0, "y":0, "z":0}, {"x":0, "y":360, "z":0}, {"x":0, "y":0, "z":0}, 0, 1, 0, 1, {"baseTranslation":{"x":-0.95, "y":0.52, "z":1.0}}],
+        ["ab_rot", "ab_flame_2", "f3rr", "f4rr", "f3ll", {"x":0, "y":0, "z":0}, {"x":0, "y":360, "z":0}, {"x":0, "y":0, "z":0}, 0, 1, 0, 1, {"baseTranslation":{"x":-1.25, "y":0.52, "z":1.0}}],
+    ],
+
+    "glowMap": {
+        "mat_ab_1a":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>9) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_1b":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=8 and ab_flamesize_1<9) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_1c":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=7 and ab_flamesize_1<8) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_1d":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=6 and ab_flamesize_1<7) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_1e":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=5 and ab_flamesize_1<6) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_1f":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=4 and ab_flamesize_1<5) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_1g":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=3 and ab_flamesize_1<4) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_1h":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=2 and ab_flamesize_1<3) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_1i":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=1 and ab_flamesize_1<2) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_1j":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>0 and ab_flamesize_1<1) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_2a":{"advancedFunction":{"triggers":{"":"ab_flamesize_2"}, "cmd":"(ab_flamesize_2>9) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_2b":{"advancedFunction":{"triggers":{"":"ab_flamesize_2"}, "cmd":"(ab_flamesize_2>=8 and ab_flamesize_2<9) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_2c":{"advancedFunction":{"triggers":{"":"ab_flamesize_2"}, "cmd":"(ab_flamesize_2>=7 and ab_flamesize_2<8) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_2d":{"advancedFunction":{"triggers":{"":"ab_flamesize_2"}, "cmd":"(ab_flamesize_2>=6 and ab_flamesize_2<7) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_2e":{"advancedFunction":{"triggers":{"":"ab_flamesize_2"}, "cmd":"(ab_flamesize_2>=5 and ab_flamesize_2<6) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_2f":{"advancedFunction":{"triggers":{"":"ab_flamesize_2"}, "cmd":"(ab_flamesize_2>=4 and ab_flamesize_2<5) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_2g":{"advancedFunction":{"triggers":{"":"ab_flamesize_2"}, "cmd":"(ab_flamesize_2>=3 and ab_flamesize_2<4) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_2h":{"advancedFunction":{"triggers":{"":"ab_flamesize_2"}, "cmd":"(ab_flamesize_2>=2 and ab_flamesize_2<3) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_2i":{"advancedFunction":{"triggers":{"":"ab_flamesize_2"}, "cmd":"(ab_flamesize_2>=1 and ab_flamesize_2<2) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+        "mat_ab_2j":{"advancedFunction":{"triggers":{"":"ab_flamesize_2"}, "cmd":"(ab_flamesize_2>0 and ab_flamesize_2<1) and 1 or 0"}, "off":"invis", "on":"mat_ab_greenfire"},
+    },
+},
+}

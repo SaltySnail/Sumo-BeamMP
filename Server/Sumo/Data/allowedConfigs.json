@@ -64,6 +64,18 @@
     "vehicles/miramar/holiday sumo.pc",
     "vehicles/vivace/holiday sumo.pc"
   ],
+  "Haunted Pack": [
+    "vehicles/burnside/haunted_hearse_sumo.pc",
+    "vehicles/fullsize/haunted_ghost_patrol_sumo.pc",
+    "vehicles/bastion/haunted_demon_sumo.pc",
+    "vehicles/roamer/haunted_gravekeeper_sumo.pc"
+  ],
+  "Space Pack": [
+    "vehicles/sbr/space_rocket_sumo.pc",
+    "vehicles/scintilla/space_ufo_sumo.pc",
+    "vehicles/vivace/space_shuttle_sumo.pc",
+    "vehicles/sunburst2/space_rover_sumo.pc"
+  ],
   "Stunt Ultra Light": [
     "vehicles/pigeon/Stuntigeon.pc",
     "vehicles/pigeon/StuntigeonBox.pc",
