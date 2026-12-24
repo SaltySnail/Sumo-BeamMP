@@ -4,6 +4,7 @@
     "blockConsole":false,
     "blockEditor":false,
     "safezoneEndAlarm":true,
+    "safezoneArrow":true,
     "randomVehicles":true,
     "vehicleSelection":true,
     "vehicleSelectionTime":20,
@@ -11,6 +12,7 @@
     "arenaVoteOptions":4,
     "crowns":true,
     "playersNeededForGame": 2,
+    "referee":"log",
     "admins": ["Julianstap"],
     "adminPassword": ""
 }

@@ -26,12 +26,15 @@ angular.module('beamng.apps')
         .ss-card { position:relative; cursor:pointer; background:rgba(255,255,255,0.06); border:2px solid rgba(255,255,255,0.08);
           transition:transform 0.12s, border-color 0.12s, background 0.12s; box-sizing:border-box; }
         .ss-card:hover { transform:translateY(-3px); border-color:rgba(255,255,255,0.45); background:rgba(255,255,255,0.1); }
+        .ss-card.ss-focus { outline:3px solid #fff; outline-offset:-3px; background:rgba(255,255,255,0.16); }
         .ss-card.ss-mine { border-color:#f5a623; background:rgba(245,166,35,0.16); }
         .ss-badge { position:absolute; top:8px; right:8px; background:#f5a623; color:#111; font-size:11px; font-weight:900;
           letter-spacing:1px; padding:3px 7px; text-transform:uppercase; }
-        .ss-arena { flex:1 1 220px; min-height:150px; padding:18px; display:flex; flex-direction:column; }
+        .ss-arena { flex:1 1 220px; display:flex; flex-direction:column; }
+        .ss-arena .ss-preview { height:auto; aspect-ratio:16/9; }
+        .ss-arena-body { padding:14px 18px 16px; flex:1; display:flex; flex-direction:column; }
         .ss-arena.ss-leading .ss-votebar > div { background:#4cd964; }
-        .ss-arena-name { font-size:26px; font-weight:900; text-transform:uppercase; flex:1; word-break:break-word; }
+        .ss-arena-name { font-size:22px; font-weight:900; text-transform:uppercase; flex:1; word-break:break-word; }
         .ss-votebar { height:8px; background:rgba(255,255,255,0.12); margin:12px 0 8px; }
         .ss-votebar > div { height:100%; background:#f5a623; transition:width 0.3s; }
         .ss-card-foot { font-size:14px; opacity:0.85; }
@@ -62,7 +65,11 @@ angular.module('beamng.apps')
         .ss-spec-foot { display:flex; align-items:center; justify-content:center; gap:14px; font-size:14px; }
         .ss-button { background:rgba(255,255,255,0.12); border:none; color:#fff; padding:5px 12px; cursor:pointer; font-size:13px; }
         .ss-button:hover { background:rgba(255,255,255,0.25); }
-        .ss-spec-foot label { cursor:pointer; display:flex; align-items:center; gap:6px; }
+        .ss-toggle { cursor:pointer; display:flex; align-items:center; gap:8px; }
+        .ss-switch { flex:0 0 40px; height:22px; border-radius:11px; background:rgba(255,255,255,0.2); position:relative; transition:background 0.15s; }
+        .ss-switch:after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left 0.15s; }
+        .ss-toggle.on .ss-switch { background:#f5a623; }
+        .ss-toggle.on .ss-switch:after { left:21px; }
       </style>
 
       <!-- Arena vote -->
@@ -77,14 +84,19 @@ angular.module('beamng.apps')
         <div class="ss-progress"><div ng-style="{width: progress + '%'}"></div></div>
         <div class="ss-grid">
           <div class="ss-card ss-arena" ng-repeat="opt in arenaOptions"
-               ng-class="{'ss-mine': opt.mine, 'ss-leading': opt.leading}" ng-click="voteArena(opt.index)">
+               ng-class="{'ss-mine': opt.mine, 'ss-leading': opt.leading, 'ss-focus': opt.index === focusIndex}" ng-click="voteArena(opt.index)">
             <div class="ss-badge" ng-if="opt.mine">Your vote</div>
-            <div class="ss-arena-name">{{opt.name}}</div>
-            <div class="ss-votebar"><div ng-style="{width: (opt.share * 100) + '%'}"></div></div>
-            <div class="ss-card-foot">{{opt.votes}} vote{{opt.votes === 1 ? '' : 's'}}</div>
+            <div class="ss-preview" ng-style="opt.picture ? {'background-image': 'url(\\'' + opt.picture + '\\')'} : {}">
+              <span ng-if="!opt.picture">{{opt.name.charAt(0)}}</span>
+            </div>
+            <div class="ss-arena-body">
+              <div class="ss-arena-name">{{opt.name}}</div>
+              <div class="ss-votebar"><div ng-style="{width: (opt.share * 100) + '%'}"></div></div>
+              <div class="ss-card-foot">{{opt.votes}} vote{{opt.votes === 1 ? '' : 's'}}</div>
+            </div>
           </div>
         </div>
-        <div class="ss-hint">Click an arena to vote, you can change your vote until the timer runs out. Ties are decided randomly.</div>
+        <div class="ss-hint">Click an arena to vote, or use the d-pad and A / Cross on a controller. You can change your vote until the timer runs out. Ties are decided randomly.</div>
       </div>
 
       <!-- Vehicle selection -->
@@ -92,14 +104,14 @@ angular.module('beamng.apps')
         <div class="ss-header">
           <div>
             <div class="ss-kicker">{{stage.arena}} · {{stage.class}}</div>
-            <div class="ss-title">Choose your vehicle</div>
+            <div class="ss-title">{{hasCar ? 'Pick a car' : 'Pick a car to join'}}</div>
           </div>
           <div class="ss-timer" ng-class="{'ss-urgent': stage.timeLeft <= 5}">{{stage.timeLeft}}<small>s</small></div>
         </div>
         <div class="ss-progress"><div ng-style="{width: progress + '%'}"></div></div>
         <div class="ss-grid">
           <div class="ss-card ss-vehicle" ng-repeat="opt in vehicleOptions"
-               ng-class="{'ss-mine': opt.mine}" ng-click="chooseVehicle(opt.index)"
+               ng-class="{'ss-mine': opt.mine, 'ss-focus': opt.index === focusIndex}" ng-click="chooseVehicle(opt.index)"
                ng-mouseenter="setHover(opt)" ng-mouseleave="setHover(null)">
             <div class="ss-badge" ng-if="opt.mine">Selected</div>
             <div class="ss-preview" ng-style="opt.preview ? {'background-image': 'url(\\'' + opt.preview + '\\')'} : {}">
@@ -122,7 +134,7 @@ angular.module('beamng.apps')
         </div>
         <div class="ss-footer">
           <div class="ss-desc">{{footerText()}}</div>
-          <div class="ss-ready">{{readyCount}} / {{playerCount}} ready</div>
+          <div class="ss-ready">{{readyCount}} / {{playerCount}} joining</div>
         </div>
       </div>
 
@@ -137,21 +149,26 @@ angular.module('beamng.apps')
         <div class="ss-spec-foot">
           <span>{{spectator.aliveCount}} of {{spectator.total}} alive</span>
           <button class="ss-button" ng-if="spectator.target" ng-click="freeCam()">Free camera</button>
-          <label ng-if="!spectator.inRound">
-            <input type="checkbox" ng-checked="spectator.joinNextRound" ng-click="toggleJoinNextRound()"> Join next round
-          </label>
+          <span ng-if="!spectator.inRound && spectator.pickToJoin">Pick a car before the next round to join</span>
+          <div class="ss-toggle" ng-if="!spectator.inRound && !spectator.pickToJoin" ng-class="{on: spectator.joinNextRound}" ng-click="toggleJoinNextRound()">
+            <span>Join next round</span>
+            <div class="ss-switch"></div>
+          </div>
         </div>
       </div>
     </div>
     `,
     replace: true,
     restrict: 'EA',
-    link: function (scope) {
+    link: function (scope, element) {
       scope.view = null;
       scope.stage = {name: 'idle'};
       scope.spectator = {active: false};
       scope.me = '';
+      scope.pictures = {};
+      scope.carPictures = {};
       scope.hover = null;
+      scope.focusIndex = 0; // option highlighted with the d-pad, 0 until one is pressed
 
       function asArray(value) {
         if (Array.isArray(value)) return value;
@@ -160,6 +177,47 @@ angular.module('beamng.apps')
 
       function asMap(value) { // empty Lua tables can arrive as []
         return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+      }
+
+      // Lua turns the d-pad and A/Cross on while a selection screen is shown
+      function setSelectorShown(shown) {
+        bngApi.engineLua(`extensions.Sumo.setSelectorShown(${shown})`);
+      }
+
+      // The card next to cards[from] in a direction, or from itself at the edge. Left and right go through all cards in
+      // reading order, up and down to the closest card of the next row.
+      function nextCard(cards, from, key) {
+        if (key === 'left') return Math.max(0, from - 1);
+        if (key === 'right') return Math.min(cards.length - 1, from + 1);
+        const rects = cards.map(card => card.getBoundingClientRect());
+        const centerX = rect => rect.left + rect.width / 2;
+        const down = key === 'down';
+        const current = rects[from];
+        // half a card of margin, a hovered card is moved up a bit
+        const beyond = rects.map((rect, i) => i).filter(i => (down ? rects[i].top - current.top : current.top - rects[i].top) > current.height / 2);
+        if (!beyond.length) return from;
+        const rowTop = down ? Math.min(...beyond.map(i => rects[i].top)) : Math.max(...beyond.map(i => rects[i].top));
+        const distance = i => Math.abs(centerX(rects[i]) - centerX(current));
+        return beyond.filter(i => Math.abs(rects[i].top - rowTop) < current.height / 2)
+          .reduce((best, i) => distance(i) < distance(best) ? i : best);
+      }
+
+      function onSelectorKey(key) {
+        const voting = scope.view === 'arenaVote';
+        const options = voting ? scope.arenaOptions : scope.view === 'vehicleSelect' ? scope.vehicleOptions : [];
+        if (!options.length) return;
+        if (!options.some(opt => opt.index === scope.focusIndex)) { // the first key press only shows the highlight
+          scope.focusIndex = (options.find(opt => opt.mine) || options[0]).index;
+        } else if (key === 'select') {
+          if (voting) scope.voteArena(scope.focusIndex); else scope.chooseVehicle(scope.focusIndex);
+          return;
+        } else {
+          const cards = Array.from(element[0].querySelectorAll('.ss-card'));
+          if (cards.length !== options.length) return;
+          scope.focusIndex = nextCard(cards, scope.focusIndex - 1, key) + 1;
+        }
+        const card = element[0].querySelectorAll('.ss-card')[scope.focusIndex - 1];
+        if (card) card.scrollIntoView({block: 'nearest'});
       }
 
       function pickView() {
@@ -171,7 +229,12 @@ angular.module('beamng.apps')
 
       function refresh() {
         const stage = scope.stage;
+        const lastView = scope.view;
         scope.view = pickView();
+        if (scope.view !== lastView) {
+          scope.focusIndex = 0;
+          setSelectorShown(scope.view === 'arenaVote' || scope.view === 'vehicleSelect');
+        }
         const duration = stage.duration || stage.timeLeft || 1;
         scope.progress = Math.max(0, Math.min(100, ((stage.timeLeft || 0) / duration) * 100));
 
@@ -186,6 +249,7 @@ angular.module('beamng.apps')
             return {
               index: i + 1,
               name: name,
+              picture: scope.pictures[name],
               votes: count,
               share: total ? count / total : 0,
               mine: votes[scope.me] === i + 1,
@@ -197,14 +261,17 @@ angular.module('beamng.apps')
         if (scope.view === 'vehicleSelect') {
           const picks = asMap(stage.picks);
           const players = asArray(stage.players);
+          const withCar = asArray(stage.withCar); // in without a pick, with a random car
+          scope.hasCar = withCar.includes(scope.me);
           scope.vehicleOptions = asArray(stage.options).map((opt, i) => Object.assign({}, opt, {
             index: i + 1,
+            preview: scope.carPictures[opt.path] || opt.preview, // without its own picture: the game's one of the model
             mine: picks[scope.me] === i + 1,
             pickers: Object.keys(picks).filter(name => picks[name] === i + 1).sort()
           }));
           scope.mineVehicle = scope.vehicleOptions.find(opt => opt.mine) || null;
           scope.playerCount = players.length;
-          scope.readyCount = players.filter(name => picks[name] !== undefined).length;
+          scope.readyCount = players.filter(name => picks[name] !== undefined || withCar.includes(name)).length;
         } else {
           scope.hover = null;
         }
@@ -220,13 +287,35 @@ angular.module('beamng.apps')
         });
       });
 
+      scope.$on('sumoArenaPictures', function (event, pictures) { // arena name -> path of its picture
+        scope.$evalAsync(function () {
+          scope.pictures = asMap(pictures);
+          refresh();
+        });
+      });
+
+      scope.$on('sumoCarPictures', function (event, pictures) { // config path -> path of its picture
+        scope.$evalAsync(function () {
+          scope.carPictures = asMap(pictures);
+          refresh();
+        });
+      });
+
       scope.setHover = function (opt) { scope.hover = opt; };
 
       scope.footerText = function () {
-        const opt = scope.hover || scope.mineVehicle;
+        const opt = scope.hover || (scope.vehicleOptions || []).find(o => o.index === scope.focusIndex) || scope.mineVehicle;
         if (opt && opt.description) return opt.description;
-        return 'Click a vehicle to select it. Players that do not pick get a random vehicle of this class.';
+        if (scope.mineVehicle) return "You're in! You can still change your car until the timer runs out.";
+        if (scope.hasCar) return "You're in! If you don't pick, you get a random vehicle of this class.";
+        return 'Pick a car to join. No pick means you sit this round out.';
       };
+
+      scope.$on('sumoSelectorKey', function (event, key) {
+        scope.$evalAsync(function () { onSelectorKey(key); });
+      });
+
+      scope.$on('$destroy', function () { setSelectorShown(false); });
 
       scope.voteArena = function (index) {
         bngApi.engineLua(`extensions.Sumo.sumoVoteArena(${Number(index)})`);
@@ -249,6 +338,7 @@ angular.module('beamng.apps')
       };
 
       bngApi.engineLua('extensions.Sumo.requestSumoStageUi()');
+      bngApi.engineLua('extensions.SumoPictures.sendToUi()');
     }
   };
 }]);
