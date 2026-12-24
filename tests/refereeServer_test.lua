@@ -109,17 +109,73 @@ assert(removed[2] and not removed[0] and not removed[1], "zombie car removed")
 run("enforce", {"a", "b", "tuner"}, function(_, g) for id = 0, 2 do inZone(id, g) end end, 5)
 assert(onVehicleEdited(2, 0, "") == 1 and exploded("tuner"))
 
--- log: differences are printed, but only the clients decide
+-- log: differences are printed, but only the clients decide, except about a car that is gone
 run("log", {"honest", "liar", "deleter"}, function(second, g)
 	inZone(0, g) away(1, g)
 	unmarkSumoVehicleToExplode(0) unmarkSumoVehicleToExplode(1) unmarkSumoVehicleToExplode(2)
 	if second < 3 then inZone(2, g) else cars[2] = nil end
 end, 33)
-assert(not exploded("liar") and not exploded("deleter") and not next(removed), "log mode never acts")
+assert(not exploded("liar") and not next(removed), "log mode leaves the safezone to the clients")
+assert(exploded("deleter") and near(printed, "deleter is out: no car"), "a player without a car is out")
 assert(near(printed, "liar is outside the safezone, but their client says inside"))
-assert(near(printed, "deleter should be out (no car)"))
 assert(not near(printed, "honest is"))
 assert(onVehicleEdited(1, 0, "") == nil)
+
+-- log: a player that never had a car doesn't score or win, the last one with a car does. Also when it is only a unicycle.
+for _, unicycle in ipairs({false, true}) do
+	local vehicles, scoreboard, now = MP.GetPlayerVehicles, nil, nil
+	MP.GetPlayerVehicles = function(id)
+		if id == 2 then return unicycle and {[0] = 'USER:x:2-0:{"jbm":"unicycle"}'} or now == nil and vehicles(id) or nil end
+		return vehicles(id)
+	end
+	run("log", {"honest", "faller", "carless"}, function(second, g)
+		now = second
+		inZone(0, g) inZone(1, g) inZone(2, g)
+		if second == 10 then onSumoPlayerExplode(1) end
+	end, 14)
+	MP.GetPlayerVehicles = vehicles
+	for _, e in ipairs(events) do if e.event == "onSumoShowScoreboard" then scoreboard = Util.JsonDecode(e.data) end end
+	assert(scoreboard, "the round ended when the last other car was out")
+	for _, player in ipairs(scoreboard.players) do
+		assert((player.isRoundWinner == true) == (player.name == "honest"), player.name)
+		assert(player.name ~= "carless" or player.roundScore == 0, "no points without a car")
+	end
+end
+
+-- log: someone who joined without a car after the round was set up isn't in it, so isn't judged
+run("log", {"a", "b"}, function(second, g)
+	inZone(0, g) inZone(1, g)
+	if second == 2 then players[2] = "watcher" end
+end, 8)
+assert(not exploded("watcher") and not near(printed, "watcher"), "spectators are left alone")
+
+-- frozen and out of bounds stay log-only
+run("log", {"a", "faller", "freezer"}, function(second, g)
+	inZone(0, g)
+	if second < 3 then inZone(1, g) inZone(2, g) return end
+	place(1, g.x, g.y, 300)
+end, 20)
+assert(not exploded("faller") and not exploded("freezer"))
+assert(near(printed, "faller should be out (out of bounds)") and near(printed, "freezer should be out (frozen)"))
+
+-- a falling car touches the trigger before the server sees it there: not an early death, also when it ends the round
+for _, others in ipairs({{"a", "b"}, {"a"}}) do
+	local names = vim.list_extend({"faller"}, others)
+	local z
+	run("log", names, function(second, g)
+		for id = 1, #others do inZone(id, g) end
+		if second < 6 then inZone(0, g) z = 391.5 return end -- the box in Grid starts at 390.3
+		place(0, g.x, g.y, z)
+		if z == 391.5 then onSumoPlayerExplode(0) end
+		z = z - 3
+	end, 12)
+	assert(not near(printed, "reported their own death"), "seen out of bounds right after")
+	run("log", names, function(second, g)
+		for id = 0, #others do inZone(id, g) end
+		if second == 6 then onSumoPlayerExplode(0) end
+	end, 12)
+	assert(near(printed, "faller reported their own death"), "never out of bounds")
+end
 
 -- log and off: a marked player still explodes like before
 for _, mode in ipairs({"log", "off"}) do
