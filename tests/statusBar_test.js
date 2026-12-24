@@ -1,7 +1,7 @@
 // Tests for Client/ui/modules/sumoStatusBar/sumoStatusBar.js. Run from the repository root:
 //   node tests/statusBar_test.js
 const assert = require('assert')
-const { pickBar, formatTime, NewsQueue, zoneFraction } = require('../Client/ui/modules/sumoStatusBar/sumoStatusBar.js')
+const { pickBar, formatTime, NewsQueue, zoneFraction, zoneSecondsLeft } = require('../Client/ui/modules/sumoStatusBar/sumoStatusBar.js')
 
 const NOW = 100000
 const round = extra => Object.assign({ visible: true, stage: 'round', running: true, ending: false, time: 48, roundLength: 300, endtime: -1, zoneLength: 30, zoneElapsed: 18 }, extra)
@@ -45,6 +45,9 @@ assert.strictEqual(pick(idle(), { kind: 'nextRound', timeLeft: 24 }, 0, 4000), n
 assert.strictEqual(zoneFraction(round({ zoneElapsed: 15 }), 0), 0.5)
 assert.strictEqual(zoneFraction(round({ zoneElapsed: 15 }), 7500), 0.75)
 assert.ok(zoneFraction(round({ zoneElapsed: 29.5 }), 1000) < 0.05)
+assert.strictEqual(zoneSecondsLeft(round({ zoneElapsed: 0 }), 0), 30)
+assert.strictEqual(zoneSecondsLeft(round({ zoneElapsed: 18 }), 0), 12)
+assert.strictEqual(zoneSecondsLeft(round({ zoneElapsed: 29.5 }), 0), 1)
 
 // news: one at a time, 4 seconds each, held behind a stage screen but never shown late
 {
