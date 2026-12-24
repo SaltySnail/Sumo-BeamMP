@@ -9,6 +9,7 @@ Available Commands:
   - `/sumo stop`
   - `/sumo list arenas`
   - `/sumo arena Containers` (Containers can be any arena listed by `/sumo list arenas`)
+  - `/sumo arena random` (back to a random arena each round)
   - `/sumo vehicle select true/false`
   - `/sumo arena vote true/false`
   - `/sumo carstats` / `/sumo carstats Mini Class` / `/sumo carstats reset`
