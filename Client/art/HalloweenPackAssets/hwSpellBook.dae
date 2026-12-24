@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-24T14:05:36</created>
+    <modified>2026-12-24T14:05:36</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="hw_book-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="hw_cream-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="hw_cloth-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="hw_gold-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="hw_red-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="hw_book-material" name="hw_book">
+      <instance_effect url="#hw_book-effect"/>
+    </material>
+    <material id="hw_cream-material" name="hw_cream">
+      <instance_effect url="#hw_cream-effect"/>
+    </material>
+    <material id="hw_cloth-material" name="hw_cloth">
+      <instance_effect url="#hw_cloth-effect"/>
+    </material>
+    <material id="hw_gold-material" name="hw_gold">
+      <instance_effect url="#hw_gold-effect"/>
+    </material>
+    <material id="hw_red-material" name="hw_red">
+      <instance_effect url="#hw_red-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="Colmesh-1-mesh" name="Colmesh-1">
+      <mesh>
+        <source id="Colmesh-1-mesh-positions">
+          <float_array id="Colmesh-1-mesh-positions-array" count="72">-10 -14 -2 10 -14 -2 10 14 -2 -10 14 -2 -10 -14 0 10 -14 0 10 14 0 -10 14 0 -10 -14 0 -10 -14 0 -10 -14 -2 -10 -14 -2 10 -14 -2 10 -14 -2 10 -14 0 10 -14 0 10 14 -2 10 14 -2 10 14 0 10 14 0 -10 14 -2 -10 14 -2 -10 14 0 -10 14 0</float_array>
+          <technique_common>
+            <accessor source="#Colmesh-1-mesh-positions-array" count="24" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="Colmesh-1-mesh-normals">
+          <float_array id="Colmesh-1-mesh-normals-array" count="18">0 -1 0 1 0 0 0 1 0 -1 0 0 0 0 -1 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#Colmesh-1-mesh-normals-array" count="6" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="Colmesh-1-mesh-map-0">
+          <float_array id="Colmesh-1-mesh-map-0-array" count="72">5 -1 -5 0 -5 -1 7 -1 -7 0 -7 -1 -5 -1 5 0 5 -1 -7 -1 7 0 7 -1 5 7 -5 -7 -5 7 5 -7 -5 7 -5 -7 5 -1 5 0 -5 0 7 -1 7 0 -7 0 -5 -1 -5 0 5 0 -7 -1 -7 0 7 0 5 7 5 -7 -5 -7 5 -7 5 7 -5 7</float_array>
+          <technique_common>
+            <accessor source="#Colmesh-1-mesh-map-0-array" count="36" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="Colmesh-1-mesh-vertices">
+          <input semantic="POSITION" source="#Colmesh-1-mesh-positions"/>
+        </vertices>
+        <triangles material="hw_book-material" count="12">
+          <input semantic="VERTEX" source="#Colmesh-1-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#Colmesh-1-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#Colmesh-1-mesh-map-0" offset="2" set="0"/>
+          <p>12 0 0 8 0 1 10 0 2 16 1 3 15 1 4 13 1 5 20 2 6 19 2 7 17 2 8 11 3 9 23 3 10 21 3 11 2 4 12 0 4 13 3 4 14 5 5 15 7 5 16 4 5 17 12 0 18 14 0 19 8 0 20 16 1 21 18 1 22 15 1 23 20 2 24 22 2 25 19 2 26 11 3 27 9 3 28 23 3 29 2 4 30 1 4 31 0 4 32 5 5 33 6 5 34 7 5 35</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="hwSpellBook-mesh" name="hwSpellBook">
+      <mesh>
+        <source id="hwSpellBook-mesh-positions">
+          <float_array id="hwSpellBook-mesh-positions-array" count="744">-10 -14 -1.48 10 -14 -1.48 10 14 -1.48 -10 14 -1.48 -10 -14 -0.02 10 -14 -0.02 10 14 -0.02 -10 14 -0.02 -9.7 -13.7 -0.4 9.7 -13.7 -0.4 9.7 13.7 -0.4 -9.7 13.7 -0.4 -9.7 -13.7 0 9.7 -13.7 0 9.7 13.7 0 -9.7 13.7 0 -10.7 -14.8 -2.05 10.7 -14.8 -2.05 10.7 14.8 -2.05 -10.7 14.8 -2.05 -10.7 -14.8 -1.45 10.7 -14.8 -1.45 10.7 14.8 -1.45 -10.7 14.8 -1.45 -11.3 -15.4 -2.15 -8.9 -15.4 -2.15 -8.9 -13 -2.15 -11.3 -13 -2.15 -11.3 -15.4 -1.35 -8.9 -15.4 -1.35 -8.9 -13 -1.35 -11.3 -13 -1.35 -11.3 13 -2.15 -8.9 13 -2.15 -8.9 15.4 -2.15 -11.3 15.4 -2.15 -11.3 13 -1.35 -8.9 13 -1.35 -8.9 15.4 -1.35 -11.3 15.4 -1.35 8.9 -15.4 -2.15 11.3 -15.4 -2.15 11.3 -13 -2.15 8.9 -13 -2.15 8.9 -15.4 -1.35 11.3 -15.4 -1.35 11.3 -13 -1.35 8.9 -13 -1.35 8.9 13 -2.15 11.3 13 -2.15 11.3 15.4 -2.15 8.9 15.4 -2.15 8.9 13 -1.35 11.3 13 -1.35 11.3 15.4 -1.35 8.9 15.4 -1.35 -10.8 -0.8 -1.45 -9.6 -0.8 -1.45 -9.6 0.8 -1.45 -10.8 0.8 -1.45 -10.8 -0.8 -0.95 -9.6 -0.8 -0.95 -9.6 0.8 -0.95 -10.8 0.8 -0.95 9.4923 -1.7077 -1.2462 9.4729 -1.2152 -1.3299 9.7806 -0.9074 -1.0837 10.1077 -1.0923 -0.7538 10.1271 -1.5848 -0.6701 9.8194 -1.8926 -0.9163 10.8732 -1.9001 -2.5754 10.7798 -1.4599 -2.5794 11.1066 -1.1598 -2.504 11.5268 -1.2999 -2.4246 11.6202 -1.7401 -2.4206 11.2934 -2.0402 -2.496 10.8546 -1.3372 -7.0057 10.8086 -1.1435 -6.9865 10.9541 -1.0063 -6.9807 11.1454 -1.0628 -6.9943 11.1914 -1.2565 -7.0135 11.0459 -1.3937 -7.0193 -10 -14 -0.02 -10 -14 -0.02 -10 -14 -1.48 -10 -14 -1.48 10 -14 -1.48 10 -14 -1.48 10 -14 -0.02 10 -14 -0.02 10 14 -1.48 10 14 -1.48 10 14 -0.02 10 14 -0.02 -10 14 -1.48 -10 14 -1.48 -10 14 -0.02 -10 14 -0.02 -9.7 -13.7 -0.4 -9.7 -13.7 -0.4 -9.7 13.7 -0.4 -9.7 13.7 -0.4 9.7 13.7 -0.4 9.7 13.7 -0.4 9.7 -13.7 -0.4 9.7 -13.7 -0.4 -9.7 13.7 0 -9.7 13.7 0 -9.7 -13.7 0 -9.7 -13.7 0 9.7 -13.7 0 9.7 -13.7 0 9.7 13.7 0 9.7 13.7 0 -10.7 -14.8 -1.45 -10.7 -14.8 -1.45 -10.7 -14.8 -2.05 -10.7 -14.8 -2.05 10.7 -14.8 -2.05 10.7 -14.8 -2.05 10.7 -14.8 -1.45 10.7 -14.8 -1.45 10.7 14.8 -2.05 10.7 14.8 -2.05 10.7 14.8 -1.45 10.7 14.8 -1.45 -10.7 14.8 -2.05 -10.7 14.8 -2.05 -10.7 14.8 -1.45 -10.7 14.8 -1.45 -11.3 -15.4 -1.35 -11.3 -15.4 -1.35 -11.3 -15.4 -2.15 -11.3 -15.4 -2.15 -8.9 -15.4 -2.15 -8.9 -15.4 -2.15 -8.9 -15.4 -1.35 -8.9 -15.4 -1.35 -8.9 -13 -2.15 -8.9 -13 -2.15 -8.9 -13 -1.35 -8.9 -13 -1.35 -11.3 -13 -2.15 -11.3 -13 -2.15 -11.3 -13 -1.35 -11.3 -13 -1.35 -11.3 13 -1.35 -11.3 13 -1.35 -11.3 13 -2.15 -11.3 13 -2.15 -8.9 13 -2.15 -8.9 13 -2.15 -8.9 13 -1.35 -8.9 13 -1.35 -8.9 15.4 -2.15 -8.9 15.4 -2.15 -8.9 15.4 -1.35 -8.9 15.4 -1.35 -11.3 15.4 -2.15 -11.3 15.4 -2.15 -11.3 15.4 -1.35 -11.3 15.4 -1.35 8.9 -15.4 -1.35 8.9 -15.4 -1.35 8.9 -15.4 -2.15 8.9 -15.4 -2.15 11.3 -15.4 -2.15 11.3 -15.4 -2.15 11.3 -15.4 -1.35 11.3 -15.4 -1.35 11.3 -13 -2.15 11.3 -13 -2.15 11.3 -13 -1.35 11.3 -13 -1.35 8.9 -13 -2.15 8.9 -13 -2.15 8.9 -13 -1.35 8.9 -13 -1.35 8.9 13 -1.35 8.9 13 -1.35 8.9 13 -2.15 8.9 13 -2.15 11.3 13 -2.15 11.3 13 -2.15 11.3 13 -1.35 11.3 13 -1.35 11.3 15.4 -2.15 11.3 15.4 -2.15 11.3 15.4 -1.35 11.3 15.4 -1.35 8.9 15.4 -2.15 8.9 15.4 -2.15 8.9 15.4 -1.35 8.9 15.4 -1.35 -10.8 -0.8 -0.95 -10.8 -0.8 -0.95 -10.8 -0.8 -1.45 -10.8 -0.8 -1.45 -9.6 -0.8 -1.45 -9.6 -0.8 -1.45 -9.6 -0.8 -0.95 -9.6 -0.8 -0.95 -9.6 0.8 -1.45 -9.6 0.8 -1.45 -9.6 0.8 -0.95 -9.6 0.8 -0.95 -10.8 0.8 -1.45 -10.8 0.8 -1.45 -10.8 0.8 -0.95 -10.8 0.8 -0.95 10.8732 -1.9001 -2.5754 10.8732 -1.9001 -2.5754 9.4923 -1.7077 -1.2462 9.4923 -1.7077 -1.2462 9.4729 -1.2152 -1.3299 9.4729 -1.2152 -1.3299 10.7798 -1.4599 -2.5794 10.7798 -1.4599 -2.5794 10.7798 -1.4599 -2.5794 9.7806 -0.9074 -1.0837 9.7806 -0.9074 -1.0837 11.1066 -1.1598 -2.504 11.1066 -1.1598 -2.504 10.1077 -1.0923 -0.7538 10.1077 -1.0923 -0.7538 11.5268 -1.2999 -2.4246 11.5268 -1.2999 -2.4246 10.1271 -1.5848 -0.6701 10.1271 -1.5848 -0.6701 11.6202 -1.7401 -2.4206 11.6202 -1.7401 -2.4206 11.6202 -1.7401 -2.4206 9.8194 -1.8926 -0.9163 9.8194 -1.8926 -0.9163 11.2934 -2.0402 -2.496 11.2934 -2.0402 -2.496 10.8546 -1.3372 -7.0057 10.8546 -1.3372 -7.0057 10.8086 -1.1435 -6.9865 10.8086 -1.1435 -6.9865 10.9541 -1.0063 -6.9807 10.9541 -1.0063 -6.9807 11.1454 -1.0628 -6.9943 11.1454 -1.0628 -6.9943 11.1914 -1.2565 -7.0135 11.1914 -1.2565 -7.0135 11.0459 -1.3937 -7.0193 11.0459 -1.3937 -7.0193</float_array>
+          <technique_common>
+            <accessor source="#hwSpellBook-mesh-positions-array" count="248" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="hwSpellBook-mesh-normals">
+          <float_array id="hwSpellBook-mesh-normals-array" count="186">0 -1 0 1 0 0 0 1 0 -1 0 0 0 0 -1 0 0 1 -0.6976 -0.1478 -0.7011 -0.6965 -0.153 -0.7011 -0.6962 -0.1541 -0.7011 -0.375 0.7598 -0.5311 -0.4646 0.6836 -0.5629 -0.3555 0.7743 -0.5235 0.3452 0.9245 0.1614 0.3051 0.9486 0.0838 0.353 0.9208 0.1659 0.7626 0.1411 0.6313 0.7582 0.1629 0.6313 0.7633 0.1373 0.6312 0.4289 -0.7734 0.4668 0.5067 -0.703 0.499 0.5185 -0.6911 0.5035 -0.3164 -0.928 -0.1968 -0.2897 -0.945 -0.1515 -0.2885 -0.9466 -0.1437 -0.9778 -0.2083 -0.0223 -0.9736 -0.2272 -0.0227 -0.9779 -0.2077 -0.0223 -0.6817 0.73 0.0482 -0.6861 0.726 0.0476 -0.6864 0.7257 0.0476 0.2864 0.9578 0.0232 0.2847 0.9583 0.0232 0.9758 0.2073 -0.0694 0.9696 0.2348 -0.0686 0.9692 0.2367 -0.0686 0.6869 -0.7133 -0.1393 0.6826 -0.7173 -0.1398 0.687 -0.7132 -0.1392 -0.2893 -0.9498 -0.1195 -0.6791 0.097 0.7276 -0.6791 0.097 0.7276 -0.6791 0.097 0.7276 -0.0442 0.0885 -0.9951 -0.0442 0.0885 -0.9951 -0.0442 0.0885 -0.9951 -0.6978 -0.1466 -0.7011 -0.4816 0.6672 -0.5682 0.3035 0.9502 0.071 0.7575 0.1665 0.6313 0.4154 -0.7842 0.4609 -0.3214 -0.9256 -0.1999 -0.9733 -0.2286 -0.0228 -0.6816 0.7302 0.0483 0.976 0.2065 -0.0694 0.6823 -0.7175 -0.1399 -0.289 -0.9499 -0.1195 -0.6791 0.097 0.7276 -0.6791 0.097 0.7276 -0.6791 0.097 0.7276 -0.0442 0.0885 -0.9951 -0.0442 0.0885 -0.9951 -0.0442 0.0885 -0.9951</float_array>
+          <technique_common>
+            <accessor source="#hwSpellBook-mesh-normals-array" count="62" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="hwSpellBook-mesh-map-0">
+          <float_array id="hwSpellBook-mesh-map-0-array" count="768">10 -1.48 -10 -0.02 -10 -1.48 14 -1.48 -14 -0.02 -14 -1.48 -10 -1.48 10 -0.02 10 -1.48 -14 -1.48 14 -0.02 14 -1.48 10 14 -10 -14 -10 14 10 -14 -10 14 -10 -14 0.02 0.02 0.02 0.02 0.02 0.02 0 0 1 1 0 1 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 2.675 -0.5125 -2.675 -0.3625 -2.675 -0.5125 3.7 -0.5125 -3.7 -0.3625 -3.7 -0.5125 -2.675 -0.5125 2.675 -0.3625 2.675 -0.5125 -3.7 -0.5125 3.7 -0.3625 3.7 -0.5125 2.675 3.7 -2.675 -3.7 -2.675 3.7 2.675 -3.7 -2.675 3.7 -2.675 -3.7 -4.45 -1.075 -5.65 -0.675 -5.65 -1.075 -6.5 -1.075 -7.7 -0.675 -7.7 -1.075 -5.65 -1.075 -4.45 -0.675 -4.45 -1.075 -7.7 -1.075 -6.5 -0.675 -6.5 -1.075 -4.45 -6.5 -5.65 -7.7 -5.65 -6.5 -4.45 -7.7 -5.65 -6.5 -5.65 -7.7 -4.45 -1.075 -5.65 -0.675 -5.65 -1.075 7.7 -1.075 6.5 -0.675 6.5 -1.075 -5.65 -1.075 -4.45 -0.675 -4.45 -1.075 6.5 -1.075 7.7 -0.675 7.7 -1.075 -4.45 7.7 -5.65 6.5 -5.65 7.7 -4.45 6.5 -5.65 7.7 -5.65 6.5 5.65 -1.075 4.45 -0.675 4.45 -1.075 -6.5 -1.075 -7.7 -0.675 -7.7 -1.075 4.45 -1.075 5.65 -0.675 5.65 -1.075 -7.7 -1.075 -6.5 -0.675 -6.5 -1.075 5.65 -6.5 4.45 -7.7 4.45 -6.5 5.65 -7.7 4.45 -6.5 4.45 -7.7 5.65 -1.075 4.45 -0.675 4.45 -1.075 7.7 -1.075 6.5 -0.675 6.5 -1.075 4.45 -1.075 5.65 -0.675 5.65 -1.075 6.5 -1.075 7.7 -0.675 7.7 -1.075 5.65 7.7 4.45 6.5 4.45 7.7 5.65 6.5 4.45 7.7 4.45 6.5 -4.8 -0.725 -5.4 -0.475 -5.4 -0.725 0.4 -0.725 -0.4 -0.475 -0.4 -0.725 -5.4 -0.725 -4.8 -0.475 -4.8 -0.725 -0.4 -0.725 0.4 -0.475 0.4 -0.725 -4.8 0.4 -5.4 -0.4 -5.4 0.4 -4.8 -0.4 -5.4 0.4 -5.4 -0.4 4.7461 -0.8539 5.3899 -0.7299 5.4366 -0.95 4.8903 -0.5419 5.3899 -1.2897 4.7365 -0.665 5.0539 -0.3769 5.5533 -1.252 4.8903 -0.5419 -0.7924 -0.335 -0.65 -1.2123 -0.5461 -0.3769 5.0635 -0.335 5.6467 -1.248 5.8101 -1.2103 4.9097 -0.4581 5.4366 -1.2877 5.6467 -1.248 -0.7299 -1.2897 -0.6686 -3.5029 -0.95 -1.2877 5.3899 -1.2897 5.477 -3.4904 5.4043 -3.4932 5.5533 -1.252 5.5727 -3.4971 5.477 -3.4904 -0.65 -1.2123 -0.6283 -3.5068 -0.5314 -3.4971 5.6467 -1.248 5.5957 -3.5068 5.8101 -1.2103 5.4366 -1.2877 5.523 -3.5096 5.6467 -1.248 4.7365 -0.6076 4.7461 -0.8539 5.0635 -0.7924 5.5727 -0.5314 5.5957 -0.6283 5.523 -0.6968 10 -1.48 10 -0.02 -10 -0.02 14 -1.48 14 -0.02 -14 -0.02 -10 -1.48 -10 -0.02 10 -0.02 -14 -1.48 -14 -0.02 14 -0.02 10 14 10 -14 -10 -14 10 -14 10 14 -10 14 0.02 0.02 0.02 0.02 0.02 0.02 0 0 1 0 1 1 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 0.02 2.675 -0.5125 2.675 -0.3625 -2.675 -0.3625 3.7 -0.5125 3.7 -0.3625 -3.7 -0.3625 -2.675 -0.5125 -2.675 -0.3625 2.675 -0.3625 -3.7 -0.5125 -3.7 -0.3625 3.7 -0.3625 2.675 3.7 2.675 -3.7 -2.675 -3.7 2.675 -3.7 2.675 3.7 -2.675 3.7 -4.45 -1.075 -4.45 -0.675 -5.65 -0.675 -6.5 -1.075 -6.5 -0.675 -7.7 -0.675 -5.65 -1.075 -5.65 -0.675 -4.45 -0.675 -7.7 -1.075 -7.7 -0.675 -6.5 -0.675 -4.45 -6.5 -4.45 -7.7 -5.65 -7.7 -4.45 -7.7 -4.45 -6.5 -5.65 -6.5 -4.45 -1.075 -4.45 -0.675 -5.65 -0.675 7.7 -1.075 7.7 -0.675 6.5 -0.675 -5.65 -1.075 -5.65 -0.675 -4.45 -0.675 6.5 -1.075 6.5 -0.675 7.7 -0.675 -4.45 7.7 -4.45 6.5 -5.65 6.5 -4.45 6.5 -4.45 7.7 -5.65 7.7 5.65 -1.075 5.65 -0.675 4.45 -0.675 -6.5 -1.075 -6.5 -0.675 -7.7 -0.675 4.45 -1.075 4.45 -0.675 5.65 -0.675 -7.7 -1.075 -7.7 -0.675 -6.5 -0.675 5.65 -6.5 5.65 -7.7 4.45 -7.7 5.65 -7.7 5.65 -6.5 4.45 -6.5 5.65 -1.075 5.65 -0.675 4.45 -0.675 7.7 -1.075 7.7 -0.675 6.5 -0.675 4.45 -1.075 4.45 -0.675 5.65 -0.675 6.5 -1.075 6.5 -0.675 7.7 -0.675 5.65 7.7 5.65 6.5 4.45 6.5 5.65 6.5 5.65 7.7 4.45 7.7 -4.8 -0.725 -4.8 -0.475 -5.4 -0.475 0.4 -0.725 0.4 -0.475 -0.4 -0.475 -5.4 -0.725 -5.4 -0.475 -4.8 -0.475 -0.4 -0.725 -0.4 -0.475 0.4 -0.475 -4.8 0.4 -4.8 -0.4 -5.4 -0.4 -4.8 -0.4 -4.8 0.4 -5.4 0.4 4.7461 -0.8539 4.7365 -0.6076 5.3899 -0.7299 4.8903 -0.5419 5.5533 -1.252 5.3899 -1.2897 5.0539 -0.3769 5.7634 -1.2123 5.5533 -1.252 -0.7924 -0.335 -0.8701 -1.2103 -0.65 -1.2123 5.0635 -0.335 4.9097 -0.4581 5.6467 -1.248 4.9097 -0.4581 4.7461 -0.6231 5.4366 -1.2877 -0.7299 -1.2897 -0.5717 -3.4932 -0.6686 -3.5029 5.3899 -1.2897 5.5533 -1.252 5.477 -3.4904 5.5533 -1.252 5.7634 -1.2123 5.5727 -3.4971 -0.65 -1.2123 -0.8701 -1.2103 -0.6283 -3.5068 5.6467 -1.248 5.523 -3.5096 5.5957 -3.5068 5.4366 -1.2877 5.4273 -3.5029 5.523 -3.5096 4.7461 -0.8539 4.9097 -0.9463 5.0635 -0.7924 5.0635 -0.7924 5.0539 -0.5461 4.8903 -0.4537 4.8903 -0.4537 4.7365 -0.6076 5.0635 -0.7924 5.523 -0.6968 5.4273 -0.6686 5.4043 -0.5717 5.4043 -0.5717 5.477 -0.5032 5.523 -0.6968 5.477 -0.5032 5.5727 -0.5314 5.523 -0.6968</float_array>
+          <technique_common>
+            <accessor source="#hwSpellBook-mesh-map-0-array" count="384" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="hwSpellBook-mesh-vertices">
+          <input semantic="POSITION" source="#hwSpellBook-mesh-positions"/>
+        </vertices>
+        <triangles material="hw_cream-material" count="12">
+          <input semantic="VERTEX" source="#hwSpellBook-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#hwSpellBook-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#hwSpellBook-mesh-map-0" offset="2" set="0"/>
+          <p>86 0 0 82 0 1 84 0 2 90 1 3 89 1 4 87 1 5 94 2 6 93 2 7 91 2 8 85 3 9 97 3 10 95 3 11 2 4 12 0 4 13 3 4 14 5 5 15 7 5 16 4 5 17 86 0 186 88 0 187 82 0 188 90 1 189 92 1 190 89 1 191 94 2 192 96 2 193 93 2 194 85 3 195 83 3 196 97 3 197 2 4 198 1 4 199 0 4 200 5 5 201 6 5 202 7 5 203</p>
+        </triangles>
+        <triangles material="hw_book-material" count="12">
+          <input semantic="VERTEX" source="#hwSpellBook-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#hwSpellBook-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#hwSpellBook-mesh-map-0" offset="2" set="0"/>
+          <p>102 4 18 98 4 19 100 4 20 110 5 21 106 5 22 108 5 23 105 0 24 109 0 25 99 0 26 103 1 27 13 1 28 9 1 29 101 2 30 14 2 31 10 2 32 8 3 33 15 3 34 11 3 35 102 4 204 104 4 205 98 4 206 110 5 207 112 5 208 106 5 209 105 0 210 111 0 211 109 0 212 103 1 213 113 1 214 13 1 215 101 2 216 107 2 217 14 2 218 8 3 219 12 3 220 15 3 221</p>
+        </triangles>
+        <triangles material="hw_cloth-material" count="12">
+          <input semantic="VERTEX" source="#hwSpellBook-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#hwSpellBook-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#hwSpellBook-mesh-map-0" offset="2" set="0"/>
+          <p>118 0 36 114 0 37 116 0 38 122 1 39 121 1 40 119 1 41 126 2 42 125 2 43 123 2 44 117 3 45 129 3 46 127 3 47 18 4 48 16 4 49 19 4 50 21 5 51 23 5 52 20 5 53 118 0 222 120 0 223 114 0 224 122 1 225 124 1 226 121 1 227 126 2 228 128 2 229 125 2 230 117 3 231 115 3 232 129 3 233 18 4 234 17 4 235 16 4 236 21 5 237 22 5 238 23 5 239</p>
+        </triangles>
+        <triangles material="hw_gold-material" count="48">
+          <input semantic="VERTEX" source="#hwSpellBook-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#hwSpellBook-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#hwSpellBook-mesh-map-0" offset="2" set="0"/>
+          <p>134 0 54 130 0 55 132 0 56 138 1 57 137 1 58 135 1 59 142 2 60 141 2 61 139 2 62 133 3 63 145 3 64 143 3 65 26 4 66 24 4 67 27 4 68 29 5 69 31 5 70 28 5 71 150 0 72 146 0 73 148 0 74 154 1 75 153 1 76 151 1 77 158 2 78 157 2 79 155 2 80 149 3 81 161 3 82 159 3 83 34 4 84 32 4 85 35 4 86 37 5 87 39 5 88 36 5 89 166 0 90 162 0 91 164 0 92 170 1 93 169 1 94 167 1 95 174 2 96 173 2 97 171 2 98 165 3 99 177 3 100 175 3 101 42 4 102 40 4 103 43 4 104 45 5 105 47 5 106 44 5 107 182 0 108 178 0 109 180 0 110 186 1 111 185 1 112 183 1 113 190 2 114 189 2 115 187 2 116 181 3 117 193 3 118 191 3 119 50 4 120 48 4 121 51 4 122 53 5 123 55 5 124 52 5 125 134 0 240 136 0 241 130 0 242 138 1 243 140 1 244 137 1 245 142 2 246 144 2 247 141 2 248 133 3 249 131 3 250 145 3 251 26 4 252 25 4 253 24 4 254 29 5 255 30 5 256 31 5 257 150 0 258 152 0 259 146 0 260 154 1 261 156 1 262 153 1 263 158 2 264 160 2 265 157 2 266 149 3 267 147 3 268 161 3 269 34 4 270 33 4 271 32 4 272 37 5 273 38 5 274 39 5 275 166 0 276 168 0 277 162 0 278 170 1 279 172 1 280 169 1 281 174 2 282 176 2 283 173 2 284 165 3 285 163 3 286 177 3 287 42 4 288 41 4 289 40 4 290 45 5 291 46 5 292 47 5 293 182 0 294 184 0 295 178 0 296 186 1 297 188 1 298 185 1 299 190 2 300 192 2 301 189 2 302 181 3 303 179 3 304 193 3 305 50 4 306 49 4 307 48 4 308 53 5 309 54 5 310 55 5 311</p>
+        </triangles>
+        <triangles material="hw_red-material" count="44">
+          <input semantic="VERTEX" source="#hwSpellBook-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#hwSpellBook-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#hwSpellBook-mesh-map-0" offset="2" set="0"/>
+          <p>198 0 126 194 0 127 196 0 128 202 1 129 201 1 130 199 1 131 206 2 132 205 2 133 203 2 134 197 3 135 209 3 136 207 3 137 58 4 138 56 4 139 59 4 140 61 5 141 63 5 142 60 5 143 212 6 144 216 7 145 210 8 146 219 9 147 217 10 148 215 11 149 223 12 150 222 13 151 220 14 152 227 15 153 226 16 154 224 17 155 228 18 156 234 19 157 230 20 158 233 21 159 211 22 160 235 23 161 218 24 162 236 25 163 70 26 164 71 27 165 240 28 166 239 29 167 222 13 168 242 30 169 241 31 170 73 32 171 244 33 172 243 34 173 75 35 174 245 36 175 74 37 176 211 22 177 247 38 178 235 23 179 65 39 180 64 40 181 68 41 182 79 42 183 80 43 184 81 44 185 198 0 312 200 0 313 194 0 314 202 1 315 204 1 316 201 1 317 206 2 318 208 2 319 205 2 320 197 3 321 195 3 322 209 3 323 58 4 324 57 4 325 56 4 326 61 5 327 62 5 328 63 5 329 212 6 330 214 45 331 216 7 332 219 9 333 221 46 334 217 10 335 223 12 336 225 47 337 222 13 338 227 15 339 229 48 340 226 16 341 228 18 342 232 49 343 234 19 344 233 21 345 213 50 346 211 22 347 218 24 348 238 51 349 236 25 350 71 27 351 72 52 352 240 28 353 222 13 354 225 47 355 242 30 356 73 32 357 231 53 358 244 33 359 75 35 360 246 54 361 245 36 362 211 22 363 237 55 364 247 38 365 64 40 366 69 56 367 68 41 368 68 41 369 67 57 370 66 58 371 66 58 372 65 39 373 68 41 374 81 44 375 76 59 376 77 60 377 77 60 378 78 61 379 81 44 380 78 61 381 79 42 382 81 44 383</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="hwSpellBook" name="hwSpellBook" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#hwSpellBook-mesh" name="hwSpellBook">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="hw_cream-material" target="#hw_cream-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="hw_book-material" target="#hw_book-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="hw_cloth-material" target="#hw_cloth-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="hw_gold-material" target="#hw_gold-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="hw_red-material" target="#hw_red-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+          <node id="Colmesh-1" name="Colmesh-1" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#Colmesh-1-mesh" name="Colmesh-1">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="hw_book-material" target="#hw_book-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

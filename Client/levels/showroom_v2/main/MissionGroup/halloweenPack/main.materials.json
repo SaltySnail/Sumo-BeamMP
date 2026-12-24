@@ -1,0 +1,1121 @@
+{
+  "hw_rind": {
+    "name": "hw_rind",
+    "mapTo": "hw_rind",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.45,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_rind_b.png",
+        "normalMap": "/art/SumoMaterials/hw_rind_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_flesh": {
+    "name": "hw_flesh",
+    "mapTo": "hw_flesh",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.6,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_flesh_b.png",
+        "normalMap": "/art/SumoMaterials/hw_flesh_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_leaf": {
+    "name": "hw_leaf",
+    "mapTo": "hw_leaf",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.7,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_leaf_b.png",
+        "normalMap": "/art/SumoMaterials/hw_leaf_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_grass": {
+    "name": "hw_grass",
+    "mapTo": "hw_grass",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.95,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_grass_b.png",
+        "normalMap": "/art/SumoMaterials/hw_grass_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_dirt": {
+    "name": "hw_dirt",
+    "mapTo": "hw_dirt",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.95,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_dirt_b.png",
+        "normalMap": "/art/SumoMaterials/hw_dirt_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_iron": {
+    "name": "hw_iron",
+    "mapTo": "hw_iron",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.5,
+        "metallicFactor": 0.6,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_iron_b.png",
+        "normalMap": "/art/SumoMaterials/hw_iron_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_bone": {
+    "name": "hw_bone",
+    "mapTo": "hw_bone",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.75,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_bone_b.png",
+        "normalMap": "/art/SumoMaterials/hw_bone_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_silk": {
+    "name": "hw_silk",
+    "mapTo": "hw_silk",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.55,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_silk_b.png",
+        "normalMap": "/art/SumoMaterials/hw_silk_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_stone": {
+    "name": "hw_stone",
+    "mapTo": "hw_stone",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.9,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_stone_b.png",
+        "normalMap": "/art/SumoMaterials/hw_stone_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_planks": {
+    "name": "hw_planks",
+    "mapTo": "hw_planks",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.75,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_planks_b.png",
+        "normalMap": "/art/SumoMaterials/hw_planks_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_plate": {
+    "name": "hw_plate",
+    "mapTo": "hw_plate",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.45,
+        "metallicFactor": 0.4,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_plate_b.png",
+        "normalMap": "/art/SumoMaterials/hw_plate_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_statue": {
+    "name": "hw_statue",
+    "mapTo": "hw_statue",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.32,
+          0.34,
+          0.42,
+          1
+        ],
+        "roughnessFactor": 0.85,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_bone_b.png",
+        "normalMap": "/art/SumoMaterials/hw_bone_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_tongue": {
+    "name": "hw_tongue",
+    "mapTo": "hw_tongue",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.85,
+          0.12,
+          0.16,
+          1
+        ],
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_flesh_b.png",
+        "normalMap": "/art/SumoMaterials/hw_flesh_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_bark": {
+    "name": "hw_bark",
+    "mapTo": "hw_bark",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.45,
+          0.42,
+          0.45,
+          1
+        ],
+        "roughnessFactor": 0.95,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_planks_b.png",
+        "normalMap": "/art/SumoMaterials/hw_planks_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_marble": {
+    "name": "hw_marble",
+    "mapTo": "hw_marble",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.18,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_marble_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_wallpaper": {
+    "name": "hw_wallpaper",
+    "mapTo": "hw_wallpaper",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.9,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_wallpaper_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_hazard": {
+    "name": "hw_hazard",
+    "mapTo": "hw_hazard",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.55,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_hazard_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_book": {
+    "name": "hw_book",
+    "mapTo": "hw_book",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.9,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_book_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_circus": {
+    "name": "hw_circus",
+    "mapTo": "hw_circus",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.5,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_circus_b.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_red": {
+    "name": "hw_red",
+    "mapTo": "hw_red",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.55,
+          0.03,
+          0.04,
+          1
+        ],
+        "roughnessFactor": 0.45,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_cream": {
+    "name": "hw_cream",
+    "mapTo": "hw_cream",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.84,
+          0.76,
+          0.6,
+          1
+        ],
+        "roughnessFactor": 0.6,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_white": {
+    "name": "hw_white",
+    "mapTo": "hw_white",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.86,
+          0.84,
+          0.8,
+          1
+        ],
+        "roughnessFactor": 0.5,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_black": {
+    "name": "hw_black",
+    "mapTo": "hw_black",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.022,
+          0.02,
+          0.028,
+          1
+        ],
+        "roughnessFactor": 0.4,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_fur": {
+    "name": "hw_fur",
+    "mapTo": "hw_fur",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.05,
+          0.035,
+          0.055,
+          1
+        ],
+        "roughnessFactor": 0.6,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "normalMap": "/art/SumoMaterials/hw_grass_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "hw_cloth": {
+    "name": "hw_cloth",
+    "mapTo": "hw_cloth",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.075,
+          0.045,
+          0.12,
+          1
+        ],
+        "roughnessFactor": 0.9,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "normalMap": "/art/SumoMaterials/hw_dirt_nm.png"
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_gold": {
+    "name": "hw_gold",
+    "mapTo": "hw_gold",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.9,
+          0.58,
+          0.2,
+          1
+        ],
+        "roughnessFactor": 0.3,
+        "metallicFactor": 1.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_wax": {
+    "name": "hw_wax",
+    "mapTo": "hw_wax",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.9,
+          0.82,
+          0.62,
+          1
+        ],
+        "roughnessFactor": 0.4,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          0.16,
+          0.08,
+          0.02
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_purple": {
+    "name": "hw_purple",
+    "mapTo": "hw_purple",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.3,
+          0.06,
+          0.45,
+          1
+        ],
+        "roughnessFactor": 0.5,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_green": {
+    "name": "hw_green",
+    "mapTo": "hw_green",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.12,
+          0.42,
+          0.1,
+          1
+        ],
+        "roughnessFactor": 0.5,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
+  "hw_brain": {
+    "name": "hw_brain",
+    "mapTo": "hw_brain",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.3,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_brain_b.png",
+        "normalMap": "/art/SumoMaterials/hw_brain_nm.png",
+        "emissiveFactor": [
+          0.1,
+          0.02,
+          0.04
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "hw_goo": {
+    "name": "hw_goo",
+    "mapTo": "hw_goo",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.15,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/hw_goo_b.png",
+        "emissiveMap": "/art/SumoMaterials/hw_goo_e.png",
+        "emissiveFactor": [
+          1,
+          1,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "hw_moon": {
+    "name": "hw_moon",
+    "mapTo": "hw_moon",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.0,
+          0.0,
+          0.0,
+          1
+        ],
+        "roughnessFactor": 1.0,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveMap": "/art/SumoMaterials/hw_moon_e.png",
+        "emissiveFactor": [
+          1,
+          1,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "hw_fire": {
+    "name": "hw_fire",
+    "mapTo": "hw_fire",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1.0,
+          0.35,
+          0.05,
+          1
+        ],
+        "roughnessFactor": 0.7,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          1.0,
+          0.3,
+          0.03
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "hw_flame": {
+    "name": "hw_flame",
+    "mapTo": "hw_flame",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1.0,
+          0.75,
+          0.3,
+          1
+        ],
+        "roughnessFactor": 0.7,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          1.0,
+          0.68,
+          0.2
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "hw_glow_green": {
+    "name": "hw_glow_green",
+    "mapTo": "hw_glow_green",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.2,
+          1.0,
+          0.2,
+          1
+        ],
+        "roughnessFactor": 0.7,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          0.12,
+          1.0,
+          0.1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "hw_glow_red": {
+    "name": "hw_glow_red",
+    "mapTo": "hw_glow_red",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1.0,
+          0.05,
+          0.03,
+          1
+        ],
+        "roughnessFactor": 0.7,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          1.0,
+          0.02,
+          0.01
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "hw_glow_purple": {
+    "name": "hw_glow_purple",
+    "mapTo": "hw_glow_purple",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.6,
+          0.15,
+          1.0,
+          1
+        ],
+        "roughnessFactor": 0.7,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          0.45,
+          0.06,
+          1.0
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "hw_glow_blue": {
+    "name": "hw_glow_blue",
+    "mapTo": "hw_glow_blue",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.4,
+          0.75,
+          1.0,
+          1
+        ],
+        "roughnessFactor": 0.7,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          0.3,
+          0.65,
+          1.0
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5
+  },
+  "hw_glass": {
+    "name": "hw_glass",
+    "mapTo": "hw_glass",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.6,
+          0.85,
+          0.8,
+          0.2
+        ],
+        "roughnessFactor": 0.05,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "opacityFactor": 0.2
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "LerpAlpha",
+    "version": 1.5,
+    "translucent": true,
+    "translucentZWrite": false,
+    "doubleSided": true,
+    "castShadows": false
+  },
+  "hw_potion_green": {
+    "name": "hw_potion_green",
+    "mapTo": "hw_potion_green",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.1,
+          0.9,
+          0.15,
+          0.6
+        ],
+        "roughnessFactor": 0.1,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          0.03,
+          0.4,
+          0.04
+        ],
+        "opacityFactor": 0.6
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "LerpAlpha",
+    "version": 1.5,
+    "translucent": true,
+    "translucentZWrite": false,
+    "doubleSided": true,
+    "castShadows": false
+  },
+  "hw_potion_purple": {
+    "name": "hw_potion_purple",
+    "mapTo": "hw_potion_purple",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.55,
+          0.1,
+          0.9,
+          0.6
+        ],
+        "roughnessFactor": 0.1,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          0.2,
+          0.02,
+          0.4
+        ],
+        "opacityFactor": 0.6
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "LerpAlpha",
+    "version": 1.5,
+    "translucent": true,
+    "translucentZWrite": false,
+    "doubleSided": true,
+    "castShadows": false
+  },
+  "hw_ghost": {
+    "name": "hw_ghost",
+    "mapTo": "hw_ghost",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.65,
+          0.88,
+          1.0,
+          0.42
+        ],
+        "roughnessFactor": 0.6,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "emissiveFactor": [
+          0.22,
+          0.4,
+          0.55
+        ],
+        "opacityFactor": 0.42
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "LerpAlpha",
+    "version": 1.5,
+    "translucent": true,
+    "translucentZWrite": false,
+    "doubleSided": true,
+    "castShadows": false
+  }
+}
