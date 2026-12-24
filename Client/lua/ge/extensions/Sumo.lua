@@ -2254,8 +2254,7 @@ local function sumoAdminEditArena(name) -- select the arena, show its obstacles 
 		return
 	end
 	unpackObstaclesFor = name
-	sumoAdminCommand("arena " .. name)
-	sumoAdminCommand("show arena") -- only the obstacles, the goals and spawns are spawned here as markers
+	sumoAdminCommand("show arena " .. name) -- only the obstacles, the goals and spawns are spawned here as markers
 	showSumoEditorPoints(name)
 end
 
