@@ -66,6 +66,10 @@ angular.module('beamng.stuff')
           .sa-item.off > span:first-child { color:rgba(255,255,255,0.45); }
           .sa-item .sa-btn { padding:5px 10px; text-transform:none; letter-spacing:0; }
 
+          .sa-thumb { flex:0 0 auto; width:64px; height:36px; background:rgba(0,0,0,0.35) center/cover no-repeat; }
+          .sa-thumb.small { width:36px; height:20px; }
+          .sa-thumbs { display:flex; gap:3px; margin:0 10px 0 auto; }
+
           .sa-dd { position:relative; flex:1; min-width:0; }
           .sa-dd-btn { width:100%; text-align:left; padding:8px 26px 8px 10px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-size:12px; cursor:pointer; position:relative; }
           .sa-dd-btn:hover { background:rgba(255,255,255,0.18); }
@@ -98,7 +102,9 @@ angular.module('beamng.stuff')
             <button class="sa-tab" ng-class="{on: ui.tab === 'game'}" ng-click="ui.tab = 'game'">Game</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'arenas'}" ng-click="ui.tab = 'arenas'">Arena editor</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'classes'}" ng-click="ui.tab = 'classes'">Classes</button>
+            <button class="sa-tab" ng-class="{on: ui.tab === 'scores'}" ng-click="openScores()">Scores</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'settings'}" ng-click="ui.tab = 'settings'">Settings</button>
+            <button class="sa-tab" ng-class="{on: ui.tab === 'tests'}" ng-click="ui.tab = 'tests'">Tests</button>
           </div>
 
           <!-- ============ GAME ============ -->
@@ -107,6 +113,7 @@ angular.module('beamng.stuff')
               <h4>Round</h4>
               <div class="sa-row sa-muted">
                 Arena: <b style="color:#fff">{{ server.arena || '-' }}</b> &middot;
+                Next round: <b style="color:#fff">{{ server.fixedArena || 'random' }}</b> &middot;
                 <span ng-class="server.gameRunning ? 'sa-ok' : 'sa-muted'">{{ server.gameRunning ? 'Game running' : 'No game running' }}</span>
               </div>
               <div class="sa-row">
@@ -122,13 +129,14 @@ angular.module('beamng.stuff')
               <h4>Arena</h4>
               <div class="sa-row">
                 <div class="sa-dd">
-                  <button class="sa-dd-btn" ng-click="ui.dd = !ui.dd">{{ form.arena || 'Pick an arena' }}</button>
+                  <button class="sa-dd-btn" ng-click="ui.dd = !ui.dd">{{ form.arena || 'Random arena each round' }}</button>
                   <div class="sa-dd-list" ng-if="ui.dd">
+                    <div class="sa-dd-item" ng-class="{sel: !form.arena}" ng-click="form.arena = ''; ui.dd = false">Random arena each round</div>
                     <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.arena}" ng-click="form.arena = a; ui.dd = false">{{ a }}<span class="sa-tag off" ng-if="arenaDisabled(a)">disabled</span></div>
                     <div class="sa-dd-item sa-muted" ng-if="!serverArenas().length">No arenas</div>
                   </div>
                 </div>
-                <button class="sa-btn main" ng-disabled="!form.arena" ng-click="cmd('arena ' + form.arena)">Play this arena</button>
+                <button class="sa-btn main" ng-click="cmd('arena ' + (form.arena || 'random'))">{{ form.arena ? 'Play this arena' : 'Play random arenas' }}</button>
               </div>
               <div class="sa-row">
                 <button class="sa-btn" ng-click="cmd('show arena')">Show arena</button>
@@ -161,6 +169,21 @@ angular.module('beamng.stuff')
               <label class="sa-check"><input type="checkbox" ng-model="server.randomVehicles" ng-change="cmd('random vehicles ' + server.randomVehicles)" /> Random vehicles</label>
               <label class="sa-check"><input type="checkbox" ng-model="server.autoStart" ng-change="cmd('auto ' + server.autoStart)" /> Auto start rounds</label>
               <label class="sa-check" title="Gold, silver and bronze crowns on the cars of the 3 highest total scores. Can be turned off per class in the Classes tab."><input type="checkbox" ng-model="server.crowns" ng-change="cmd('crowns ' + server.crowns)" /> Crowns for the top 3</label>
+            </div>
+          </div>
+
+          <!-- ============ SCORES ============ -->
+          <div ng-if="ui.tab === 'scores'">
+            <div class="sa-sec">
+              <h4>Total scores</h4>
+              <div class="sa-muted" style="margin-bottom:6px;">Everyone with a saved score, also players who are not on the server.</div>
+              <div class="sa-list" style="max-height:none;">
+                <div class="sa-item" style="cursor:default;" ng-repeat="p in scores track by p.name">
+                  <span><span class="sa-muted" style="display:inline-block; min-width:30px;">{{ $index + 1 }}.</span>{{ p.name }}<span class="sa-tag" ng-if="p.online">online</span></span>
+                  <b>{{ p.score }}</b>
+                </div>
+                <div class="sa-item sa-muted" style="cursor:default;" ng-if="!scores.length">{{ scores ? 'No scores saved yet.' : 'Loading scores...' }}</div>
+              </div>
             </div>
           </div>
 
@@ -221,6 +244,77 @@ angular.module('beamng.stuff')
             </div>
           </div>
 
+          <!-- ============ TESTS ============ -->
+          <!-- the tests themselves are in Server/Sumo/SumoTests.lua, new ones show up here by themselves -->
+          <div ng-if="ui.tab === 'tests'">
+            <div class="sa-sec">
+              <h4>What to test</h4>
+              <div class="sa-row">
+                <div class="sa-dd">
+                  <button class="sa-dd-btn" ng-click="ui.ddTestArena = !ui.ddTestArena; ui.ddTestClass = false">{{ form.testArena || 'All arenas' }}</button>
+                  <div class="sa-dd-list" ng-if="ui.ddTestArena">
+                    <div class="sa-dd-item" ng-class="{sel: !form.testArena}" ng-click="form.testArena = ''; ui.ddTestArena = false">All arenas</div>
+                    <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.testArena}" ng-click="form.testArena = a; ui.ddTestArena = false">{{ a }}</div>
+                  </div>
+                </div>
+                <div class="sa-dd">
+                  <button class="sa-dd-btn" ng-click="ui.ddTestClass = !ui.ddTestClass; ui.ddTestArena = false">{{ form.testClass || 'All classes' }}</button>
+                  <div class="sa-dd-list" ng-if="ui.ddTestClass">
+                    <div class="sa-dd-item" ng-class="{sel: !form.testClass}" ng-click="form.testClass = ''; ui.ddTestClass = false">All classes</div>
+                    <div class="sa-dd-item" ng-repeat="c in classNames()" ng-class="{sel: c === form.testClass}" ng-click="form.testClass = c; ui.ddTestClass = false">{{ c }}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="sa-row">
+                <input class="sa-in sa-num" type="number" min="1" max="600" ng-model="form.testWait" />
+                <span class="sa-muted">seconds each car stands on its spawn</span>
+              </div>
+            </div>
+
+            <div class="sa-sec">
+              <h4>Tests</h4>
+              <div class="sa-list" style="max-height:none; margin-bottom:6px;">
+                <div class="sa-item" style="cursor:default;" ng-repeat="t in toList(tests.tests) track by t.id">
+                  <span>{{ t.name }}
+                    <div class="sa-muted">{{ t.description }}</div>
+                    <div class="sa-muted" ng-if="t.perCarAndArena">{{ testEstimate() }}</div>
+                  </span>
+                  <button class="sa-btn" style="flex:none; margin-left:10px;" ng-disabled="!canRunTests()" ng-click="runTests([t.id])">Run</button>
+                </div>
+                <div class="sa-item sa-muted" ng-if="!toList(tests.tests).length">No tests received from the server yet.</div>
+              </div>
+              <div class="sa-row">
+                <button class="sa-btn main" ng-disabled="!canRunTests()" ng-click="runTests()">Run all</button>
+                <button class="sa-btn stop" ng-disabled="!tests.running" ng-click="testAction({ action: 'stop' })">Stop</button>
+              </div>
+              <div class="sa-muted">Test cars are yours, the other players keep their cars. No rounds start while tests are running.</div>
+              <div class="sa-warn" ng-if="editingArena()">You have an arena open for editing. Save it and press Hide arena in the Arena editor first, tests replace the arena that is shown.</div>
+              <div class="sa-warn" ng-if="server.gameRunning">Wait until the round is over to run tests.</div>
+            </div>
+
+            <div class="sa-sec" ng-if="tests.hasRun">
+              <h4>Results</h4>
+              <div class="sa-row">
+                <span ng-if="tests.running">Running: <b>{{ tests.test }}</b><span class="sa-muted" ng-if="tests.status"> &middot; {{ tests.status }}</span></span>
+                <span ng-if="!tests.running">{{ tests.stopped ? 'Not finished, ' + tests.stopped : 'Done' }}</span>
+              </div>
+              <div class="sa-row"><span class="sa-ok">{{ tests.passed }} passed</span><span ng-class="tests.failed ? 'sa-bad' : 'sa-muted'">{{ tests.failed }} failed</span></div>
+              <div class="sa-list" style="max-height:260px; margin-bottom:8px;" ng-if="tests.failed">
+                <div class="sa-item" style="cursor:default;" ng-repeat="r in toList(tests.failures) track by $index">
+                  <span><span class="sa-bad">FAIL</span> {{ r.name }}<div class="sa-muted">{{ r.problem }}</div></span>
+                </div>
+              </div>
+              <div class="sa-muted" ng-if="tests.failed > toList(tests.failures).length">Showing the first {{ toList(tests.failures).length }} failures.</div>
+              <div class="sa-muted" style="margin-bottom:4px;">Latest checks</div>
+              <div class="sa-list">
+                <div class="sa-item" style="cursor:default;" ng-repeat="r in toList(tests.recent) track by $index">
+                  <span><span ng-class="r.ok ? 'sa-ok' : 'sa-bad'">{{ r.ok ? 'PASS' : 'FAIL' }}</span> {{ r.name }}</span>
+                </div>
+              </div>
+              <div class="sa-muted" style="margin-top:6px;" ng-if="!tests.running">Every result is in testResults.json in the server's Data folder.</div>
+            </div>
+          </div>
+
           <!-- ============ CLASSES ============ -->
           <div ng-if="ui.tab === 'classes'">
             <div class="sa-sec">
@@ -243,6 +337,7 @@ angular.module('beamng.stuff')
               <div class="sa-list">
                 <div class="sa-item" ng-repeat="c in classNames()" ng-class="{sel: c === form.cls, off: classDisabled(c)}" ng-click="pickClass(c)">
                   <span><input type="checkbox" title="Use this class in random picks" ng-checked="!classDisabled(c)" ng-click="toggleClass(c); $event.stopPropagation()" />{{ c }}<span class="sa-tag" ng-if="c === server.fixedClass">every round</span><span class="sa-tag off" ng-if="classDisabled(c)">disabled</span></span>
+                  <span class="sa-thumbs"><span class="sa-thumb small" ng-repeat="car in classCars(c) | limitTo:3" ng-if="carPictures[car.path]" ng-style="carThumb(car.path)"></span></span>
                   <span class="sa-muted">{{ classCars(c).length }} cars</span>
                 </div>
                 <div class="sa-item sa-muted" ng-if="!classNames().length">No classes yet.</div>
@@ -256,14 +351,37 @@ angular.module('beamng.stuff')
               <div class="sa-warn" ng-if="classNames().length && enabledClassCount() === 0">Every class with cars is disabled, so random picks use all of them.</div>
             </div>
 
+            <div class="sa-sec">
+              <h4>Car pictures</h4>
+              <div class="sa-row" ng-if="!(pictureStatus.busy && pictureStatus.cars)">
+                <button class="sa-btn main" ng-disabled="pictureStatus.busy || server.gameRunning || !pictureStatus.carsMissing" ng-click="picturesLua('takeMissingCars()')">{{ pictureStatus.carsMissing ? 'Take ' + pictureStatus.carsMissing + ' missing' : pictureStatus.carsKnown ? 'None missing' : 'Loading...' }}</button>
+                <button class="sa-btn" ng-disabled="pictureStatus.busy || server.gameRunning || !allCars().length" ng-click="ui.confirmRetake = true">Retake all {{ allCars().length }}</button>
+              </div>
+              <div class="sa-warn" style="margin:0 0 6px;" ng-if="ui.confirmRetake && !pictureStatus.busy && !server.gameRunning">
+                <div><b>Are you sure?</b> This takes a new picture of all {{ allCars().length }} cars and replaces the ones they have now.</div>
+                <div class="sa-row" style="margin-top:6px;">
+                  <button class="sa-btn stop" ng-click="retakeAllCars()">Yes, retake all {{ allCars().length }}</button>
+                  <button class="sa-btn" ng-click="ui.confirmRetake = false">Cancel</button>
+                </div>
+              </div>
+              <div class="sa-row" ng-if="pictureStatus.busy && pictureStatus.cars">
+                <button class="sa-btn stop" ng-click="picturesLua('stopCars()')">Stop after this car</button>
+              </div>
+              <div class="sa-row sa-muted" ng-if="pictureStatus.text">{{ pictureStatus.text }}</div>
+              <div class="sa-muted">Shown when players pick a vehicle. Your car changes into each class car for its picture, and changes back at the end.
+                The UI disappears for a moment every time. "Retake all" gives every car the same look, a replaced picture is kept as .jpg.bak.</div>
+            </div>
+
             <div class="sa-sec" ng-if="form.cls && classExists(form.cls)">
               <h4>{{ form.cls }}</h4>
               <div class="sa-list" style="margin-bottom:6px;">
                 <div class="sa-item" ng-repeat="car in classCars(form.cls)" ng-class="{sel: car.path === local.myClassCar}" style="cursor:default; align-items:center;">
-                  <span>{{ car.name }} <span class="sa-muted">&middot; {{ car.model }}</span><span class="sa-tag" ng-if="car.path === local.myClassCar">your car</span></span>
+                  <span class="sa-thumb" style="margin-right:10px;" ng-style="carThumb(car.path)"></span>
+                  <span style="flex:1;">{{ car.name }} <span class="sa-muted">&middot; {{ car.model }}</span><span class="sa-tag" ng-if="car.path === local.myClassCar">your car</span></span>
                   <span style="display:flex; gap:4px;">
                     <button class="sa-btn main" style="flex:none;" ng-if="car.path === local.myClassCar" ng-click="overwriteCar(car)">{{ ui.confirmOverwrite === car.path ? 'Really overwrite?' : 'Overwrite' }}</button>
                     <button class="sa-btn" style="flex:none;" ng-disabled="server.gameRunning" ng-click="classAction('preview', form.cls, car.path)">Try</button>
+                    <button class="sa-btn" style="flex:none;" title="Take the picture of this car again" ng-disabled="pictureStatus.busy || server.gameRunning" ng-click="picturesLua('takeCar(' + luaStr(car.path) + ')')">Picture</button>
                     <button class="sa-btn stop" style="flex:none;" ng-click="classAction('removeCar', form.cls, car.path)">Remove</button>
                   </span>
                 </div>
@@ -296,7 +414,7 @@ angular.module('beamng.stuff')
               <div class="sa-list">
                 <div class="sa-item" ng-repeat="a in local.arenas" ng-class="{sel: a.name === form.editArena}" ng-click="pickArena(a.name)">
                   <span>{{ a.name }}<span class="sa-tag" ng-if="a.name === server.arena">current</span><span class="sa-tag" ng-if="a.name === local.obstaclesArena">shown</span><span class="sa-tag off" ng-if="arenaDisabled(a.name)">disabled</span></span>
-                  <span class="sa-muted">{{ a.goals }} goals &middot; {{ a.spawns }} spawns</span>
+                  <span class="sa-muted">{{ a.goals }} goals &middot; {{ a.spawns }} spawns &middot; {{ a.safezoneTime }}s</span>
                 </div>
                 <div class="sa-item sa-muted" ng-if="!local.arenas.length">No arenas received from the server yet.</div>
               </div>
@@ -358,6 +476,29 @@ angular.module('beamng.stuff')
             </div>
 
             <div class="sa-sec">
+              <h4>4. Pictures</h4>
+              <img ng-if="pictures[previewArena()]" ng-src="{{ pictures[previewArena()] }}" style="display:block; width:100%; max-width:320px; margin-bottom:6px;" />
+              <div class="sa-row sa-muted" ng-if="pictures[previewArena()]">{{ previewArena() }}</div>
+              <div class="sa-row sa-muted" ng-if="!pictures[previewArena()] && isExisting(previewArena())">{{ previewArena() }} has no picture yet.</div>
+              <div class="sa-row">
+                <button class="sa-btn main" ng-disabled="pictureStatus.busy || server.gameRunning || !local.arenas.length" ng-click="picturesLua('takeAll()')">Take pictures of all arenas</button>
+              </div>
+              <div class="sa-row">
+                <button class="sa-btn" ng-disabled="pictureStatus.busy || server.gameRunning || !isExisting(form.editArena)" ng-click="picturesLua('takeOne(' + luaStr(form.editArena) + ')')">Retake {{ form.editArena || '...' }}</button>
+                <button class="sa-btn" ng-disabled="pictureStatus.busy || server.gameRunning || !isExisting(form.editArena)" ng-click="picturesLua('takeFromMyView(' + luaStr(form.editArena) + ')')">Use my current view</button>
+              </div>
+              <div class="sa-row sa-muted" ng-if="pictureStatus.text">{{ pictureStatus.text }}</div>
+              <div class="sa-muted">Shown in the arena vote. Your game loads each arena and takes its picture, the UI disappears for a moment every time. Saving obstacles or goals &amp; spawns retakes the picture of that arena.</div>
+              <h4>5. Safezone time</h4>
+              <div class="sa-row">
+                <input class="sa-in sa-num" type="number" min="10" max="120" ng-model="form.safezoneTime" ng-change="ui.safezoneTimeEdited = true" /> seconds per safezone
+                <button class="sa-btn main" ng-disabled="!isExisting(form.editArena) || !form.safezoneTime" ng-click="saveSafezoneTime()">Save time to {{ form.editArena || '...' }}</button>
+              </div>
+              <div class="sa-warn" ng-if="validName(form.editArena) && !isExisting(form.editArena)">Save the goals and spawns of this new arena first.</div>
+              <div class="sa-muted">From 10 to 120 seconds, 30 is the default. Applies from the next round.</div>
+            </div>
+
+            <div class="sa-sec">
               <div class="sa-row">
                 <button class="sa-btn" ng-click="cmd('reload arenas')">Reload arenas from server files</button>
                 <button class="sa-btn" ng-click="hide()">Hide arena</button>
@@ -371,16 +512,17 @@ angular.module('beamng.stuff')
     restrict: 'E',
     link: function (scope) {
       scope.local = { admin: false, arenas: [], sceneGoals: 0, sceneSpawns: 0 };
-      scope.ui = { tab: 'game', dd: false, ddClass: false, confirmDelete: '', confirmOverwrite: '' };
+      scope.ui = { tab: 'game', dd: false, ddClass: false, confirmDelete: '', confirmOverwrite: '', confirmRetake: false };
       scope.server = {};
       scope.settings = { admins: [] };
       scope.settingChecks = {
         rounds: [
           { key: 'autoStart', label: 'Auto start rounds' },
           { key: 'randomVehicles', label: 'Random vehicles (a class each round)' },
-          { key: 'vehicleSelection', label: 'Let players pick a car of the class' },
+          { key: 'vehicleSelection', label: 'Let players pick a car of the class (no pick: random car if they have one, else they sit out)' },
           { key: 'arenaVoting', label: 'Arena voting between rounds' },
           { key: 'safezoneEndAlarm', label: 'Safe zone end alarm' },
+          { key: 'safezoneArrow', label: '3D arrow to the safe zone (for everyone)' },
         ],
         server: [
           { key: 'chatCommands', label: 'Chat commands for everyone (/sumo)' },
@@ -393,7 +535,8 @@ angular.module('beamng.stuff')
         { key: 'vehicleSelectionTime', label: 'seconds to pick a car', min: 5, max: 120 },
         { key: 'arenaVoteOptions', label: 'arenas to vote on', min: 2, max: 10 },
       ];
-      scope.form = { minutes: 5, newAdmin: '', arena: '', editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false };
+      scope.form = { minutes: 5, newAdmin: '', arena: null, editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false, testArena: '', testClass: '', testWait: 20, safezoneTime: 30 };
+      scope.tests = {}; // the tests and the results of the last run
 
       scope.validName = function (name) { return typeof name === 'string' && /^[A-Za-z0-9_-]+$/.test(name); };
       scope.isExisting = function (name) { return scope.local.arenas.some(a => a.name === name); };
@@ -487,11 +630,35 @@ angular.module('beamng.stuff')
       };
 
       scope.lua = function (call) {
-        bngApi.engineLua('extensions.Sumo.' + call);
+        scope.engineLua('extensions.Sumo.' + call);
       };
+      scope.engineLua = function (code) { bngApi.engineLua(code); };
       scope.cmd = function (command) {
         scope.lua('sumoAdminCommand(' + scope.luaStr(command) + ')');
       };
+
+      // ---- tests ----
+      scope.testAction = function (data) {
+        scope.engineLua('extensions.SumoTests.sumoTestAction(' + scope.luaStr(JSON.stringify(data)) + ')');
+      };
+      function testWait() { return Math.max(1, Math.min(600, parseInt(scope.form.testWait, 10) || 20)); }
+      scope.runTests = function (ids) { // no ids runs all of them
+        scope.testAction({ action: 'run', tests: ids, arena: scope.form.testArena, class: scope.form.testClass, wait: testWait() });
+      };
+      // showing the arena of a test would throw away unsaved edits
+      scope.editingArena = function () { return !!(scope.local.obstaclesUnpacked || scope.local.sceneSpawns); };
+      scope.canRunTests = function () { return !scope.tests.running && !scope.server.gameRunning && !scope.editingArena(); };
+      scope.testEstimate = function () {
+        const classes = scope.form.testClass ? [scope.form.testClass] : scope.classNames();
+        const cars = classes.reduce((sum, c) => sum + scope.classCars(c).length, 0);
+        const count = cars * (scope.form.testArena ? 1 : scope.serverArenas().length);
+        const minutes = Math.ceil(count * (testWait() + 7) / 60); // spawning and removing the cars takes about 7 seconds
+        const time = minutes < 90 ? minutes + ' min' : (minutes / 60).toFixed(1) + ' hours';
+        return count + (count === 1 ? ' check' : ' checks') + ', about ' + time;
+      };
+      scope.$on('sumoTestState', function (_, state) {
+        scope.$evalAsync(function () { scope.tests = state || {}; });
+      });
 
       // ---- settings ----
       // the form is filled from the server until you change something, then it waits for Save or Undo
@@ -530,12 +697,51 @@ angular.module('beamng.stuff')
         $timeout(function () { scope.lua('getSumoAdminState(true)'); }, 500);
       };
 
+      // ---- scores ----
+      scope.scores = null; // null until the server answered
+      scope.openScores = function () {
+        scope.ui.tab = 'scores';
+        scope.lua('getSumoAdminScores()');
+      };
+      scope.$on('sumoAdminScores', function (_, data) {
+        scope.$evalAsync(function () { scope.scores = scope.toList((data || {}).scores); });
+      });
+
       scope.close = function () { scope.lua('openSumoAdminMenu(false)'); };
 
       scope.startGame = function () {
         const minutes = Math.max(1, Math.min(60, parseInt(scope.form.minutes, 10) || 5));
         scope.cmd('start ' + minutes);
       };
+
+      // ---- pictures ----
+      scope.pictures = {};
+      scope.pictureStatus = { busy: false, text: '' };
+      // while pictures are taken the last new one, otherwise the one of the chosen arena
+      scope.previewArena = function () { return (scope.pictureStatus.busy && scope.pictureStatus.arena) || scope.form.editArena; };
+      scope.picturesLua = function (call) { bngApi.engineLua('extensions.SumoPictures.' + call); };
+      scope.$on('sumoArenaPictures', function (_, pictures) {
+        scope.$evalAsync(function () { scope.pictures = pictures || {}; });
+      });
+      scope.carPictures = {};
+      scope.$on('sumoCarPictures', function (_, pictures) { // config path -> path of its picture
+        scope.$evalAsync(function () { scope.carPictures = pictures || {}; });
+      });
+      scope.carThumb = function (path) {
+        return { 'background-image': scope.carPictures[path] ? "url('" + scope.carPictures[path] + "')" : 'none' };
+      };
+      scope.allCars = function () { // a car can be in more than one class
+        const paths = {};
+        scope.classNames().forEach(function (c) { scope.classCars(c).forEach(function (car) { paths[car.path] = true; }); });
+        return Object.keys(paths);
+      };
+      scope.retakeAllCars = function () {
+        scope.ui.confirmRetake = false;
+        scope.picturesLua('takeAllCars()');
+      };
+      scope.$on('sumoPictureStatus', function (_, state) {
+        scope.$evalAsync(function () { scope.pictureStatus = state || {}; });
+      });
 
       scope.pickArena = function (name) { scope.form.editArena = name; };
 
@@ -554,6 +760,25 @@ angular.module('beamng.stuff')
       scope.saveObstacles = function () {
         if (!scope.validName(scope.form.editArena)) return;
         scope.cmd('save obstacles ' + scope.form.editArena);
+      };
+
+      // the safezone time field shows the time of the picked arena, until you type another one
+      scope.$watch(function () {
+        const arena = scope.local.arenas.find(a => a.name === scope.form.editArena);
+        return scope.form.editArena + '/' + (arena ? arena.safezoneTime : '');
+      }, function () {
+        const arena = scope.local.arenas.find(a => a.name === scope.form.editArena);
+        if (scope.ui.safezoneTimeEdited && scope.ui.safezoneTimeArena === scope.form.editArena) return;
+        scope.ui.safezoneTimeEdited = false;
+        scope.ui.safezoneTimeArena = scope.form.editArena;
+        scope.form.safezoneTime = arena ? arena.safezoneTime : 30;
+      });
+
+      scope.saveSafezoneTime = function () {
+        const seconds = Math.max(10, Math.min(120, parseInt(scope.form.safezoneTime, 10) || 30));
+        scope.form.safezoneTime = seconds;
+        scope.ui.safezoneTimeEdited = false;
+        scope.cmd('safezone time ' + scope.form.editArena + ' ' + seconds);
       };
 
       scope.savePoints = function () {
@@ -579,7 +804,7 @@ angular.module('beamng.stuff')
           scope.server = state || {};
           if (!scope.ui.settingsDirty && scope.server.settings) scope.revertSettings();
           if (scope.server.roundMinutes && !scope.server.gameRunning) scope.form.minutes = Math.round(scope.server.roundMinutes);
-          if (!scope.form.arena && scope.server.arena) scope.form.arena = scope.server.arena;
+          if (scope.form.arena === null) scope.form.arena = scope.server.fixedArena || ''; // empty is random, so only fill it in once
           if (!scope.form.editArena && scope.server.arena) scope.form.editArena = scope.server.arena;
         });
       });
@@ -589,10 +814,12 @@ angular.module('beamng.stuff')
       const poll = $interval(function () {
         ticks++;
         scope.lua('getSumoAdminState(' + (ticks % 5 === 0) + ')');
+        if (ticks % 5 === 0 && scope.ui.tab === 'scores') scope.lua('getSumoAdminScores()');
       }, 1000);
       scope.$on('$destroy', function () { $interval.cancel(poll); });
 
       scope.lua('getSumoAdminState(true)');
+      scope.picturesLua('sendToUi()');
     }
   };
 }]);

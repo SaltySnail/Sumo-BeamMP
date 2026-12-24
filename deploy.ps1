@@ -3,12 +3,13 @@ param(
     [string]$PackagePath,
     [string]$ServerRoot = 'C:\Users\Julian\Documents\DesktopCleanup\beammp_Server\windows',
     [switch]$SkipBuild,
-    # Replace the server's arena files with the ones from the package, discarding edits made live on the server.
-    [switch]$OverwriteArenas
+    # Replace all the server's data files (arenas, scores, car stats, vehicle classes; see Test-ServerOwnedPath)
+    # with the ones from the package, discarding everything changed live on the server.
+    [switch]$OverwriteData
 )
 
 # Files the server changes while running. They are only copied when the server doesn't have them yet,
-# unless -OverwriteArenas is given. Use copyArenasFromServer.ps1 to bring live edits back into the repo.
+# unless -OverwriteData is given. Use copyArenasFromServer.ps1 to bring live edits back into the repo.
 function Test-ServerOwnedPath([string]$relativePath) {
     $relativePath -ieq 'Server\Sumo\Data\arenas.json' -or
     $relativePath -ieq 'Server\Sumo\Data\scores.json' -or
@@ -18,7 +19,9 @@ function Test-ServerOwnedPath([string]$relativePath) {
     $relativePath -ieq 'Server\Sumo\Data\allowedConfigs.json' -or
     # arenas and classes disabled in the admin menu
     $relativePath -ieq 'Server\Sumo\Data\disabled.json' -or
-    $relativePath -ilike 'Server\Sumo\Data\vehicles\*.pc'
+    $relativePath -ilike 'Server\Sumo\Data\vehicles\*.pc' -or
+    # car pictures taken from the admin menu
+    $relativePath -ilike 'Server\Sumo\Data\vehicles\*.jpg'
 }
 
 $ErrorActionPreference = 'Stop'
@@ -93,7 +96,7 @@ try {
         }
 
         $resourcePath = Join-Path $resourcesPath $relativePath
-        if (-not $OverwriteArenas -and (Test-ServerOwnedPath $relativePath) -and (Test-Path -LiteralPath $resourcePath -PathType Leaf)) {
+        if (-not $OverwriteData -and (Test-ServerOwnedPath $relativePath) -and (Test-Path -LiteralPath $resourcePath -PathType Leaf)) {
             $keptServerFiles++
             continue
         }
@@ -115,7 +118,7 @@ try {
 }
 Write-Host "Unpacked Client and Server resources for BeamMP."
 if ($keptServerFiles -gt 0) {
-    Write-Host "Kept $keptServerFiles arena/score file(s) already on the server; pass -OverwriteArenas to replace them."
+    Write-Host "Kept $keptServerFiles server data file(s) (arenas, scores, car stats, vehicle classes) already on the server; pass -OverwriteData to replace them."
 }
 
 function Get-TargetServerProcesses {
