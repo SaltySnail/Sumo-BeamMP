@@ -66,6 +66,10 @@ angular.module('beamng.stuff')
           .sa-item.off > span:first-child { color:rgba(255,255,255,0.45); }
           .sa-item .sa-btn { padding:5px 10px; text-transform:none; letter-spacing:0; }
 
+          .sa-thumb { flex:0 0 auto; width:64px; height:36px; background:rgba(0,0,0,0.35) center/cover no-repeat; }
+          .sa-thumb.small { width:36px; height:20px; }
+          .sa-thumbs { display:flex; gap:3px; margin:0 10px 0 auto; }
+
           .sa-dd { position:relative; flex:1; min-width:0; }
           .sa-dd-btn { width:100%; text-align:left; padding:8px 26px 8px 10px; border:none; background:rgba(255,255,255,0.1); color:#fff; font-size:12px; cursor:pointer; position:relative; }
           .sa-dd-btn:hover { background:rgba(255,255,255,0.18); }
@@ -245,6 +249,7 @@ angular.module('beamng.stuff')
               <div class="sa-list">
                 <div class="sa-item" ng-repeat="c in classNames()" ng-class="{sel: c === form.cls, off: classDisabled(c)}" ng-click="pickClass(c)">
                   <span><input type="checkbox" title="Use this class in random picks" ng-checked="!classDisabled(c)" ng-click="toggleClass(c); $event.stopPropagation()" />{{ c }}<span class="sa-tag" ng-if="c === server.fixedClass">every round</span><span class="sa-tag off" ng-if="classDisabled(c)">disabled</span></span>
+                  <span class="sa-thumbs"><span class="sa-thumb small" ng-repeat="car in classCars(c) | limitTo:3" ng-if="carPictures[car.path]" ng-style="carThumb(car.path)"></span></span>
                   <span class="sa-muted">{{ classCars(c).length }} cars</span>
                 </div>
                 <div class="sa-item sa-muted" ng-if="!classNames().length">No classes yet.</div>
@@ -258,14 +263,37 @@ angular.module('beamng.stuff')
               <div class="sa-warn" ng-if="classNames().length && enabledClassCount() === 0">Every class with cars is disabled, so random picks use all of them.</div>
             </div>
 
+            <div class="sa-sec">
+              <h4>Car pictures</h4>
+              <div class="sa-row" ng-if="!(pictureStatus.busy && pictureStatus.cars)">
+                <button class="sa-btn main" ng-disabled="pictureStatus.busy || server.gameRunning || !pictureStatus.carsMissing" ng-click="picturesLua('takeMissingCars()')">{{ pictureStatus.carsMissing ? 'Take ' + pictureStatus.carsMissing + ' missing' : pictureStatus.carsKnown ? 'None missing' : 'Loading...' }}</button>
+                <button class="sa-btn" ng-disabled="pictureStatus.busy || server.gameRunning || !allCars().length" ng-click="ui.confirmRetake = true">Retake all {{ allCars().length }}</button>
+              </div>
+              <div class="sa-warn" style="margin:0 0 6px;" ng-if="ui.confirmRetake && !pictureStatus.busy && !server.gameRunning">
+                <div><b>Are you sure?</b> This takes a new picture of all {{ allCars().length }} cars and replaces the ones they have now.</div>
+                <div class="sa-row" style="margin-top:6px;">
+                  <button class="sa-btn stop" ng-click="retakeAllCars()">Yes, retake all {{ allCars().length }}</button>
+                  <button class="sa-btn" ng-click="ui.confirmRetake = false">Cancel</button>
+                </div>
+              </div>
+              <div class="sa-row" ng-if="pictureStatus.busy && pictureStatus.cars">
+                <button class="sa-btn stop" ng-click="picturesLua('stopCars()')">Stop after this car</button>
+              </div>
+              <div class="sa-row sa-muted" ng-if="pictureStatus.text">{{ pictureStatus.text }}</div>
+              <div class="sa-muted">Shown when players pick a vehicle. Your car changes into each class car for its picture, and changes back at the end.
+                The UI disappears for a moment every time. "Retake all" gives every car the same look, a replaced picture is kept as .jpg.bak.</div>
+            </div>
+
             <div class="sa-sec" ng-if="form.cls && classExists(form.cls)">
               <h4>{{ form.cls }}</h4>
               <div class="sa-list" style="margin-bottom:6px;">
                 <div class="sa-item" ng-repeat="car in classCars(form.cls)" ng-class="{sel: car.path === local.myClassCar}" style="cursor:default; align-items:center;">
-                  <span>{{ car.name }} <span class="sa-muted">&middot; {{ car.model }}</span><span class="sa-tag" ng-if="car.path === local.myClassCar">your car</span></span>
+                  <span class="sa-thumb" style="margin-right:10px;" ng-style="carThumb(car.path)"></span>
+                  <span style="flex:1;">{{ car.name }} <span class="sa-muted">&middot; {{ car.model }}</span><span class="sa-tag" ng-if="car.path === local.myClassCar">your car</span></span>
                   <span style="display:flex; gap:4px;">
                     <button class="sa-btn main" style="flex:none;" ng-if="car.path === local.myClassCar" ng-click="overwriteCar(car)">{{ ui.confirmOverwrite === car.path ? 'Really overwrite?' : 'Overwrite' }}</button>
                     <button class="sa-btn" style="flex:none;" ng-disabled="server.gameRunning" ng-click="classAction('preview', form.cls, car.path)">Try</button>
+                    <button class="sa-btn" style="flex:none;" title="Take the picture of this car again" ng-disabled="pictureStatus.busy || server.gameRunning" ng-click="picturesLua('takeCar(' + luaStr(car.path) + ')')">Picture</button>
                     <button class="sa-btn stop" style="flex:none;" ng-click="classAction('removeCar', form.cls, car.path)">Remove</button>
                   </span>
                 </div>
@@ -360,6 +388,21 @@ angular.module('beamng.stuff')
             </div>
 
             <div class="sa-sec">
+              <h4>4. Pictures</h4>
+              <img ng-if="pictures[form.editArena]" ng-src="{{ pictures[form.editArena] }}" style="display:block; width:100%; max-width:320px; margin-bottom:6px;" />
+              <div class="sa-row sa-muted" ng-if="!pictures[form.editArena] && isExisting(form.editArena)">{{ form.editArena }} has no picture yet.</div>
+              <div class="sa-row">
+                <button class="sa-btn main" ng-disabled="pictureStatus.busy || server.gameRunning || !local.arenas.length" ng-click="picturesLua('takeAll()')">Take pictures of all arenas</button>
+              </div>
+              <div class="sa-row">
+                <button class="sa-btn" ng-disabled="pictureStatus.busy || server.gameRunning || !isExisting(form.editArena)" ng-click="picturesLua('takeOne(' + luaStr(form.editArena) + ')')">Retake {{ form.editArena || '...' }}</button>
+                <button class="sa-btn" ng-disabled="pictureStatus.busy || server.gameRunning || !isExisting(form.editArena)" ng-click="picturesLua('takeFromMyView(' + luaStr(form.editArena) + ')')">Use my current view</button>
+              </div>
+              <div class="sa-row sa-muted" ng-if="pictureStatus.text">{{ pictureStatus.text }}</div>
+              <div class="sa-muted">Shown in the arena vote. Your game loads each arena and takes its picture, the UI disappears for a moment every time. Saving obstacles or goals &amp; spawns retakes the picture of that arena.</div>
+            </div>
+
+            <div class="sa-sec">
               <div class="sa-row">
                 <button class="sa-btn" ng-click="cmd('reload arenas')">Reload arenas from server files</button>
                 <button class="sa-btn" ng-click="hide()">Hide arena</button>
@@ -373,7 +416,7 @@ angular.module('beamng.stuff')
     restrict: 'E',
     link: function (scope) {
       scope.local = { admin: false, arenas: [], sceneGoals: 0, sceneSpawns: 0 };
-      scope.ui = { tab: 'game', dd: false, ddClass: false, confirmDelete: '', confirmOverwrite: '' };
+      scope.ui = { tab: 'game', dd: false, ddClass: false, confirmDelete: '', confirmOverwrite: '', confirmRetake: false };
       scope.server = {};
       scope.settings = { admins: [] };
       scope.settingChecks = {
@@ -539,6 +582,33 @@ angular.module('beamng.stuff')
         scope.cmd('start ' + minutes);
       };
 
+      // ---- pictures ----
+      scope.pictures = {};
+      scope.pictureStatus = { busy: false, text: '' };
+      scope.picturesLua = function (call) { bngApi.engineLua('extensions.SumoPictures.' + call); };
+      scope.$on('sumoArenaPictures', function (_, pictures) {
+        scope.$evalAsync(function () { scope.pictures = pictures || {}; });
+      });
+      scope.carPictures = {};
+      scope.$on('sumoCarPictures', function (_, pictures) { // config path -> path of its picture
+        scope.$evalAsync(function () { scope.carPictures = pictures || {}; });
+      });
+      scope.carThumb = function (path) {
+        return { 'background-image': scope.carPictures[path] ? "url('" + scope.carPictures[path] + "')" : 'none' };
+      };
+      scope.allCars = function () { // a car can be in more than one class
+        const paths = {};
+        scope.classNames().forEach(function (c) { scope.classCars(c).forEach(function (car) { paths[car.path] = true; }); });
+        return Object.keys(paths);
+      };
+      scope.retakeAllCars = function () {
+        scope.ui.confirmRetake = false;
+        scope.picturesLua('takeAllCars()');
+      };
+      scope.$on('sumoPictureStatus', function (_, state) {
+        scope.$evalAsync(function () { scope.pictureStatus = state || {}; });
+      });
+
       scope.pickArena = function (name) { scope.form.editArena = name; };
 
       scope.editArena = function (name) {
@@ -595,6 +665,7 @@ angular.module('beamng.stuff')
       scope.$on('$destroy', function () { $interval.cancel(poll); });
 
       scope.lua('getSumoAdminState(true)');
+      scope.picturesLua('sendToUi()');
     }
   };
 }]);

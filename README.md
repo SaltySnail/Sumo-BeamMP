@@ -15,3 +15,13 @@ Available Commands:
   - `/sumo carstats` / `/sumo carstats Mini Class` / `/sumo carstats reset`
   - `/sumo disable arena Containers` / `/sumo enable arena Containers` / `/sumo enable all arenas`
   - `/sumo disable class Low End` / `/sumo enable class Low End`
+
+Arena pictures:
+  - The arena vote shows a picture of each arena. In the admin menu, go to Arena editor > Pictures and click "Take pictures of all arenas", your game does the rest.
+  - Saving an arena in the arena editor takes its picture again.
+  - Pictures are stored on the server as `Data/arenas/<arena>/picture.jpg`. You can also put your own JPG there (at most 400 KB) and use `/sumo reload arenas`.
+
+Car pictures:
+  - The vehicle selection shows a picture of each class car. In the admin menu, go to Classes > Car pictures: "Take missing" only takes the ones that aren't there yet, "Retake all" replaces every picture so they all have the same look.
+  - Adding a car to a class or overwriting one takes its picture.
+  - Pictures are stored next to the config, `Data/vehicles/bx/Holiday.pc` has `Holiday.jpg`. Your own JPGs work too (at most 400 KB), use `/sumo reload arenas` after changing them. The first picture that gets replaced is kept as `.jpg.bak`.

@@ -18,7 +18,9 @@ function Test-ServerOwnedPath([string]$relativePath) {
     $relativePath -ieq 'Server\Sumo\Data\allowedConfigs.json' -or
     # arenas and classes disabled in the admin menu
     $relativePath -ieq 'Server\Sumo\Data\disabled.json' -or
-    $relativePath -ilike 'Server\Sumo\Data\vehicles\*.pc'
+    $relativePath -ilike 'Server\Sumo\Data\vehicles\*.pc' -or
+    # car pictures taken from the admin menu
+    $relativePath -ilike 'Server\Sumo\Data\vehicles\*.jpg'
 }
 
 $ErrorActionPreference = 'Stop'

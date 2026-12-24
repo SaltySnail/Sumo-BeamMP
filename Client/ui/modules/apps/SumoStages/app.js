@@ -29,9 +29,11 @@ angular.module('beamng.apps')
         .ss-card.ss-mine { border-color:#f5a623; background:rgba(245,166,35,0.16); }
         .ss-badge { position:absolute; top:8px; right:8px; background:#f5a623; color:#111; font-size:11px; font-weight:900;
           letter-spacing:1px; padding:3px 7px; text-transform:uppercase; }
-        .ss-arena { flex:1 1 220px; min-height:150px; padding:18px; display:flex; flex-direction:column; }
+        .ss-arena { flex:1 1 220px; display:flex; flex-direction:column; }
+        .ss-arena .ss-preview { height:auto; aspect-ratio:16/9; }
+        .ss-arena-body { padding:14px 18px 16px; flex:1; display:flex; flex-direction:column; }
         .ss-arena.ss-leading .ss-votebar > div { background:#4cd964; }
-        .ss-arena-name { font-size:26px; font-weight:900; text-transform:uppercase; flex:1; word-break:break-word; }
+        .ss-arena-name { font-size:22px; font-weight:900; text-transform:uppercase; flex:1; word-break:break-word; }
         .ss-votebar { height:8px; background:rgba(255,255,255,0.12); margin:12px 0 8px; }
         .ss-votebar > div { height:100%; background:#f5a623; transition:width 0.3s; }
         .ss-card-foot { font-size:14px; opacity:0.85; }
@@ -79,9 +81,14 @@ angular.module('beamng.apps')
           <div class="ss-card ss-arena" ng-repeat="opt in arenaOptions"
                ng-class="{'ss-mine': opt.mine, 'ss-leading': opt.leading}" ng-click="voteArena(opt.index)">
             <div class="ss-badge" ng-if="opt.mine">Your vote</div>
-            <div class="ss-arena-name">{{opt.name}}</div>
-            <div class="ss-votebar"><div ng-style="{width: (opt.share * 100) + '%'}"></div></div>
-            <div class="ss-card-foot">{{opt.votes}} vote{{opt.votes === 1 ? '' : 's'}}</div>
+            <div class="ss-preview" ng-style="opt.picture ? {'background-image': 'url(\\'' + opt.picture + '\\')'} : {}">
+              <span ng-if="!opt.picture">{{opt.name.charAt(0)}}</span>
+            </div>
+            <div class="ss-arena-body">
+              <div class="ss-arena-name">{{opt.name}}</div>
+              <div class="ss-votebar"><div ng-style="{width: (opt.share * 100) + '%'}"></div></div>
+              <div class="ss-card-foot">{{opt.votes}} vote{{opt.votes === 1 ? '' : 's'}}</div>
+            </div>
           </div>
         </div>
         <div class="ss-hint">Click an arena to vote, you can change your vote until the timer runs out. Ties are decided randomly.</div>
@@ -151,6 +158,8 @@ angular.module('beamng.apps')
       scope.stage = {name: 'idle'};
       scope.spectator = {active: false};
       scope.me = '';
+      scope.pictures = {};
+      scope.carPictures = {};
       scope.hover = null;
 
       function asArray(value) {
@@ -186,6 +195,7 @@ angular.module('beamng.apps')
             return {
               index: i + 1,
               name: name,
+              picture: scope.pictures[name],
               votes: count,
               share: total ? count / total : 0,
               mine: votes[scope.me] === i + 1,
@@ -199,6 +209,7 @@ angular.module('beamng.apps')
           const players = asArray(stage.players);
           scope.vehicleOptions = asArray(stage.options).map((opt, i) => Object.assign({}, opt, {
             index: i + 1,
+            preview: scope.carPictures[opt.path] || opt.preview, // without its own picture: the game's one of the model
             mine: picks[scope.me] === i + 1,
             pickers: Object.keys(picks).filter(name => picks[name] === i + 1).sort()
           }));
@@ -216,6 +227,20 @@ angular.module('beamng.apps')
           scope.stage = data.stage || {name: 'idle'};
           scope.spectator = data.spectator || {active: false};
           scope.me = data.me || '';
+          refresh();
+        });
+      });
+
+      scope.$on('sumoArenaPictures', function (event, pictures) { // arena name -> path of its picture
+        scope.$evalAsync(function () {
+          scope.pictures = asMap(pictures);
+          refresh();
+        });
+      });
+
+      scope.$on('sumoCarPictures', function (event, pictures) { // config path -> path of its picture
+        scope.$evalAsync(function () {
+          scope.carPictures = asMap(pictures);
           refresh();
         });
       });
@@ -249,6 +274,7 @@ angular.module('beamng.apps')
       };
 
       bngApi.engineLua('extensions.Sumo.requestSumoStageUi()');
+      bngApi.engineLua('extensions.SumoPictures.sendToUi()');
     }
   };
 }]);
