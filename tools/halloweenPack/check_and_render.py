@@ -117,7 +117,7 @@ def load(shape):
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
-verts, faces, triggers, lights = [], [], [], []
+verts, faces, triggers, lights, placed = [], [], [], [], []
 low, high = Vector((1e9,) * 3), Vector((-1e9,) * 3)
 for entry in (json.loads(l) for l in (DATA / "arenas" / ARENA / "obstacles.prefab.json").read_text().splitlines()):
     if entry["class"] == "BeamNGTrigger":
@@ -143,6 +143,7 @@ for entry in (json.loads(l) for l in (DATA / "arenas" / ARENA / "obstacles.prefa
     if not collision:
         fail(f"{entry['shapeName']} is solid but has no collision mesh")
         continue
+    placed.append((entry["shapeName"], matrix))
     offset = len(verts)
     verts += [matrix @ v.co for v in collision.vertices]
     faces += [[offset + i for i in p.vertices] for p in collision.polygons]
@@ -265,6 +266,22 @@ def push_off(label, start, out, z, reach):
     fail(f"{label}: no way down within {reach} m")
 
 
+def check_bridges(*names):
+    """A car can be pushed off both sides of these, all along the middle part"""
+    before = len(problems)
+    for shape, matrix in placed:
+        if Path(shape).stem not in names:
+            continue
+        reach = max(v.co.x for v in models[shape][1].vertices)
+        for k in range(-3, 4):
+            for s in (-1, 1):
+                spot = matrix @ Vector((reach * 0.2 * k, 0, 0))
+                out = (matrix.to_3x3() @ Vector((0, s, 0))).normalized()
+                z = ground(spot.x, spot.y, spot.z + 4)
+                push_off(f"{Path(shape).stem} at {spot.x:.0f}, {spot.y:.0f}, side {s}", spot, out, z, 6)
+    print(f"BRIDGES {len(problems) - before} places to get stuck")
+
+
 def line(*corners):
     path = []
     for a, b in zip(corners, corners[1:]):
@@ -368,6 +385,7 @@ def jack_o_lantern():
 
 
 def witch_cauldron():
+    check_bridges("hwPlankBridge")
     drive("around the rim", ring(32))
     for k in range(3):
         drive(f"rim {k} to the lid", line(polar(120 * k, 34), polar(120 * k, 3)))
@@ -421,6 +439,7 @@ def bone_serpent():
 
 
 def mad_lab():
+    check_bridges("hwCatwalk", "hwLabBridge")
     up, d = S.LAB_UP, S.LAB_AT
     drive("around the brain", ring(11.5))
     for k in range(6):

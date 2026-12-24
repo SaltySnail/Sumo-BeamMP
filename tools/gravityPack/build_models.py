@@ -48,26 +48,38 @@ def both(m, c, method, *args, **kw):
 
 # ---------------------------------------------------------------- shared pieces
 
+# across the edge of a road: (distance from the edge, height), a lip that warns you but lets a pushed car slide off
+LIP = [(1.9, 0), (1.3, 0.06), (0.8, 0.15), (0.5, 0.18), (0.25, 0.15), (0.1, 0.05), (0, -0.12)]
+
+
+def road(m, c, xs, top, w, below, reach, deck, rail, paint, uv):
+    """A bridge in one piece with its lips, so nothing flickers or catches cars. below: the underside, from the left edge
+    to the right. The lips fade out before reach, and are painted up to `paint` from the edge"""
+    rings = []
+    for x in xs:
+        k = max(0, min(1, (reach - abs(x)) / 2.5))
+        k = k * k * (3 - 2 * k)
+        side = [(w - d, h * k if h > 0 else h) for d, h in LIP]
+        outline = below + side[::-1] + [(-y, h) for y, h in side]
+        rings.append([(x, y, top(x) + h) for y, h in outline])
+    slopes = [rail if d <= paint else deck for d, _ in LIP[:-1]]
+    m.loft(rings, [deck] * (len(below) - 1) + [rail] + slopes[::-1] + [deck] + slopes + [rail], uv=uv)
+    c.loft(rings, deck)
+
+
 def bridge(name, length, rise, deck, rail, width=6.4, posts=None, uv=3.2):
     """A bridge along x, arched up or (negative rise) sagging. The last 4 m are level
     and lie 1.5 cm low, so they tuck in under the edges"""
     m, c = Mesh(), Mesh()
-    steps = int(length)
+    steps = int(length * 2)
 
     def top(x):
         return rise * (1 + cos(pi * min(1, abs(x) / (length / 2 - 4)))) / 2 - 0.015
 
-    def strip(mesh, reach, y0, y1, bottom, high, mat):
-        xs = [-reach + 2 * reach * i / steps for i in range(steps + 1)]
-        mesh.loft([[(x, y0, top(x) + bottom), (x, y1, top(x) + bottom), (x, y1, top(x) + high), (x, y0, top(x) + high)] for x in xs], mat, uv=uv)
-
-    both(m, c, "loft", [[(x, y, top(x) + z) for y, z in ((-width / 2, -0.45), (width / 2, -0.45), (width / 2, 0), (-width / 2, 0))]
-                        for x in (-length / 2 + length * i / steps for i in range(steps + 1))], deck, uv=uv)
-    reach = length / 2 - 1.8
+    w, reach = width / 2, length / 2 - 1.8
+    road(m, c, [-length / 2 + length * i / steps for i in range(steps + 1)], top, w, [(-w, -0.45), (w, -0.45)], reach, deck, rail, 0.8, uv)
     for s in (-1, 1):
-        y = s * (width / 2 - 0.15)
-        strip(m, reach, *sorted((y - s * 0.15, y + s * 0.19)), -0.5, 0.32, rail)  # sticks out 4 cm, in line with the deck it would flicker
-        strip(c, reach, y - 0.15, y + 0.15, -0.5, 0.32, deck)
+        y = s * (w - 0.15)
         if posts:
             count = max(2, round(2 * reach / 5))
             xs = [-reach + 2 * reach * i / count for i in range(count + 1)]
