@@ -448,6 +448,8 @@ function onInit()
 	MP.RegisterEvent("requestSumoCarPicture", "requestSumoCarPicture")
 	MP.RegisterEvent("requestSumoPictureLists", "requestSumoPictureLists")
 	MP.RegisterEvent("requestSumoPictureCar", "requestSumoPictureCar")
+	MP.RegisterEvent("sumoClearArenaForPicture", "sumoClearArenaForPicture")
+	MP.RegisterEvent("sumoArenaPicturesDone", "sumoArenaPicturesDone")
 	MP.RegisterEvent("sumoAdminCommand", "sumoAdminCommand")
 	MP.RegisterEvent("requestSumoAdminState", "requestSumoAdminState")
 	MP.RegisterEvent("sumoClassAction", "sumoClassAction")
@@ -2303,6 +2305,16 @@ function requestSumoPictureObstacles(playerID, arenaName) -- an admin is about t
 	sendSumoObstacles(playerID, arenaName, "sumoPictureObstacles")
 end
 
+function sumoClearArenaForPicture(playerID, arenaName) -- every game moves its own cars out of the picture
+	if not canEditSumoArenas(playerID) or gameState.gameRunning then return end
+	MP.TriggerClientEvent(-1, "sumoClearArenaForPicture", arenaName)
+end
+
+function sumoArenaPicturesDone(playerID) -- and puts them back
+	if not isSumoAdmin(playerID) then return end
+	MP.TriggerClientEvent(-1, "sumoArenaPicturesDone", "nil")
+end
+
 function retakeSumoArenaPicture(playerID, arenaName) -- after an edit, by the game of the admin that made it
 	if gameState.gameRunning or not arenaData[arenaName] or not readSumoObstacles(arenaName) then return end
 	MP.TriggerClientEvent(playerID, "retakeSumoArenaPicture", arenaName)
@@ -2885,6 +2897,8 @@ M.sumoSaveCarPicture = sumoSaveCarPicture
 M.requestSumoCarPicture = requestSumoCarPicture
 M.requestSumoPictureLists = requestSumoPictureLists
 M.requestSumoPictureCar = requestSumoPictureCar
+M.sumoClearArenaForPicture = sumoClearArenaForPicture
+M.sumoArenaPicturesDone = sumoArenaPicturesDone
 M.loadSumoArenas = loadSumoArenas
 M.loadScores = loadScores
 M.saveScores = saveScores
