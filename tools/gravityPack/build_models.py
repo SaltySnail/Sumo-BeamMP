@@ -66,7 +66,7 @@ def bridge(name, length, rise, deck, rail, width=6.4, posts=None, uv=3.2):
     reach = length / 2 - 1.8
     for s in (-1, 1):
         y = s * (width / 2 - 0.15)
-        strip(m, reach, y - 0.15, y + 0.15, -0.5, 0.32, rail)
+        strip(m, reach, *sorted((y - s * 0.15, y + s * 0.19)), -0.5, 0.32, rail)  # sticks out 4 cm, in line with the deck it would flicker
         strip(c, reach, y - 0.15, y + 0.15, -0.5, 0.32, deck)
         if posts:
             count = max(2, round(2 * reach / 5))
@@ -697,7 +697,7 @@ def galleon():
             m.loft(band(-0.6, 0.85, 0.12, 0.35), "ga_hull", uv=3)
             m.loft(band(0.85, 1.0, 0.2, 0.5), "ga_brass", uv=3)
             c.loft(band(-0.6, 1.0, 0.12, 0.35), "ga_hull")
-        m.loft([[(x, s * half(x) * 1.035, z) for z in (-1.75, -1.45)] + [(x, s * half(x) * 0.98, z) for z in (-1.45, -1.75)] for x in xs], "ga_brass")
+        m.loft([[(x, s * half(x) * 1.035, z) for z in (-1.75, -1.45)] + [(x, s * half(x) * 0.98, z) for z in (-1.45, -1.75)] for x in (x * 1.002 for x in xs)], "ga_brass")
         for x in (-15, -10.5, -6, 6, 10.5, 15):  # gun ports
             w = half(x)
             m.box((x, s * w * 1.0, -2.6), (1.5, 0.7, 1.2), "ga_dark")
