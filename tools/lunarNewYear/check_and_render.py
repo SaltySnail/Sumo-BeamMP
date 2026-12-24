@@ -292,8 +292,16 @@ def lantern_temple():
 def dragon_ring():
     objects, tree = build("DragonRing")
     check("DragonRing", tree)
-    # past the top of the skull (346 degrees) up to the tip of the tail it is the dragon's face, not a road
-    ledges(tree, "DragonRing", 41, lambda x, y: x > 28 and 345.3 < degrees(atan2(y, x)) % 360 < 359.9)
+
+    def no_road(x, y):
+        r, a = (x * x + y * y) ** 0.5, degrees(atan2(y, x)) % 360
+        if r > 28 and 345.3 < a < 359.9:  # past the top of the skull up to the tip of the tail: the dragon's face
+            return True
+        # the far ends of the aprons beside the bridges: narrow, and lower than the edge they lie against
+        aside = radians(min(abs(a - t) for t in (67.5, 157.5, 202.5, 292.5))) * r - 3.05
+        return 12.7 < r < 31.6 and aside > 2
+
+    ledges(tree, "DragonRing", 41, no_road)
     arc = [Vector((36 * cos(t), 36 * sin(t), 0)) for t in (radians(23 + 0.15 * i) for i in range(int(314 / 0.15)))]
     drive(tree, "DragonRing", "along the dragon", arc)
     for t in (67.5, 157.5, 202.5, 292.5):
