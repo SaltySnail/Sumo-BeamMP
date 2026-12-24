@@ -64,7 +64,11 @@ angular.module('beamng.apps')
         .ss-spec-foot { display:flex; align-items:center; justify-content:center; gap:14px; font-size:14px; }
         .ss-button { background:rgba(255,255,255,0.12); border:none; color:#fff; padding:5px 12px; cursor:pointer; font-size:13px; }
         .ss-button:hover { background:rgba(255,255,255,0.25); }
-        .ss-spec-foot label { cursor:pointer; display:flex; align-items:center; gap:6px; }
+        .ss-toggle { cursor:pointer; display:flex; align-items:center; gap:8px; }
+        .ss-switch { flex:0 0 40px; height:22px; border-radius:11px; background:rgba(255,255,255,0.2); position:relative; transition:background 0.15s; }
+        .ss-switch:after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left 0.15s; }
+        .ss-toggle.on .ss-switch { background:#f5a623; }
+        .ss-toggle.on .ss-switch:after { left:21px; }
       </style>
 
       <!-- Arena vote -->
@@ -145,9 +149,10 @@ angular.module('beamng.apps')
           <span>{{spectator.aliveCount}} of {{spectator.total}} alive</span>
           <button class="ss-button" ng-if="spectator.target" ng-click="freeCam()">Free camera</button>
           <span ng-if="!spectator.inRound && spectator.pickToJoin">Pick a car before the next round to join</span>
-          <label ng-if="!spectator.inRound && !spectator.pickToJoin">
-            <input type="checkbox" ng-checked="spectator.joinNextRound" ng-click="toggleJoinNextRound()"> Join next round
-          </label>
+          <div class="ss-toggle" ng-if="!spectator.inRound && !spectator.pickToJoin" ng-class="{on: spectator.joinNextRound}" ng-click="toggleJoinNextRound()">
+            <span>Join next round</span>
+            <div class="ss-switch"></div>
+          </div>
         </div>
       </div>
     </div>
