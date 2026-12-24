@@ -545,5 +545,46 @@
     ],
     "translucentBlendOp": "None",
     "version": 1.5
+  },
+  "sumo_safezone": {
+    "name": "sumo_safezone",
+    "mapTo": "sumo_safezone",
+    "class": "Material",
+    "Stages": [
+      {
+        "animFlags": 1,
+        "baseColorFactor": [
+          0.25,
+          0.25,
+          0.25,
+          1
+        ],
+        "baseColorMap": "/art/SumoMaterials/sumo_safezone_b.png",
+        "emissive": true,
+        "emissiveFactor": [
+          1,
+          1,
+          1
+        ],
+        "emissiveIgnoreExposure": true,
+        "emissiveIntensityNits": 5,
+        "emissiveMap": "/art/SumoMaterials/sumo_safezone_b.png",
+        "opacityFactor": 0.8,
+        "opacityMap": "/art/SumoMaterials/sumo_safezone_o.png",
+        "roughnessFactor": 1,
+        "scrollDir": [
+          1,
+          0
+        ],
+        "scrollSpeed": 0.015
+      },
+      {},
+      {},
+      {}
+    ],
+    "castShadows": false,
+    "doubleSided": true,
+    "translucent": true,
+    "version": 1.5
   }
 }
