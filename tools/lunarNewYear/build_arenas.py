@@ -11,6 +11,7 @@ from pathlib import Path
 DATA = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "Server/Sumo/Data"
 CX, CY, CZ = -106.7, 230.6, 435.0  # same place in the sky as the Christmas arenas
 ART = "/art/LunarNewYearAssets/"
+HUMP, SADDLE = 1.2, 6.2  # shape of the dragon's back, see build_models.py
 
 
 class Arena:
@@ -105,12 +106,12 @@ def dragon_ring():
         t = radians(first + 45 * k)
         a.goal(cos(t) * ring, sin(t) * ring)
     for t in (90, 270):  # on top of a hump
-        a.goal(cos(radians(t)) * ring, sin(radians(t)) * ring, 1.5)
+        a.goal(cos(radians(t)) * ring, sin(radians(t)) * ring, HUMP)
     # around the ring, following the dragon; between the bridges and off the steepest bits
     for k in range(10):
         t = 36 + 32 * k
-        local = ((t - first) % 45) / 45
-        z = 1.5 * (1 - cos(2 * pi * local)) / 2
+        local = min(1, max(0, ((t - first) % 45 - SADDLE) / (45 - 2 * SADDLE)))
+        z = HUMP * (1 - cos(2 * pi * local)) / 2
         a.spawn(cos(radians(t)) * ring, sin(radians(t)) * ring, t + 90, z)
     for t in (0, 180):
         a.spawn(cos(radians(t)) * 7, sin(radians(t)) * 7, t + 180)
