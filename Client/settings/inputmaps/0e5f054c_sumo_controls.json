@@ -1,0 +1,9 @@
+{
+  "bindings": [
+    {"action": "SumoSelectorUp", "control": "upov"},
+    {"action": "SumoSelectorDown", "control": "dpov"},
+    {"action": "SumoSelectorLeft", "control": "lpov"},
+    {"action": "SumoSelectorRight", "control": "rpov"},
+    {"action": "SumoSelectorSelect", "control": "button1"}
+  ]
+}

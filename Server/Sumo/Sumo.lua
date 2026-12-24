@@ -37,9 +37,9 @@ gameState.safezoneEndAlarm = true
 gameState.randomVehicleCountdown = 0
 
 local roundLength = 5*60 -- length of the game in seconds
-local safezoneLength = 30
-local goalTime = 30 --TODO make it work with a higher goalTime than 30s
-local goalEndTime = -10000
+-- Seconds a safezone lasts, for arenas without a "safezoneTime" in arenas.json. The goals shrink to 0.7 times their size per this many seconds.
+local DEFAULT_SAFEZONE_TIME = 30
+local MIN_SAFEZONE_TIME, MAX_SAFEZONE_TIME = 10, 120
 local defaultRedFadeDistance = 100 -- the distance between a flag carrier and someone that doesn't have the flag, where the screen of the flag carrier will turn red
 local defaultColorPulse = true -- if the car color should pulse between the car color and blue
 local defaultFlagTint = true -- if the infecor should have a blue tint
@@ -65,6 +65,7 @@ local fixedClass = "" -- class every round uses, empty for a random class each r
 local disabledArenas = {} -- arena name -> true, skipped by random arena picks and votes (Data/disabled.json)
 local disabledClasses = {} -- class name -> true, skipped by random class picks (Data/disabled.json)
 local crowns = true -- gold, silver and bronze crowns on the cars of the 3 players with the highest total score (settings.json "crowns")
+local safezoneArrow = true -- the 3D arrow above your car that points at the safezone, for everyone (settings.json "safezoneArrow")
 local classSettings = {} -- class name -> options of that class, like {crowns = false} (Data/classSettings.json)
 local amountOfSpawnsOnArena = {}
 local playerJoinsNextRound = {}
@@ -75,7 +76,8 @@ local bannedPlayers = {}
 local waitingForVehiclesToSpawn = false
 local vehicleSpawnWaitTime = 0
 local MAX_VEHICLE_SPAWN_WAIT_TIME = 60 -- if after 60 seconds it still didn't spawn your car, stop waiting and remove player from round
-local waitingForVehicleOf = {}
+local waitingForVehicleOf = {} -- player name -> true
+local tooLateForRound = {} -- player name -> true, their car took too long
 local vehicleSelection = false -- with randomVehicles: let players pick a vehicle of the random class before the round
 local vehicleSelectionTime = 20 -- seconds
 local arenaVoting = false -- with autoStart: let players vote for the next arena while waiting for the next round
@@ -93,6 +95,13 @@ local adminPassword = "" -- players can make themselves admin with "/sumo admin 
 local sessionAdmins = {} -- player names that became admin with the password, until the server restarts
 local failedAdminLogins = {} -- player name -> wrong password count
 local MAX_FAILED_ADMIN_LOGINS = 5
+-- The referee judges players by the positions the server has (SumoReferee.lua), settings.json "referee":
+-- "off", "log" (the clients still decide, differences are printed) or "enforce" (the server decides, clients are ignored)
+local REFEREE_MODES = {off = true, log = true, enforce = true}
+local refereeMode = "log"
+local refereeStates = {} -- player name -> what the referee knows about them this round
+local refereeBounds = {} -- out of bounds boxes of the arena of this round
+local refereeZone = nil -- the safezone the clients currently show
 -- Hot reload: the Data files are read again every few seconds (they are small) and applied when their contents changed.
 -- The last contents are remembered here, so files the server writes itself don't count as edits.
 local DATA_FILE_CHECK_INTERVAL = 2 -- seconds
@@ -200,12 +209,44 @@ local function writeDisabled()
 	return true
 end
 
+-- Messages to players --------------------------------------------------------------------------------
+-- The chat is for the players: only the answer to a /sumo command somebody typed goes there, to that player.
+local answerInChat = false -- true while a typed command runs
+
+local function runChatCommand(command, ...)
+	answerInChat = true
+	local ok, err = pcall(command, ...)
+	answerInChat = false
+	if not ok then error(err, 0) end
+end
+
+-- tells one player something: in chat when they typed a command, as a pop-up otherwise (admin menu, joining, ...)
+-- kind: "info" (default) or "error"
+function replySumo(playerID, message, kind)
+	if answerInChat then
+		MP.SendChatMessage(playerID, message)
+	else
+		MP.TriggerClientEvent(playerID, "sumoNotify", Util.JsonEncode({message = message, kind = kind or "info"}))
+	end
+end
+
+-- shows a short line below the status bar of every player
+function sendSumoNews(text)
+	MP.TriggerClientEvent(-1, "sumoNews", Util.JsonEncode({text = text}))
+end
+
+-- what the status bar counts down to outside of the game state, sent every second while it lasts:
+-- {kind = "nextRound", timeLeft}, {kind = "players", needed} or {kind = "waiting", names, timeLeft}
+function sendSumoStatus(status)
+	MP.TriggerClientEvent(-1, "setSumoStatus", Util.JsonEncode(status))
+end
+
 local function saveDisabled(playerID, message)
 	if not writeDisabled() then
-		MP.SendChatMessage(playerID, "Couldn't write disabled.json on the server.")
+		replySumo(playerID, "Couldn't write disabled.json on the server.", "error")
 		return
 	end
-	MP.SendChatMessage(playerID, message)
+	replySumo(playerID, message)
 end
 
 -- the arenas random picks and votes may use; every arena when all of them are disabled
@@ -273,6 +314,11 @@ function sendSumoCrowns(playerID, totalScore, leavingPlayer)
 	MP.TriggerClientEvent(playerID, "setSumoCrowns", Util.JsonEncode({enabled = sumoCrownsEnabled(), scores = scores}))
 end
 
+-- Tells a player (or everyone, -1) whether the 3D arrow to the safezone is shown.
+function sendSafezoneArrow(playerID)
+	MP.TriggerClientEvent(playerID, "setSafezoneArrow", tostring(safezoneArrow))
+end
+
 -- Level data (goals, spawns and obstacles) lives on the server, so arenas can be edited live without rebuilding the client mod.
 -- goals & spawns: Data/arenas.json, obstacles: Data/arenas/<arena>/obstacles.prefab.json (BeamNG prefab format, one object per line)
 local function isValidArenaName(name)
@@ -300,6 +346,17 @@ function sendSumoObstacles(playerID, arenaName, eventName, editorName)
 		return
 	end
 	MP.TriggerClientEvent(playerID, eventName or "spawnSumoObstacles", Util.JsonEncode({arena = arenaName, prefab = contents, editor = editorName or ""}))
+end
+
+local function cleanSafezoneTime(value) -- whole seconds within the limits, or nil when it isn't a number
+	value = tonumber(value)
+	if not value or value ~= value then return nil end
+	return floor(math.max(MIN_SAFEZONE_TIME, math.min(MAX_SAFEZONE_TIME, value)))
+end
+
+local function arenaSafezoneTime(arenaName)
+	local data = arenaData[arenaName]
+	return data and cleanSafezoneTime(data.safezoneTime) or DEFAULT_SAFEZONE_TIME
 end
 
 function loadSumoArenas() -- (re)reads arenas.json, returns the raw file contents
@@ -367,39 +424,42 @@ local function sumoAdminLogin(playerID, password)
 	local name = MP.GetPlayerName(playerID)
 	if isSumoAdmin(playerID) then
 		sendSumoAdminStatus(playerID, true)
-		MP.SendChatMessage(playerID, "You are an admin, press ctrl+shift+s to open or close the admin menu.")
+		replySumo(playerID, "You are an admin, press ctrl+shift+s to open or close the admin menu.")
 		return
 	end
 	if adminPassword == "" then
-		MP.SendChatMessage(playerID, "This server only allows the admins in its settings.json, ask one of them to add you.")
+		replySumo(playerID, "This server only allows the admins in its settings.json, ask one of them to add you.", "error")
 		return
 	end
 	if (failedAdminLogins[name] or 0) >= MAX_FAILED_ADMIN_LOGINS then
-		MP.SendChatMessage(playerID, "Too many wrong admin passwords, ask an admin or restart the server.")
+		replySumo(playerID, "Too many wrong admin passwords, ask an admin or restart the server.", "error")
 		return
 	end
 	if password ~= adminPassword then
 		failedAdminLogins[name] = (failedAdminLogins[name] or 0) + 1
 		print(name .. " used a wrong admin password (" .. failedAdminLogins[name] .. "/" .. MAX_FAILED_ADMIN_LOGINS .. ")")
-		MP.SendChatMessage(playerID, "Wrong admin password.")
+		replySumo(playerID, "Wrong admin password.", "error")
 		return
 	end
 	sessionAdmins[name] = true
 	failedAdminLogins[name] = nil
 	print(name .. " is now a sumo admin")
-	MP.SendChatMessage(playerID, "You are now an admin until the server restarts, press ctrl+shift+s to open or close the admin menu.")
+	replySumo(playerID, "You are now an admin until the server restarts, press ctrl+shift+s to open or close the admin menu.")
 	sendSumoAdminStatus(playerID, true)
 end
 
 local function canEditSumoArenas(playerID)
 	if isSumoAdmin(playerID) then return true end
-	MP.SendChatMessage(playerID, "Only admins can edit arenas on this server.")
+	replySumo(playerID, "Only admins can edit arenas on this server.", "error")
 	return false
 end
 
 --called whenever the extension is loaded
 function onInit()
   MP.RegisterEvent("requestSumoGameState","requestSumoGameState")
+	MP.CancelEventTimer("sumoReferee")
+	MP.CreateEventTimer("sumoReferee", floor(SumoReferee.CHECK_INTERVAL * 1000))
+	MP.RegisterEvent("sumoReferee", "sumoRefereeTick")
   MP.RegisterEvent("sumo","sumo")
   MP.RegisterEvent("SUMO","SUMO")
   MP.TriggerClientEventJson(-1, "receiveSumoGameState", gameState)
@@ -413,9 +473,7 @@ function onInit()
 	MP.RegisterEvent("onChatMessage", "onChatMessage")
 	-- MP.RegisterEvent("setSumoLevelName", "setSumoLevelName")
 	MP.RegisterEvent("onSumoGoal", "onSumoGoal")
-	MP.RegisterEvent("setSumoArenaNames", "setSumoArenaNames")
 	-- MP.RegisterEvent("setSumoLevels", "setSumoLevels")
-	MP.RegisterEvent("setSumoGoalCount", "setSumoGoalCount")
 	MP.RegisterEvent("markSumoVehicleToExplode", "markSumoVehicleToExplode")
 	MP.RegisterEvent("unmarkSumoVehicleToExplode", "unmarkSumoVehicleToExplode")
 	MP.RegisterEvent("onSumoPlayerExplode", "onSumoPlayerExplode")
@@ -445,6 +503,7 @@ function onInit()
 	MP.RegisterEvent("sumoArenaPicturesDone", "sumoArenaPicturesDone")
 	MP.RegisterEvent("sumoAdminCommand", "sumoAdminCommand")
 	MP.RegisterEvent("requestSumoAdminState", "requestSumoAdminState")
+	MP.RegisterEvent("requestSumoAdminScores", "requestSumoAdminScores")
 	MP.RegisterEvent("sumoClassAction", "sumoClassAction")
 	MP.RegisterEvent("sumoSaveClassCar", "sumoSaveClassCar")
 	MP.RegisterEvent("sumoSaveSettings", "sumoSaveSettings")
@@ -463,112 +522,7 @@ function onInit()
 	math.randomseed(os.time())
 end
 
-function seconds_to_days_hours_minutes_seconds(total_seconds) --modified code from https://stackoverflow.com/questions/45364628/lua-4-script-to-convert-seconds-elapsed-to-days-hours-minutes-seconds
-    local time_days     = floor(total_seconds / 86400)
-    local time_hours    = floor(mod(total_seconds, 86400) / 3600)
-    local time_minutes  = floor(mod(total_seconds, 3600) / 60)
-    local time_seconds  = floor(mod(total_seconds, 60))
-
-	if time_days == 0 then
-		time_days = nil
-	end
-    if time_hours == 0 then
-        time_hours = nil
-    end
-	if time_minutes == 0 then
-		time_minutes = nil
-	end
-	if time_seconds == 0 then
-		time_seconds = nil
-	end
-    return time_days ,time_hours , time_minutes , time_seconds
-end
-
 function sumoGameStarting()
-	local days, hours , minutes , seconds = seconds_to_days_hours_minutes_seconds(roundLength)
-	local amount = 0
-	if days then
-		amount = amount + 1
-	end
-	if hours then
-		amount = amount + 1
-	end
-	if minutes then
-		amount = amount + 1
-	end
-	if seconds then
-		amount = amount + 1
-	end
-	if days then
-		amount = amount - 1
-		if days == 1 then
-			if amount > 1 then
-				days = ""..days.." day, "
-			elseif amount == 1 then
-				days = ""..days.." day and "
-			elseif amount == 0 then
-				days = ""..days.." day "
-			end
-		else
-			if amount > 1 then
-				days = ""..days.." days, "
-			elseif amount == 1 then
-				days = ""..days.." days and "
-			elseif amount == 0 then
-				days = ""..days.." days "
-			end
-		end
-	end
-	if hours then
-		amount = amount - 1
-		if hours == 1 then
-			if amount > 1 then
-				hours = ""..hours.." hour, "
-			elseif amount == 1 then
-				hours = ""..hours.." hour and "
-			elseif amount == 0 then
-				hours = ""..hours.." hour "
-			end
-		else
-			if amount > 1 then
-				hours = ""..hours.." hours, "
-			elseif amount == 1 then
-				hours = ""..hours.." hours and "
-			elseif amount == 0 then
-				hours = ""..hours.." hours "
-			end
-		end
-	end
-	if minutes then
-		amount = amount - 1
-		if minutes == 1 then
-			if amount > 1 then
-				minutes = ""..minutes.." minute, "
-			elseif amount == 1 then
-				minutes = ""..minutes.." minute and "
-			elseif amount == 0 then
-				minutes = ""..minutes.." minute "
-			end
-		else
-			if amount > 1 then
-				minutes = ""..minutes.." minutes, "
-			elseif amount == 1 then
-				minutes = ""..minutes.." minutes and "
-			elseif amount == 0 then
-				minutes = ""..minutes.." minutes "
-			end
-		end
-	end
-	if seconds then
-		if seconds == 1 then
-			seconds = ""..seconds.." second "
-		else
-			seconds = ""..seconds.." seconds "
-		end
-	end
-
-	goalEndTime = goalTime
-	MP.SendChatMessage(-1,"Sumo game started, you have to survive for "..(days or "")..""..(hours or "")..""..(minutes or "")..""..(seconds or "").."")
 end
 
 function compareTable(gameState,tempTable,laststate)
@@ -652,7 +606,22 @@ local function joinsSumoPickRound(ID, Name)
 	return hasPickedSumoVehicle(ID, Name) or hasSumoVehicle(ID)
 end
 
+local function stopWaitingForVehicleOf(name) -- the round goes on once nobody is left to wait for
+	waitingForVehicleOf[name] = nil
+	if next(waitingForVehicleOf) == nil then
+		waitingForVehiclesToSpawn = false
+		vehicleSpawnWaitTime = 0
+	end
+end
+
+local function stopWaitingForVehicles()
+	waitingForVehicleOf = {}
+	waitingForVehiclesToSpawn = false
+	vehicleSpawnWaitTime = 0
+end
+
 local function isInSumoRound(ID, Name) -- during a round
+	if tooLateForRound[Name] then return false end
 	if not gameState.pickToJoin then return isSumoSignedUp(ID, Name) end
 	return MP.IsPlayerConnected(ID) and gameState.players[Name] ~= nil
 end
@@ -765,14 +734,13 @@ function startSumoVehicleSelect()
 		players = getSumoPlayerNames(),
 		withCar = getSumoPlayerNames(hasSumoVehicle) -- in without a pick
 	})
-	MP.SendChatMessage(-1, "Pick a car to join the round! This round's class is " .. class .. ". Already have a car? Then you get a random one if you don't pick.")
 end
 
 local function cancelSumoVehicleSelect(message)
 	classPreselected = false
 	vehicleChoices = {}
 	setSumoStage("idle")
-	MP.SendChatMessage(-1, message)
+	sendSumoNews(message)
 end
 
 local function tickSumoVehicleSelect()
@@ -859,9 +827,9 @@ local function resolveSumoArenaVote()
 	requestedArena = stage.options[winners[rand(1, #winners)]] -- ties (and no votes at all) are decided randomly
 	onSumoArenaChange()
 	if best > 0 then
-		MP.SendChatMessage(-1, requestedArena .. " won the arena vote with " .. best .. " vote(s)!")
+		sendSumoNews(requestedArena .. " won the vote")
 	else
-		MP.SendChatMessage(-1, "Nobody voted, playing on " .. requestedArena .. ".")
+		sendSumoNews("Nobody voted, playing on " .. requestedArena)
 	end
 end
 
@@ -876,9 +844,11 @@ function beginSumoRound()
 end
 
 function spawnSumoGoal()
-	-- gameState.goalScale = (gameState.goalScale or 1) - gameState.goalScaleResize
-	gameState.goalScale = gameState.goalScale * 0.7
-	
+	local shownScale = gameState.goalScale -- the clients spawn the goal before they receive the new scale below
+	-- The clients spawn this goal with the scale they already have, so this is the scale of the next one.
+	-- It follows the time and not the number of goals, otherwise arenas with short safezones shrink to nothing.
+	gameState.goalScale = 0.7 ^ (gameState.safezoneEndTime / DEFAULT_SAFEZONE_TIME)
+
 	local goalIndexList = {}
 	print('SpawnSumoGoal called ' .. goalPrefabCount)
 	for i=1, goalPrefabCount do
@@ -886,9 +856,12 @@ function spawnSumoGoal()
 			table.insert(goalIndexList, i)
 		end
 	end
+	if #goalIndexList == 0 then table.insert(goalIndexList, 1) end -- an arena with a single goal
 	print('goalIndexList: ' .. dump(goalIndexList) .. " size " .. #goalIndexList)
 	goalID = goalIndexList[rand(1,#goalIndexList)]
 	print("Chosen goal: art/goal" .. goalID .. ".prefab.json")
+	local goals = arenaData[arena] and arenaData[arena].goals or {}
+	refereeZone = SumoReferee.zone(goals[goalID] or goals[#goals], shownScale)
 	MP.TriggerClientEvent(-1, "spawnSumoGoal", "art/goal" .. goalID .. ".prefab.json")
 end
 
@@ -907,8 +880,7 @@ function onSumoArenaChange()
 			arena = getEnabledArenaNames()[1]
 			print("The requested arena for the sumo gamemode was not on this map, so it will default to the arena " .. arena)
 		else
-			MP.SendChatMessage(-1, "Could not find an arena to play on")
-			if arenaNames == {} then MP.TriggerClientEvent(-1, "requestSumoArenaNames", "nil") end
+			sendSumoNews("Could not find an arena to play on")
 		end
 	end
 	if arena and arenaData and arenaData[arena] and arenaData[arena].spawnLocations then
@@ -917,8 +889,10 @@ function onSumoArenaChange()
 	else
 		print('No freaking spawns on arena ' .. arena .. " Look for yourself: " .. dump(arenaData))
 	end
+	if arenaData[arena] and arenaData[arena].goals and #arenaData[arena].goals > 0 then
+		goalPrefabCount = #arenaData[arena].goals
+	end
 	MP.TriggerClientEvent(-1, "setSumoCurrentArena", arena)
-	MP.TriggerClientEvent(-1, "requestSumoGoalCount", "nil")
 end
 
 function sumoTeamAlreadyChosen(team)
@@ -931,6 +905,8 @@ end
 function sumoGameSetup()
 	onSumoArenaChange()
 	alivePlayers = {}
+	stopWaitingForVehicles()
+	tooLateForRound = {}
 	if teams then
 		for k,v in pairs(possibleTeams) do
 			chosenTeams[v] = {}
@@ -1001,6 +977,7 @@ function sumoGameSetup()
 				if not configFile then
 					print(SUMO_SERVER_DATA_PATH .. configPath .. " not found")
 					vehicleChoices = {}
+					stopWaitingForVehicles()
 					setSumoStage("idle")
 					return
 				end
@@ -1030,7 +1007,7 @@ function sumoGameSetup()
 	vehicleChoices = {}
 
 	if playerCount == 0 then
-		MP.SendChatMessage(-1,"Failed to start, found no vehicles")
+		sendSumoNews("The round could not start, nobody has a vehicle")
 		setSumoStage("idle")
 		return
 	end
@@ -1044,7 +1021,8 @@ function sumoGameSetup()
 		gameState.time = -9
 	end
 	gameState.roundLength = roundLength
-	gameState.safezoneLength = safezoneLength
+	gameState.safezoneLength = arenaSafezoneTime(arena) -- for the whole round, edits apply from the next one
+	gameState.safezoneEndTime = gameState.safezoneLength -- game time at which the current safezone closes
 	gameState.endtime = -1
 	gameState.gameRunning = true
 	gameState.gameEnding = false
@@ -1054,6 +1032,7 @@ function sumoGameSetup()
 	gameState.goalScale = 1
 	gameState.safezoneEndAlarm = safezoneEndAlarm
 
+	startSumoReferee()
 	sendSumoObstacles(-1, arena)
 	updateSumoClients()
 	spawnSumoGoal()
@@ -1065,16 +1044,17 @@ end
 
 function sumoGameEnd(reason)
 	-- print("Sumo round ending...")
+	stopWaitingForVehicles() -- the clock stands still while waiting, so the round would never end
 	gameState.gameEnding = true
 	gameState.goalScale = 1
 	if reason == nil or reason == "nil" then
-		MP.SendChatMessage(-1,"Game stopped for unknown reason")
+		sendSumoNews("The round was stopped")
 	else
 		if reason == "time" then
 			if #alivePlayers > 0 then
-				MP.SendChatMessage(-1,"Game over the time limit was reached, the winners are: ")
+				sendSumoNews("Time's up!")
+				if not scoringSystem then sendSumoNews("Winners: " .. table.concat(alivePlayers, ", ")) end -- otherwise the scoreboard shows them
 				for i=1,#alivePlayers do
-					MP.SendChatMessage(-1, alivePlayers[i])
 					gameState.players[alivePlayers[i]].isRoundWinner = true
 					if scoringSystem then
 						if not gameState.players[alivePlayers[i]].survivedSafezones then gameState.players[alivePlayers[i]].survivedSafezones = 0 end
@@ -1083,14 +1063,13 @@ function sumoGameEnd(reason)
 					end
 				end
 			else
-				MP.SendChatMessage(-1,"Game over, time limit was reached")
+				sendSumoNews("Time's up!")
 			end
 		elseif reason == "manual" then
-
-			MP.SendChatMessage(-1,"Game stopped, Everyone Looses")
+			if gameState.gameRunning then sendSumoNews("The round was stopped") end
 		elseif reason == "last alive" then
 			if #alivePlayers > 0 then
-				MP.SendChatMessage(-1,"Game over, " .. alivePlayers[1] .. " wins!") --FIXME: if MAX_ALIVE is more than 1 this is fucked, don't think you should set it to more though
+				if not scoringSystem then sendSumoNews(alivePlayers[1] .. " wins!") end -- otherwise the scoreboard shows it --FIXME: if MAX_ALIVE is more than 1 this is fucked, don't think you should set it to more though
 				gameState.players[alivePlayers[1]].isRoundWinner = true
 				if scoringSystem then
 					if not gameState.players[alivePlayers[1]].survivedSafezones then gameState.players[alivePlayers[1]].survivedSafezones = 0 end
@@ -1098,16 +1077,17 @@ function sumoGameEnd(reason)
 					gameState.players[alivePlayers[1]].roundScore = gameState.players[alivePlayers[1]].roundScore + gameState.players[alivePlayers[1]].survivedSafezones + 1 -- +1 to not have 0 points when everyone falls off in the first 30 seconds
 				end
 			else
-				MP.SendChatMessage(-1,"Game over, everyone died!")
+				sendSumoNews("Nobody survived")
 			end
 		end
 	end
-	-- recorded before the scoring below resets roundScore, announced after the scoreboard
+	-- recorded before the scoring below resets roundScore, shown on the scoreboard
 	local statsOk, bestCar = pcall(recordSumoCarStats, reason) -- a stats error must not keep the round from ending
 	if not statsOk then
 		print("Recording car stats failed: " .. tostring(bestCar))
 		bestCar = nil
 	end
+	local bestCarText = bestCar and (SumoCarStats.displayName(bestCar.config) .. " (" .. bestCar.player .. ")") or nil
 	if not gameState.time then gameState.time = -9 end
 	gameState.endtime = gameState.time + 10
 
@@ -1127,8 +1107,7 @@ function sumoGameEnd(reason)
 		else
 			totalScore = loadScores()
 		end
-		MP.SendChatMessage(-1,"The total scores are now: ")
-		local data = { players = {} }
+		local data = { players = {}, bestCar = bestCarText }
 		for playername, player in pairs(gameState.players) do
 			if not totalScore then totalScore = {} end
 			print(totalScore[playername])
@@ -1144,7 +1123,6 @@ function sumoGameEnd(reason)
 			-- print(dump(player))
 			totalScore[playername] = totalScore[playername] + player.roundScore
 			if useDB then db.execute_query("UPDATE scores SET score = ? WHERE playername = ?", totalScore[playername], playername) end
-			MP.SendChatMessage(-1, "" .. playername .. " : " .. totalScore[playername])
 			table.insert(data.players, {
 				name  = playername,
 				totalScore = totalScore[playername],
@@ -1160,9 +1138,7 @@ function sumoGameEnd(reason)
 			saveScores(totalScore)
 		end
 	end
-	if bestCar then
-		MP.SendChatMessage(-1, "Best car this round: " .. SumoCarStats.displayName(bestCar.config) .. " (" .. bestCar.player .. ")")
-	end
+	if bestCarText and not scoringSystem then sendSumoNews("Best car: " .. bestCarText) end
 	alivePlayers = {}
 end
 
@@ -1199,19 +1175,19 @@ function showSumoCarStats(playerID, carClass)
 	end
 	local rows = SumoCarStats.ranking(stats, carClass, CAR_STATS_MIN_ROUNDS)
 	if #rows == 0 then
-		MP.SendChatMessage(playerID, "No car stats yet" .. (carClass and (" for " .. carClass) or "") .. ".")
+		replySumo(playerID, "No car stats yet" .. (carClass and (" for " .. carClass) or "") .. ".")
 		return
 	end
-	MP.SendChatMessage(playerID, "Best cars" .. (carClass and (" in " .. carClass) or "") .. " (cars with " .. CAR_STATS_MIN_ROUNDS .. "+ rounds rank first):")
+	replySumo(playerID, "Best cars" .. (carClass and (" in " .. carClass) or "") .. " (cars with " .. CAR_STATS_MIN_ROUNDS .. "+ rounds rank first):")
 	for i = 1, math.min(5, #rows) do
-		MP.SendChatMessage(playerID, SumoCarStats.formatRow(rows[i], i) .. (carClass and "" or (" [" .. rows[i].class .. "]")))
+		replySumo(playerID, SumoCarStats.formatRow(rows[i], i) .. (carClass and "" or (" [" .. rows[i].class .. "]")))
 	end
 end
 
 function showSumoPrefabs(player, goals) --shows the prefabs belonging to this map and this arena
 	sendSumoObstacles(player.playerID, arena)
 	if not goals then return end
-	local goalCount = goalPrefabCount -- arriving from the clients after an arena change, so it can still be the previous arena's
+	local goalCount = goalPrefabCount
 	if arenaData[arena] and arenaData[arena].goals then goalCount = #arenaData[arena].goals end
 	for goalID=1,goalCount do
 		MP.TriggerClientEvent(player.playerID, "spawnSumoGoal", "art/goal" .. goalID .. ".prefab.json")
@@ -1225,36 +1201,37 @@ function sumo(player, argument)
 	end
 	local viewsCarStats = (argument == "carstats" or string.find(argument, "^carstats ")) and argument ~= "carstats reset" -- read-only, open to everyone
 	if argument ~= "help" and argument ~= "list arenas" and not viewsCarStats and not isSumoAdmin(player.playerID) then
-		MP.SendChatMessage(player.playerID, "Only admins can use this command. Use \"/sumo admin 'password'\" if you know the admin password.")
+		replySumo(player.playerID, "Only admins can use this command. Use \"/sumo admin 'password'\" if you know the admin password.", "error")
 		return 1
 	end
 	if argument == "help" then
-		MP.SendChatMessage(player.playerID, "Anything between double qoutes; \"\" is a command. \n Anything between single quotes; \'\' is an argument, \n if there is a slash it means those are the argument options for that command.")
-		MP.SendChatMessage(player.playerID, "\"/sumo start\" to start a sumo game.")
-		MP.SendChatMessage(player.playerID, "\"/sumo stop\" to stop a sumo game.")
-		MP.SendChatMessage(player.playerID, "\"/sumo arena \'chosenArena\' \" to choose an arena to play sumo on.")
-		MP.SendChatMessage(player.playerID, "\"/sumo arena random\" to play every round on a random arena again.")
-		MP.SendChatMessage(player.playerID, "\"/sumo list \'arenas\' \" to list the possible arenas to play sumo on.")
-		MP.SendChatMessage(player.playerID, "\"/sumo admin \'password\' \" to become an admin, admins can use the admin menu (ctrl+shift+s) and every command.")
-		MP.SendChatMessage(player.playerID, "\"/sumo show all\" to show all goals and obstacles in the current arena.")
-		MP.SendChatMessage(player.playerID, "\"/sumo show arena\" to show the current arena.")
-		MP.SendChatMessage(player.playerID, "\"/sumo hide\" to hide all goals and obstacles in the current arena.")
-		MP.SendChatMessage(player.playerID, "\"/sumo start \'minutes\' \" to start a sumo game with a duration of the specified minutes.")
-		MP.SendChatMessage(player.playerID, "\"/sumo time limit \'minutes\' \" to set the duration of a sumo game to the specified minutes.")
-		MP.SendChatMessage(player.playerID, "\"/sumo teams \'true/false\' \" to specify if the sumo games uses teams.")
-		MP.SendChatMessage(player.playerID, "\"/sumo create \'goal\' \" to create a goal, so you can make your own arenas! \n Consult the tutorial on GitHub to learn how to do this.")
-		MP.SendChatMessage(player.playerID, "\"/sumo edit\" to show the current arena so you can edit its obstacles in the World Editor.")
-		MP.SendChatMessage(player.playerID, "\"/sumo save obstacles \'arena\' \" to save your edited obstacles to the server and update them for everyone (defaults to the current arena).")
-		MP.SendChatMessage(player.playerID, "\"/sumo reload arenas\" to reload all arena files from the server's Data folder.")
-		MP.SendChatMessage(player.playerID, "\"/sumo vehicle select \'true/false\' \" to let players pick a vehicle of the random class before a round. No pick: a random one if you already have a car, otherwise you sit out.")
-		MP.SendChatMessage(player.playerID, "\"/sumo crowns \'true/false\' \" to show gold, silver and bronze crowns on the cars of the 3 highest total scores (can be turned off per class in the admin menu).")
-		MP.SendChatMessage(player.playerID, "\"/sumo arena vote \'true/false\' \" to let players vote for the next arena in auto mode.")
-		MP.SendChatMessage(player.playerID, "\"/sumo carstats \'class\' \" to show which cars do best in random vehicle rounds (defaults to the current class).")
-		MP.SendChatMessage(player.playerID, "\"/sumo carstats reset\" to reset the car stats.")
-		MP.SendChatMessage(player.playerID, "\"/sumo disable/enable arena \'arena\' \" to leave an arena out of random picks and votes, or put it back.")
-		MP.SendChatMessage(player.playerID, "\"/sumo enable all arenas\" to enable every disabled arena.")
-		MP.SendChatMessage(player.playerID, "\"/sumo disable/enable class \'class\' \" to leave a vehicle class out of random picks, or put it back.")
-		MP.SendChatMessage(player.playerID, "\"/sumo test \'seconds\' \" to run every test of the admin menu's Tests tab, \"/sumo stop test\" to stop.")
+		replySumo(player.playerID, "Anything between double qoutes; \"\" is a command. \n Anything between single quotes; \'\' is an argument, \n if there is a slash it means those are the argument options for that command.")
+		replySumo(player.playerID, "\"/sumo start\" to start a sumo game.")
+		replySumo(player.playerID, "\"/sumo stop\" to stop a sumo game.")
+		replySumo(player.playerID, "\"/sumo arena \'chosenArena\' \" to choose an arena to play sumo on.")
+		replySumo(player.playerID, "\"/sumo arena random\" to play every round on a random arena again.")
+		replySumo(player.playerID, "\"/sumo list \'arenas\' \" to list the possible arenas to play sumo on.")
+		replySumo(player.playerID, "\"/sumo admin \'password\' \" to become an admin, admins can use the admin menu (ctrl+shift+s) and every command.")
+		replySumo(player.playerID, "\"/sumo show all\" to show all goals and obstacles in the current arena.")
+		replySumo(player.playerID, "\"/sumo show arena\" to show the current arena.")
+		replySumo(player.playerID, "\"/sumo hide\" to hide all goals and obstacles in the current arena.")
+		replySumo(player.playerID, "\"/sumo start \'minutes\' \" to start a sumo game with a duration of the specified minutes.")
+		replySumo(player.playerID, "\"/sumo time limit \'minutes\' \" to set the duration of a sumo game to the specified minutes.")
+		replySumo(player.playerID, "\"/sumo teams \'true/false\' \" to specify if the sumo games uses teams.")
+		replySumo(player.playerID, "\"/sumo create \'goal\' \" to create a goal, so you can make your own arenas! \n Consult the tutorial on GitHub to learn how to do this.")
+		replySumo(player.playerID, "\"/sumo edit\" to show the current arena so you can edit its obstacles in the World Editor.")
+		replySumo(player.playerID, "\"/sumo save obstacles \'arena\' \" to save your edited obstacles to the server and update them for everyone (defaults to the current arena).")
+		replySumo(player.playerID, "\"/sumo reload arenas\" to reload all arena files from the server's Data folder.")
+		replySumo(player.playerID, "\"/sumo vehicle select \'true/false\' \" to let players pick a vehicle of the random class before a round. No pick: a random one if you already have a car, otherwise you sit out.")
+		replySumo(player.playerID, "\"/sumo crowns \'true/false\' \" to show gold, silver and bronze crowns on the cars of the 3 highest total scores (can be turned off per class in the admin menu).")
+		replySumo(player.playerID, "\"/sumo arena vote \'true/false\' \" to let players vote for the next arena in auto mode.")
+		replySumo(player.playerID, "\"/sumo carstats \'class\' \" to show which cars do best in random vehicle rounds (defaults to the current class).")
+		replySumo(player.playerID, "\"/sumo carstats reset\" to reset the car stats.")
+		replySumo(player.playerID, "\"/sumo disable/enable arena \'arena\' \" to leave an arena out of random picks and votes, or put it back.")
+		replySumo(player.playerID, "\"/sumo safezone time \'arena\' \'seconds\' \" to set how long every safezone on an arena lasts.")
+		replySumo(player.playerID, "\"/sumo enable all arenas\" to enable every disabled arena.")
+		replySumo(player.playerID, "\"/sumo disable/enable class \'class\' \" to leave a vehicle class out of random picks, or put it back.")
+		replySumo(player.playerID, "\"/sumo test \'seconds\' \" to run every test of the admin menu's Tests tab, \"/sumo stop test\" to stop.")
 	elseif argument == "enable all arenas" then
 		disabledArenas = {}
 		saveDisabled(player.playerID, "Every arena is enabled again.")
@@ -1264,6 +1241,13 @@ function sumo(player, argument)
 	elseif string.find(argument, "^disable class %S") or string.find(argument, "^enable class %S") then
 		local enable = string.find(argument, "^enable") ~= nil
 		setSumoClassEnabled(player.playerID, argument:match("^%a+ class (.+)$"), enable)
+	elseif string.find(argument, "^safezone time ") then
+		local arenaName, seconds = argument:match("^safezone time (%S+) (%S+)$")
+		if arenaName then
+			setSumoSafezoneTime(player.playerID, arenaName, seconds)
+		else
+			replySumo(player.playerID, "Use \"/sumo safezone time 'arena' 'seconds'\".", "error")
+		end
 	elseif argument == "show all" then
 		onSumoArenaChange()
 		showSumoPrefabs(player, true)
@@ -1281,7 +1265,7 @@ function sumo(player, argument)
 	elseif argument == "hide" then
 		MP.TriggerClientEvent(player.playerID, "removeSumoPrefabs", "all")
 	elseif (argument == "start" or string.find(argument, "start %d")) and SumoTestRunner.isRunning() then
-		MP.SendChatMessage(player.playerID, "Can't start a round while tests are running, stop them first.")
+		replySumo(player.playerID, "Can't start a round while tests are running, stop them first.", "error")
 	elseif argument == "start" or string.find(argument, "start %d") then
 		local number = 5
 		if string.find(argument, "start %d") then
@@ -1291,29 +1275,31 @@ function sumo(player, argument)
 		end
 		local playerCount = countSumoCandidates()
 		if playerCount < playersNeededForGame then
-			MP.SendChatMessage(player.playerID, "Can't start the game with less than " .. playersNeededForGame .. ".")
+			replySumo(player.playerID, "Can't start the game with less than " .. playersNeededForGame .. ".", "error")
 			return 1
 		end
 		if stage.name == "vehicleSelect" then
-			MP.SendChatMessage(-1, "A sumo game is already starting.")
+			replySumo(player.playerID, "A sumo game is already starting.", "error")
 		elseif not gameState or not gameState.gameRunning then
 			selectNextArena()
 			beginSumoRound()
-			MP.SendChatMessage(-1, "Sumo started, GO GO GO!")
 		else
-			MP.SendChatMessage(-1, "A sumo game has already started.")
+			replySumo(player.playerID, "A sumo game has already started.", "error")
 		end
 	elseif string.find(argument, "time limit %d") then
 		local number = tonumber(string.sub(argument,11,10000))
 		roundLength = number * 60
 		print("Sumo game time limit is now: " .. roundLength)
+	elseif argument == "unlimited boost true" or argument == "unlimited boost false" then -- debug, for taking pictures of the holiday cars
+		MP.TriggerClientEvent(-1, "setSumoUnlimitedBoost", string.sub(argument, 17, 10000))
+		MP.SendChatMessage(player.playerID, "Unlimited boost: " .. string.sub(argument, 17, 10000))
 	elseif string.find(argument, "^crowns %S") then
 		local value = string.sub(argument,8,10000)
 		if value == "true" or value == "false" then
 			crowns = value == "true"
 			sendSumoCrowns(-1)
 		end
-		MP.SendChatMessage(player.playerID, "Crowns for the 3 highest total scores : " .. tostring(crowns))
+		replySumo(player.playerID, "Crowns for the 3 highest total scores : " .. tostring(crowns))
 	elseif string.find(argument, "teams %S") then
 		local teamsString = string.sub(argument,7,10000)
 		if teamsString == "true" then
@@ -1321,7 +1307,7 @@ function sumo(player, argument)
 		elseif teamsString == "false" then
 			teams = false
 		end
-		MP.SendChatMessage(-1, "Playing with teams: " .. dump(teams) .. " (available options are true or false)")
+		replySumo(player.playerID, "Playing with teams: " .. dump(teams) .. " (available options are true or false)")
 	elseif string.find(argument, "auto %S") then
 		local autoString = string.sub(argument,6,10000)
 		if autoString == "true" then
@@ -1329,7 +1315,7 @@ function sumo(player, argument)
 		elseif autoString == "false" then
 			autoStart = false
 		end
-		MP.SendChatMessage(player.playerID, "Sumo auto mode : " .. autoString)
+		replySumo(player.playerID, "Sumo auto mode : " .. autoString)
 	elseif string.find(argument, "random vehicles %S") then
 		local randomVehiclesString = string.sub(argument,17,10000)
 		if randomVehiclesString == "true" then
@@ -1338,21 +1324,21 @@ function sumo(player, argument)
 		elseif randomVehiclesString == "false" then
 			randomVehicles = false
 		else
-			MP.SendChatMessage(player.playerID, "I don't know " .. randomVehiclesString .. ", available options are true or false.")
+			replySumo(player.playerID, "I don't know " .. randomVehiclesString .. ", available options are true or false.", "error")
 		end
-		MP.SendChatMessage(player.playerID, "Sumo random vehicles mode : " .. tostring(randomVehicles))
+		replySumo(player.playerID, "Sumo random vehicles mode : " .. tostring(randomVehicles))
 	elseif string.find(argument, "^vehicle select %S") then
 		local value = string.sub(argument,16,10000)
 		if value == "true" or value == "false" then
 			vehicleSelection = value == "true"
 		end
-		MP.SendChatMessage(player.playerID, "Sumo vehicle selection (needs random vehicles) : " .. tostring(vehicleSelection))
+		replySumo(player.playerID, "Sumo vehicle selection (needs random vehicles) : " .. tostring(vehicleSelection))
 	elseif string.find(argument, "^arena vote %S") then -- must come before "arena %S"
 		local value = string.sub(argument,12,10000)
 		if value == "true" or value == "false" then
 			arenaVoting = value == "true"
 		end
-		MP.SendChatMessage(player.playerID, "Sumo arena voting (needs auto mode) : " .. tostring(arenaVoting))
+		replySumo(player.playerID, "Sumo arena voting (needs auto mode) : " .. tostring(arenaVoting))
 	elseif string.find(argument, "create %S") then
 		local createString = string.sub(argument,8,10000) 
 		if createString == "goal" then
@@ -1370,13 +1356,13 @@ function sumo(player, argument)
 	elseif argument == "edit" then
 		onSumoArenaChange()
 		showSumoPrefabs(player, true)
-		MP.SendChatMessage(player.playerID, "Editing arena " .. arena .. ": open the World Editor, unpack the sumoObstacles_" .. arena .. " prefab and move, add or delete objects in it. Then \"/sumo save obstacles\" sends your changes to everyone.")
+		replySumo(player.playerID, "Editing arena " .. arena .. ": open the World Editor, unpack the sumoObstacles_" .. arena .. " prefab and move, add or delete objects in it. Then \"/sumo save obstacles\" sends your changes to everyone.")
 	elseif argument == "save obstacles" or string.find(argument, "^save obstacles %S") then
 		if not canEditSumoArenas(player.playerID) then return 1 end
 		local arenaName = string.sub(argument,16,10000)
 		if arenaName == "" then arenaName = arena end
 		if not isValidArenaName(arenaName) then
-			MP.SendChatMessage(player.playerID, "Arena names can only contain letters, numbers, - and _.")
+			replySumo(player.playerID, "Arena names can only contain letters, numbers, - and _.", "error")
 			return 1
 		end
 		MP.TriggerClientEvent(player.playerID, "onSumoSaveObstacles", arenaName)
@@ -1390,7 +1376,7 @@ function sumo(player, argument)
 		SumoArenaPictures.forget() -- they may have been replaced by hand
 		sendSumoArenaPictures(-1)
 		sendSumoCarPictures(-1)
-		MP.SendChatMessage(player.playerID, "Reloaded arenas from the server's Data folder.")
+		replySumo(player.playerID, "Reloaded arenas from the server's Data folder.")
 	elseif string.find(argument, "save as %S") then
 		if not canEditSumoArenas(player.playerID) then return 1 end
 		local arenaName = string.sub(argument,9,10000)
@@ -1399,7 +1385,7 @@ function sumo(player, argument)
 		local subArgument = string.sub(argument,6,10000)
 		if subArgument == "arenas" then
 			if arenaNames == {} then
-				MP.SendChatMessage(player.playerID, "There are no arenas made for this map, a server restart might fix it or try a different map.")
+				replySumo(player.playerID, "There are no arenas made for this map, a server restart might fix it or try a different map.", "error")
 			else
 				local enabled, disabled = {}, {}
 				for _, name in pairs(arenaNames) do
@@ -1407,42 +1393,42 @@ function sumo(player, argument)
 				end
 				table.sort(enabled)
 				table.sort(disabled)
-				MP.SendChatMessage(player.playerID, "Possible arenas to play on this map: " .. table.concat(enabled, ", "))
+				replySumo(player.playerID, "Possible arenas to play on this map: " .. table.concat(enabled, ", "))
 				if #disabled > 0 then
-					MP.SendChatMessage(player.playerID, "Disabled arenas: " .. table.concat(disabled, ", "))
+					replySumo(player.playerID, "Disabled arenas: " .. table.concat(disabled, ", "))
 				end
 			end
 		else
-			MP.SendChatMessage(player.playerID, "I can't " .. argument .. ", try something else (like list arenas).")
+			replySumo(player.playerID, "I can't " .. argument .. ", try something else (like list arenas).", "error")
 		end
 	elseif argument == "arena random" then
 		fixedArena = ""
-		MP.SendChatMessage(-1, "Every round is played on a random arena again.")
+		replySumo(player.playerID, "Every round is played on a random arena again.")
 	elseif string.find(argument, "arena %S") then
 		local arenaName = string.sub(argument,7,10000)
 		if not isSumoArena(arenaName) then
-			MP.SendChatMessage(player.playerID, "There is no arena called " .. arenaName .. ", use \"/sumo list arenas\" to see the options.")
+			replySumo(player.playerID, "There is no arena called " .. arenaName .. ", use \"/sumo list arenas\" to see the options.", "error")
 			return 1
 		end
 		fixedArena = arenaName
 		requestedArena = arenaName
 		if stage.name == "arenaVote" then setSumoStage("idle") end -- nothing left to vote on
 		onSumoArenaChange()
-		MP.SendChatMessage(-1, "Requested arena: " .. requestedArena)
+		replySumo(player.playerID, "Requested arena: " .. requestedArena)
 		if disabledArenas[requestedArena] then
-			MP.SendChatMessage(player.playerID, requestedArena .. " is disabled, it is played now but random picks and votes skip it.")
+			replySumo(player.playerID, requestedArena .. " is disabled, it is played now but random picks and votes skip it.")
 		end
 	elseif argument == "stop" and stage.name == "vehicleSelect" then
 		classPreselected = false
 		vehicleChoices = {}
 		setSumoStage("idle")
-		MP.SendChatMessage(-1, "Sumo stopping...")
+		replySumo(player.playerID, "Sumo stopping...")
 	elseif argument == "stop" then
 		sumoGameEnd("manual")
-		MP.SendChatMessage(-1, "Sumo stopping...")
+		replySumo(player.playerID, "Sumo stopping...")
 	elseif argument == "carstats reset" then
 		saveCarStats({})
-		MP.SendChatMessage(-1, "Car stats have been reset.")
+		replySumo(player.playerID, "Car stats have been reset.")
 	elseif argument == "carstats" then
 		showSumoCarStats(player.playerID, class ~= "" and class or nil) -- current class, or all classes before the first round
 	elseif string.find(argument, "^carstats %S") then
@@ -1527,11 +1513,12 @@ function sumoGameRunningLoop()
 		MP.TriggerClientEvent(-1, "removeSumoPrefabs", "all")
 	end
 	if gameState.gameRunning then
-		if gameState.time == goalEndTime then
+		if gameState.time == gameState.safezoneEndTime then
+			judgeSumoSafezone()
 			for playername, explode in pairs(vehiclesToExplode) do
 				if explode and gameState.pickToJoin and not gameState.players[playername] then -- sitting this round out with a car
 					vehiclesToExplode[playername] = false
-				elseif explode then
+				elseif explode and refereeMode ~= "enforce" then
 					MP.TriggerClientEvent(-1, "explodeSumoCar", playername)
 					vehiclesToExplode[playername] = false
 				end
@@ -1539,7 +1526,7 @@ function sumoGameRunningLoop()
 			MP.TriggerClientEvent(-1, "removeSumoPrefabs", "goal")
 			if #alivePlayers > 0 then
 				for i=1,#alivePlayers do
-					if scoringSystem then
+					if scoringSystem and not gameState.players[alivePlayers[i]].dead then -- the referee may just have exploded them
 						if not gameState.players[alivePlayers[i]].survivedSafezones then gameState.players[alivePlayers[i]].survivedSafezones = 0 end
 						if not gameState.players[alivePlayers[i]].roundScore then gameState.players[alivePlayers[i]].roundScore = 0 end
 						gameState.players[alivePlayers[i]].survivedSafezones = gameState.players[alivePlayers[i]].survivedSafezones + 1
@@ -1547,8 +1534,8 @@ function sumoGameRunningLoop()
 					end
 				end
 			end
+			gameState.safezoneEndTime = gameState.time + gameState.safezoneLength
 			spawnSumoGoal()
-			goalEndTime = gameState.time + goalTime
 			print("It's time to blow some stuff up " .. dump(vehiclesToExplode))
 		end
 		-- print("TEST: " .. tostring(randomVehicles) .. " and (" .. tostring(not waitingForVehiclesToSpawn) .. " or " .. tostring(gameState.time < randomVehicleStartWaitTime + 3) .. ")")
@@ -1563,26 +1550,23 @@ function sumoGameRunningLoop()
 	updateSumoClients()
 end
 
-function sumoTimer()
+function sumoTimer(playerID)
+	if playerID ~= nil then return end -- timers pass nothing, so a client sent this event to speed up the clock
 	checkSumoDataFiles()
 	syncSumoPickToJoin()
 	if randomVehicles and waitingForVehiclesToSpawn then
 		vehicleSpawnWaitTime = vehicleSpawnWaitTime + 1
 		if vehicleSpawnWaitTime > MAX_VEHICLE_SPAWN_WAIT_TIME then
-			vehicleSpawnWaitTime = 0
-			waitingForVehiclesToSpawn = false
 			for name, _ in pairs(waitingForVehicleOf) do
+				tooLateForRound[name] = true
 				if gameState and gameState.players and gameState.players[name] then
-					gameState.players[name] = nil
-					MP.SendChatMessage(-1, "Player: " .. name .. " took too long to spawn a vehicle, removing them from the round.")
+					gameState.players[name] = "remove" -- sent below together with the new time: at a standing clock clients would spawn again
+					sendSumoNews(name .. " took too long to spawn a vehicle and is out of this round")
 				end
 			end
-			waitingForVehicleOf = {}
+			stopWaitingForVehicles()
 		else
-			MP.SendChatMessage(-1, "Waiting " .. MAX_VEHICLE_SPAWN_WAIT_TIME - vehicleSpawnWaitTime .. "s on these people to confirm to have spawned a car: ")
-			for name, _ in pairs(waitingForVehicleOf) do
-				MP.SendChatMessage(-1, "" .. name)
-			end
+			sendSumoStatus({kind = "waiting", names = sortedKeys(waitingForVehicleOf), timeLeft = MAX_VEHICLE_SPAWN_WAIT_TIME - vehicleSpawnWaitTime})
 		end
 	end
 	if gameState.gameRunning then
@@ -1612,16 +1596,14 @@ function sumoTimer()
 				autoStartTimer = 0
 				setSumoStage("idle")
 			end
+			sendSumoStatus({kind = "players", needed = neededPlayers})
 			return
 		end
 		if autoStartTimer == 0 and arenaVoting and not isSumoArena(fixedArena) and stage.name ~= "arenaVote" then
 			startSumoArenaVote()
 		end
 		autoStartTimer = autoStartTimer + 1
-		MP.TriggerClientEvent(-1, "sumoTopLeftText", "Waiting to start next round for: " .. AUTO_START_WAIT_TIME - autoStartTimer .. "s") --TODO: trigger top left message
-		--MP.TriggerClientEvent(-1, "sumoTopLeftText", "Spawn a car or press ctrl+s and check \'Join Next Round\' to join") --TODO: trigger top left message
-		-- MP.SendChatMessage(-1, "Waiting to start next round for: " .. 30 - autoStartTimer .. "s")
-		-- MP.SendChatMessage(-1, "Spawn a car or press ctrl+s and check \'Join Next Round\' to join")
+		sendSumoStatus({kind = "nextRound", timeLeft = AUTO_START_WAIT_TIME - autoStartTimer})
 		if autoStartTimer >= AUTO_START_WAIT_TIME then
 			if stage.name == "arenaVote" then
 				resolveSumoArenaVote()
@@ -1635,6 +1617,8 @@ function sumoTimer()
 	elseif stage.name == "arenaVote" then -- auto mode was turned off or players left during the vote
 		autoStartTimer = 0
 		setSumoStage("idle")
+	elseif autoStart then -- fewer players on the server than a round needs
+		sendSumoStatus({kind = "players", needed = math.max(1, playersNeededForGame - countSumoCandidates())})
 	end
 end
 
@@ -1672,6 +1656,13 @@ function onPlayerJoin(playerID)
 	if arena and gameState.gameRunning then
 		sendSumoObstacles(playerID, arena)
 		MP.TriggerClientEvent(playerID, "spawnSumoGoal", "art/goal" .. goalID .. ".prefab.json")
+		if not gameState.gameEnding then -- only the countdown: with the whole game state their game would apply the rules of the round to them
+			MP.TriggerClientEventJson(playerID, "watchSumoRound", {
+				time = gameState.time,
+				safezoneLength = gameState.safezoneLength,
+				safezoneEndTime = gameState.safezoneEndTime
+			})
+		end
 	end
 	if blockConsole then
 		MP.TriggerClientEvent(playerID, "blockConsole", "nil")
@@ -1682,6 +1673,7 @@ function onPlayerJoin(playerID)
 	sendSumoAdminStatus(playerID, false)
 	MP.TriggerClientEvent(playerID, "setSumoLayout", "nil")
 	sendSumoCrowns(-1) -- everyone needs the score of the new player
+	sendSafezoneArrow(playerID)
 	requestSumoStage(playerID)
 end
 
@@ -1696,13 +1688,14 @@ function onPlayerDisconnect(playerID)
 		updateSumoStage({picks = stage.picks})
 	end
 	playerJoinsNextRound[MP.GetPlayerName(playerID)] = nil
+	stopWaitingForVehicleOf(MP.GetPlayerName(playerID))
 end
 
 --called whenever a player sends a chat message
 function onChatMessage(playerID, playerName, chatMessage)
 	local adminLogin = string.match(chatMessage, "^/[sS][uU][mM][oO] (admin.*)$")
 	if adminLogin and (adminLogin == "admin" or string.find(adminLogin, "^admin ")) then -- works even with chat commands off, and the password never reaches the chat
-		sumoAdminLogin(playerID, string.sub(adminLogin, 7, 10000))
+		runChatCommand(sumoAdminLogin, playerID, string.sub(adminLogin, 7, 10000))
 		return 1
 	end
 	if not commandsAllowed and not isSumoAdmin(playerID) then return end -- configured admins keep their chat commands
@@ -1711,11 +1704,11 @@ function onChatMessage(playerID, playerName, chatMessage)
 	-- print("onChatMessage( " .. dump(player) .. ", " .. chatMessage .. ")")
 	if string.find(chatMessage, "/sumo ") then
 		chatMessage = string.gsub(chatMessage, "/sumo ", "")
-		sumo(player, chatMessage)
+		runChatCommand(sumo, player, chatMessage)
 		return 1
 	elseif string.find(chatMessage, "/SUMO ") then
 		chatMessage = string.gsub(chatMessage, "/SUMO ", "")
-		sumo(player, chatMessage)
+		runChatCommand(sumo, player, chatMessage)
 		return 1
 	end
 end
@@ -1726,18 +1719,22 @@ function postVehicleSpawn(spawnConfirmed, playerID, vehID, data)
 end
 
 --called whenever a player spawns a vehicle.
-function onVehicleSpawn(spawnConfirmed, playerID, vehID,  data)
+function onVehicleSpawn(playerID, vehID, data)
 	print('onVehicleSpawn called')
 	if (not randomVehicles and gameState and gameState.gameRunning) 
 		or (randomVehicles and gameState and gameState.gameRunning and gameState.time and gameState.randomVehicleStartWaitTime 
 		and gameState.time > (gameState.randomVehicleStartWaitTime + 20)) then -- 20 seconds to allow slower PC's to spawn a car
 		if isSumoPickToJoin() then
-			MP.SendChatMessage(playerID, "You can't spawn during a round, pick a car before the next round to join.")
+			replySumo(playerID, "You can't spawn during a round, pick a car before the next round to join.", "error")
 		else
-			MP.SendChatMessage(playerID, "You can't spawn during a round, press \'ctrl+s\' and check join next round.")
+			replySumo(playerID, "You can't spawn during a round, press \'ctrl+s\' and check join next round.", "error")
 		end
 		return 1
 	end	
+	if gameState.gameRunning and tooLateForRound[MP.GetPlayerName(playerID)] then
+		replySumo(playerID, "Your car took too long to load, you can join the next round.", "error")
+		return 1
+	end
 	if autoStart and not SumoTestRunner.isRunning() then
 		local playerCount = countSumoCandidates()
 		neededPlayers = playersNeededForGame - playerCount
@@ -1745,21 +1742,20 @@ function onVehicleSpawn(spawnConfirmed, playerID, vehID,  data)
 			neededPlayers = 0
 		end
 	end
-	if autoStart and not SumoTestRunner.isRunning() and neededPlayers > 1 and not isSumoPickToJoin() then
-		MP.SendChatMessage(-1, "Not enough players to start a game, " .. neededPlayers - 1 .. " more player(s) need to spawn a car.")
-	end	
-	if waitingForVehicleOf[MP.GetPlayerName(playerID)] then
-		waitingForVehicleOf[MP.GetPlayerName(playerID)] = nil
-	end
-	if #waitingForVehicleOf == 0 then 
-		waitingForVehiclesToSpawn = false
-		vehicleSpawnWaitTime = 0
-	end
+	if refereeRejectsSpawn(playerID, data) then return 1 end
+	if not tostring(data):find('"jbm":"unicycle"', 1, true) then stopWaitingForVehicleOf(MP.GetPlayerName(playerID)) end
 end
 
 --called whenever a player applies their vehicle edits.
 function onVehicleEdited(playerID, vehID,  data)
-
+	local name = MP.GetPlayerName(playerID)
+	local player = gameState.gameRunning and not gameState.gameEnding and (gameState.time or 0) > 0 and gameState.players[name]
+	if refereeMode == "off" or not player or player.dead then return end
+	refereeLog(name, "edited", "changed the parts of their car during the round")
+	if refereeMode == "enforce" then
+		killSumoPlayer(name, "changed the parts of their car")
+		return 1 -- BeamMP removes a car when its edit is refused
+	end
 end
 
 --called whenever a player resets their vehicle, holding insert spams this function.
@@ -1789,7 +1785,6 @@ end
 
 function requestSumoGameState(localPlayerID)
 	-- if levelName == "" then MP.TriggerClientEvent(-1, "requestSumoLevelName", "nil") end
-	if arenaNames == {} then MP.TriggerClientEvent(-1, "requestSumoArenaNames", "nil") end
 	-- if levels == {} then MP.TriggerClientEvent(-1, "requestSumoLevels", "nil") end
 	if arena == "" then onSumoArenaChange() end
 	MP.TriggerClientEventJson(localPlayerID, "receiveSumoGameState", gameState)
@@ -1799,19 +1794,8 @@ end
 --	MP.TriggerClientEvent(-1, "removeSumoPrefabs", "goal")
 --	MP.TriggerClientEvent(playerID, "onScore", "nil")
 --	updateSumoClients()
---	MP.SendChatMessage(-1,"".. MP.GetPlayerName(playerID) .." Scored a point!")
 --	spawnSumoGoal()
 -- end
-
-function setSumoArenaNames(playerID, data)
-	arenaNames = {} 
-	-- print("setSumoArenaNames " .. playerID .. " " ..  data)
-	print("Available arenas: " .. data)
-	for name in data:gmatch("%S+") do 
-		table.insert(arenaNames, name)
-	end
-	onSumoArenaChange()
-end
 
 -- function setSumoLevels(playerID, data)
 --	levels = {}
@@ -1819,29 +1803,155 @@ end
 --		table.insert(levels, name) 
 --	end
 -- end
-function onSumoPlayerExplode(playerID, playerName)
-	--print(playerName .. "   " .. dump(gameState))
-	if not gameState then print('No gameState onSumoPlayerExplode') return end
-	if not gameState.players then print('No gameState.players onSumoPlayerExplode') return end
-	if not gameState.players[playerName] then print('No gameState onSumoPlayerExplode ' .. playerName) return end
-	if not gameState.players[playerName].dead then
-		gameState.players[playerName].diedAt = gameState.time -- for the car stats survival time
+-- Players can only report about themselves: the name is the one the server knows, not the one in the event
+function onSumoPlayerExplode(playerID)
+	local playerName = MP.GetPlayerName(playerID)
+	local player = gameState and gameState.players and gameState.players[playerName]
+	if not player then print('No player in onSumoPlayerExplode ' .. tostring(playerName)) return end
+	if player.dead then return end
+	player.diedAt = gameState.time -- for the car stats survival time
+	player.dead = true
+	local state = refereeStates[playerName]
+	if state and not state.exploded then state.confirmDeath = true end -- sumoRefereeTick looks whether they really fell
+end
+
+function markSumoVehicleToExplode(playerID)
+	vehiclesToExplode["" .. MP.GetPlayerName(playerID)] = true
+end
+
+function unmarkSumoVehicleToExplode(playerID)
+	vehiclesToExplode["" .. MP.GetPlayerName(playerID)] = false
+end
+
+-- Referee: applies the verdicts of SumoReferee.lua ----------------------------------------------------
+
+function refereeLog(name, key, text) -- key: every kind of message is printed once per player per round
+	local state = refereeStates[name]
+	if state then
+		state.logged = state.logged or {}
+		if state.logged[key] then return end
+		state.logged[key] = true
 	end
-	gameState.players[playerName].dead = true
+	print("[referee " .. refereeMode .. "] " .. tostring(gameState.time) .. "s " .. name .. " " .. text)
 end
 
-function setSumoGoalCount(playerID, data)
-	goalPrefabCount = tonumber(data)
+function startSumoReferee() -- a new round starts in arena
+	refereeStates = {}
+	vehiclesToExplode = {}
+	local objects = {}
+	for line in (readSumoObstacles(arena) or ""):gmatch("[^\r\n]+") do
+		if line:find("outOfBoundTrigger", 1, true) then
+			local object = decodeJson(line)
+			if object then table.insert(objects, object) end
+		end
+	end
+	refereeBounds = SumoReferee.bounds(objects, arenaData[arena] and arenaData[arena].goals)
+	if refereeMode ~= "off" and #refereeBounds == 0 then
+		print("[referee " .. refereeMode .. "] arena " .. arena .. " has no outOfBoundTrigger, only its safezones are checked")
+	end
 end
 
-function markSumoVehicleToExplode(playerID, playername)
-	vehiclesToExplode["" .. playername] = true
-  --print("Veh marked for exploding: " .. playername)
+function killSumoPlayer(name, reason) -- the referee takes a player out of the round
+	local player = gameState.players[name]
+	if not player or player.dead then return end
+	player.dead = true
+	player.diedAt = gameState.time
+	if refereeStates[name] then refereeStates[name].exploded = true end
+	print("[referee " .. refereeMode .. "] " .. tostring(gameState.time) .. "s " .. name .. " is out: " .. reason)
+	MP.TriggerClientEvent(-1, "explodeSumoCar", name)
 end
 
-function unmarkSumoVehicleToExplode(playerID, playername)
-	vehiclesToExplode["" .. playername] = false
-  --print("Veh unmarked for exploding: " .. playername)
+local function findSumoCar(playerID, state) -- keeps following the car they started with, so a second car doesn't help
+	local vehicles = MP.GetPlayerVehicles(playerID) or {}
+	if state.vehID then return vehicles[state.vehID] ~= nil end
+	for vehID, data in pairs(vehicles) do
+		if not data:find('"jbm":"unicycle"', 1, true) and (not state.vehID or vehID < state.vehID) then state.vehID = vehID end
+	end
+	return state.vehID ~= nil
+end
+
+function sumoRefereeTick(clientID)
+	if clientID ~= nil then return end -- sent by a client, timers pass nothing
+	if refereeMode == "off" or not gameState.gameRunning or (gameState.time or 0) <= 0 then return end
+	for playerID, name in pairs(MP.GetPlayers() or {}) do
+		local player = gameState.players[name]
+		-- once the round is ending only the last death still has to be confirmed
+		if player and (not gameState.gameEnding or refereeStates[name] and refereeStates[name].confirmDeath) then
+			local state = refereeStates[name] or {}
+			refereeStates[name] = state
+			local hasCar = findSumoCar(playerID, state)
+			local position = hasCar and SumoReferee.readPosition((MP.GetPositionRaw(playerID, state.vehID))) or nil
+			local reason, jump = SumoReferee.check(state, hasCar, position, refereeBounds)
+			if jump then refereeLog(name, "jump", "moved at " .. floor(jump) .. " m/s, that is probably a teleport") end
+			if state.confirmDeath then
+				local result = SumoReferee.confirmDeath(state)
+				if result then state.confirmDeath = nil end
+				if result == "unseen" then
+					local p = state.pos or {}
+					refereeLog(name, "early death", string.format("reported their own death, but the server didn't see them out of bounds (car %.1f %.1f %.1f)",
+						p.x or 0, p.y or 0, p.z or 0))
+				end
+			end
+			if player.dead then
+				if SumoReferee.isDrivingWhileDead(state) then
+					refereeLog(name, "dead driving", "keeps driving after dying")
+					if refereeMode == "enforce" then MP.RemoveVehicle(playerID, state.vehID) end
+				end
+			elseif reason and (refereeMode == "enforce" or reason == "no car") then
+				-- a missing car counts in log mode too: the server is sure about it, and no client would ever report it,
+				-- so the player would score until the end of the round
+				killSumoPlayer(name, reason)
+			elseif reason then
+				state.unreported = (state.unreported or 0) + 1
+				if state.unreported == 12 then -- 3 seconds for the client to report it
+					refereeLog(name, reason, "should be out (" .. reason .. "), but their client didn't report it")
+				end
+			else
+				state.unreported = 0
+			end
+		end
+	end
+end
+
+function judgeSumoSafezone() -- the safezone timer ran out
+	if refereeMode == "off" then return end
+	local agreed, differed = 0, 0
+	for name, player in pairs(gameState.players) do
+		if not player.dead then
+			local state = refereeStates[name]
+			local verdict = SumoReferee.zoneVerdict(state, refereeZone)
+			local marked = vehiclesToExplode[name] == true
+			if (verdict == "outside" and not marked) or (verdict == "inside" and marked) then
+				differed = differed + 1
+				local p = state.pos
+				print(string.format("[referee %s] %ss %s is %s the safezone, but their client says %s (car %.1f %.1f %.1f, zone %.1f %.1f %.1f)",
+					refereeMode, tostring(gameState.time), name, verdict, marked and "outside" or "inside",
+					p.x, p.y, p.z, refereeZone.x, refereeZone.y, refereeZone.z))
+			else
+				agreed = agreed + 1
+			end
+			if refereeMode == "enforce" then
+				if verdict == "outside" then killSumoPlayer(name, "outside the safezone") end
+			elseif marked and state then
+				state.exploded = true
+			end
+		end
+	end
+	print("[referee " .. refereeMode .. "] safezone in " .. arena .. ": agreed with " .. agreed .. " client(s), differed from " .. differed)
+end
+
+-- With random vehicles everyone has to spawn the car they got. Only the model is compared: the game fills in and
+-- rewrites the parts of a config, so those never match exactly.
+function refereeRejectsSpawn(playerID, data)
+	if refereeMode == "off" or not randomVehicles or not gameState.gameRunning then return false end
+	local name = MP.GetPlayerName(playerID)
+	local config = gameState.players[name] and gameState.players[name].chosenConfig
+	local expected = config and (config.model or config.mainPartName)
+	local spawned = decodeJson(tostring(data):match("{.*}"))
+	local model = spawned and spawned.jbm
+	if not expected or not model or model == expected or model == "unicycle" then return false end
+	refereeLog(name, "wrong car", "spawned a " .. tostring(model) .. " instead of their " .. expected)
+	return refereeMode == "enforce"
 end
 
 function isSumoArena(name)
@@ -1888,12 +1998,14 @@ local SETTINGS = {
 	{key = "blockConsole", type = "boolean", env = "SUMO_BLOCK_CONSOLE"},
 	{key = "blockEditor", type = "boolean", env = "SUMO_BLOCK_EDITOR"},
 	{key = "safezoneEndAlarm", type = "boolean", env = "SUMO_SAFE_ZONE_END_ALARM"},
+	{key = "safezoneArrow", type = "boolean"},
 	{key = "randomVehicles", type = "boolean", env = "SUMO_RANDOM_VEHICLES"},
 	{key = "vehicleSelection", type = "boolean", env = "SUMO_VEHICLE_SELECTION"},
 	{key = "vehicleSelectionTime", type = "number", env = "SUMO_VEHICLE_SELECTION_TIME", min = 5, max = 120},
 	{key = "arenaVoting", type = "boolean", env = "SUMO_ARENA_VOTING"},
 	{key = "arenaVoteOptions", type = "number", env = "SUMO_ARENA_VOTE_OPTIONS", min = 2, max = 10},
 	{key = "playersNeededForGame", type = "number", env = "SUMO_PLAYER_NEEDED_FOR_GAME", min = 1, max = 64},
+	{key = "referee", type = "choice", env = "SUMO_REFEREE", choices = REFEREE_MODES},
 	{key = "admins", type = "names"},
 	{key = "adminPassword", type = "string", env = "SUMO_ADMIN_PASSWORD"},
 }
@@ -1921,6 +2033,7 @@ local function applySettings(data)
 	autoStart = get("autoStart") == true
 	commandsAllowed = get("chatCommands") == true
 	safezoneEndAlarm = get("safezoneEndAlarm") == true
+	safezoneArrow = get("safezoneArrow") ~= false -- on when an older settings.json does not have it
 	randomVehicles = get("randomVehicles") == true
 	playersNeededForGame = tonumber(get("playersNeededForGame")) or playersNeededForGame
 	blockConsole = get("blockConsole") == true
@@ -1929,6 +2042,7 @@ local function applySettings(data)
 	vehicleSelectionTime = tonumber(get("vehicleSelectionTime")) or vehicleSelectionTime
 	arenaVoting = get("arenaVoting") == true
 	arenaVoteOptionCount = tonumber(get("arenaVoteOptions")) or arenaVoteOptionCount
+	refereeMode = REFEREE_MODES[get("referee")] and get("referee") or "log"
 	sumoAdmins = {}
 	for _, name in ipairs(type(data["admins"]) == "table" and data["admins"] or {}) do table.insert(sumoAdmins, tostring(name)) end
 	for _, name in ipairs(type(data["arenaEditors"]) == "table" and data["arenaEditors"] or {}) do table.insert(sumoAdmins, tostring(name)) end -- older name of "admins"
@@ -1968,12 +2082,14 @@ local function sumoSettingsForMenu()
 		blockConsole = blockConsole == true,
 		blockEditor = blockEditor == true,
 		safezoneEndAlarm = safezoneEndAlarm == true,
+		safezoneArrow = safezoneArrow == true,
 		randomVehicles = randomVehicles == true,
 		vehicleSelection = vehicleSelection == true,
 		vehicleSelectionTime = vehicleSelectionTime,
 		arenaVoting = arenaVoting == true,
 		arenaVoteOptions = arenaVoteOptionCount,
 		playersNeededForGame = playersNeededForGame,
+		referee = refereeMode,
 		admins = admins,
 		adminPassword = adminPassword,
 	}, fromEnv
@@ -1988,6 +2104,7 @@ local function onSumoSettingsChanged()
 		requestSumoAdminState(playerID)
 	end
 	sendSumoCrowns(-1) -- "crowns" may have changed
+	sendSafezoneArrow(-1)
 end
 
 -- Hot reload: called every second by sumoTimer, reads the Data files every DATA_FILE_CHECK_INTERVAL seconds
@@ -2033,6 +2150,8 @@ local function cleanSettingValue(setting, value) -- the value to save, or nil wh
 		if value then return math.max(setting.min, math.min(setting.max, math.floor(value))) end
 	elseif setting.type == "string" then
 		if type(value) == "string" and #value <= 100 then return value end
+	elseif setting.type == "choice" then
+		if setting.choices[value] then return value end
 	elseif setting.type == "names" then
 		if type(value) ~= "table" then return nil end
 		local names, seen = {}, {}
@@ -2053,7 +2172,7 @@ end
 -- data: settings.json keys and their new values, from the admin menu's Settings tab
 function sumoSaveSettings(playerID, data)
 	if not isSumoAdmin(playerID) then
-		MP.SendChatMessage(playerID, "Only admins can change the settings.")
+		replySumo(playerID, "Only admins can change the settings.", "error")
 		sendSumoAdminStatus(playerID, false)
 		return
 	end
@@ -2066,7 +2185,7 @@ function sumoSaveSettings(playerID, data)
 		if changes[setting.key] ~= nil then
 			local value = cleanSettingValue(setting, changes[setting.key])
 			if value == nil then
-				MP.SendChatMessage(playerID, "Saving the settings failed: invalid value for " .. setting.key .. ".")
+				replySumo(playerID, "Saving the settings failed: invalid value for " .. setting.key .. ".", "error")
 				return
 			end
 			table.insert(changed, setting.key)
@@ -2082,20 +2201,20 @@ function sumoSaveSettings(playerID, data)
 		return true
 	end
 	if not write(Util.JsonPrettify(Util.JsonEncode(settings))) then
-		MP.SendChatMessage(playerID, "Couldn't write settings.json on the server.")
+		replySumo(playerID, "Couldn't write settings.json on the server.", "error")
 		return
 	end
 	loadSettings()
 	if not isSumoAdmin(playerID) then -- don't let an admin lock themselves out
 		if oldContents then write(oldContents) end
 		loadSettings()
-		MP.SendChatMessage(playerID, "Not saved: with these settings you would no longer be an admin. Keep your name in the admins list.")
+		replySumo(playerID, "Not saved: with these settings you would no longer be an admin. Keep your name in the admins list.", "error")
 		requestSumoAdminState(playerID)
 		return
 	end
 	local name = MP.GetPlayerName(playerID)
 	print(name .. " changed the settings: " .. table.concat(changed, ", "))
-	MP.SendChatMessage(playerID, "Saved the settings, they apply right away.")
+	replySumo(playerID, "Saved the settings, they apply right away.")
 	onSumoSettingsChanged()
 end
 
@@ -2242,21 +2361,22 @@ function sumoSaveArena(playerID, data)
 	end
 	data = Util.JsonDecode(data)
 	if not data or not isValidArenaName(data.name) then
-		MP.SendChatMessage(playerID, "Arena names can only contain letters, numbers, - and _.")
+		replySumo(playerID, "Arena names can only contain letters, numbers, - and _.", "error")
 		return
 	end
 	local arenaName = data.name
 	data.name = nil
+	data.safezoneTime = jsonTable[arenaName] and jsonTable[arenaName].safezoneTime -- set separately, see setSumoSafezoneTime
 	jsonTable[arenaName] = data
 	file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
 	if not file then
-		MP.SendChatMessage(playerID, "Couldn't write arenas.json on the server.")
+		replySumo(playerID, "Couldn't write arenas.json on the server.", "error")
 		return
 	end
 	file:write(Util.JsonPrettify(Util.JsonEncode(jsonTable)))
 	file:close()
 	broadcastSumoArenas() -- push the new goals and spawns to everyone right away
-	MP.SendChatMessage(playerID, "Saved goals and spawns of arena " .. arenaName .. ".")
+	replySumo(playerID, "Saved goals and spawns of arena " .. arenaName .. ".")
 	retakeSumoArenaPicture(playerID, arenaName)
 end
 
@@ -2299,37 +2419,68 @@ function sumoSaveArenaPicture(playerID, data)
 	if not canEditSumoArenas(playerID) then return end
 	local ok, decoded = pcall(Util.JsonDecode, data)
 	if not ok or type(decoded) ~= "table" or not isValidArenaName(decoded.arena) or not arenaData[decoded.arena] then
-		MP.SendChatMessage(playerID, "Saving the arena picture failed: invalid data.")
+		replySumo(playerID, "Saving the arena picture failed: invalid data.", "error")
 		return
 	end
 	pcall(FS.CreateDirectory, SUMO_SERVER_DATA_PATH .. "arenas/" .. decoded.arena)
 	local saved, reason = SumoArenaPictures.save(SUMO_SERVER_DATA_PATH, decoded.arena, decoded.data)
 	if not saved then
-		MP.SendChatMessage(playerID, "Saving the picture of arena " .. decoded.arena .. " failed: " .. reason .. ".")
+		replySumo(playerID, "Saving the picture of arena " .. decoded.arena .. " failed: " .. reason .. ".", "error")
 		return
 	end
 	print(MP.GetPlayerName(playerID) .. " saved a picture of arena " .. decoded.arena)
 	sendSumoArenaPictures(-1)
 end
 
+function setSumoSafezoneTime(playerID, arenaName, value)
+	if not canEditSumoArenas(playerID) then return end
+	local seconds = cleanSafezoneTime(value)
+	if not seconds then
+		replySumo(playerID, "The safezone time has to be a number of seconds, from " .. MIN_SAFEZONE_TIME .. " to " .. MAX_SAFEZONE_TIME .. ".", "error")
+		return
+	end
+	local contents = readDataFile("arenas.json")
+	local arenas = contents and decodeJson(contents)
+	if not arenas then
+		replySumo(playerID, "Couldn't read arenas.json on the server, nothing saved.", "error")
+		return
+	end
+	if not arenas[arenaName] then
+		replySumo(playerID, "There is no arena called " .. arenaName .. ", save its goals and spawns first.", "error")
+		return
+	end
+	arenas[arenaName].safezoneTime = seconds
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
+	if not file then
+		replySumo(playerID, "Couldn't write arenas.json on the server.", "error")
+		return
+	end
+	file:write(Util.JsonPrettify(Util.JsonEncode(arenas)))
+	file:close()
+	broadcastSumoArenas()
+	local message = "Safezones on " .. arenaName .. " last " .. seconds .. " seconds now"
+	if gameState.gameRunning and arena == arenaName then message = message .. ", starting next round" end
+	replySumo(playerID, message .. ".")
+end
+
 function sumoSaveObstacles(playerID, data)
 	if not canEditSumoArenas(playerID) then return end
 	data = Util.JsonDecode(data)
 	if not data or not isValidArenaName(data.arena) or type(data.prefab) ~= "string" then
-		MP.SendChatMessage(playerID, "Saving obstacles failed: invalid data.")
+		replySumo(playerID, "Saving obstacles failed: invalid data.", "error")
 		return
 	end
 	local objectCount = 0
 	for line in data.prefab:gmatch("[^\r\n]+") do -- every line has to be a valid prefab object
 		local ok, object = pcall(Util.JsonDecode, line)
 		if not ok or type(object) ~= "table" or type(object.class) ~= "string" then
-			MP.SendChatMessage(playerID, "Saving obstacles failed: invalid object in prefab.")
+			replySumo(playerID, "Saving obstacles failed: invalid object in prefab.", "error")
 			return
 		end
 		objectCount = objectCount + 1
 	end
 	if objectCount == 0 then
-		MP.SendChatMessage(playerID, "Saving obstacles failed: no objects found.")
+		replySumo(playerID, "Saving obstacles failed: no objects found.", "error")
 		return
 	end
 	local path = sumoObstaclesPath(data.arena)
@@ -2344,14 +2495,14 @@ function sumoSaveObstacles(playerID, data)
 	end
 	local file = io.open(path, "w")
 	if not file then
-		MP.SendChatMessage(playerID, "Couldn't write " .. path .. " on the server.")
+		replySumo(playerID, "Couldn't write " .. path .. " on the server.", "error")
 		return
 	end
 	file:write(data.prefab)
 	file:close()
 	local editorName = MP.GetPlayerName(playerID)
 	print(editorName .. " saved " .. objectCount .. " obstacles for arena " .. data.arena)
-	MP.SendChatMessage(-1, editorName .. " updated the obstacles of arena " .. data.arena .. ".")
+	sendSumoNews(editorName .. " updated the obstacles of " .. data.arena)
 	sendSumoObstacles(-1, data.arena, "updateSumoObstacles", editorName) -- live update everyone currently showing this arena
 	warnIfSumoArenaIncomplete(playerID, data.arena)
 	retakeSumoArenaPicture(playerID, data.arena)
@@ -2360,7 +2511,7 @@ end
 -- The admin menu runs /sumo commands through this event, so they also work when chat commands are turned off
 function sumoAdminCommand(playerID, argument)
 	if not isSumoAdmin(playerID) then
-		MP.SendChatMessage(playerID, "Only admins can use the admin menu.")
+		replySumo(playerID, "Only admins can use the admin menu.", "error")
 		sendSumoAdminStatus(playerID, false)
 		return
 	end
@@ -2409,7 +2560,7 @@ end
 
 function startSumoTests(playerID, tests, options) -- tests: ids, nil for all of them. options: arena, class, wait
 	if gameState.gameRunning or stage.name == "vehicleSelect" then
-		MP.SendChatMessage(playerID, "Wait until the round is over to run tests.")
+		replySumo(playerID, "Wait until the round is over to run tests.", "error")
 		return
 	end
 	readAllowedConfigs()
@@ -2451,11 +2602,11 @@ function startSumoTests(playerID, tests, options) -- tests: ids, nil for all of 
 				summary = summary .. " Could not write testResults.json."
 			end
 			print(summary)
-			MP.SendChatMessage(playerID, summary)
+			replySumo(playerID, summary)
 		end,
 	})
 	if not ok then
-		MP.SendChatMessage(playerID, problem)
+		replySumo(playerID, problem, "error")
 		return
 	end
 	testPlayerID = playerID
@@ -2466,7 +2617,7 @@ end
 
 function sumoTestAction(playerID, data) -- {action = "run" or "stop", tests, arena, class, wait} from the Tests tab
 	if not isSumoAdmin(playerID) then
-		MP.SendChatMessage(playerID, "Only admins can run tests.")
+		replySumo(playerID, "Only admins can run tests.", "error")
 		return
 	end
 	data = decodeJson(data) or {}
@@ -2486,13 +2637,31 @@ function sumoTestReply(playerID, data) -- the game of the admin finished an acti
 	if data then SumoTestRunner.reply(data.id, data.result, data.error) end
 end
 
+-- The saved total score of everyone who ever played, highest first, for the admin menu's Scores tab.
+-- Not part of the admin state: this reads the scores file or database, so it's only sent while that tab is open.
+function requestSumoAdminScores(playerID)
+	if not isSumoAdmin(playerID) then return end
+	local online = {}
+	for _, name in pairs(MP.GetPlayers() or {}) do online[name] = true end
+	local scores = {}
+	for name, score in pairs(readSumoTotalScores()) do
+		name = tostring(name)
+		table.insert(scores, {name = name, score = tonumber(score) or 0, online = online[name] == true})
+	end
+	table.sort(scores, function(a, b)
+		if a.score ~= b.score then return a.score > b.score end
+		return a.name < b.name
+	end)
+	MP.TriggerClientEvent(playerID, "setSumoAdminScores", Util.JsonEncode({scores = scores}))
+end
+
 function setSumoArenaEnabled(playerID, arenaName, enable)
 	local exists = false
 	for _, name in pairs(arenaNames) do
 		if name == arenaName then exists = true end
 	end
 	if not exists then
-		MP.SendChatMessage(playerID, "There is no arena called " .. tostring(arenaName) .. ".")
+		replySumo(playerID, "There is no arena called " .. tostring(arenaName) .. ".", "error")
 		return
 	end
 	if enable then
@@ -2510,7 +2679,7 @@ end
 
 function setSumoClassEnabled(playerID, className, enable)
 	if not allowedConfigs or not allowedConfigs[className] then
-		MP.SendChatMessage(playerID, "There is no class called " .. tostring(className) .. ".")
+		replySumo(playerID, "There is no class called " .. tostring(className) .. ".", "error")
 		return
 	end
 	if enable then
@@ -2564,17 +2733,17 @@ local function changeAllowedConfigs(playerID, change)
 	local message = change()
 	if message == false then return end
 	if not writeAllowedConfigs() then
-		MP.SendChatMessage(playerID, "Couldn't write allowedConfigs.json on the server.")
+		replySumo(playerID, "Couldn't write allowedConfigs.json on the server.", "error")
 		return
 	end
-	if message then MP.SendChatMessage(playerID, message) end
+	if message then replySumo(playerID, message) end
 	sendSumoCarPictures(-1)
 end
 
 -- data: {action = "create"|"delete"|"rename"|"removeCar"|"fixed"|"preview", class = ..., value = ...}
 function sumoClassAction(playerID, data)
 	if not isSumoAdmin(playerID) then
-		MP.SendChatMessage(playerID, "Only admins can edit vehicle classes.")
+		replySumo(playerID, "Only admins can edit vehicle classes.", "error")
 		return
 	end
 	data = Util.JsonDecode(data) or {}
@@ -2582,20 +2751,20 @@ function sumoClassAction(playerID, data)
 	if action == "fixed" then
 		if className == "" or className == nil then
 			fixedClass = ""
-			MP.SendChatMessage(playerID, "Rounds use a random class again.")
+			replySumo(playerID, "Rounds use a random class again.")
 		elseif disabledClasses[className] then
-			MP.SendChatMessage(playerID, "The class " .. tostring(className) .. " is disabled, enable it first.")
+			replySumo(playerID, "The class " .. tostring(className) .. " is disabled, enable it first.", "error")
 		elseif allowedConfigs[className] and #allowedConfigs[className] > 0 then
 			fixedClass = className
-			MP.SendChatMessage(playerID, "Rounds now always use the class " .. className .. ".")
+			replySumo(playerID, "Rounds now always use the class " .. className .. ".")
 		else
-			MP.SendChatMessage(playerID, "The class " .. tostring(className) .. " has no cars.")
+			replySumo(playerID, "The class " .. tostring(className) .. " has no cars.", "error")
 		end
 	elseif action == "preview" then
 		if not isValidConfigPath(value) then return end
 		local file = io.open(SUMO_SERVER_DATA_PATH .. value, "r")
 		if not file then
-			MP.SendChatMessage(playerID, value .. " was not found on the server.")
+			replySumo(playerID, value .. " was not found on the server.", "error")
 			return
 		end
 		local contents = file:read("*a")
@@ -2604,7 +2773,7 @@ function sumoClassAction(playerID, data)
 	elseif action == "enable" or action == "disable" then
 		setSumoClassEnabled(playerID, className, action == "enable")
 	elseif not isValidClassName(className) then
-		MP.SendChatMessage(playerID, "Class names can only contain letters, numbers, spaces, - and _.")
+		replySumo(playerID, "Class names can only contain letters, numbers, spaces, - and _.", "error")
 		return
 	elseif action == "crowns" then
 		if not allowedConfigs[className] then return end
@@ -2612,15 +2781,15 @@ function sumoClassAction(playerID, data)
 		if type(classSettings[className]) ~= "table" then classSettings[className] = {} end
 		classSettings[className].crowns = value == true or value == "true"
 		if not writeClassSettings() then
-			MP.SendChatMessage(playerID, "Couldn't write classSettings.json on the server.")
+			replySumo(playerID, "Couldn't write classSettings.json on the server.", "error")
 		else
-			MP.SendChatMessage(playerID, "Crowns are now " .. (classSettings[className].crowns and "on" or "off") .. " for the class " .. className .. ".")
+			replySumo(playerID, "Crowns are now " .. (classSettings[className].crowns and "on" or "off") .. " for the class " .. className .. ".")
 		end
 		sendSumoCrowns(-1)
 	elseif action == "create" then
 		changeAllowedConfigs(playerID, function()
 			if allowedConfigs[className] then
-				MP.SendChatMessage(playerID, "The class " .. className .. " already exists.")
+				replySumo(playerID, "The class " .. className .. " already exists.", "error")
 				return false
 			end
 			allowedConfigs[className] = {}
@@ -2644,12 +2813,12 @@ function sumoClassAction(playerID, data)
 		end)
 	elseif action == "rename" then
 		if not isValidClassName(value) then
-			MP.SendChatMessage(playerID, "Class names can only contain letters, numbers, spaces, - and _.")
+			replySumo(playerID, "Class names can only contain letters, numbers, spaces, - and _.", "error")
 			return
 		end
 		changeAllowedConfigs(playerID, function()
 			if not allowedConfigs[className] or allowedConfigs[value] then
-				MP.SendChatMessage(playerID, "Can't rename " .. className .. " to " .. value .. ".")
+				replySumo(playerID, "Can't rename " .. className .. " to " .. value .. ".", "error")
 				return false
 			end
 			allowedConfigs[value] = allowedConfigs[className]
@@ -2727,12 +2896,12 @@ function sumoSaveCarPicture(playerID, data)
 	if not isSumoAdmin(playerID) then return end
 	local ok, decoded = pcall(Util.JsonDecode, data)
 	if not ok or type(decoded) ~= "table" or not isValidConfigPath(decoded.car) or not isClassCar(decoded.car) then
-		MP.SendChatMessage(playerID, "Saving the car picture failed: invalid data.")
+		replySumo(playerID, "Saving the car picture failed: invalid data.", "error")
 		return
 	end
 	local saved, reason = SumoArenaPictures.saveCar(SUMO_SERVER_DATA_PATH, decoded.car, decoded.data)
 	if not saved then
-		MP.SendChatMessage(playerID, "Saving the picture of " .. decoded.car .. " failed: " .. reason .. ".")
+		replySumo(playerID, "Saving the picture of " .. decoded.car .. " failed: " .. reason .. ".", "error")
 		return
 	end
 	print(MP.GetPlayerName(playerID) .. " saved a picture of " .. decoded.car)
@@ -2748,11 +2917,11 @@ end
 local function overwriteClassCar(playerID, path, config)
 	readAllowedConfigs()
 	if not isValidConfigPath(path) or not isClassCar(path) then
-		MP.SendChatMessage(playerID, "Overwriting failed: " .. tostring(path) .. " is not a car of any class.")
+		replySumo(playerID, "Overwriting failed: " .. tostring(path) .. " is not a car of any class.", "error")
 		return
 	end
 	if path:match("^vehicles/([%w_%-]+)/") ~= config.model then
-		MP.SendChatMessage(playerID, "Overwriting failed: your car is a " .. config.model .. ", " .. path .. " is not.")
+		replySumo(playerID, "Overwriting failed: your car is a " .. config.model .. ", " .. path .. " is not.", "error")
 		return
 	end
 	local fullPath = SUMO_SERVER_DATA_PATH .. path
@@ -2768,13 +2937,13 @@ local function overwriteClassCar(playerID, path, config)
 	end
 	local file = io.open(fullPath, "w")
 	if not file then
-		MP.SendChatMessage(playerID, "Couldn't write " .. path .. " on the server.")
+		replySumo(playerID, "Couldn't write " .. path .. " on the server.", "error")
 		return
 	end
 	file:write(Util.JsonPrettify(Util.JsonEncode(config)))
 	file:close()
 	print(MP.GetPlayerName(playerID) .. " overwrote " .. path)
-	MP.SendChatMessage(playerID, "Overwrote " .. path .. " with your car (the old version is kept as .pc.bak).")
+	replySumo(playerID, "Overwrote " .. path .. " with your car (the old version is kept as .pc.bak).")
 	retakeSumoCarPicture(playerID, path)
 end
 
@@ -2782,13 +2951,13 @@ end
 -- {overwrite = <path of a class car>, config = ...} replaces that car
 function sumoSaveClassCar(playerID, data)
 	if not isSumoAdmin(playerID) then
-		MP.SendChatMessage(playerID, "Only admins can edit vehicle classes.")
+		replySumo(playerID, "Only admins can edit vehicle classes.", "error")
 		return
 	end
 	data = Util.JsonDecode(data) or {}
 	local config = data.config
 	if type(config) ~= "table" or type(config.model) ~= "string" or not config.model:match("^[%w_%-]+$") then
-		MP.SendChatMessage(playerID, "Saving the car failed: invalid data.")
+		replySumo(playerID, "Saving the car failed: invalid data.", "error")
 		return
 	end
 	if data.overwrite then
@@ -2797,7 +2966,7 @@ function sumoSaveClassCar(playerID, data)
 		return
 	end
 	if not isValidClassName(data.class) then
-		MP.SendChatMessage(playerID, "Adding the car failed: invalid data.")
+		replySumo(playerID, "Adding the car failed: invalid data.", "error")
 		return
 	end
 	local name = sanitizeFileName(data.name)
@@ -2812,7 +2981,7 @@ function sumoSaveClassCar(playerID, data)
 	end
 	local file = io.open(SUMO_SERVER_DATA_PATH .. path, "w")
 	if not file then
-		MP.SendChatMessage(playerID, "Couldn't write " .. path .. " on the server.")
+		replySumo(playerID, "Couldn't write " .. path .. " on the server.", "error")
 		return
 	end
 	file:write(Util.JsonPrettify(Util.JsonEncode(config)))
@@ -2836,7 +3005,7 @@ function warnIfSumoArenaIncomplete(playerID, arenaName)
 	if not data or not data.goals or #data.goals == 0 then table.insert(missing, "goals") end
 	if not data or not data.spawnLocations or #data.spawnLocations == 0 then table.insert(missing, "spawns") end
 	if #missing == 0 then return end
-	MP.SendChatMessage(playerID, "Warning: arena " .. arenaName .. " has no " .. table.concat(missing, " or ") .. ", so it can't be listed or played yet. Edit it with \"/sumo show all\" or \"/sumo edit\", add them with \"/sumo create goal\" and \"/sumo create spawn\", then \"/sumo save as " .. arenaName .. "\".")
+	replySumo(playerID, "Warning: arena " .. arenaName .. " has no " .. table.concat(missing, " or ") .. ", so it can't be listed or played yet. Edit it with \"/sumo show all\" or \"/sumo edit\", add them with \"/sumo create goal\" and \"/sumo create spawn\", then \"/sumo save as " .. arenaName .. "\".", "error")
 end
 
 local missingItem = ""
@@ -2889,7 +3058,6 @@ end
 function setSumoJoinNextRound(playerID, state)
 	print("" .. MP.GetPlayerName(playerID) .. "changed state to " .. state)
 	if state == "true" then
-		MP.SendChatMessage(-1, "" .. MP.GetPlayerName(playerID) .. " signed up for a round of sumo! press \'ctrl+s\' to do the same")
 		playerJoinsNextRound[MP.GetPlayerName(playerID)] = true
 	else
 		playerJoinsNextRound[MP.GetPlayerName(playerID)] = nil	
@@ -2937,9 +3105,7 @@ M.onStopServer = onStopServer
 M.requestSumoGameState = requestSumoGameState
 
 -- M.onSumoGoal = onSumoGoal
-M.setSumoArenaNames = setSumoArenaNames
 -- M.setSumoLevels = setSumoLevels
-M.setSumoGoalCount = setSumoGoalCount
 
 -- M.setSumoLevelName = setSumoLevelName
 

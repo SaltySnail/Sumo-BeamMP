@@ -102,6 +102,7 @@ angular.module('beamng.stuff')
             <button class="sa-tab" ng-class="{on: ui.tab === 'game'}" ng-click="ui.tab = 'game'">Game</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'arenas'}" ng-click="ui.tab = 'arenas'">Arena editor</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'classes'}" ng-click="ui.tab = 'classes'">Classes</button>
+            <button class="sa-tab" ng-class="{on: ui.tab === 'scores'}" ng-click="openScores()">Scores</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'settings'}" ng-click="ui.tab = 'settings'">Settings</button>
             <button class="sa-tab" ng-class="{on: ui.tab === 'tests'}" ng-click="ui.tab = 'tests'">Tests</button>
           </div>
@@ -168,6 +169,21 @@ angular.module('beamng.stuff')
               <label class="sa-check"><input type="checkbox" ng-model="server.randomVehicles" ng-change="cmd('random vehicles ' + server.randomVehicles)" /> Random vehicles</label>
               <label class="sa-check"><input type="checkbox" ng-model="server.autoStart" ng-change="cmd('auto ' + server.autoStart)" /> Auto start rounds</label>
               <label class="sa-check" title="Gold, silver and bronze crowns on the cars of the 3 highest total scores. Can be turned off per class in the Classes tab."><input type="checkbox" ng-model="server.crowns" ng-change="cmd('crowns ' + server.crowns)" /> Crowns for the top 3</label>
+            </div>
+          </div>
+
+          <!-- ============ SCORES ============ -->
+          <div ng-if="ui.tab === 'scores'">
+            <div class="sa-sec">
+              <h4>Total scores</h4>
+              <div class="sa-muted" style="margin-bottom:6px;">Everyone with a saved score, also players who are not on the server.</div>
+              <div class="sa-list" style="max-height:none;">
+                <div class="sa-item" style="cursor:default;" ng-repeat="p in scores track by p.name">
+                  <span><span class="sa-muted" style="display:inline-block; min-width:30px;">{{ $index + 1 }}.</span>{{ p.name }}<span class="sa-tag" ng-if="p.online">online</span></span>
+                  <b>{{ p.score }}</b>
+                </div>
+                <div class="sa-item sa-muted" style="cursor:default;" ng-if="!scores.length">{{ scores ? 'No scores saved yet.' : 'Loading scores...' }}</div>
+              </div>
             </div>
           </div>
 
@@ -398,7 +414,7 @@ angular.module('beamng.stuff')
               <div class="sa-list">
                 <div class="sa-item" ng-repeat="a in local.arenas" ng-class="{sel: a.name === form.editArena}" ng-click="pickArena(a.name)">
                   <span>{{ a.name }}<span class="sa-tag" ng-if="a.name === server.arena">current</span><span class="sa-tag" ng-if="a.name === local.obstaclesArena">shown</span><span class="sa-tag off" ng-if="arenaDisabled(a.name)">disabled</span></span>
-                  <span class="sa-muted">{{ a.goals }} goals &middot; {{ a.spawns }} spawns</span>
+                  <span class="sa-muted">{{ a.goals }} goals &middot; {{ a.spawns }} spawns &middot; {{ a.safezoneTime }}s</span>
                 </div>
                 <div class="sa-item sa-muted" ng-if="!local.arenas.length">No arenas received from the server yet.</div>
               </div>
@@ -473,6 +489,13 @@ angular.module('beamng.stuff')
               </div>
               <div class="sa-row sa-muted" ng-if="pictureStatus.text">{{ pictureStatus.text }}</div>
               <div class="sa-muted">Shown in the arena vote. Your game loads each arena and takes its picture, the UI disappears for a moment every time. Saving obstacles or goals &amp; spawns retakes the picture of that arena.</div>
+              <h4>5. Safezone time</h4>
+              <div class="sa-row">
+                <input class="sa-in sa-num" type="number" min="10" max="120" ng-model="form.safezoneTime" ng-change="ui.safezoneTimeEdited = true" /> seconds per safezone
+                <button class="sa-btn main" ng-disabled="!isExisting(form.editArena) || !form.safezoneTime" ng-click="saveSafezoneTime()">Save time to {{ form.editArena || '...' }}</button>
+              </div>
+              <div class="sa-warn" ng-if="validName(form.editArena) && !isExisting(form.editArena)">Save the goals and spawns of this new arena first.</div>
+              <div class="sa-muted">From 10 to 120 seconds, 30 is the default. Applies from the next round.</div>
             </div>
 
             <div class="sa-sec">
@@ -499,6 +522,7 @@ angular.module('beamng.stuff')
           { key: 'vehicleSelection', label: 'Let players pick a car of the class (no pick: random car if they have one, else they sit out)' },
           { key: 'arenaVoting', label: 'Arena voting between rounds' },
           { key: 'safezoneEndAlarm', label: 'Safe zone end alarm' },
+          { key: 'safezoneArrow', label: '3D arrow to the safe zone (for everyone)' },
         ],
         server: [
           { key: 'chatCommands', label: 'Chat commands for everyone (/sumo)' },
@@ -511,7 +535,7 @@ angular.module('beamng.stuff')
         { key: 'vehicleSelectionTime', label: 'seconds to pick a car', min: 5, max: 120 },
         { key: 'arenaVoteOptions', label: 'arenas to vote on', min: 2, max: 10 },
       ];
-      scope.form = { minutes: 5, newAdmin: '', arena: null, editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false, testArena: '', testClass: '', testWait: 20 };
+      scope.form = { minutes: 5, newAdmin: '', arena: null, editArena: '', cls: '', newClass: '', renameTo: '', carName: '', carNameEdited: false, testArena: '', testClass: '', testWait: 20, safezoneTime: 30 };
       scope.tests = {}; // the tests and the results of the last run
 
       scope.validName = function (name) { return typeof name === 'string' && /^[A-Za-z0-9_-]+$/.test(name); };
@@ -673,6 +697,16 @@ angular.module('beamng.stuff')
         $timeout(function () { scope.lua('getSumoAdminState(true)'); }, 500);
       };
 
+      // ---- scores ----
+      scope.scores = null; // null until the server answered
+      scope.openScores = function () {
+        scope.ui.tab = 'scores';
+        scope.lua('getSumoAdminScores()');
+      };
+      scope.$on('sumoAdminScores', function (_, data) {
+        scope.$evalAsync(function () { scope.scores = scope.toList((data || {}).scores); });
+      });
+
       scope.close = function () { scope.lua('openSumoAdminMenu(false)'); };
 
       scope.startGame = function () {
@@ -728,6 +762,25 @@ angular.module('beamng.stuff')
         scope.cmd('save obstacles ' + scope.form.editArena);
       };
 
+      // the safezone time field shows the time of the picked arena, until you type another one
+      scope.$watch(function () {
+        const arena = scope.local.arenas.find(a => a.name === scope.form.editArena);
+        return scope.form.editArena + '/' + (arena ? arena.safezoneTime : '');
+      }, function () {
+        const arena = scope.local.arenas.find(a => a.name === scope.form.editArena);
+        if (scope.ui.safezoneTimeEdited && scope.ui.safezoneTimeArena === scope.form.editArena) return;
+        scope.ui.safezoneTimeEdited = false;
+        scope.ui.safezoneTimeArena = scope.form.editArena;
+        scope.form.safezoneTime = arena ? arena.safezoneTime : 30;
+      });
+
+      scope.saveSafezoneTime = function () {
+        const seconds = Math.max(10, Math.min(120, parseInt(scope.form.safezoneTime, 10) || 30));
+        scope.form.safezoneTime = seconds;
+        scope.ui.safezoneTimeEdited = false;
+        scope.cmd('safezone time ' + scope.form.editArena + ' ' + seconds);
+      };
+
       scope.savePoints = function () {
         if (!scope.validName(scope.form.editArena)) return;
         scope.lua('sumoAdminSavePoints(' + scope.luaStr(scope.form.editArena) + ')');
@@ -761,6 +814,7 @@ angular.module('beamng.stuff')
       const poll = $interval(function () {
         ticks++;
         scope.lua('getSumoAdminState(' + (ticks % 5 === 0) + ')');
+        if (ticks % 5 === 0 && scope.ui.tab === 'scores') scope.lua('getSumoAdminScores()');
       }, 1000);
       scope.$on('$destroy', function () { $interval.cancel(poll); });
 
