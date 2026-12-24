@@ -15,7 +15,7 @@ local function copy(value)
 end
 
 local events, chat = {}, {}
-local function arenaWith(time) return {goals = {{x = 1}, {x = 2}, {x = 3}}, spawnLocations = {{x = 1}, {x = 2}}, safezoneTime = time} end
+local function arenaWith(time) return {goals = {{x = 1, y = 0, z = 0}, {x = 2, y = 0, z = 0}, {x = 3, y = 0, z = 0}}, spawnLocations = {{x = 1}, {x = 2}}, safezoneTime = time} end
 -- "JSON": every encoded table is remembered under a number, the text is that number
 local encoded = {}
 local function encode(data) table.insert(encoded, copy(data)) return "json" .. #encoded end

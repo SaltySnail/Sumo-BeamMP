@@ -29,6 +29,7 @@ Car pictures:
   - Adding a car to a class or overwriting one takes its picture.
   - Pictures are stored next to the config, `Data/vehicles/bx/Holiday.pc` has `Holiday.jpg`. Your own JPGs work too (at most 400 KB), use `/sumo reload arenas` after changing them. The first picture that gets replaced is kept as `.jpg.bak`.
 
+
 ## Tests in the admin menu
 The **Tests** tab of the admin menu (ctrl+shift+s) checks arenas and cars in the game, for example by putting every car on every spawn. The results are also saved to `testResults.json` in the server's Data folder.
 
@@ -49,3 +50,8 @@ To add a test, add an entry to [Server/Sumo/SumoTests.lua](Server/Sumo/SumoTests
 ```
 
 The top of that file lists everything a test can use. Tests that need something new from the game can add an action to `Client/lua/ge/extensions/SumoTests.lua`.
+
+Referee (`"referee"` in `settings.json`, or the `SUMO_REFEREE` environment variable, applies without a restart):
+  - `log`: the clients decide who is out, the server prints a `[referee log]` line whenever it disagrees (default). Only a player without a car is out right away, because nobody would report that
+  - `enforce`: the server decides who is out from the positions of the cars, whatever the clients say
+  - `off`: no checks
