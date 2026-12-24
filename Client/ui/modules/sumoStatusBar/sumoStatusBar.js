@@ -1,6 +1,6 @@
 // Everything Sumo counts down to, in two places that stay clear of BeamMP's bar (top centre, 40px high):
-//  - top left:   one panel with the next round, game start, time left in the round, players without a car yet or the
-//                arena clean-up. Short news shows below it.
+//  - top right:  one panel with the next round, game start, time left in the round, players without a car yet or the
+//                arena clean-up. Short news shows below it. It moves aside while something else is in that corner.
 //  - top centre: only the safe zone circle, small because the 3D arrow and its distance float right below it.
 // This is not a UI app: between rounds players have their own app layout, without the Sumo apps. The Sumo extension
 // loads this script and calls window.sumoStatusBar (see callSumoStatusBar in Sumo.lua).
@@ -10,6 +10,14 @@
   const NEWS_TIME = 4000
   const NEWS_MAX_AGE = 10000
   const MAX_NAMES = 3
+  const MARGIN = 16 // px to the edge of the screen and to whatever else is in the corner
+  const TOP = 52 // px, below BeamMP's bar
+  const CORNER = [ // what can show at the top right, the panel goes left of it
+    '.bindings-app .toggle-icon', '.bindings-app .players-binding', // special vehicle keys, open for 10s after spawning
+    '.beammp-player-list-app .plist-container', '.beammp-player-list-app .show-button', // BeamMP's player list, between rounds
+    '.bng-app-binding-display .flexible-area', // input hints
+    '.sm-root', '.sa-root' // the Sumo menu and admin menu
+  ].join(', ')
   const STAGE_SCREENS = ['arenaVote', 'vehicleSelect'] // these have their own timer
 
   function formatTime(seconds) {
@@ -58,6 +66,24 @@
     return ((state.zoneElapsed + msSinceUpdate / 1000) % state.zoneLength) / state.zoneLength
   }
 
+  // How far from the right edge the panel has to be to stay clear of the other things in the corner.
+  // box: {top, bottom, width} of the panel, others: their rectangles. Never goes past maxRight, the safe zone pie is there.
+  function clearRight(box, others, screenWidth, maxRight) {
+    let right = MARGIN
+    let moved = true
+    while (moved && right < maxRight) {
+      moved = false
+      for (const other of others) {
+        if (other.right <= other.left || other.bottom <= other.top) continue // hidden
+        const boxRight = screenWidth - right
+        if (other.bottom <= box.top || other.top >= box.bottom || other.right <= boxRight - box.width || other.left >= boxRight + MARGIN / 2) continue
+        const needed = screenWidth - other.left + MARGIN / 2
+        if (needed > right) { right = needed; moved = true }
+      }
+    }
+    return Math.min(right, Math.max(MARGIN, maxRight))
+  }
+
   class NewsQueue {
     constructor() { this.items = []; this.shownAt = null }
 
@@ -83,7 +109,7 @@
   }
 
   if (typeof document === 'undefined') { // tests
-    module.exports = { pickBar, formatTime, NewsQueue, zoneFraction }
+    module.exports = { pickBar, formatTime, NewsQueue, zoneFraction, clearRight }
     return
   }
 
@@ -96,14 +122,14 @@
         font-family:Roboto, sans-serif; color:#fff; }
       #sumo-status-bar [hidden] { display:none !important; }
 
-      #sumo-status-bar .sb-left { position:absolute; top:52px; left:16px; display:flex; flex-direction:column; align-items:flex-start; }
-      #sumo-status-bar .sb-panel { min-width:132px; max-width:300px; box-sizing:border-box; padding:8px 16px 8px 13px;
-        background:rgba(8,10,14,0.68); border-left:3px solid #f5a623; border-radius:4px; }
+      #sumo-status-bar .sb-corner { position:absolute; top:${TOP}px; right:${MARGIN}px; display:flex; flex-direction:column; align-items:flex-end; text-align:right; transition:right 0.2s, top 0.2s; }
+      #sumo-status-bar .sb-panel { min-width:132px; max-width:300px; box-sizing:border-box; padding:8px 13px 8px 16px;
+        background:rgba(8,10,14,0.68); border-right:3px solid #f5a623; border-radius:4px; }
       #sumo-status-bar .sb-label { font-size:12px; line-height:16px; letter-spacing:1.5px; text-transform:uppercase; color:rgba(255,255,255,0.7); font-weight:500; white-space:nowrap; }
       #sumo-status-bar .sb-value { font-size:28px; line-height:32px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
       #sumo-status-bar .sb-value.sb-words { font-size:18px; line-height:26px; }
       #sumo-status-bar .sb-names { font-size:14px; line-height:20px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-      #sumo-status-bar .sb-urgent { border-left-color:#ff4d4d; }
+      #sumo-status-bar .sb-urgent { border-right-color:#ff4d4d; }
       #sumo-status-bar .sb-urgent .sb-value { color:#ff4d4d; }
       #sumo-status-bar .sb-news { margin-top:6px; max-width:300px; box-sizing:border-box; padding:6px 12px; font-size:14px; line-height:20px;
         background:rgba(8,10,14,0.68); border-radius:4px; }
@@ -113,7 +139,7 @@
       #sumo-status-bar .sb-pie.sb-pulse { animation:sb-pulse 1s ease-in-out infinite; }
       @keyframes sb-pulse { 0%, 50%, 100% { transform:scale(1); } 25% { transform:scale(1.08); } }
     </style>
-    <div class="sb-left">
+    <div class="sb-corner">
       <div class="sb-panel" hidden><div class="sb-label"></div><div class="sb-value"></div><div class="sb-names"></div></div>
       <div class="sb-news" hidden></div>
     </div>
@@ -121,7 +147,7 @@
   document.body.insertBefore(root, document.body.firstChild) // first and z-index 0: menus cover it
 
   const el = name => root.querySelector('.sb-' + name)
-  const panelEl = el('panel'), pieEl = el('pie'), labelEl = el('label'), namesEl = el('names'), valueEl = el('value'), newsEl = el('news')
+  const cornerEl = el('corner'), panelEl = el('panel'), pieEl = el('pie'), labelEl = el('label'), namesEl = el('names'), valueEl = el('value'), newsEl = el('news')
   const news = new NewsQueue()
   let state = null, stateAt = 0, status = null, statusAt = 0
 
@@ -150,6 +176,15 @@
     }
     const hidden = !!state && state.visible === false
     setText(newsEl, news.current(now, hidden || onStageScreen(state)) || '')
+    if (panelEl.hidden && newsEl.hidden) return
+    const rects = selector => Array.from(document.querySelectorAll(selector), other => other.getBoundingClientRect())
+    const { width, height } = cornerEl.getBoundingClientRect()
+    const top = Math.max(TOP, ...rects('.toast-item').map(toast => toast.bottom + MARGIN / 2)) // below pop-ups, also our own (sumoNotify)
+    const half = window.innerWidth / 2 - 50 // the safe zone pie and the arrow are in the middle
+    const right = clearRight({ top, bottom: top + height, width }, rects(CORNER), window.innerWidth, half - panelEl.offsetWidth)
+    cornerEl.style.top = top + 'px'
+    cornerEl.style.right = right + 'px'
+    newsEl.style.maxWidth = Math.min(300, half - right) + 'px'
   }
   const timer = setInterval(render, 100)
 

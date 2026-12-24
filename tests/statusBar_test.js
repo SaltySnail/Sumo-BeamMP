@@ -1,7 +1,7 @@
 // Tests for Client/ui/modules/sumoStatusBar/sumoStatusBar.js. Run from the repository root:
 //   node tests/statusBar_test.js
 const assert = require('assert')
-const { pickBar, formatTime, NewsQueue, zoneFraction } = require('../Client/ui/modules/sumoStatusBar/sumoStatusBar.js')
+const { pickBar, formatTime, NewsQueue, zoneFraction, clearRight } = require('../Client/ui/modules/sumoStatusBar/sumoStatusBar.js')
 
 const NOW = 100000
 const round = extra => Object.assign({ visible: true, stage: 'round', running: true, ending: false, time: 48, roundLength: 300, endtime: -1, zoneLength: 30, zoneElapsed: 18 }, extra)
@@ -45,6 +45,21 @@ assert.strictEqual(pick(idle(), { kind: 'nextRound', timeLeft: 24 }, 0, 4000), n
 assert.strictEqual(zoneFraction(round({ zoneElapsed: 15 }), 0), 0.5)
 assert.strictEqual(zoneFraction(round({ zoneElapsed: 15 }), 7500), 0.75)
 assert.ok(zoneFraction(round({ zoneElapsed: 29.5 }), 1000) < 0.05)
+
+// the panel stays clear of what else is at the top right of a 1280px wide screen
+{
+  const box = { top: 52, bottom: 116, width: 132 }
+  const rect = (left, top, right, bottom) => ({ left, top, right, bottom })
+  const right = (...others) => clearRight(box, others, 1280, 458)
+  assert.strictEqual(right(), 16)
+  assert.strictEqual(right(rect(0, 0, 0, 0)), 16, 'hidden')
+  assert.strictEqual(right(rect(1240, 0, 1280, 48)), 16, 'the closed key list is above it')
+  assert.strictEqual(right(rect(1240, 0, 1280, 60)), 48)
+  assert.strictEqual(right(rect(980, 30, 1280, 590)), 308, 'the player list')
+  assert.strictEqual(right(rect(925, 0, 1280, 500), rect(860, 60, 1260, 700)), 428, 'the key list and the Sumo menu')
+  assert.strictEqual(right(rect(0, 60, 470, 280)), 16, 'something at the left')
+  assert.strictEqual(right(rect(500, 24, 1256, 88)), 458, 'not over the safe zone pie')
+}
 
 // news: one at a time, 4 seconds each, held behind a stage screen but never shown late
 {
