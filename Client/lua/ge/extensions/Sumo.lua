@@ -685,6 +685,7 @@ local function pickSpawnPoint(spawnName)
   end
 
 function onSumoGameEnd()
+	if spectatingPlayer ~= "" then sumoStopSpectating() end -- first, so nobody keeps the helicopter, whether they were eliminated or just watching
 	core_gamestate.setGameState(ogUIState['state'], ogUIState['appLayout'], ogUIState['appLayout']) --reset the app layout
 	allowSumoResets(blockedInputActionsOnRound)
 	allowSumoResets(allInputActions)
