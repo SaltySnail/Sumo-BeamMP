@@ -123,11 +123,30 @@ def add(m, shape, mat, uv=2.0, matrix=None):
 
 # ---------------------------------------------------------------- shared pieces
 
-def strand(name, length, rise, width, deck, arch=0.0, thick=0.5, rail=None, uv=3.2, edge=None, posts=None):
+# across the edge of a road: (distance from the edge, height), a lip that warns you but lets a pushed car slide off
+LIP = [(1.9, 0), (1.3, 0.06), (0.8, 0.15), (0.5, 0.18), (0.25, 0.15), (0.1, 0.05), (0, -0.12)]
+
+
+def road(m, c, xs, top, w, below, reach, deck, rail, paint, uv):
+    """A bridge in one piece with its lips, so nothing flickers or catches cars. below: the underside, from the left edge
+    to the right. The lips fade out before reach, and are painted up to `paint` from the edge"""
+    rings = []
+    for x in xs:
+        k = max(0, min(1, (reach - abs(x)) / 2.5))
+        k = k * k * (3 - 2 * k)
+        side = [(w - d, h * k if h > 0 else h) for d, h in LIP]
+        outline = below + side[::-1] + [(-y, h) for y, h in side]
+        rings.append([(x, y, top(x) + h) for y, h in outline])
+    slopes = [rail if d <= paint else deck for d, _ in LIP[:-1]]
+    m.loft(rings, [deck] * (len(below) - 1) + [rail] + slopes[::-1] + [deck] + slopes + [rail], uv=uv)
+    c.loft(rings, deck)
+
+
+def strand(name, length, rise, width, deck, arch=0.0, thick=0.5, rail=None, uv=3.2, edge=None, posts=None, paint=0.8):
     """A bridge along x that climbs `rise` and bends up (or down) `arch` in between. The last 4 m are level
-    and lie 1.5 cm low, so they tuck in under what they join"""
+    and lie 1.5 cm low, so they tuck in under what they join. rail: material of the lips along the sides"""
     m, c = Mesh(), Mesh()
-    steps, flat = max(24, int(length * 1.3)), 4.0
+    steps, flat = max(24, int(length * (2 if rail else 1.3))), 4.0
 
     def top(x):
         t = (x + length / 2 - flat) / (length - 2 * flat)
@@ -136,43 +155,19 @@ def strand(name, length, rise, width, deck, arch=0.0, thick=0.5, rail=None, uv=3
     xs = [-length / 2 + length * i / steps for i in range(steps + 1)]
     w = width / 2
     outline = [(-w, 0), (-w, -thick * 0.5), (-w * 0.6, -thick), (w * 0.6, -thick), (w, -thick * 0.5), (w, 0)]
-    both(m, c, "loft", [[(x, y, top(x) + z) for y, z in outline] for x in xs], deck, uv=uv)
+    if rail:
+        road(m, c, xs, top, w, outline[1:-1], length / 2 - 2.6, deck, rail, paint, uv)
+    else:
+        both(m, c, "loft", [[(x, y, top(x) + z) for y, z in outline] for x in xs], deck, uv=uv)
     inner = [x for x in xs if abs(x) <= length / 2 - 2.6]
     for s in (-1, 1):
         if edge:
             m.tube([(x, s * w, top(x) - 0.02) for x in inner], 0.16, edge, n=8)
-        if rail:
-            for mesh, mat in ((m, rail), (c, deck)):
-                mesh.loft([[(x, s * w - 0.15, top(x) - 0.4), (x, s * w + 0.15, top(x) - 0.4), (x, s * w + 0.15, top(x) + 0.32), (x, s * w - 0.15, top(x) + 0.32)] for x in inner], mat)
         if posts:
-            for x in inner[::6]:
+            for x in inner[::9 if rail else 6]:
                 m.tube([(x, s * w, top(x) - 0.6), (x, s * w, top(x) + 1.2)], 0.12, posts, n=6)
                 m.ball((x, s * w, top(x) + 1.35), 0.24, "hw_bone", n=8)
     export(name, m, c)
-
-
-# across the edge of a road: (distance from the edge, height), a lip that warns you but lets a pushed car slide off
-LIP = [(1.9, 0), (1.3, 0.06), (0.8, 0.15), (0.5, 0.18), (0.25, 0.15), (0.1, 0.05), (0, -0.12)]
-
-
-def pier():
-    """A bridge like a strand, in one piece with its lips. Those fade out towards the ends, which tuck in 1.5 cm low"""
-    m, c = Mesh(), Mesh()
-    length, w, arch = 35.0, 3.5, 0.8
-    steps = 70
-    rings = []
-    for i in range(steps + 1):
-        x = -length / 2 + length * i / steps
-        t = max(0, min(1, (x + length / 2 - 4) / (length - 8)))
-        z = arch * (1 - cos(2 * pi * t)) / 2 - 0.015
-        lip = S.ease((length / 2 - 2.6 - abs(x)) / 2.5)
-        side = [(w - d, h * lip if h > 0 else h) for d, h in LIP]
-        outline = [(-w, -0.25), (-w * 0.6, -0.5), (w * 0.6, -0.5), (w, -0.25)] + [(y, h) for y, h in side[::-1]] + [(-y, h) for y, h in side]
-        rings.append([(x, y, z + h) for y, h in outline])
-    k = len(LIP) - 1
-    m.loft(rings, ["hw_planks"] * 3 + ["hw_red"] * (k + 1) + ["hw_planks"] + ["hw_red"] * k + ["hw_planks"], uv=3.2)
-    c.loft(rings, "hw_planks")
-    export("hwPier", m, c)
 
 
 def island(name, radius, deep, top, side, seed=1, n=64, uv=6, trim=None):
@@ -1353,7 +1348,8 @@ GROUPS = {
         "hwCatwalk": lambda: strand("hwCatwalk", 25, S.LAB_UP, 7.0, "hw_plate", rail="hw_hazard"),
         "hwLabBridge": lambda: strand("hwLabBridge", 30, 0, 7.0, "hw_plate", arch=0.7, rail="hw_hazard")},
     "CreepyCarnival": {
-        "hwStage": circus_stage, "hwClown": clown, "hwTrack": coaster_track, "hwFerrisWheel": ferris_wheel, "hwTent": tent, "hwBalloons": balloons, "hwPier": pier},
+        "hwStage": circus_stage, "hwClown": clown, "hwTrack": coaster_track, "hwFerrisWheel": ferris_wheel, "hwTent": tent, "hwBalloons": balloons,
+        "hwPier": lambda: strand("hwPier", 35, 0, 7.0, "hw_planks", arch=0.8, rail="hw_red", paint=1.9)},
 }
 BUILDS = {name: build for group in GROUPS.values() for name, build in group.items()}
 
