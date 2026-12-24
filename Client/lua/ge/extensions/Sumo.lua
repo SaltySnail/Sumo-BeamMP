@@ -1787,6 +1787,17 @@ local function forgetSumoCrownBox(vehID) -- respawned or replaced cars get a new
 	crownHeight.flex[vehID] = nil
 end
 
+function setSumoUnlimitedBoost(enabled) -- debug, for taking pictures: "true" or "false", for every car with the holiday boost (controller/ab3.lua)
+	M.unlimitedBoost = tostring(enabled) == "true"
+	be:queueAllObjectLua("controller.getControllerSafe('ab3').setUnlimitedBoost(" .. tostring(M.unlimitedBoost) .. ")")
+end
+
+function onSumoCarSpawned(vehID)
+	forgetSumoCrownBox(vehID)
+	local veh = M.unlimitedBoost and be:getObjectByID(vehID)
+	if veh then veh:queueLuaCommand("controller.getControllerSafe('ab3').setUnlimitedBoost(true)") end
+end
+
 function setSumoCrowns(data) -- {enabled = bool, scores = {player name = total score}}
 	data = jsonDecode(data or "") or {}
 	crownsEnabled = data.enabled == true
@@ -3126,6 +3137,7 @@ if MPGameNetwork then AddEventHandler("onSumoCreateSpawn", onSumoCreateSpawn) en
 if MPGameNetwork then AddEventHandler("spawnSumoRandomVehicle", spawnSumoRandomVehicle) end
 if MPGameNetwork then AddEventHandler("onVehicleResetted", onVehicleResetted) end
 if MPGameNetwork then AddEventHandler("onSumoShowScoreboard", onSumoShowScoreboard) end
+if MPGameNetwork then AddEventHandler("setSumoUnlimitedBoost",setSumoUnlimitedBoost) end
 if MPGameNetwork then AddEventHandler("onSumoRemoveSpawns", onSumoRemoveSpawns) end
 if MPGameNetwork then AddEventHandler("blockConsole", blockConsole) end
 if MPGameNetwork then AddEventHandler("blockEditor", blockEditor) end
@@ -3162,7 +3174,7 @@ M.onSumoSaveObstacles = onSumoSaveObstacles
 M.removeSumoPrefabs = removeSumoPrefabs
 M.setSumoCurrentArena = setSumoCurrentArena
 M.onExtensionUnloaded = onExtensionUnloaded
-M.onVehicleSpawned = forgetSumoCrownBox
+M.onVehicleSpawned = onSumoCarSpawned
 M.onVehicleDestroyed = forgetSumoCrownBox
 M.onResetGameplay = onResetGameplay
 M.allowSumoResets = allowSumoResets
@@ -3179,6 +3191,7 @@ M.onSumoCreateSpawn = onSumoCreateSpawn
 M.onReverseGravityTrigger = onReverseGravityTrigger
 M.spawnSumoRandomVehicle = spawnSumoRandomVehicle
 M.onSumoShowScoreboard = onSumoShowScoreboard
+M.setSumoUnlimitedBoost = setSumoUnlimitedBoost
 M.onSumoRemoveSpawns = onSumoRemoveSpawns
 M.blockConsole = blockConsole
 M.blockEditor = blockEditor
