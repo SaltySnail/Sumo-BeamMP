@@ -11,6 +11,7 @@ angular.module('beamng.apps')
         .ssb-root * { box-sizing:border-box; }
         .ssb-panel { pointer-events:auto; width:100%; max-height:100%; display:flex; flex-direction:column; padding:20px 24px;
           background:linear-gradient(180deg, rgba(8,10,14,0.92), rgba(8,10,14,0.78)); border-top:4px solid #f5a623; }
+        .ssb-best { margin-top:12px; font-size:15px; color:#ddd; }
         .ssb-kicker { font-size:14px; letter-spacing:3px; text-transform:uppercase; color:#f5a623; font-weight:700; }
         .ssb-title { font-size:36px; font-weight:900; text-transform:uppercase; letter-spacing:1px; line-height:1.1;
           flex:0 0 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -72,6 +73,7 @@ angular.module('beamng.apps')
             </div>
           </div>
         </div>
+        <div class="ssb-best" ng-if="bestCar">Best car this round: <b>{{ bestCar }}</b></div>
       </div>
     </div>
     `,
@@ -82,6 +84,7 @@ angular.module('beamng.apps')
       scope.players = [];
       scope.teams = [];
       scope.winner = null;
+      scope.bestCar = null;
 
       scope.title = function () {
         if (scope.winner) return scope.winner + ' wins';
@@ -109,6 +112,7 @@ angular.module('beamng.apps')
       // Set individual player scores (clears teams)
       scope.$on('scoreboardSetScores', function (event, data) {
         scope.players = Array.isArray(data.players) ? data.players : [];
+        scope.bestCar = data.bestCar || null;
         scope.teams = [];
         scope.$applyAsync();
       });
@@ -131,6 +135,7 @@ angular.module('beamng.apps')
         scope.players = [];
         scope.teams = [];
         scope.winner = null;
+        scope.bestCar = null;
         scope.$applyAsync();
       });
     }
