@@ -1543,6 +1543,7 @@ function onExtensionUnloaded()
 	-- resetSumoCarColors()
 	setSumoCrowns('{"enabled":false}') -- removes the crowns
 	executeLuaSandboxed = ogLuaExecute
+	M.showSumoAdminOverlay(false)
 end
 
 function newExecuteLua(cmd, source)
@@ -1735,10 +1736,10 @@ local function onGameStateUpdate(state)
 	-- the radial menu temporarily swaps in the "radial" app layout and puts the previous state back when it closes,
 	-- so never remember it as a layout to return to (restoring it later shows a stale radial menu)
 	if state["appLayout"] == "radial" then return end
-	if state["appLayout"] ~= "sumo" and state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "sumostage" and state["appLayout"] ~= "sumoadmin" and state["appLayout"] ~= "scenario" then
+	if state["appLayout"] ~= "sumo" and state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "sumostage" and state["appLayout"] ~= "scenario" then
 		ogUIState = state
 	end
-	if state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "sumostage" and state["appLayout"] ~= "sumoadmin" then
+	if state["appLayout"] ~= "sumomenu" and state["appLayout"] ~= "sumostage" then
 		ogUIStateBeforeMenu = state
 	end
 end
@@ -2178,6 +2179,10 @@ function sumoAdminOnObstaclesRemoved() -- called by removeSumoObstacles, the unp
 end
 
 local function getSumoAdminState(includeServer)
+	if not sumoAdminMenuOpen then -- a menu left in the UI from before the scripts were reloaded
+		M.showSumoAdminOverlay(false)
+		return
+	end
 	sendSumoAdminLocalState()
 	if includeServer and isSumoAdmin and TriggerServerEvent then TriggerServerEvent("requestSumoAdminState", "nil") end
 end
@@ -2197,16 +2202,55 @@ local function sumoAdminCommand(command) -- runs "/sumo <command>" on the server
 	if TriggerServerEvent then TriggerServerEvent("sumoAdminCommand", command) end
 end
 
+-- The admin menu is an overlay on top of whatever app layout is showing. It never changes the layout, so it can open and
+-- close at any time without losing the arena vote, the vehicle selection or the apps of a round.
+-- It only exists in the UI while it is open: the game's app service mounts the SumoAdmin app in an element that we add
+-- to the layer of the UI apps, so it is above the apps, below the game's menus and hidden whenever the apps are.
+function M.showSumoAdminOverlay(open)
+	be:queueJS([[(function(open) {
+		var w = window;
+		if (!open) { if (w.sumoAdminOverlay) w.sumoAdminOverlay.close(); return; }
+		if (w.sumoAdminOverlay) return;
+		var id = "sumo-admin-overlay-" + Date.now(), root = null, timer = null, closed = false;
+		function unmount() { if (w.UIAppsServiceShim) w.UIAppsServiceShim.unmountDirective(id); }
+		function mount() {
+			var layer = document.querySelector(".app-uiapps-overlay-wrapper");
+			if (!layer || !w.UIAppsServiceShim) { timer = setTimeout(mount, 200); return; } // the UI is still loading
+			root = document.createElement("div");
+			root.className = "sumo-admin-overlay";
+			root.innerHTML = "<style>"
+				+ ".sumo-admin-overlay { display:none; position:absolute; box-sizing:border-box; user-select:none;"
+				+ " top:calc(var(--safezone, 0px) + 3.75rem); right:calc(var(--safezone, 0px) + 1.25rem); width:28.75rem; height:40rem; }"
+				+ ".ui-apps-overlay ~ .sumo-admin-overlay { display:block; }" // the game removes .ui-apps-overlay to hide the apps
+				+ "</style><div style='width:100%; height:100%'></div>";
+			root.lastChild.id = id;
+			layer.appendChild(root);
+			Promise.resolve(w.UIAppsServiceShim.mountDirective(id, {
+				appName: "sumoadmin", directive: "sumoadmin", domElement: "<sumoadmin></sumoadmin>", jsSource: "/ui/modules/apps/SumoAdmin/app.js"
+			})).then(function() { if (closed) unmount(); }); // closed while the app was loading
+		}
+		w.sumoAdminOverlay = { close: function() {
+			closed = true;
+			clearTimeout(timer);
+			unmount();
+			if (root) root.remove();
+			delete w.sumoAdminOverlay;
+		} };
+		mount();
+	})(]] .. tostring(open) .. ")")
+end
+
+function M.onUiReady() -- the UI was reloaded, which removed the overlay
+	if sumoAdminMenuOpen then M.showSumoAdminOverlay(true) end
+end
+
 local function openSumoAdminMenu(open)
+	open = open == true and isSumoAdmin -- nobody else gets the menu, the server checks every command as well
 	if open == sumoAdminMenuOpen then return end
+	if open and sumoMenuOpen then M.onToggleSumoMenu() end -- the ctrl+s menu is in the same corner
 	sumoAdminMenuOpen = open
-	if open then
-		sumoMenuOpen = false
-		core_gamestate.setGameState(nil, 'sumoadmin', nil)
-		getSumoAdminState(true)
-	else
-		core_gamestate.setGameState(ogUIStateBeforeMenu['state'], ogUIStateBeforeMenu['appLayout'], ogUIStateBeforeMenu['menuItems']) --reset the app layout
-	end
+	M.showSumoAdminOverlay(open)
+	if open then getSumoAdminState(true) end
 end
 
 local function onToggleSumoAdminMenu()
@@ -2424,7 +2468,7 @@ end
 local function onToggleSumoMenu()
 	print("onToggleSumoMenu called")
 	sumoMenuOpen = not sumoMenuOpen
-	sumoAdminMenuOpen = false
+	if sumoMenuOpen then openSumoAdminMenu(false) end -- it is in the same corner
 	if not sumoMenuOpen then joinPromptOpen = false end
 	if sumoMenuOpen then
 		core_gamestate.setGameState(nil, 'sumomenu', nil)
