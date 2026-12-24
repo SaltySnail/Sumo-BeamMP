@@ -1,0 +1,58 @@
+{"name":"outOfBoundTrigger","class":"BeamNGTrigger","__parent":"SimGroup_","position":[-106.7,230.6,389.0],"luaFunction":"onSumoTrigger","scale":[400,400,20],"triggerMode":"Overlaps","triggerTestType":"Bounding box"}
+{"name":"SimGroup_","class":"SimGroup","groupPosition":"0 0 0"}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-106.7,230.6,415.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[1.0,0.0,0,-0.0,1.0,0.0,0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaVolcano.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-106.7,230.6,415.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[-1.0,0.0,0,-0.0,-1.0,0.0,0.0,0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaVolcano.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-106.7,230.6,415.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[1.0,0.0,0,-0.0,1.0,0.0,0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaLavaPool.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-106.7,230.6,446.0],"collisionType":"None","decalType":"None","isRenderEnabled":false,"rotationMatrix":[1.0,0.0,0,-0.0,1.0,0.0,0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaEruption.dae","useInstanceRenderData":true}
+{"name":"outOfBoundTriggerLava","class":"BeamNGTrigger","__parent":"SimGroup_","position":[-106.7,230.6,445.2],"luaFunction":"onSumoTrigger","scale":[14,14,2.4],"triggerMode":"Overlaps","triggerTestType":"Bounding box"}
+{"class":"PointLight","__parent":"SimGroup_","position":[-21.6985,253.3761,429.0],"brightness":16,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":46}
+{"class":"PointLight","__parent":"SimGroup_","position":[-44.4746,292.8254,429.0],"brightness":16,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":46}
+{"class":"PointLight","__parent":"SimGroup_","position":[-83.9239,315.6015,429.0],"brightness":16,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":46}
+{"class":"PointLight","__parent":"SimGroup_","position":[-129.4761,315.6015,429.0],"brightness":16,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":46}
+{"class":"PointLight","__parent":"SimGroup_","position":[-168.9254,292.8254,429.0],"brightness":16,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":46}
+{"class":"PointLight","__parent":"SimGroup_","position":[-191.7015,253.3761,429.0],"brightness":16,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":46}
+{"class":"PointLight","__parent":"SimGroup_","position":[-191.7015,207.8239,429.0],"brightness":16,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":46}
+{"class":"PointLight","__parent":"SimGroup_","position":[-168.9254,168.3746,429.0],"brightness":16,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":46}
+{"class":"PointLight","__parent":"SimGroup_","position":[-129.4761,145.5985,429.0],"brightness":16,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":46}
+{"class":"PointLight","__parent":"SimGroup_","position":[-83.9239,145.5985,429.0],"brightness":16,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":46}
+{"class":"PointLight","__parent":"SimGroup_","position":[-44.4746,168.3746,429.0],"brightness":16,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":46}
+{"class":"PointLight","__parent":"SimGroup_","position":[-21.6985,207.8239,429.0],"brightness":16,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":46}
+{"class":"PointLight","__parent":"SimGroup_","position":[-34.8995,249.8389,427.4167],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-56.4954,280.8046,430.25],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-89.1866,295.961,433.0833],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-123.3507,292.7412,435.9167],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-149.8335,273.7335,438.75],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-162.4017,245.5252,441.5833],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-159.182,216.5375,444.4167],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-142.7624,194.5376,447.25],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-119.037,184.5575,450.0833],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-95.2257,187.7773,452.9167],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-77.7086,201.6086,455.75],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-70.3168,220.8511,458.5833],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-178.5005,211.3611,427.4167],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-156.9046,180.3954,430.25],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-124.2134,165.239,433.0833],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-90.0493,168.4588,435.9167],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-63.5665,187.4665,438.75],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-50.9983,215.6748,441.5833],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-54.218,244.6625,444.4167],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-70.6376,266.6624,447.25],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-94.363,276.6425,450.0833],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-118.1743,273.4227,452.9167],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-135.6914,259.5914,455.75],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-143.0832,240.3489,458.5833],"brightness":10,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-91.1437,246.1563,460.0],"brightness":9,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-122.2563,246.1563,460.0],"brightness":9,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-122.2563,215.0437,460.0],"brightness":9,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-91.1437,215.0437,460.0],"brightness":9,"castShadows":false,"color":[1.0,0.8,0.56,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-106.7,230.6,452.0],"brightness":7,"castShadows":false,"color":[1.0,0.36,0.08,1],"radius":26}
+{"class":"PointLight","__parent":"SimGroup_","position":[-106.7,230.6,475.0],"brightness":14,"castShadows":false,"color":[1.0,0.36,0.08,1],"radius":40}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-14.937,255.1878,415.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[1.0,0.0,0,-0.0,1.0,0.0,0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaColumns.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-52.2102,308.4194,415.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[0.224951054,0.974370065,0,-0.974370065,0.224951054,0.0,0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaColumns.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-114.9798,325.2385,415.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[-0.898794046,0.438371147,0,-0.438371147,-0.898794046,0.0,0.0,0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaColumns.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-173.8751,297.7751,415.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[-0.629320391,-0.777145961,0,0.777145961,-0.629320391,0.0,-0.0,0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaColumns.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-201.3385,238.8798,415.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[0.615661475,-0.788010754,0,0.788010754,0.615661475,0.0,-0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaColumns.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-184.5194,176.1102,415.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[0.906307787,0.422618262,0,-0.422618262,0.906307787,0.0,0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaColumns.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-131.2878,138.837,415.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[-0.207911691,0.978147601,0,-0.978147601,-0.207911691,0.0,0.0,0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaColumns.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-66.5513,144.5008,415.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[-0.999847695,0.017452406,0,-0.017452406,-0.999847695,0.0,0.0,0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaColumns.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-20.6008,190.4513,415.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[-0.241921896,-0.970295726,0,0.970295726,-0.241921896,0.0,-0.0,0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/GravityPackAssets/gaColumns.dae","useInstanceRenderData":true}

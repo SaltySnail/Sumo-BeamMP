@@ -44,6 +44,13 @@ end})
 local realPrint = print
 print = function() end
 local S = dofile("Client/lua/ge/extensions/Sumo.lua")
+-- the circle is drawn by the status bar (claude/sumo-status-bar): read what Sumo.lua sends it
+local barState
+callSumoStatusBar = function(method, data) if method == "state" then barState = data end end
+-- the alarm in the last seconds of a safezone is a sound now, the status bar pulses the circle itself
+Engine = {Audio = {playOnce = function(_, sound) if tostring(sound):find("timerTick") then table.insert(pulses, message.time - 1) end end}}
+local openMenu -- the ctrl+s menu is an overlay, not a layout
+S.showSumoOverlay = function(name, open) openMenu = open and name or nil end
 S.setSumoArenasData({Star = {goals = {}, spawnLocations = {}}})
 S.setSumoCurrentArena("Star")
 
@@ -53,9 +60,15 @@ local function tick(fields)
 	message = setmetatable(fields, {__concat = function() return "" end})
 	S.updateSumoGameState(message)
 end
-local function frame() circle = nil S.onPreRender(0.016) return circle end
+local function frame()
+	barState = nil
+	S.onPreRender(0.016)
+	pushSumoStatusBar()
+	if not barState or not barState.zoneLength then return nil end
+	return barState.zoneElapsed / barState.zoneLength
+end
 
-tick({time = 0, gameRunning = true, gameEnding = false, roundLength = 300, safezoneLength = 45, safezoneEndTime = 45, players = {}, endtime = -1})
+tick({time = 0, gameRunning = true, gameEnding = false, roundLength = 300, safezoneLength = 45, safezoneEndTime = 45, players = {}, endtime = -1, safezoneEndAlarm = true})
 near(frame(), 0, "circle at the start")
 now = now + 0.5
 near(frame(), 0.5 / 45, "it moves between the server's messages")
@@ -110,9 +123,9 @@ tick({time = 101})
 assert(#layouts == 0, "the welcome screen and join prompt come first")
 S.onScenarioUIReady("play") -- closes the welcome screen
 S.onPreRender(2)
-assert(layouts[#layouts] == "sumomenu", "the join prompt opens")
+assert(openMenu == "sumomenu", "the join prompt opens")
 tick({time = 102})
-assert(layouts[#layouts] == "sumomenu", "the open menu stays open")
+assert(openMenu == "sumomenu" and #layouts == 0, "the open menu stays open")
 S.sumoAnswerJoinPrompt(false)
 tick({time = 103})
 assert(layouts[#layouts] == "sumo", "then the screen with the circle, got " .. tostring(layouts[#layouts]))

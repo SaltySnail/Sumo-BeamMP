@@ -146,3 +146,37 @@
 {"class":"TSStatic","__parent":"SimGroup_","position":[-100.2,261.8,463.6],"collisionType":"Visible Mesh","isRenderEnabled":false,"rotationMatrix":[0.0,1.0,0.0,-1.0,0.0,0.0,0.0,0.0,1.0],"scale":[1.2,1.2,1.2],"shapeName":"/art/ChristmasAssets/christmasDeer.dae","useInstanceRenderData":true}
 {"class":"TSStatic","__parent":"SimGroup_","position":[-96.2,259.4,463.6],"collisionType":"Visible Mesh","isRenderEnabled":false,"rotationMatrix":[0.0,1.0,0.0,-1.0,0.0,0.0,0.0,0.0,1.0],"scale":[1.2,1.2,1.2],"shapeName":"/art/ChristmasAssets/christmasDeer.dae","useInstanceRenderData":true}
 {"class":"TSStatic","__parent":"SimGroup_","position":[-96.2,261.8,463.6],"collisionType":"Visible Mesh","isRenderEnabled":false,"rotationMatrix":[0.0,1.0,0.0,-1.0,0.0,0.0,0.0,0.0,1.0],"scale":[1.2,1.2,1.2],"shapeName":"/art/ChristmasAssets/christmasDeer.dae","useInstanceRenderData":true}
+{"name":"arenaLight_1","class":"PointLight","__parent":"SimGroup_","position":[-159.252,278.297,442.551],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_2","class":"PointLight","__parent":"SimGroup_","position":[-55.252,190.297,445.467],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_3","class":"PointLight","__parent":"SimGroup_","position":[-67.252,290.297,442.591],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_4","class":"PointLight","__parent":"SimGroup_","position":[-167.252,206.297,445.457],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_5","class":"PointLight","__parent":"SimGroup_","position":[-115.252,162.297,442.921],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_6","class":"PointLight","__parent":"SimGroup_","position":[-31.252,242.297,446.113],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_7","class":"PointLight","__parent":"SimGroup_","position":[-107.252,230.297,441.796],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_8","class":"PointLight","__parent":"SimGroup_","position":[-127.252,310.297,445.585],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_9","class":"PointLight","__parent":"SimGroup_","position":[-175.252,134.297,455.084],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_10","class":"PointLight","__parent":"SimGroup_","position":[-27.252,134.297,447.024],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_11","class":"PointLight","__parent":"SimGroup_","position":[-215.252,242.297,451.227],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_12","class":"PointLight","__parent":"SimGroup_","position":[-75.252,350.297,451.839],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_13","class":"PointLight","__parent":"SimGroup_","position":[8.748,262.297,452.796],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_14","class":"PointLight","__parent":"SimGroup_","position":[-91.252,106.297,453.474],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_15","class":"PointLight","__parent":"SimGroup_","position":[-207.252,174.297,448.923],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_16","class":"PointLight","__parent":"SimGroup_","position":[-199.252,302.297,448.628],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_17","class":"PointLight","__parent":"SimGroup_","position":[-31.252,310.297,452.483],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_18","class":"PointLight","__parent":"SimGroup_","position":[8.748,194.297,453.392],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_19","class":"PointLight","__parent":"SimGroup_","position":[-163.252,194.297,445.149],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_20","class":"PointLight","__parent":"SimGroup_","position":[-139.252,346.297,453.557],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_21","class":"PointLight","__parent":"SimGroup_","position":[-179.252,258.297,445.882],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_22","class":"PointLight","__parent":"SimGroup_","position":[-71.252,158.297,445.983],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_23","class":"PointLight","__parent":"SimGroup_","position":[-31.252,230.297,445.791],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_24","class":"PointLight","__parent":"SimGroup_","position":[-159.252,130.297,446.669],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_25","class":"PointLight","__parent":"SimGroup_","position":[-123.252,286.297,445.328],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_26","class":"PointLight","__parent":"SimGroup_","position":[-231.252,266.297,452.487],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_27","class":"PointLight","__parent":"SimGroup_","position":[-59.252,114.297,458.0],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_28","class":"PointLight","__parent":"SimGroup_","position":[-63.252,278.297,445.399],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_29","class":"PointLight","__parent":"SimGroup_","position":[-115.252,222.297,448.293],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_30","class":"PointLight","__parent":"SimGroup_","position":[-23.252,218.297,443.138],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_31","class":"PointLight","__parent":"SimGroup_","position":[-123.252,154.297,446.331],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_32","class":"PointLight","__parent":"SimGroup_","position":[-155.252,118.297,449.929],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_33","class":"PointLight","__parent":"SimGroup_","position":[-231.252,222.297,452.912],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
+{"name":"arenaLight_34","class":"PointLight","__parent":"SimGroup_","position":[-143.252,334.297,456.523],"brightness":20,"castShadows":false,"color":[1.0,0.82,0.6,1],"nightLight":"1","radius":50}
