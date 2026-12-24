@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-24T17:00:05</created>
+    <modified>2026-12-24T17:00:05</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="sp_deck-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sp_hull_dark-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sp_hull-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sp_deck_light-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sp_hazard-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sp_glow_orange-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="sp_deck-material" name="sp_deck">
+      <instance_effect url="#sp_deck-effect"/>
+    </material>
+    <material id="sp_hull_dark-material" name="sp_hull_dark">
+      <instance_effect url="#sp_hull_dark-effect"/>
+    </material>
+    <material id="sp_hull-material" name="sp_hull">
+      <instance_effect url="#sp_hull-effect"/>
+    </material>
+    <material id="sp_deck_light-material" name="sp_deck_light">
+      <instance_effect url="#sp_deck_light-effect"/>
+    </material>
+    <material id="sp_hazard-material" name="sp_hazard">
+      <instance_effect url="#sp_hazard-effect"/>
+    </material>
+    <material id="sp_glow_orange-material" name="sp_glow_orange">
+      <instance_effect url="#sp_glow_orange-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="Colmesh-1-mesh" name="Colmesh-1">
+      <mesh>
+        <source id="Colmesh-1-mesh-positions">
+          <float_array id="Colmesh-1-mesh-positions-array" count="114">12 -8 -1.215 12 8 -1.215 0 8 -1.215 0 -8 -1.215 12 -8 -0.315 12 8 -0.315 0 8 -0.315 0 -8 -0.315 11.7 -7.7 -0.01499998 11.7 7.7 -0.01499998 0 7.7 -0.01499998 0 -7.7 -0.01499998 12 -8 -1.215 12 -8 -1.215 0 -8 -1.215 0 -8 -1.215 0 8 -1.215 0 8 -1.215 12 8 -1.215 12 8 -1.215 12 -8 -0.315 12 -8 -0.315 12 -8 -0.315 12 8 -0.315 12 8 -0.315 12 8 -0.315 0 8 -0.315 0 8 -0.315 0 -8 -0.315 0 -8 -0.315 11.7 -7.7 -0.01499998 11.7 -7.7 -0.01499998 11.7 7.7 -0.01499998 11.7 7.7 -0.01499998 0 7.7 -0.01499998 0 7.7 -0.01499998 0 -7.7 -0.01499998 0 -7.7 -0.01499998</float_array>
+          <technique_common>
+            <accessor source="#Colmesh-1-mesh-positions-array" count="38" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="Colmesh-1-mesh-normals">
+          <float_array id="Colmesh-1-mesh-normals-array" count="51">0 0 -1 1 0 0 0 1 0 -1 0 0 0 -1 0 0.7071066 0 0.707107 0.7071066 0 0.707107 0 0.7071073 0.7071063 0 0.7071059 0.7071077 0 0.7071059 0.7071077 0 -0.7071073 0.7071063 0 -0.7071059 0.7071077 0 -0.7071074 0.7071062 0 0 1 0.7071066 0 0.7071071 0 0.7071074 0.7071062 0 -0.7071059 0.7071077</float_array>
+          <technique_common>
+            <accessor source="#Colmesh-1-mesh-normals-array" count="17" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="Colmesh-1-mesh-map-0">
+          <float_array id="Colmesh-1-mesh-map-0-array" count="120">0 0.6666667 1 -0.6666667 0 -0.6666667 0.6666667 -0.10125 -0.6666667 -0.02625 -0.6666667 -0.10125 0 -0.10125 1 -0.02625 1 -0.10125 -0.6666667 -0.10125 0.6666667 -0.02625 0.6666667 -0.10125 1 -0.10125 0 -0.02625 0 -0.10125 1 0.6666667 0.975 -0.6416667 1 -0.6666667 0 0.6666667 0.975 0.6416667 1 0.6666667 -0.6666667 -0.02625 0.6416667 -0.001249969 0.6666667 -0.02625 0 -0.6666667 0.975 -0.6416667 0 -0.6416667 0.975 0.6416667 0 -0.6416667 0.975 -0.6416667 0 0.6666667 1 0.6666667 1 -0.6666667 0.6666667 -0.10125 0.6666667 -0.02625 -0.6666667 -0.02625 0 -0.10125 0 -0.02625 1 -0.02625 -0.6666667 -0.10125 -0.6666667 -0.02625 0.6666667 -0.02625 1 -0.10125 1 -0.02625 0 -0.02625 1 0.6666667 0.975 0.6416667 0.975 -0.6416667 0 0.6666667 0 0.6416667 0.975 0.6416667 -0.6666667 -0.02625 -0.6416667 -0.001249969 0.6416667 -0.001249969 0 -0.6666667 1 -0.6666667 0.975 -0.6416667 0.975 0.6416667 0 0.6416667 0 -0.6416667</float_array>
+          <technique_common>
+            <accessor source="#Colmesh-1-mesh-map-0-array" count="60" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="Colmesh-1-mesh-vertices">
+          <input semantic="POSITION" source="#Colmesh-1-mesh-positions"/>
+        </vertices>
+        <triangles material="sp_deck-material" count="20">
+          <input semantic="VERTEX" source="#Colmesh-1-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#Colmesh-1-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#Colmesh-1-mesh-map-0" offset="2" set="0"/>
+          <p>16 0 0 12 0 1 14 0 2 19 1 3 20 1 4 13 1 5 17 2 6 24 2 7 1 2 8 15 3 9 27 3 10 2 3 11 0 4 12 29 4 13 3 4 14 25 5 15 30 6 16 22 6 17 6 7 18 33 8 19 5 9 20 28 3 21 35 3 22 27 3 23 7 10 24 31 11 25 37 12 26 9 13 27 11 13 28 8 13 29 16 0 30 18 0 31 12 0 32 19 1 33 23 1 34 20 1 35 17 2 36 26 2 37 24 2 38 15 3 39 28 3 40 27 3 41 0 4 42 21 4 43 29 4 44 25 5 45 32 14 46 30 6 47 6 7 48 34 15 49 33 8 50 28 3 51 36 3 52 35 3 53 7 10 54 4 16 55 31 11 56 9 13 57 10 13 58 11 13 59</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="spJumpArm-mesh" name="spJumpArm">
+      <mesh>
+        <source id="spJumpArm-mesh-positions">
+          <float_array id="spJumpArm-mesh-positions-array" count="282">7.2 -6.4 -3.415 7.2 6.4 -3.415 0 6.4 -3.415 0 -6.4 -3.415 12 -8 -1.215 12 8 -1.215 0 8 -1.215 0 -8 -1.215 12 -8 -0.315 12 8 -0.315 0 8 -0.315 0 -8 -0.315 11.7 -7.7 -0.01499998 11.7 7.7 -0.01499998 0 7.7 -0.01499998 0 -7.7 -0.01499998 10.9 -7.65 -0.03999996 11.7 -7.65 -0.03999996 11.7 7.65 -0.03999996 10.9 7.65 -0.03999996 10.9 -7.65 0.00999999 11.7 -7.65 0.00999999 11.7 7.65 0.00999999 10.9 7.65 0.00999999 11.94 -7.5 -0.77 12.06 -7.5 -0.77 12.06 7.5 -0.77 11.94 7.5 -0.77 11.94 -7.5 -0.63 12.06 -7.5 -0.63 12.06 7.5 -0.63 11.94 7.5 -0.63 7.2 -6.4 -3.415 0 -6.4 -3.415 0 -6.4 -3.415 0 6.4 -3.415 0 6.4 -3.415 7.2 6.4 -3.415 12 -8 -1.215 12 -8 -1.215 12 8 -1.215 12 8 -1.215 0 8 -1.215 0 -8 -1.215 12 -8 -0.315 12 -8 -0.315 12 -8 -0.315 12 8 -0.315 12 8 -0.315 12 8 -0.315 0 8 -0.315 0 8 -0.315 0 -8 -0.315 0 -8 -0.315 11.7 -7.7 -0.01499998 11.7 -7.7 -0.01499998 11.7 7.7 -0.01499998 11.7 7.7 -0.01499998 0 7.7 -0.01499998 0 7.7 -0.01499998 0 -7.7 -0.01499998 0 -7.7 -0.01499998 10.9 -7.65 0.00999999 10.9 -7.65 0.00999999 10.9 -7.65 -0.03999996 10.9 -7.65 -0.03999996 11.7 -7.65 -0.03999996 11.7 -7.65 -0.03999996 11.7 -7.65 0.00999999 11.7 -7.65 0.00999999 11.7 7.65 -0.03999996 11.7 7.65 -0.03999996 11.7 7.65 0.00999999 11.7 7.65 0.00999999 10.9 7.65 -0.03999996 10.9 7.65 -0.03999996 10.9 7.65 0.00999999 10.9 7.65 0.00999999 11.94 -7.5 -0.63 11.94 -7.5 -0.63 11.94 -7.5 -0.77 11.94 -7.5 -0.77 12.06 -7.5 -0.77 12.06 -7.5 -0.77 12.06 -7.5 -0.63 12.06 -7.5 -0.63 12.06 7.5 -0.77 12.06 7.5 -0.77 12.06 7.5 -0.63 12.06 7.5 -0.63 11.94 7.5 -0.77 11.94 7.5 -0.77 11.94 7.5 -0.63 11.94 7.5 -0.63</float_array>
+          <technique_common>
+            <accessor source="#spJumpArm-mesh-positions-array" count="94" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="spJumpArm-mesh-normals">
+          <float_array id="spJumpArm-mesh-normals-array" count="87">0 0 -1 0.2314509 0 -0.9728466 0.2314509 0 -0.9728466 0.4166547 0 -0.9090648 0 0.808736 -0.5881718 0 0.9509827 -0.3092441 0 0.9885618 -0.1508167 -1 0 0 0 -0.808736 -0.5881718 0 -0.9509827 -0.3092441 0 -0.8087362 -0.5881716 1 0 0 0 1 0 0 -0.9885618 -0.1508167 0 -1 0 0.7071066 0 0.707107 0.7071066 0 0.707107 0 0.7071073 0.7071063 0 0.7071059 0.7071077 0 0.7071059 0.7071077 0 -0.7071073 0.7071063 0 -0.7071059 0.7071077 0 -0.7071074 0.7071062 0 0 1 0.4166547 0 -0.909065 0 0.8087362 -0.5881716 0.7071066 0 0.7071071 0 0.7071074 0.7071062 0 -0.7071059 0.7071077</float_array>
+          <technique_common>
+            <accessor source="#spJumpArm-mesh-normals-array" count="29" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="spJumpArm-mesh-map-0">
+          <float_array id="spJumpArm-mesh-map-0-array" count="312">0 0.4571428 0.5142857 -0.4571428 0 -0.4571428 0.5142857 0.4571428 0.8571429 -0.5714286 0.5142857 -0.4571428 0.5142857 -0.2439286 0 -0.08678567 0.8571429 -0.08678567 -0.4571428 -0.2439286 0.5714286 -0.08678567 0.4571428 -0.2439286 0.5142857 -0.2439286 0 -0.08678567 0 -0.2439286 0.5714286 -0.08678567 -0.5714286 -0.02249997 -0.5714286 -0.08678567 0 -0.08678567 0.8571429 -0.02249997 0.8571429 -0.08678567 -0.5714286 -0.08678567 0.5714286 -0.02249997 0.5714286 -0.08678567 0.8571429 -0.08678567 0 -0.02249997 0 -0.08678567 0.8571429 0.5714286 0.8357143 -0.55 0.8571429 -0.5714286 0 0.5714286 0.8357143 0.55 0.8571429 0.5714286 -0.5714286 -0.02249997 0.55 -0.001071393 0.5714286 -0.02249997 0 -0.5714286 0.8357143 -0.55 0 -0.55 0.8357143 0.55 0 -0.55 0.8357143 -0.55 4.875 -0.01666665 4.541667 0.004166662 4.541667 -0.01666665 3.1875 -0.01666665 -3.1875 0.004166662 -3.1875 -0.01666665 4.541667 -0.01666665 4.875 0.004166662 4.875 -0.01666665 -3.1875 -0.01666665 3.1875 0.004166662 3.1875 -0.01666665 4.875 3.1875 4.541667 -3.1875 4.541667 3.1875 4.875 -3.1875 4.541667 3.1875 4.541667 -3.1875 3.015 -0.1924999 2.985 -0.1575 2.985 -0.1924999 1.875 -0.1924999 -1.875 -0.1575 -1.875 -0.1924999 2.985 -0.1924999 3.015 -0.1575 3.015 -0.1924999 -1.875 -0.1924999 1.875 -0.1575 1.875 -0.1924999 3.015 1.875 2.985 -1.875 2.985 1.875 3.015 -1.875 2.985 1.875 2.985 -1.875 0 0.4571428 0.5142857 0.4571428 0.5142857 -0.4571428 0.5142857 0.4571428 0.8571429 0.5714286 0.8571429 -0.5714286 0.5142857 -0.2439286 0 -0.2439286 0 -0.08678567 -0.4571428 -0.2439286 -0.5714286 -0.08678567 0.5714286 -0.08678567 0.5142857 -0.2439286 0.8571429 -0.08678567 0 -0.08678567 0.5714286 -0.08678567 0.5714286 -0.02249997 -0.5714286 -0.02249997 0 -0.08678567 0 -0.02249997 0.8571429 -0.02249997 -0.5714286 -0.08678567 -0.5714286 -0.02249997 0.5714286 -0.02249997 0.8571429 -0.08678567 0.8571429 -0.02249997 0 -0.02249997 0.8571429 0.5714286 0.8357143 0.55 0.8357143 -0.55 0 0.5714286 0 0.55 0.8357143 0.55 -0.5714286 -0.02249997 -0.55 -0.001071393 0.55 -0.001071393 0 -0.5714286 0.8571429 -0.5714286 0.8357143 -0.55 0.8357143 0.55 0 0.55 0 -0.55 4.875 -0.01666665 4.875 0.004166662 4.541667 0.004166662 3.1875 -0.01666665 3.1875 0.004166662 -3.1875 0.004166662 4.541667 -0.01666665 4.541667 0.004166662 4.875 0.004166662 -3.1875 -0.01666665 -3.1875 0.004166662 3.1875 0.004166662 4.875 3.1875 4.875 -3.1875 4.541667 -3.1875 4.875 -3.1875 4.875 3.1875 4.541667 3.1875 3.015 -0.1924999 3.015 -0.1575 2.985 -0.1575 1.875 -0.1924999 1.875 -0.1575 -1.875 -0.1575 2.985 -0.1924999 2.985 -0.1575 3.015 -0.1575 -1.875 -0.1924999 -1.875 -0.1575 1.875 -0.1575 3.015 1.875 3.015 -1.875 2.985 -1.875 3.015 -1.875 3.015 1.875 2.985 1.875</float_array>
+          <technique_common>
+            <accessor source="#spJumpArm-mesh-map-0-array" count="156" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="spJumpArm-mesh-vertices">
+          <input semantic="POSITION" source="#spJumpArm-mesh-positions"/>
+        </vertices>
+        <triangles material="sp_hull_dark-material" count="10">
+          <input semantic="VERTEX" source="#spJumpArm-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#spJumpArm-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#spJumpArm-mesh-map-0" offset="2" set="0"/>
+          <p>35 0 0 32 1 1 33 0 2 37 2 3 38 3 4 32 1 5 1 4 6 42 5 7 41 6 8 34 7 9 6 7 10 2 7 11 0 8 12 7 9 13 3 10 14 35 0 78 37 2 79 32 1 80 37 2 81 40 24 82 38 3 83 1 4 84 36 25 85 42 5 86 34 7 87 43 7 88 6 7 89 0 8 90 39 13 91 7 9 92</p>
+        </triangles>
+        <triangles material="sp_hull-material" count="16">
+          <input semantic="VERTEX" source="#spJumpArm-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#spJumpArm-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#spJumpArm-mesh-map-0" offset="2" set="0"/>
+          <p>5 11 15 44 11 16 4 11 17 42 5 18 48 12 19 41 6 20 43 7 21 51 7 22 6 7 23 39 13 24 53 14 25 7 9 26 49 15 27 54 16 28 46 16 29 10 17 30 57 18 31 9 19 32 52 7 33 59 7 34 51 7 35 11 20 36 55 21 37 61 22 38 5 11 93 47 11 94 44 11 95 42 5 96 50 12 97 48 12 98 43 7 99 52 7 100 51 7 101 39 13 102 45 14 103 53 14 104 49 15 105 56 26 106 54 16 107 10 17 108 58 27 109 57 18 110 52 7 111 60 7 112 59 7 113 11 20 114 8 28 115 55 21 116</p>
+        </triangles>
+        <triangles material="sp_deck_light-material" count="2">
+          <input semantic="VERTEX" source="#spJumpArm-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#spJumpArm-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#spJumpArm-mesh-map-0" offset="2" set="0"/>
+          <p>13 23 39 15 23 40 12 23 41 13 23 117 14 23 118 15 23 119</p>
+        </triangles>
+        <triangles material="sp_hazard-material" count="12">
+          <input semantic="VERTEX" source="#spJumpArm-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#spJumpArm-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#spJumpArm-mesh-map-0" offset="2" set="0"/>
+          <p>66 14 42 62 14 43 64 14 44 70 11 45 69 11 46 67 11 47 74 12 48 73 12 49 71 12 50 65 7 51 77 7 52 75 7 53 18 0 54 16 0 55 19 0 56 21 23 57 23 23 58 20 23 59 66 14 120 68 14 121 62 14 122 70 11 123 72 11 124 69 11 125 74 12 126 76 12 127 73 12 128 65 7 129 63 7 130 77 7 131 18 0 132 17 0 133 16 0 134 21 23 135 22 23 136 23 23 137</p>
+        </triangles>
+        <triangles material="sp_glow_orange-material" count="12">
+          <input semantic="VERTEX" source="#spJumpArm-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#spJumpArm-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#spJumpArm-mesh-map-0" offset="2" set="0"/>
+          <p>82 14 60 78 14 61 80 14 62 86 11 63 85 11 64 83 11 65 90 12 66 89 12 67 87 12 68 81 7 69 93 7 70 91 7 71 26 0 72 24 0 73 27 0 74 29 23 75 31 23 76 28 23 77 82 14 138 84 14 139 78 14 140 86 11 141 88 11 142 85 11 143 90 12 144 92 12 145 89 12 146 81 7 147 79 7 148 93 7 149 26 0 150 25 0 151 24 0 152 29 23 153 30 23 154 31 23 155</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="spJumpArm" name="spJumpArm" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#spJumpArm-mesh" name="spJumpArm">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="sp_hull_dark-material" target="#sp_hull_dark-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="sp_hull-material" target="#sp_hull-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="sp_deck_light-material" target="#sp_deck_light-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="sp_hazard-material" target="#sp_hazard-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="sp_glow_orange-material" target="#sp_glow_orange-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+          <node id="Colmesh-1" name="Colmesh-1" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#Colmesh-1-mesh" name="Colmesh-1">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="sp_deck-material" target="#sp_deck-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>
