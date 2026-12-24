@@ -432,6 +432,31 @@ function disallowSumoResets(data)
 	-- print('disallowSumoResets called')
 end
 
+-- The safezone is a glowing sphere around the goal, of which the ground hides the lower half.
+local SAFEZONE_RADIUS = 6.6 -- m at goalScale 1, covers the same floor area as the old 11.7 x 11.7 m box
+local SAFEZONE_MIN_HEIGHT = 2.5 -- m, small safezones stay this tall so they can still be seen from a distance
+
+-- Whether a box (center and half axes) touches the safezone (center and radii as vectors).
+-- Works in the space where the safezone is a sphere with radius 1: finds the point of the box closest to its center.
+local function boxTouchesSafezone(boxCenter, boxAxes, center, radiusX, radiusY, radiusZ)
+	local function toUnitSphere(v)
+		v = vec3(v)
+		return vec3(v:dot(radiusX) / radiusX:dot(radiusX), v:dot(radiusY) / radiusY:dot(radiusY), v:dot(radiusZ) / radiusZ:dot(radiusZ))
+	end
+	local closest = toUnitSphere(boxCenter - center)
+	local axes = {toUnitSphere(boxAxes[1]), toUnitSphere(boxAxes[2]), toUnitSphere(boxAxes[3])}
+	local along = {0, 0, 0}
+	for _ = 1, 8 do -- one pass is exact for a sphere, a stretched one needs a few
+		for i, axis in ipairs(axes) do
+			local moved = math.max(-1, math.min(1, along[i] - closest:dot(axis) / math.max(axis:dot(axis), 1e-9)))
+			closest = closest + axis * (moved - along[i])
+			along[i] = moved
+		end
+		if closest:dot(closest) <= 1 then return true end
+	end
+	return false
+end
+
 function spawnSumoGoal(filepath, offset, rotation) 
 	if sumoStartTime then
 		sumoStartTime = sock.gettime() -- if sumo already started, sync on every safezone length
@@ -487,12 +512,9 @@ function spawnSumoGoal(filepath, offset, rotation)
 		newObj:setPosition(vec3(0,0,0))
 	end
 	newObj:setField('rotation', 0, rotationString)
-	newObj:setField('shapeName', 0, "/art/safezone_marker.dae")
-	print("goalScale: " .. 3.900 * (tonumber(gamestate.goalScale) or 1) .. " " .. 2.100 * (tonumber(gamestate.goalScale) or 1) .. " " .. 5.300)
-	newObj.scale = vec3(3.900 * (tonumber(gamestate.goalScale) or 1), 2.100 * (tonumber(gamestate.goalScale) or 1), 5.300)
-	newObj.useInstanceRenderData = true
-	newObj:setField('instanceColor', 0, string.format("%g %g %g %g", 0,0.183,0.684,1))
-	newObj:setField('instanceColor1', 0, string.format("%g %g %g %g", 0.961126566,0.961126566,0.961126566,1))
+	newObj:setField('shapeName', 0, "/art/safezone_dome.dae")
+	local radius = SAFEZONE_RADIUS * (tonumber(gamestate.goalScale) or 1)
+	newObj.scale = vec3(radius, radius, math.max(radius, SAFEZONE_MIN_HEIGHT)) -- the shape is a sphere with a radius of 1 m
 	newObj:setField('collisionType', 0, "Collision Mesh")
 	newObj:setField('decalType', 0, "Collision Mesh")
 	newObj.canSave = true
@@ -503,9 +525,6 @@ function spawnSumoGoal(filepath, offset, rotation)
 	local rot, scl
 	goalPos, rot, scl = newObj:getWorldBox():getCenter(), quat(newObj:getRotation()), newObj:getScale()
 	goalVecZ, goalVecY, goalVecX = rot*vecZ*scl.z, rot*vecY*scl.y, rot*vecX*scl.x
-	goalVecX = goalVecX * 1.5 --make the hitbox of the safezone the same size as the visual safezone
-	goalVecY = goalVecY * 2.80
-	goalVecZ = goalVecZ * 1.20
 end
 
 function onSumoCreateGoal()
@@ -1593,14 +1612,13 @@ function onPreRender(dt)
 		local veh = be:getObjectByID(vehID)
 		veh:queueLuaCommand("Sumo.requestSumoAirSpeedKmh()")
 	end
-	if goalLocation and goalPrefabActive then
-		debugDrawer:drawTextAdvanced(goalLocation, "Safezone", ColorF(1,1,1,1), true, false, ColorI(20,20,255,255))
-	end
 	if not goalPos or not goalVecX or not goalVecY or not goalVecZ then return end
 	if not be:getPlayerVehicle(0) then return end
 	local playerVehicle = be:getPlayerVehicle(0)
 	local bb1 = playerVehicle:getSpawnWorldOOBB()
-	local isInsideSafezone = overlapsOBB_OBB(bb1:getCenter(), bb1:getAxis(0) * bb1:getHalfExtents().x, bb1:getAxis(1) * bb1:getHalfExtents().y, bb1:getAxis(2) * bb1:getHalfExtents().z, goalPos, goalVecX, goalVecY, goalVecZ)
+	local half = bb1:getHalfExtents()
+	local carAxes = {bb1:getAxis(0) * half.x, bb1:getAxis(1) * half.y, bb1:getAxis(2) * half.z}
+	local isInsideSafezone = boxTouchesSafezone(bb1:getCenter(), carAxes, goalPos, goalVecX, goalVecY, goalVecZ)
 	drawSafezoneArrow(dt, isInsideSafezone, bb1)
 
 	-- this checks if player has transistioned from inside to outside the safezone or vice versa or it is the first time checking
