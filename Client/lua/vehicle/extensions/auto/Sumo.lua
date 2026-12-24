@@ -12,7 +12,7 @@ end
 local function setTryResettingTime(time)
     tryResettingTime = time 
     if tryResettingTime < resetDelay then return end
-    recovery.recoverInPlace() -- don't allow for rewinds when gameIsRunning 
+    obj:queueGameEngineLua('Sumo.recoverSumoCar(' .. obj:getId() .. ')') -- the ceiling is the floor in reverse gravity, the game's reset doesn't know that
     obj:queueGameEngineLua('Sumo.onSumoStopResetting()')
 end
 
