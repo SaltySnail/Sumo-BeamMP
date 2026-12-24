@@ -1,7 +1,7 @@
 // Tests for Client/ui/modules/sumoStatusBar/sumoStatusBar.js. Run from the repository root:
 //   node tests/statusBar_test.js
 const assert = require('assert')
-const { pickBar, formatTime, NewsQueue, zoneFraction, zoneSecondsLeft } = require('../Client/ui/modules/sumoStatusBar/sumoStatusBar.js')
+const { pickBar, formatTime, NewsQueue, zoneFraction } = require('../Client/ui/modules/sumoStatusBar/sumoStatusBar.js')
 
 const NOW = 100000
 const round = extra => Object.assign({ visible: true, stage: 'round', running: true, ending: false, time: 48, roundLength: 300, endtime: -1, zoneLength: 30, zoneElapsed: 18 }, extra)
@@ -17,10 +17,10 @@ assert.strictEqual(formatTime(3600), '60:00')
 assert.deepStrictEqual(pick(round({ time: -8 })), { label: 'Game starts in', value: '0:08' })
 assert.deepStrictEqual(pick(round({ time: -4 })), { label: 'Game starts in', value: '0:04' })
 for (const time of [-3, -2, -1]) assert.strictEqual(pick(round({ time })), null, 'the big 3-2-1 has the screen')
-assert.deepStrictEqual(pick(round()), { label: 'Round', value: '4:12', ring: true })
-assert.deepStrictEqual(pick(round({ time: 295 })), { label: 'Round', value: '0:05', ring: true, urgent: true })
+assert.deepStrictEqual(pick(round()), { label: 'Round', value: '4:12', pie: true })
+assert.deepStrictEqual(pick(round({ time: 295 })), { label: 'Round', value: '0:05', pie: true, urgent: true })
 assert.deepStrictEqual(pick(round({ ending: true, time: 50, endtime: 56 })), { label: 'Arena closes', value: '0:05' })
-assert.strictEqual(pick(round({ zoneLength: undefined })).ring, false)
+assert.strictEqual(pick(round({ zoneLength: undefined })).pie, false)
 
 // waiting for cars: the game clock stands still then, so only the status is fresh
 assert.deepStrictEqual(pick(round({ time: -20 }), { kind: 'waiting', names: ['Anna', 'Bob'], timeLeft: 48 }, 30000), { label: 'Waiting for', names: 'Anna, Bob', value: '0:48' })
@@ -41,13 +41,10 @@ assert.strictEqual(pick(round({ visible: false })), null)
 assert.strictEqual(pick(round(), null, 6000), null)
 assert.strictEqual(pick(idle(), { kind: 'nextRound', timeLeft: 24 }, 0, 4000), null)
 
-// safe zone ring keeps moving between updates and starts over with the next zone
+// safe zone pie keeps moving between updates and starts over with the next zone
 assert.strictEqual(zoneFraction(round({ zoneElapsed: 15 }), 0), 0.5)
 assert.strictEqual(zoneFraction(round({ zoneElapsed: 15 }), 7500), 0.75)
 assert.ok(zoneFraction(round({ zoneElapsed: 29.5 }), 1000) < 0.05)
-assert.strictEqual(zoneSecondsLeft(round({ zoneElapsed: 0 }), 0), 30)
-assert.strictEqual(zoneSecondsLeft(round({ zoneElapsed: 18 }), 0), 12)
-assert.strictEqual(zoneSecondsLeft(round({ zoneElapsed: 29.5 }), 0), 1)
 
 // news: one at a time, 4 seconds each, held behind a stage screen but never shown late
 {

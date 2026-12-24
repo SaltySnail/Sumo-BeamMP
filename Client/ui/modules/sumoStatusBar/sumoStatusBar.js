@@ -42,7 +42,7 @@
       if (state.time < -3) return { label: 'Game starts in', value: formatTime(-state.time) }
       if (state.time < 0) return null // the big 3-2-1
       const left = state.roundLength - state.time
-      const bar = { label: 'Round', value: formatTime(left), ring: state.zoneLength > 0 }
+      const bar = { label: 'Round', value: formatTime(left), pie: state.zoneLength > 0 }
       if (left <= 10) bar.urgent = true
       return bar
     }
@@ -56,10 +56,6 @@
   // how far the current safe zone is, 0-1
   function zoneFraction(state, msSinceUpdate) {
     return ((state.zoneElapsed + msSinceUpdate / 1000) % state.zoneLength) / state.zoneLength
-  }
-
-  function zoneSecondsLeft(state, msSinceUpdate) {
-    return Math.ceil((1 - zoneFraction(state, msSinceUpdate)) * state.zoneLength - 1e-6)
   }
 
   class NewsQueue {
@@ -87,7 +83,7 @@
   }
 
   if (typeof document === 'undefined') { // tests
-    module.exports = { pickBar, formatTime, NewsQueue, zoneFraction, zoneSecondsLeft }
+    module.exports = { pickBar, formatTime, NewsQueue, zoneFraction }
     return
   }
 
@@ -111,23 +107,20 @@
       #sumo-status-bar .sb-news { margin-top:6px; max-width:300px; box-sizing:border-box; padding:6px 12px; font-size:14px; line-height:20px;
         background:rgba(8,10,14,0.68); border-radius:4px; }
 
-      #sumo-status-bar .sb-ring { --size:clamp(50px, 6vh, 72px); position:absolute; top:48px; left:50%; width:var(--size); height:var(--size);
+      #sumo-status-bar .sb-pie { --size:clamp(50px, 6vh, 72px); position:absolute; top:48px; left:50%; width:var(--size); height:var(--size);
         margin-left:calc(var(--size) / -2); border-radius:50%; }
-      #sumo-status-bar .sb-ring > div { position:absolute; top:5px; left:5px; right:5px; bottom:5px; border-radius:50%; background:rgba(8,10,14,0.9);
-        display:flex; align-items:center; justify-content:center; font-size:calc(var(--size) * 0.38); font-weight:700; font-variant-numeric:tabular-nums; }
-      #sumo-status-bar .sb-ring.sb-closing > div { color:#ff4d4d; }
-      #sumo-status-bar .sb-ring.sb-pulse { animation:sb-pulse 1s ease-in-out infinite; }
+      #sumo-status-bar .sb-pie.sb-pulse { animation:sb-pulse 1s ease-in-out infinite; }
       @keyframes sb-pulse { 0%, 50%, 100% { transform:scale(1); } 25% { transform:scale(1.08); } }
     </style>
     <div class="sb-left">
       <div class="sb-panel" hidden><div class="sb-label"></div><div class="sb-value"></div><div class="sb-names"></div></div>
       <div class="sb-news" hidden></div>
     </div>
-    <div class="sb-ring" hidden><div class="sb-seconds"></div></div>`
+    <div class="sb-pie" hidden></div>`
   document.body.insertBefore(root, document.body.firstChild) // first and z-index 0: menus cover it
 
   const el = name => root.querySelector('.sb-' + name)
-  const panelEl = el('panel'), ringEl = el('ring'), secondsEl = el('seconds'), labelEl = el('label'), namesEl = el('names'), valueEl = el('value'), newsEl = el('news')
+  const panelEl = el('panel'), pieEl = el('pie'), labelEl = el('label'), namesEl = el('names'), valueEl = el('value'), newsEl = el('news')
   const news = new NewsQueue()
   let state = null, stateAt = 0, status = null, statusAt = 0
 
@@ -147,15 +140,12 @@
       valueEl.classList.toggle('sb-words', !/^[\d:]+$/.test(bar.value))
       panelEl.classList.toggle('sb-urgent', !!bar.urgent)
     }
-    ringEl.hidden = !bar || !bar.ring
-    if (!ringEl.hidden) { // empties while the safe zone runs out
+    pieEl.hidden = !bar || !bar.pie
+    if (!pieEl.hidden) { // fills up until the safe zone closes
       const fraction = zoneFraction(state, now - stateAt)
-      const seconds = zoneSecondsLeft(state, now - stateAt)
       const degrees = (fraction * 360).toFixed(1)
-      ringEl.style.background = `conic-gradient(rgba(8,10,14,0.68) ${degrees}deg, ${fraction > 0.75 ? '#ff4d4d' : '#fff'} ${degrees}deg)`
-      ringEl.classList.toggle('sb-closing', fraction > 0.75)
-      ringEl.classList.toggle('sb-pulse', seconds <= 6)
-      setText(secondsEl, String(seconds))
+      pieEl.style.background = `conic-gradient(${fraction > 0.75 ? 'red' : 'white'} ${degrees}deg, black ${degrees}deg)`
+      pieEl.classList.toggle('sb-pulse', (1 - fraction) * state.zoneLength <= 6)
     }
     const hidden = !!state && state.visible === false
     setText(newsEl, news.current(now, hidden || onStageScreen(state)) || '')
