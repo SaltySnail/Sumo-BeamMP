@@ -18,6 +18,7 @@ local arena = ""
 local arenaNames = {}
 local possibleArenas = {}
 local requestedArena = ""
+local fixedArena = "" -- arena every round is played on, empty for a random arena each round
 local goalPrefabCount = 1
 local teamSize = 1
 local possibleTeams = {"Red", "LightBlue", "Green", "Yellow", "Purple"}
@@ -1230,6 +1231,7 @@ function sumo(player, argument)
 		MP.SendChatMessage(player.playerID, "\"/sumo start\" to start a sumo game.")
 		MP.SendChatMessage(player.playerID, "\"/sumo stop\" to stop a sumo game.")
 		MP.SendChatMessage(player.playerID, "\"/sumo arena \'chosenArena\' \" to choose an arena to play sumo on.")
+		MP.SendChatMessage(player.playerID, "\"/sumo arena random\" to play every round on a random arena again.")
 		MP.SendChatMessage(player.playerID, "\"/sumo list \'arenas\' \" to list the possible arenas to play sumo on.")
 		MP.SendChatMessage(player.playerID, "\"/sumo admin \'password\' \" to become an admin, admins can use the admin menu (ctrl+shift+s) and every command.")
 		MP.SendChatMessage(player.playerID, "\"/sumo show all\" to show all goals and obstacles in the current arena.")
@@ -1280,6 +1282,10 @@ function sumo(player, argument)
 	elseif argument == "show arena" then
 		onSumoArenaChange()
 		showSumoPrefabs(player, false)
+	elseif string.find(argument, "^show arena %S") then -- only look at it, does not change which arena the rounds are played on
+		requestedArena = string.sub(argument,12,10000)
+		onSumoArenaChange()
+		showSumoPrefabs(player, false)
 	elseif argument == "hide" then
 		MP.TriggerClientEvent(player.playerID, "removeSumoPrefabs", "all")
 	elseif argument == "start" or string.find(argument, "start %d") then
@@ -1297,6 +1303,7 @@ function sumo(player, argument)
 		if stage.name == "vehicleSelect" then
 			MP.SendChatMessage(-1, "A sumo game is already starting.")
 		elseif not gameState or not gameState.gameRunning then
+			selectNextArena()
 			beginSumoRound()
 			MP.SendChatMessage(-1, "Sumo started, GO GO GO!")
 		else
@@ -1411,8 +1418,18 @@ function sumo(player, argument)
 		else
 			MP.SendChatMessage(player.playerID, "I can't " .. argument .. ", try something else (like list arenas).")
 		end
+	elseif argument == "arena random" then
+		fixedArena = ""
+		MP.SendChatMessage(-1, "Every round is played on a random arena again.")
 	elseif string.find(argument, "arena %S") then
-		requestedArena = string.sub(argument,7,10000)
+		local arenaName = string.sub(argument,7,10000)
+		if not isSumoArena(arenaName) then
+			MP.SendChatMessage(player.playerID, "There is no arena called " .. arenaName .. ", use \"/sumo list arenas\" to see the options.")
+			return 1
+		end
+		fixedArena = arenaName
+		requestedArena = arenaName
+		if stage.name == "arenaVote" then setSumoStage("idle") end -- nothing left to vote on
 		onSumoArenaChange()
 		MP.SendChatMessage(-1, "Requested arena: " .. requestedArena)
 		if disabledArenas[requestedArena] then
@@ -1598,7 +1615,7 @@ function sumoTimer()
 			end
 			return
 		end
-		if autoStartTimer == 0 and arenaVoting and stage.name ~= "arenaVote" then
+		if autoStartTimer == 0 and arenaVoting and not isSumoArena(fixedArena) and stage.name ~= "arenaVote" then
 			startSumoArenaVote()
 		end
 		autoStartTimer = autoStartTimer + 1
@@ -1610,7 +1627,7 @@ function sumoTimer()
 			if stage.name == "arenaVote" then
 				resolveSumoArenaVote()
 			else
-				selectRandomArena()
+				selectNextArena()
 			end
 			beginSumoRound()
 		elseif stage.name == "arenaVote" then
@@ -1914,6 +1931,23 @@ end
 function unmarkSumoVehicleToExplode(playerID, playername)
 	vehiclesToExplode["" .. playername] = false
   --print("Veh unmarked for exploding: " .. playername)
+end
+
+function isSumoArena(name)
+	for _, arenaName in pairs(arenaNames) do
+		if arenaName == name then return true end
+	end
+	return false
+end
+
+-- the arena an admin picked, or a random one when none was picked (or when it is gone, like after a map change)
+function selectNextArena()
+	if isSumoArena(fixedArena) then
+		requestedArena = fixedArena
+		onSumoArenaChange()
+	else
+		selectRandomArena()
+	end
 end
 
 function selectRandomArena()
@@ -2378,6 +2412,7 @@ function requestSumoAdminState(playerID)
 	MP.TriggerClientEvent(playerID, "setSumoAdminState", Util.JsonEncode({
 		arena = arena,
 		arenas = arenaNames,
+		fixedArena = isSumoArena(fixedArena) and fixedArena or "",
 		gameRunning = gameState and gameState.gameRunning == true,
 		roundMinutes = roundLength / 60,
 		teams = teams == true,
