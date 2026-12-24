@@ -1,0 +1,56 @@
+{"name":"outOfBoundTrigger","class":"BeamNGTrigger","__parent":"SimGroup_","position":[-106.7,230.6,416.5],"luaFunction":"onSumoTrigger","scale":[400,400,20],"triggerMode":"Overlaps","triggerTestType":"Bounding box"}
+{"name":"SimGroup_","class":"SimGroup","groupPosition":"0 0 0"}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-106.7,230.6,435.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[1.0,0.0,0.0,-0.0,1.0,0,-0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwStage.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-106.7,230.6,435.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[1.0,0.0,0.0,-0.0,1.0,0,-0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwClown.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-106.7,230.6,435.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[1.0,0.0,0.0,-0.0,1.0,0,-0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwTrack.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-69.7,230.6,435.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[1.0,0.0,0.0,-0.0,1.0,0,-0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwPier.dae","useInstanceRenderData":true}
+{"class":"PointLight","__parent":"SimGroup_","position":[-69.7,230.6,448.0],"brightness":10,"castShadows":false,"color":[0.62,0.3,1.0,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-96.0934,241.2066,448.0],"brightness":6,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-106.7,267.6,435.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[0.0,1.0,0.0,-1.0,0.0,0,-0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwPier.dae","useInstanceRenderData":true}
+{"class":"PointLight","__parent":"SimGroup_","position":[-106.7,267.6,448.0],"brightness":10,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-117.3066,241.2066,448.0],"brightness":6,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-143.7,230.6,435.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[-1.0,0.0,0.0,-0.0,-1.0,0,0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwPier.dae","useInstanceRenderData":true}
+{"class":"PointLight","__parent":"SimGroup_","position":[-143.7,230.6,448.0],"brightness":10,"castShadows":false,"color":[0.62,0.3,1.0,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-117.3066,219.9934,448.0],"brightness":6,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-106.7,193.6,435.0],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":false,"rotationMatrix":[-0.0,-1.0,0.0,1.0,-0.0,0,0.0,0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwPier.dae","useInstanceRenderData":true}
+{"class":"PointLight","__parent":"SimGroup_","position":[-106.7,193.6,448.0],"brightness":10,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-96.0934,219.9934,448.0],"brightness":6,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-48.7,230.6,449.0],"brightness":12,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-50.6763,245.6115,449.0],"brightness":5,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-56.4705,259.6,449.0],"brightness":12,"castShadows":false,"color":[1.0,0.16,0.1,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-65.6878,271.6122,449.0],"brightness":5,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-77.7,280.8295,449.0],"brightness":12,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-91.6885,286.6237,449.0],"brightness":5,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-106.7,288.6,449.0],"brightness":12,"castShadows":false,"color":[0.35,1.0,0.3,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-121.7115,286.6237,449.0],"brightness":5,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-135.7,280.8295,449.0],"brightness":12,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-147.7122,271.6122,449.0],"brightness":5,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-156.9295,259.6,449.0],"brightness":12,"castShadows":false,"color":[1.0,0.16,0.1,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-162.7237,245.6115,449.0],"brightness":5,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-164.7,230.6,449.0],"brightness":12,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-162.7237,215.5885,449.0],"brightness":5,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-156.9295,201.6,449.0],"brightness":12,"castShadows":false,"color":[0.35,1.0,0.3,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-147.7122,189.5878,449.0],"brightness":5,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-135.7,180.3705,449.0],"brightness":12,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-121.7115,174.5763,449.0],"brightness":5,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-106.7,172.6,449.0],"brightness":12,"castShadows":false,"color":[1.0,0.16,0.1,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-91.6885,174.5763,449.0],"brightness":5,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-77.7,180.3705,449.0],"brightness":12,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-65.6878,189.5878,449.0],"brightness":5,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-56.4705,201.6,449.0],"brightness":12,"castShadows":false,"color":[0.35,1.0,0.3,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-50.6763,215.5885,449.0],"brightness":5,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":34}
+{"class":"PointLight","__parent":"SimGroup_","position":[-122.7,230.6,444.0],"brightness":6,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":30}
+{"class":"PointLight","__parent":"SimGroup_","position":[-90.7,230.6,444.0],"brightness":6,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":30}
+{"class":"PointLight","__parent":"SimGroup_","position":[-106.7,230.6,439.0],"brightness":1.2,"castShadows":false,"color":[1.0,0.16,0.1,1],"radius":14}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-168.7,304.6,459.0],"collisionType":"None","decalType":"None","isRenderEnabled":false,"rotationMatrix":[0.64278761,-0.766044443,0.0,0.766044443,0.64278761,0,-0.0,0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwFerrisWheel.dae","useInstanceRenderData":true}
+{"class":"PointLight","__parent":"SimGroup_","position":[-150.7,284.6,465.0],"brightness":14,"castShadows":false,"color":[1.0,0.93,0.84,1],"radius":45}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-34.7,292.6,431.0],"collisionType":"None","decalType":"None","isRenderEnabled":false,"rotationMatrix":[-0.766044443,-0.64278761,0.0,0.64278761,-0.766044443,0,0.0,0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwTent.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-26.7,172.6,429.0],"collisionType":"None","decalType":"None","isRenderEnabled":false,"rotationMatrix":[-0.819152044,0.573576436,0.0,-0.573576436,-0.819152044,0,0.0,-0.0,1.0],"scale":[0.9,0.9,0.9],"shapeName":"/art/HalloweenPackAssets/hwTent.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-184.7,174.6,430.0],"collisionType":"None","decalType":"None","isRenderEnabled":false,"rotationMatrix":[0.819152044,0.573576436,0.0,-0.573576436,0.819152044,0,-0.0,-0.0,1.0],"scale":[1.1,1.1,1.1],"shapeName":"/art/HalloweenPackAssets/hwTent.dae","useInstanceRenderData":true}
+{"class":"PointLight","__parent":"SimGroup_","position":[-48.7,282.6,449.0],"brightness":10,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-42.7,184.6,449.0],"brightness":10,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":38}
+{"class":"PointLight","__parent":"SimGroup_","position":[-168.7,185.6,449.0],"brightness":10,"castShadows":false,"color":[1.0,0.72,0.42,1],"radius":38}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-75.5873,261.7127,432.0],"collisionType":"None","decalType":"None","isRenderEnabled":false,"rotationMatrix":[0.707106781,0.707106781,0.0,-0.707106781,0.707106781,0,-0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwBalloons.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-137.8127,261.7127,432.0],"collisionType":"None","decalType":"None","isRenderEnabled":false,"rotationMatrix":[-0.707106781,0.707106781,0.0,-0.707106781,-0.707106781,0,0.0,-0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwBalloons.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-137.8127,199.4873,432.0],"collisionType":"None","decalType":"None","isRenderEnabled":false,"rotationMatrix":[-0.707106781,-0.707106781,0.0,0.707106781,-0.707106781,0,0.0,0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwBalloons.dae","useInstanceRenderData":true}
+{"class":"TSStatic","__parent":"SimGroup_","position":[-75.5873,199.4873,432.0],"collisionType":"None","decalType":"None","isRenderEnabled":false,"rotationMatrix":[0.707106781,-0.707106781,0.0,0.707106781,0.707106781,0,-0.0,0.0,1.0],"scale":[1.0,1.0,1.0],"shapeName":"/art/HalloweenPackAssets/hwBalloons.dae","useInstanceRenderData":true}
