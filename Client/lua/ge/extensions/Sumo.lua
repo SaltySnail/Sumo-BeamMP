@@ -2777,6 +2777,10 @@ M.sumoMenuOpenAdmin = sumoMenuOpenAdmin
 M.getSumoMenuState = getSumoMenuState
 M.updateAlivePlayers = updateAlivePlayers
 M.getPlayerList = getPlayerList
+function M.isSumoPlayerInRound() -- alive in a running round, used by SumoBoostPrompt.lua
+	local player = gamestate.gameRunning and gamestate.players and gamestate.players[MPConfig.getNickname()]
+	return player ~= nil and player ~= false and not player.dead and not isPlayerDead
+end
 M.spectatePlayer = spectatePlayer
 M.onSumoStopResetting = onSumoStopResetting
 M.onSumoStartResetting = onSumoStartResetting
