@@ -151,6 +151,30 @@ def strand(name, length, rise, width, deck, arch=0.0, thick=0.5, rail=None, uv=3
     export(name, m, c)
 
 
+# across the edge of a road: (distance from the edge, height), a lip that warns you but lets a pushed car slide off
+LIP = [(1.9, 0), (1.3, 0.06), (0.8, 0.15), (0.5, 0.18), (0.25, 0.15), (0.1, 0.05), (0, -0.12)]
+
+
+def pier():
+    """A bridge like a strand, in one piece with its lips. Those fade out towards the ends, which tuck in 1.5 cm low"""
+    m, c = Mesh(), Mesh()
+    length, w, arch = 35.0, 3.5, 0.8
+    steps = 70
+    rings = []
+    for i in range(steps + 1):
+        x = -length / 2 + length * i / steps
+        t = max(0, min(1, (x + length / 2 - 4) / (length - 8)))
+        z = arch * (1 - cos(2 * pi * t)) / 2 - 0.015
+        lip = S.ease((length / 2 - 2.6 - abs(x)) / 2.5)
+        side = [(w - d, h * lip if h > 0 else h) for d, h in LIP]
+        outline = [(-w, -0.25), (-w * 0.6, -0.5), (w * 0.6, -0.5), (w, -0.25)] + [(y, h) for y, h in side[::-1]] + [(-y, h) for y, h in side]
+        rings.append([(x, y, z + h) for y, h in outline])
+    k = len(LIP) - 1
+    m.loft(rings, ["hw_planks"] * 3 + ["hw_red"] * (k + 1) + ["hw_planks"] + ["hw_red"] * k + ["hw_planks"], uv=3.2)
+    c.loft(rings, "hw_planks")
+    export("hwPier", m, c)
+
+
 def island(name, radius, deep, top, side, seed=1, n=64, uv=6, trim=None):
     """A round platform on a piece of rock"""
     m, c = Mesh(), Mesh()
@@ -1224,22 +1248,18 @@ def coaster_track():
     m, c = Mesh(), Mesh()
     a, b, n = S.TRACK_IN, S.TRACK_OUT, 288
 
-    def band(mesh, r0, r1, low, high, mats, uv=4):
-        revolve(mesh, [(r0, low), (r0, high), (r1, high), (r1, low)], mats, n=n, uv=uv, wave=lambda k, t, r, z: (r, z + S.track(degrees(t))))
-    band(m, a, b, -0.6, 0, "hw_planks")
-    band(c, a, b, -0.6, 0, "hw_planks")
-    for r in (a + 0.35, b - 0.35):
-        band(m, r - 0.35, r + 0.35, -0.7, 0.016, "hw_red")
-    band(m, 57.8, 58.2, -0.1, 0.014, "hw_gold")
-    band(c, b - 0.3, b, -0.5, 0.5, "hw_planks")  # a low curb on the outside, high enough to warn you
-    band(m, b - 0.3, b, -0.5, 0.5, "hw_cream")
+    # one outline with a material per side: stripes laid on top of the planks would flicker
+    outline = [(a, -0.6, "hw_red"), (a, -0.12, "hw_red"), (a + 0.12, 0, "hw_red"), (a + 0.7, 0, "hw_planks"), (57.8, 0, "hw_gold"), (58.2, 0, "hw_planks")]
+    outline += [(b - d, h, "hw_red" if d > 0.8 else "hw_cream") for d, h in LIP] + [(b, -0.6, "hw_planks")]
+    for mesh, mats in ((m, [mat for _, _, mat in outline]), (c, "hw_planks")):
+        revolve(mesh, [(r, z) for r, z, _ in outline], mats, n=n, wave=lambda k, t, r, z: (r, z + S.track(degrees(t))))
     for i in range(96):  # trestle
         t = 2 * pi * i / 96
         top = S.track(degrees(t)) - 0.6
         for r in (a + 1, b - 1):
             m.tube([(r * cos(t), r * sin(t), top), ((r + (1 if r > 58 else -1)) * cos(t), (r + (1 if r > 58 else -1)) * sin(t), -9)], 0.17, "hw_cream", n=5)
         m.tube([((a + 1) * cos(t), (a + 1) * sin(t), top), ((b - 0.4) * cos(t), (b - 0.4) * sin(t), -7)], 0.12, "hw_cream", n=4)
-        m.ball(((b + 0.05) * cos(t), (b + 0.05) * sin(t), top + 1.35), 0.26, ("hw_flame", "hw_glow_red", "hw_glow_green", "hw_glow_purple")[i % 4], n=8)
+        m.ball(((b + 0.1) * cos(t), (b + 0.1) * sin(t), top + 0.25), 0.26, ("hw_flame", "hw_glow_red", "hw_glow_green", "hw_glow_purple")[i % 4], n=8)
     export("hwTrack", m, c)
 
 
@@ -1331,8 +1351,7 @@ GROUPS = {
         "hwCatwalk": lambda: strand("hwCatwalk", 25, S.LAB_UP, 7.0, "hw_plate", rail="hw_hazard"),
         "hwLabBridge": lambda: strand("hwLabBridge", 30, 0, 7.0, "hw_plate", arch=0.7, rail="hw_hazard")},
     "CreepyCarnival": {
-        "hwStage": circus_stage, "hwClown": clown, "hwTrack": coaster_track, "hwFerrisWheel": ferris_wheel, "hwTent": tent, "hwBalloons": balloons,
-        "hwPier": lambda: strand("hwPier", 35, 0, 7.0, "hw_planks", arch=0.8, rail="hw_red")},
+        "hwStage": circus_stage, "hwClown": clown, "hwTrack": coaster_track, "hwFerrisWheel": ferris_wheel, "hwTent": tent, "hwBalloons": balloons, "hwPier": pier},
 }
 BUILDS = {name: build for group in GROUPS.values() for name, build in group.items()}
 

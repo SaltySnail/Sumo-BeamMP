@@ -249,6 +249,22 @@ def drive(label, path, z=0.0, most=0.45):
         fail(f"{label}: {steepest * 100:.0f}% is too steep")
 
 
+def push_off(label, start, out, z, reach):
+    """Slides sideways off an edge: no wall to run into or to end up on top of, only a gentle lip, then down"""
+    step, height, lip = 0.02, z, 0
+    for i in range(int(reach / step) + 1):
+        found = ground(start[0] + out[0] * i * step, start[1] + out[1] * i * step, z + 1.5)
+        if found is None or found < z - 1.5:
+            print(f"EDGE {label}: ok, lip of {lip * 100:.0f} cm")
+            return
+        if found - height > 0.4 * step + 0.004:
+            return fail(f"{label}: wall of {found - height:.2f} m, {i * step:.2f} m out")
+        height, lip = found, max(lip, found - z)
+        if lip > 0.25:
+            return fail(f"{label}: lip of more than 25 cm, cars get stuck on top")
+    fail(f"{label}: no way down within {reach} m")
+
+
 def line(*corners):
     path = []
     for a, b in zip(corners, corners[1:]):
@@ -425,6 +441,16 @@ def creepy_carnival():
         drive(f"around the track at {r} m", ring(r))
     for k in range(4):
         drive(f"stage to track {k}", line(polar(90 * k, 17), polar(90 * k, 60)))
+        for along in (-14, -7, 0, 7, 14):
+            t = max(0, min(1, (along + 13.5) / 27))
+            for s in (-1, 1):
+                push_off(f"pier {k} at {along}, side {s}", polar(90 * k, 37 + along, s * 1.5), polar(90 * k, 0, s), 0.8 * (1 - cos(2 * pi * t)) / 2 - 0.015, 4)
+    for t in range(0, 360, 5):
+        for r, s in ((S.TRACK_OUT - 3, 1), (S.TRACK_IN + 3, -1)):
+            if s > 0 or t % 90:  # the piers land on the inside
+                push_off(f"track at {t}, side {s}", polar(t, r), polar(t, s), S.track(t), 5)
+        if 10 < t % 90 < 80:  # next to the piers
+            push_off(f"stage at {t}", polar(t, S.STAGE - 3), polar(t, 1), 0, 5)
     drive("through the clown", line((-20, 0), (20, 0)))
     drive("around the clown", ring(16))
     return NIGHT, (("overview", (102, -90, 50), (-6, 6, 4), 26), ("closeup", (33, -13, 7), (0, 0, 8.5), 22))
