@@ -1,4 +1,4 @@
-// Tests for the arrow keys in Client/ui/modules/apps/SumoStages/app.js. Run from the repository root:
+// Tests for the d-pad in Client/ui/modules/apps/SumoStages/app.js. Run from the repository root:
 //   node tests/selectorKeys_test.js
 const assert = require('assert')
 const fs = require('fs')
@@ -30,7 +30,7 @@ let app = open(8)
 app.stage('arenaVote')
 assert.ok(app.lua.includes('extensions.Sumo.setSelectorShown(true)'))
 assert.strictEqual(app.scope.focusIndex, 0)
-assert.strictEqual(app.press('select'), 1, 'Enter without a highlight only shows it')
+assert.strictEqual(app.press('select'), 1, 'A without a highlight only shows it')
 assert.ok(!app.lua.some(cmd => cmd.includes('sumoVoteArena')))
 assert.strictEqual(app.press('left'), 1)
 assert.strictEqual(app.press('up'), 1)
@@ -56,7 +56,7 @@ assert.strictEqual(app.scope.footerText(), 'car 4')
 app.press('select')
 assert.strictEqual(app.lua.at(-1), 'extensions.Sumo.sumoChooseVehicle(4)')
 
-// the keys go back to the car
+// the buttons go back to the car
 app.stage('round')
 assert.strictEqual(app.lua.at(-1), 'extensions.Sumo.setSelectorShown(false)')
 app.press('right')
@@ -64,12 +64,12 @@ assert.strictEqual(app.scope.focusIndex, 0)
 app.destroy()
 assert.strictEqual(app.lua.at(-1), 'extensions.Sumo.setSelectorShown(false)')
 
-// every selector key has an action
+// every binding has an action, and the keyboard keeps driving the car
 const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))
 const actions = read('Client/lua/ge/extensions/core/input/actions/sumo_controls.json')
 const bindings = read('Client/settings/inputmaps/keyboard_sumo_controls.json').bindings
 bindings.forEach(b => assert.ok(actions[b.action], b.action))
-assert.deepStrictEqual(bindings.filter(b => actions[b.action].actionMap === 'SumoSelector').map(b => b.control).sort(), ['down', 'enter', 'left', 'right', 'up'])
+assert.deepStrictEqual(bindings.filter(b => actions[b.action].actionMap === 'SumoSelector').map(b => b.control), [])
 
 const pads = fs.readdirSync(path.join(root, 'Client/settings/inputmaps')).filter(file => /_sumo_controls\.json$/.test(file) && !file.startsWith('keyboard'))
 assert.strictEqual(pads.length, 7)

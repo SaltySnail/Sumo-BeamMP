@@ -96,7 +96,7 @@ angular.module('beamng.apps')
             </div>
           </div>
         </div>
-        <div class="ss-hint">Click an arena to vote, or use the arrow keys and Enter or a controller. You can change your vote until the timer runs out. Ties are decided randomly.</div>
+        <div class="ss-hint">Click an arena to vote, or use the d-pad and A / Cross on a controller. You can change your vote until the timer runs out. Ties are decided randomly.</div>
       </div>
 
       <!-- Vehicle selection -->
@@ -168,7 +168,7 @@ angular.module('beamng.apps')
       scope.pictures = {};
       scope.carPictures = {};
       scope.hover = null;
-      scope.focusIndex = 0; // option highlighted with the arrow keys, 0 until one is pressed
+      scope.focusIndex = 0; // option highlighted with the d-pad, 0 until one is pressed
 
       function asArray(value) {
         if (Array.isArray(value)) return value;
@@ -179,7 +179,7 @@ angular.module('beamng.apps')
         return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
       }
 
-      // Lua turns the arrow keys and Enter on while a selection screen is shown
+      // Lua turns the d-pad and A/Cross on while a selection screen is shown
       function setSelectorShown(shown) {
         bngApi.engineLua(`extensions.Sumo.setSelectorShown(${shown})`);
       }
