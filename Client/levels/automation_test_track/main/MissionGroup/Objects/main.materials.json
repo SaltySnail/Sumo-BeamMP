@@ -569,7 +569,7 @@
         "emissiveIgnoreExposure": true,
         "emissiveIntensityNits": 5,
         "emissiveMap": "/art/SumoMaterials/sumo_safezone_b.png",
-        "opacityFactor": 0.8,
+        "opacityFactor": 0.4,
         "opacityMap": "/art/SumoMaterials/sumo_safezone_o.png",
         "roughnessFactor": 1,
         "scrollDir": [
