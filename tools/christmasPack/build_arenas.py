@@ -16,6 +16,7 @@ ART = "/art/ChristmasPackAssets/"
 GUMDROPS = ("Red", "Green", "Yellow", "Purple")
 WARM, COLD = (1.0, 0.84, 0.64), (0.70, 0.85, 1.0)  # colors of the lights that light up the arena itself
 BAUBLES = ("Bauble", "BaubleGreen", "BaubleBlue")
+SAFEZONE_TIMES = {"SpiralTree": 60}  # seconds per safezone, other arenas use the default. The whole climb is about 440 m
 
 
 class Arena:
@@ -330,6 +331,8 @@ def main():
         text = "\n".join(json.dumps(line, separators=(",", ":")) for line in arena.lines + arena.lights) + "\n"
         (folder / "obstacles.prefab.json").write_text(text, encoding="utf-8", newline="\n")
         arenas[name] = {"goals": arena.goals, "spawnLocations": arena.spawns}
+        if name in SAFEZONE_TIMES:
+            arenas[name] = {"safezoneTime": SAFEZONE_TIMES[name], **arenas[name]}
         print(f"{name}: {len(arena.lines)} objects, {len(arena.lights)} lights, {len(arena.goals)} goals, {len(arena.spawns)} spawns")
     path.write_text(json.dumps(arenas, indent=4), encoding="utf-8")
 
