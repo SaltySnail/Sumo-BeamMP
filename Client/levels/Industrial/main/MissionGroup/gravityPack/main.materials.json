@@ -818,6 +818,37 @@
     "version": 1.5,
     "groundType": "ASPHALT"
   },
+  "ga_skull": {
+    "name": "ga_skull",
+    "mapTo": "ga_skull",
+    "class": "Material",
+    "Stages": [
+      {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessFactor": 0.8,
+        "metallicFactor": 0.0,
+        "useAnisotropic": true,
+        "baseColorMap": "/art/SumoMaterials/ga_skull_b.png",
+        "emissiveMap": "/art/SumoMaterials/ga_skull_e.png",
+        "emissiveFactor": [
+          1,
+          1,
+          1
+        ]
+      },
+      {},
+      {},
+      {}
+    ],
+    "translucentBlendOp": "None",
+    "version": 1.5,
+    "groundType": "ASPHALT"
+  },
   "ga_dark": {
     "name": "ga_dark",
     "mapTo": "ga_dark",

@@ -8,6 +8,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+import skull
+
 ROOT = Path(__file__).resolve().parents[2]
 TEXTURES = ROOT / "Client/art/SumoMaterials"
 RELATIVE = Path("main/MissionGroup/gravityPack/main.materials.json")
@@ -224,6 +226,12 @@ def walnut():
     save("ga_walnut_b.png", mix(mix(image, (0.62, 0.36, 0.14), star * 0.8), (0.88, 0.64, 0.25), inlay * 1.0))
 
 
+def skull_bone():
+    color, glow = skull.paint(2048)
+    save("ga_skull_b.png", color)
+    save("ga_skull_e.png", glow)
+
+
 def material(name, factor=(1, 1, 1), texture=None, normal=None, rough=0.6, metal=0.0, glow=None, glowmap=None, ground=None, opacity=None, double=False):
     stage = {"baseColorFactor": [*factor, 1], "roughnessFactor": rough, "metallicFactor": metal, "useAnisotropic": True}
     if texture:
@@ -284,6 +292,7 @@ MATERIALS = [
     material("ga_sail", texture="sail", rough=0.9, double=True),
     material("ga_blocks", texture="blocks", normal="blocks", rough=0.9, ground=ROAD),
     material("ga_bone", (0.80, 0.74, 0.60), normal="ash", rough=0.8, ground=ROAD),
+    material("ga_skull", texture="skull", glowmap="skull", rough=0.8, ground=ROAD),
     material("ga_dark", (0.03, 0.03, 0.035), rough=0.5, ground=ROAD),
     material("ga_palm", (0.08, 0.34, 0.07), rough=0.7, double=True),
     material("ga_rope", (0.55, 0.42, 0.24), rough=0.9),
@@ -297,7 +306,7 @@ def main():
     ground("sand", (0.95, 0.80, 0.52), (0.72, 0.56, 0.32), 0, 1.5)
     ground("ash", (0.60, 0.57, 0.56), (0.34, 0.32, 0.32), 0, 2.5)
     rock("basalt", (0.27, 0.23, 0.24), (0.42, 0.20, 0.12), 6)
-    for draw in (panel, hazard, solar, earth, asphalt, sail, lava, blocks, walnut):
+    for draw in (panel, hazard, solar, earth, asphalt, sail, lava, blocks, walnut, skull_bone):
         draw()
     windows("windows_cool", ((90, 220, 255), (150, 170, 255), (255, 90, 200)), 0.55)
     windows("windows_warm", ((255, 190, 90), (255, 225, 160), (255, 110, 60)), 0.5)
@@ -311,4 +320,5 @@ def main():
     print(f"{len(MATERIALS)} materials written for {len(levels)} levels")
 
 
-main()
+if __name__ == "__main__":
+    main()
