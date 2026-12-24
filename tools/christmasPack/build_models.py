@@ -1293,6 +1293,7 @@ BUILDS = {
     "xpWaferBridgeLong": lambda: bridge("xpWaferBridgeLong", 23.6, 1.8, "xp_wafer", "xp_stripes"),
     "xpToyBridge": lambda: bridge("xpToyBridge", 25.6, 1.6, "xp_planks", "xp_red"),
     "xpIceBridge": lambda: bridge("xpIceBridge", 12.0, 0.8, "xp_ice", "xp_snow"),
+    "xpIceBridgeShort": lambda: bridge("xpIceBridgeShort", 7.0, 0.45, "xp_ice", "xp_snow"),
     "xpCookie": lambda: cookie("xpCookie", DISC, 18, 2.6),
     "xpCookieBig": lambda: cookie("xpCookieBig", BIG, 32, 3.6),
     "xpGiftRed": lambda: gift("xpGiftRed", "xp_wrap_red"),
