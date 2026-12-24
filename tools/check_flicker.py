@@ -42,11 +42,11 @@ def load(shape):
 def scan(arena):
     verts, faces, info = [], [], []
     for entry in (json.loads(l) for l in (ARENAS / arena / "obstacles.prefab.json").read_text().splitlines()):
-        if entry["class"] != "TSStatic" or not (ROOT / "Client" / entry["shapeName"].lstrip("/")).exists():
+        if entry.get("class") != "TSStatic" or not (ROOT / "Client" / entry["shapeName"].lstrip("/")).exists():
             continue
-        r = entry["rotationMatrix"]
+        r = entry.get("rotationMatrix", (1, 0, 0, 0, 1, 0, 0, 0, 1))  # files saved by the game leave out what is standard
         turn = Matrix((r[0:3], r[3:6], r[6:9])).transposed().to_4x4()
-        matrix = Matrix.Translation(Vector(entry["position"]) - Vector((-106.7, 230.6, 435))) @ turn @ Matrix.Diagonal((*entry["scale"], 1))
+        matrix = Matrix.Translation(Vector(entry["position"]) - Vector((-106.7, 230.6, 435))) @ turn @ Matrix.Diagonal((*entry.get("scale", (1, 1, 1)), 1))
         for corners, material in load(entry["shapeName"]):
             a, b, c = (matrix @ p for p in corners)
             normal = (b - a).cross(c - a)
