@@ -68,16 +68,6 @@ local crowns = true -- gold, silver and bronze crowns on the cars of the 3 playe
 local classSettings = {} -- class name -> options of that class, like {crowns = false} (Data/classSettings.json)
 local amountOfSpawnsOnArena = {}
 local playerJoinsNextRound = {}
-local testingConfigSpawnsTime = 0
-local testingAllConfigsOnAllSpawns = false
-local testingConfig = 1
-local testingSpawn = 1
-local testingArena = 1
-local testingClassIndex = 1
-local testingClass = ""
-local testingStep = 0
-local testingStepTimer = 0
-local waitTimeBetweenTests = 20
 local SCORES_LOCK_FILE = 'scores.lock'
 local BANNED_PLAYERS_LOCK_FILE = 'banned.lock'
 local unknown = {}
@@ -109,6 +99,7 @@ local dataFileCheckTimer = 0
 local settingsFileContents = nil
 local allowedConfigsFileContents = nil
 local arenasFileContents = nil
+local testPlayerID = nil -- the admin whose game runs the tests (SumoTestRunner.lua)
 local lastValidArenasContents = nil -- sent to players while arenas.json is broken
 local randomVehicleStartWaitTime = -45 --should be equal or less than -30, tested a bunch with -45 so leaving it at that, but with some restructuring this could be closer to -10 I believe (doesn't work great on Magneto n)
 
@@ -456,6 +447,8 @@ function onInit()
 	MP.RegisterEvent("sumoClassAction", "sumoClassAction")
 	MP.RegisterEvent("sumoSaveClassCar", "sumoSaveClassCar")
 	MP.RegisterEvent("sumoSaveSettings", "sumoSaveSettings")
+	MP.RegisterEvent("sumoTestAction", "sumoTestAction")
+	MP.RegisterEvent("sumoTestReply", "sumoTestReply")
 	MP.RegisterEvent("setSumoJoinNextRound", "setSumoJoinNextRound")
 	MP.RegisterEvent("setSumoList", "setSumoList")
 	MP.RegisterEvent("requestSumoStage", "requestSumoStage")
@@ -1208,6 +1201,7 @@ function sumo(player, argument)
 		MP.SendChatMessage(player.playerID, "\"/sumo disable/enable arena \'arena\' \" to leave an arena out of random picks and votes, or put it back.")
 		MP.SendChatMessage(player.playerID, "\"/sumo enable all arenas\" to enable every disabled arena.")
 		MP.SendChatMessage(player.playerID, "\"/sumo disable/enable class \'class\' \" to leave a vehicle class out of random picks, or put it back.")
+		MP.SendChatMessage(player.playerID, "\"/sumo test \'seconds\' \" to run every test of the admin menu's Tests tab, \"/sumo stop test\" to stop.")
 	elseif argument == "enable all arenas" then
 		disabledArenas = {}
 		saveDisabled(player.playerID, "Every arena is enabled again.")
@@ -1220,21 +1214,10 @@ function sumo(player, argument)
 	elseif argument == "show all" then
 		onSumoArenaChange()
 		showSumoPrefabs(player, true)
-	elseif argument == "test" then
-		readAllowedConfigs()
-		requestedArena = arenaNames[testingArena]
-		onSumoArenaChange()
-		print('Testing starting')
-		testingAllConfigsOnAllSpawns = true
-	elseif string.find(argument, "test %d") then
-		readAllowedConfigs()
-		requestedArena = arenaNames[testingArena]
-		onSumoArenaChange()
-		print('Testing starting with specified wait time')
-		testingAllConfigsOnAllSpawns = true
-		waitTimeBetweenTests = tonumber(string.sub(argument,6,10000))
+	elseif argument == "test" or string.find(argument, "^test %d") then
+		startSumoTests(player.playerID, nil, {wait = tonumber(argument:match("^test (%d+)"))})
 	elseif argument == "stop test" then
-		testingAllConfigsOnAllSpawns = false
+		SumoTestRunner.stop("stopped by " .. tostring(MP.GetPlayerName(player.playerID)))
 	elseif argument == "show arena" then
 		onSumoArenaChange()
 		showSumoPrefabs(player, false)
@@ -1244,6 +1227,8 @@ function sumo(player, argument)
 		showSumoPrefabs(player, false)
 	elseif argument == "hide" then
 		MP.TriggerClientEvent(player.playerID, "removeSumoPrefabs", "all")
+	elseif (argument == "start" or string.find(argument, "start %d")) and SumoTestRunner.isRunning() then
+		MP.SendChatMessage(player.playerID, "Can't start a round while tests are running, stop them first.")
 	elseif argument == "start" or string.find(argument, "start %d") then
 		local number = 5
 		if string.find(argument, "start %d") then
@@ -1572,6 +1557,8 @@ function sumoTimer()
 		end
 	elseif stage.name == "vehicleSelect" then
 		tickSumoVehicleSelect()
+	elseif SumoTestRunner.isRunning() then -- no automatic rounds during the tests
+		SumoTestRunner.tick()
 	elseif autoStart and MP.GetPlayerCount() >= playersNeededForGame then
 		local playerCount = 0
 		for ID,Player in pairs(MP.GetPlayers()) do
@@ -1608,97 +1595,6 @@ function sumoTimer()
 	elseif stage.name == "arenaVote" then -- auto mode was turned off or players left during the vote
 		autoStartTimer = 0
 		setSumoStage("idle")
-	elseif testingAllConfigsOnAllSpawns then -- TODO: make this a defined state machine, so that it easier to maintain
-		testingStepTimer = testingStepTimer + 1
-
-		if testingStep == 0 and testingStepTimer >= 2 then
-			MP.TriggerClientEvent(-1, 'removeSumoPrefabs', 'all')
-			MP.TriggerClientEvent(-1, 'removeAllVehicles', 'nil')
-			testingStep = 2
-			testingStepTimer = 0
-
-		elseif testingStep == 1 and testingStepTimer >= 1 then
-			onSumoArenaChange()
-			testingStep = 1
-			testingStepTimer = 0
-
-		elseif testingStep == 2 and testingStepTimer >= 5 then
-			for ID, _ in pairs(MP.GetPlayers()) do
-				local player = {}
-				player.playerID = ID
-				showSumoPrefabs(player, true)
-			end
-			testingStep = 3
-			testingStepTimer = 0
-			local keys = {}
-			for k,_ in pairs(allowedConfigs) do
-				if k ~= testingClass then
-					table.insert(keys, k)
-				end
-			end
-			if #keys > 0 then
-				testingClass = keys[testingClassIndex]
-			end
-
-		elseif testingStep == 3 and testingStepTimer >= 1 then
-			MP.TriggerClientEvent(-1, 'removeAllVehicles', 'nil')
-			testingStep = 4
-			testingStepTimer = 0
-
-		elseif testingStep == 4 and testingStepTimer >= 4 then
-			local configFile = io.open(SUMO_SERVER_DATA_PATH .. allowedConfigs[testingClass][testingConfig], 'r')
-			if not configFile then 
-				print(SUMO_SERVER_DATA_PATH .. allowedConfigs[testingClass][testingConfig] .. " not found")
-				return
-			end
-			local contents = configFile:read("*a")
-			configFile:close()
-			currentConfig = Util.JsonDecode(contents)			
-			-- print('allowedConfigs: ' .. dump(allowedConfigs))
-			print('testingConfig: ' .. dump(currentConfig))
-			MP.TriggerClientEvent(0, 'spawnVehicleConfig',  Util.JsonEncode(currentConfig))
-			
-			testingStep = 5
-			testingStepTimer = 0
-
-		elseif testingStep == 5 and testingStepTimer >= 3 then
-			MP.TriggerClientEvent(-1, 'cloneVehicleToSpawns', 'nil')
-			testingStep = 6
-			testingStepTimer = 0
-
-		elseif testingStep == 6 and testingStepTimer >= 10 then
-			MP.TriggerClientEvent(-1, 'teleportToSumoArena', 'nil')
-			testingStep = 7
-			testingStepTimer = 0
-
-		elseif testingStep == 7 and testingStepTimer >= waitTimeBetweenTests then
-			-- Move to next config
-			testingConfig = testingConfig + 1
-			if testingConfig > #allowedConfigs[testingClass] then
-				testingClassIndex = testingClassIndex + 1
-				testingConfig = 1
-				if testingClassIndex > #allowedConfigs then
-					testingArena = testingArena + 1
-					testingClassIndex = 1
-
-					if testingArena > #arenaNames then
-						testingArena = 1
-						testingAllConfigsOnAllSpawns = false
-						MP.TriggerClientEvent(-1, 'removeSumoPrefabs', 'all')
-						MP.TriggerClientEvent(-1, 'removeAllVehicles', 'nil')
-						return
-					end
-
-					requestedArena = arenaNames[testingArena]
-					testingStep = 0
-					testingStepTimer = 0
-					return
-				end
-			end
-			-- Restart config testing sequence
-			testingStep = 3
-			testingStepTimer = 0
-		end
 	end
 end
 
@@ -1751,6 +1647,7 @@ end
 
 --called whenever a player disconnects from the server
 function onPlayerDisconnect(playerID)
+	if playerID == testPlayerID then SumoTestRunner.stop("the admin running the tests left") end
 	sendSumoCrowns(-1, nil, MP.GetPlayerName(playerID)) -- their crown goes to the next highest score
 	gameState.players[MP.GetPlayerName(playerID)] = nil
 	playerJoinsNextRound[MP.GetPlayerName(playerID)] = nil
@@ -1792,7 +1689,7 @@ function onVehicleSpawn(spawnConfirmed, playerID, vehID,  data)
 		MP.SendChatMessage(playerID, "You can't spawn during a round, press \'ctrl+s\' and check join next round.")
 		return 1
 	end	
-	if autoStart then
+	if autoStart and not SumoTestRunner.isRunning() then
 		local playerCount = 0
 		for ID,Player in pairs(MP.GetPlayers()) do
 			if MP.IsPlayerConnected(ID) and (MP.GetPlayerVehicles(ID) or playerJoinsNextRound[Player]) then
@@ -1804,7 +1701,7 @@ function onVehicleSpawn(spawnConfirmed, playerID, vehID,  data)
 			neededPlayers = 0
 		end
 	end
-	if autoStart and neededPlayers > 1 then
+	if autoStart and not SumoTestRunner.isRunning() and neededPlayers > 1 then
 		MP.SendChatMessage(-1, "Not enough players to start a game, " .. neededPlayers - 1 .. " more player(s) need to spawn a car.")
 	end	
 	if waitingForVehicleOf[MP.GetPlayerName(playerID)] then
@@ -2456,6 +2353,93 @@ function requestSumoAdminState(playerID)
 		crowns = crowns == true,
 		classSettings = classSettings,
 	}))
+	sendSumoTestState(playerID)
+end
+
+-- Tests -------------------------------------------------------------------------------------------
+-- SumoTests.lua has the tests and SumoTestRunner.lua runs them. The test cars, the arena and the camera
+-- only change in the game of the admin that started them; the arena of the next round stays the same.
+function sendSumoTestState(playerID)
+	MP.TriggerClientEvent(playerID, "setSumoTestState", Util.JsonEncode(SumoTestRunner.menuState()))
+end
+
+function startSumoTests(playerID, tests, options) -- tests: ids, nil for all of them. options: arena, class, wait
+	if gameState.gameRunning or stage.name == "vehicleSelect" then
+		MP.SendChatMessage(playerID, "Wait until the round is over to run tests.")
+		return
+	end
+	readAllowedConfigs()
+	local ok, problem = SumoTestRunner.start(tests, options, {
+		arenas = arenaData,
+		classes = allowedConfigs,
+		readCar = function(path)
+			local contents = readDataFile(path)
+			if not contents then return nil, "file not found" end
+			local config = decodeJson(contents)
+			if not config then return nil, "is not valid JSON" end
+			return config
+		end,
+		showArena = function(name)
+			MP.TriggerClientEvent(playerID, "removeSumoPrefabs", "all")
+			MP.TriggerClientEvent(playerID, "setSumoCurrentArena", name)
+			sendSumoObstacles(playerID, name)
+			for goal = 1, #((arenaData[name] or {}).goals or {}) do
+				MP.TriggerClientEvent(playerID, "spawnSumoGoal", "art/goal" .. goal .. ".prefab.json")
+			end
+		end,
+		request = function(id, action, args)
+			MP.TriggerClientEvent(playerID, "sumoTestRequest", Util.JsonEncode({id = id, action = action, args = args}))
+		end,
+		cleanup = function()
+			if not MP.IsPlayerConnected(playerID) then return end
+			MP.TriggerClientEvent(playerID, "sumoTestCleanup", "nil")
+			MP.TriggerClientEvent(playerID, "removeSumoPrefabs", "all")
+			MP.TriggerClientEvent(playerID, "setSumoCurrentArena", arena)
+		end,
+		onChange = function() sendSumoTestState(playerID) end,
+		onFinish = function(report)
+			local summary = "Tests " .. (report.stopped and "stopped" or "done") .. ": " .. report.passed .. " passed, " .. report.failed .. " failed."
+			local file = io.open(SUMO_SERVER_DATA_PATH .. "testResults.json", "w")
+			if file then
+				file:write(Util.JsonPrettify(Util.JsonEncode(report)))
+				file:close()
+			else
+				summary = summary .. " Could not write testResults.json."
+			end
+			print(summary)
+			MP.SendChatMessage(playerID, summary)
+		end,
+	})
+	if not ok then
+		MP.SendChatMessage(playerID, problem)
+		return
+	end
+	testPlayerID = playerID
+	if stage.name == "arenaVote" then setSumoStage("idle") end
+	autoStartTimer = 0
+	sendSumoTestState(playerID)
+end
+
+function sumoTestAction(playerID, data) -- {action = "run" or "stop", tests, arena, class, wait} from the Tests tab
+	if not isSumoAdmin(playerID) then
+		MP.SendChatMessage(playerID, "Only admins can run tests.")
+		return
+	end
+	data = decodeJson(data) or {}
+	if data.action == "stop" then
+		SumoTestRunner.stop("stopped by " .. tostring(MP.GetPlayerName(playerID)))
+	elseif data.action == "run" then
+		local function selected(name) return type(name) == "string" and name ~= "" and name or nil end
+		startSumoTests(playerID, type(data.tests) == "table" and data.tests or nil,
+			{arena = selected(data.arena), class = selected(data.class), wait = tonumber(data.wait)})
+	end
+	sendSumoTestState(playerID)
+end
+
+function sumoTestReply(playerID, data) -- the game of the admin finished an action
+	if playerID ~= testPlayerID then return end
+	data = decodeJson(data)
+	if data then SumoTestRunner.reply(data.id, data.result, data.error) end
 end
 
 function setSumoArenaEnabled(playerID, arenaName, enable)
