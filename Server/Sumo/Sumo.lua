@@ -503,6 +503,7 @@ function onInit()
 	MP.RegisterEvent("sumoArenaPicturesDone", "sumoArenaPicturesDone")
 	MP.RegisterEvent("sumoAdminCommand", "sumoAdminCommand")
 	MP.RegisterEvent("requestSumoAdminState", "requestSumoAdminState")
+	MP.RegisterEvent("requestSumoAdminScores", "requestSumoAdminScores")
 	MP.RegisterEvent("sumoClassAction", "sumoClassAction")
 	MP.RegisterEvent("sumoSaveClassCar", "sumoSaveClassCar")
 	MP.RegisterEvent("sumoSaveSettings", "sumoSaveSettings")
@@ -1289,6 +1290,9 @@ function sumo(player, argument)
 		local number = tonumber(string.sub(argument,11,10000))
 		roundLength = number * 60
 		print("Sumo game time limit is now: " .. roundLength)
+	elseif argument == "unlimited boost true" or argument == "unlimited boost false" then -- debug, for taking pictures of the holiday cars
+		MP.TriggerClientEvent(-1, "setSumoUnlimitedBoost", string.sub(argument, 17, 10000))
+		MP.SendChatMessage(player.playerID, "Unlimited boost: " .. string.sub(argument, 17, 10000))
 	elseif string.find(argument, "^crowns %S") then
 		local value = string.sub(argument,8,10000)
 		if value == "true" or value == "false" then
@@ -2631,6 +2635,24 @@ function sumoTestReply(playerID, data) -- the game of the admin finished an acti
 	if playerID ~= testPlayerID then return end
 	data = decodeJson(data)
 	if data then SumoTestRunner.reply(data.id, data.result, data.error) end
+end
+
+-- The saved total score of everyone who ever played, highest first, for the admin menu's Scores tab.
+-- Not part of the admin state: this reads the scores file or database, so it's only sent while that tab is open.
+function requestSumoAdminScores(playerID)
+	if not isSumoAdmin(playerID) then return end
+	local online = {}
+	for _, name in pairs(MP.GetPlayers() or {}) do online[name] = true end
+	local scores = {}
+	for name, score in pairs(readSumoTotalScores()) do
+		name = tostring(name)
+		table.insert(scores, {name = name, score = tonumber(score) or 0, online = online[name] == true})
+	end
+	table.sort(scores, function(a, b)
+		if a.score ~= b.score then return a.score > b.score end
+		return a.name < b.name
+	end)
+	MP.TriggerClientEvent(playerID, "setSumoAdminScores", Util.JsonEncode({scores = scores}))
 end
 
 function setSumoArenaEnabled(playerID, arenaName, enable)

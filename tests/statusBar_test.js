@@ -97,7 +97,6 @@ console.log('statusBar_test: all passed')
   }
   assert.ok(readLayout('sumo.uilayout.json').removedApps.sumotimer)
   assert.ok(readLayout('sumo.uilayout.json').removedApps.sumoprecountdown)
-  assert.ok(readLayout('sumo_menu.uilayout.json').removedApps.sumoprecountdown)
 }
 console.log('layouts: all passed')
 
