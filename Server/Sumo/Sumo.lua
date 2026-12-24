@@ -76,7 +76,8 @@ local bannedPlayers = {}
 local waitingForVehiclesToSpawn = false
 local vehicleSpawnWaitTime = 0
 local MAX_VEHICLE_SPAWN_WAIT_TIME = 60 -- if after 60 seconds it still didn't spawn your car, stop waiting and remove player from round
-local waitingForVehicleOf = {}
+local waitingForVehicleOf = {} -- player name -> true
+local tooLateForRound = {} -- player name -> true, their car took too long
 local vehicleSelection = false -- with randomVehicles: let players pick a vehicle of the random class before the round
 local vehicleSelectionTime = 20 -- seconds
 local arenaVoting = false -- with autoStart: let players vote for the next arena while waiting for the next round
@@ -604,7 +605,22 @@ local function joinsSumoPickRound(ID, Name)
 	return hasPickedSumoVehicle(ID, Name) or hasSumoVehicle(ID)
 end
 
+local function stopWaitingForVehicleOf(name) -- the round goes on once nobody is left to wait for
+	waitingForVehicleOf[name] = nil
+	if next(waitingForVehicleOf) == nil then
+		waitingForVehiclesToSpawn = false
+		vehicleSpawnWaitTime = 0
+	end
+end
+
+local function stopWaitingForVehicles()
+	waitingForVehicleOf = {}
+	waitingForVehiclesToSpawn = false
+	vehicleSpawnWaitTime = 0
+end
+
 local function isInSumoRound(ID, Name) -- during a round
+	if tooLateForRound[Name] then return false end
 	if not gameState.pickToJoin then return isSumoSignedUp(ID, Name) end
 	return MP.IsPlayerConnected(ID) and gameState.players[Name] ~= nil
 end
@@ -888,6 +904,8 @@ end
 function sumoGameSetup()
 	onSumoArenaChange()
 	alivePlayers = {}
+	stopWaitingForVehicles()
+	tooLateForRound = {}
 	if teams then
 		for k,v in pairs(possibleTeams) do
 			chosenTeams[v] = {}
@@ -958,6 +976,7 @@ function sumoGameSetup()
 				if not configFile then
 					print(SUMO_SERVER_DATA_PATH .. configPath .. " not found")
 					vehicleChoices = {}
+					stopWaitingForVehicles()
 					setSumoStage("idle")
 					return
 				end
@@ -1024,6 +1043,7 @@ end
 
 function sumoGameEnd(reason)
 	-- print("Sumo round ending...")
+	stopWaitingForVehicles() -- the clock stands still while waiting, so the round would never end
 	gameState.gameEnding = true
 	gameState.goalScale = 1
 	if reason == nil or reason == "nil" then
@@ -1533,15 +1553,14 @@ function sumoTimer(playerID)
 	if randomVehicles and waitingForVehiclesToSpawn then
 		vehicleSpawnWaitTime = vehicleSpawnWaitTime + 1
 		if vehicleSpawnWaitTime > MAX_VEHICLE_SPAWN_WAIT_TIME then
-			vehicleSpawnWaitTime = 0
-			waitingForVehiclesToSpawn = false
 			for name, _ in pairs(waitingForVehicleOf) do
+				tooLateForRound[name] = true
 				if gameState and gameState.players and gameState.players[name] then
-					gameState.players[name] = nil
+					gameState.players[name] = "remove" -- sent below together with the new time: at a standing clock clients would spawn again
 					sendSumoNews(name .. " took too long to spawn a vehicle and is out of this round")
 				end
 			end
-			waitingForVehicleOf = {}
+			stopWaitingForVehicles()
 		else
 			sendSumoStatus({kind = "waiting", names = sortedKeys(waitingForVehicleOf), timeLeft = MAX_VEHICLE_SPAWN_WAIT_TIME - vehicleSpawnWaitTime})
 		end
@@ -1665,6 +1684,7 @@ function onPlayerDisconnect(playerID)
 		updateSumoStage({picks = stage.picks})
 	end
 	playerJoinsNextRound[MP.GetPlayerName(playerID)] = nil
+	stopWaitingForVehicleOf(MP.GetPlayerName(playerID))
 end
 
 --called whenever a player sends a chat message
@@ -1707,6 +1727,10 @@ function onVehicleSpawn(playerID, vehID, data)
 		end
 		return 1
 	end	
+	if gameState.gameRunning and tooLateForRound[MP.GetPlayerName(playerID)] then
+		replySumo(playerID, "Your car took too long to load, you can join the next round.", "error")
+		return 1
+	end
 	if autoStart and not SumoTestRunner.isRunning() then
 		local playerCount = countSumoCandidates()
 		neededPlayers = playersNeededForGame - playerCount
@@ -1715,13 +1739,7 @@ function onVehicleSpawn(playerID, vehID, data)
 		end
 	end
 	if refereeRejectsSpawn(playerID, data) then return 1 end
-	if waitingForVehicleOf[MP.GetPlayerName(playerID)] then
-		waitingForVehicleOf[MP.GetPlayerName(playerID)] = nil
-	end
-	if #waitingForVehicleOf == 0 then 
-		waitingForVehiclesToSpawn = false
-		vehicleSpawnWaitTime = 0
-	end
+	if not tostring(data):find('"jbm":"unicycle"', 1, true) then stopWaitingForVehicleOf(MP.GetPlayerName(playerID)) end
 end
 
 --called whenever a player applies their vehicle edits.
