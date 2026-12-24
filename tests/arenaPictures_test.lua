@@ -132,4 +132,61 @@ do
 	assert(chooseCamera({}, 40, 16 / 9, room(110, 520)) == nil)
 end
 
+-- cars near the arena go up while its picture is taken and come back exactly where they were
+do
+	local V = {}
+	local function vec(x, y, z) return setmetatable({x = x, y = y, z = z}, V) end
+	V.__sub = function(a, b) return vec(a.x - b.x, a.y - b.y, a.z - b.z) end
+	V.__unm = function(a) return vec(-a.x, -a.y, -a.z) end
+	V.__index = {length = function(a) return math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z) end}
+	local Q = {__mul = function() return {x = 0, y = 0, z = 0, w = 1} end}
+	Q.__index = {inversed = function(q) return q end}
+	vec3 = vec
+	quatFromDir = function() return setmetatable({}, Q) end
+	local function car(x, y, z)
+		return {pos = vec(x, y, z), getPosition = function(c) return c.pos end, getDirectionVector = function() return vec(0, 1, 0) end,
+			getDirectionVectorUp = function() return vec(0, 0, 1) end, getRefNodeId = function() return 0 end,
+			setClusterPosRelRot = function(c, _, px, py, pz) c.pos = vec(px, py, pz) end, applyClusterVelocityScaleAdd = function() end}
+	end
+	local cars, handlers = {}, {}
+	local context = {roundActive = false, arenaData = {A = {goals = {{x = 0, y = 0, z = 400}, {x = 100, y = 50, z = 400}}}, B = {goals = {{x = 5000, y = 0, z = 0}}}}}
+	MPGameNetwork, AddEventHandler = true, function(name, handler) handlers[name] = handler end
+	MPVehicleGE = {getOwnMap = function() local own = {} for id in pairs(cars) do own[id] = true end return own end}
+	be = {getObjectByID = function(_, id) return cars[id] end}
+	guihooks = {trigger = function() end}
+	Sumo = {getSumoPictureContext = function() return context end}
+	local pictures = dofile("Client/lua/ge/extensions/SumoPictures.lua")
+	local function at(id, x, y, z) local p = cars[id].pos return p.x == x and p.y == y and p.z == z end
+	local function start() cars = {near = car(10, 20, 401), far = car(3000, 0, 5)} handlers.sumoClearArenaForPicture("A") end
+
+	start()
+	assert(at("near", 10, 20, 1401) and at("far", 3000, 0, 5), "only the car near the arena moves")
+	cars.near.pos = vec(10, 20, 1390)
+	cars.new = car(50, 0, 401)
+	pictures.onUpdate(0.3)
+	assert(at("near", 10, 20, 1401) and at("new", 50, 0, 1401), "held up, and a car that appears meanwhile moves too")
+	handlers.sumoClearArenaForPicture("B")
+	assert(at("near", 10, 20, 1401), "stays up between the arenas, without going higher")
+	cars.new = nil
+	handlers.sumoArenaPicturesDone("nil")
+	assert(at("near", 10, 20, 401) and at("far", 3000, 0, 5), "back where it was")
+	pictures.onUpdate(0.3)
+	assert(at("near", 10, 20, 401), "and left alone")
+
+	start()
+	for _ = 1, 31 do pictures.onUpdate(1) end
+	assert(at("near", 10, 20, 401), "comes back by itself when the admin is gone")
+
+	start()
+	context.roundActive = true
+	cars.near.pos = vec(100, 50, 402) -- the round put it on its spawn
+	pictures.onUpdate(0.3)
+	assert(at("near", 100, 50, 402), "a round keeps the car it placed")
+	context.roundActive = false
+	start()
+	context.roundActive = true
+	pictures.onUpdate(0.3)
+	assert(at("near", 10, 20, 401), "a round brings back a car that is still up")
+end
+
 print("arenaPictures tests passed")
