@@ -1,0 +1,27 @@
+{
+  "Config Type":"Factory",
+  "Configuration":"Holiday Sumo",
+  "Population":12000,
+  "Value":23500,
+  "defaultMultiPaintSetup":{
+    "name":"holiday sumo Multi Paint Setup",
+    "paint1":{
+      "baseColor":[
+        0.41999998688698,
+        0.12999999523163,
+        0.12999999523163,
+        1
+      ],
+      "class":"hidden",
+      "clearcoat":1,
+      "clearcoatRoughness":0.100000001,
+      "metallic":0.800000012,
+      "name":"holiday sumo Paint 1",
+      "roughness":0.400000006
+    },
+    "paint2":"Blanc Lunaire",
+    "paint3":"Noir Profond"
+  },
+  "vehicleSelectorSubCluster":"vehiclesData.vivace.vehicleSelectorSubCluster",
+  "vehicleSelectorSubGroup":"vehiclesData.vivace.vehicleSelectorSubCluster"
+}
