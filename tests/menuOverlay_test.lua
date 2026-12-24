@@ -14,7 +14,7 @@ stub = setmetatable({}, {
 package.loaded["socket"] = stub
 for _, name in ipairs({ "extensions", "guihooks", "scenetree", "spawn", "settings", "career_career",
 	"core_input_actionFilter", "core_environment", "Engine", "core_vehicles", "core_quickAccess", "simTimeAuthority", "setSpawnpoint",
-	"core_camera", "HeliCam", "FS" }) do
+	"core_camera", "HeliCam", "FS", "core_input_bindings", "pushActionMapHighestPriority", "popActionMap" }) do
 	_G[name] = stub
 end
 for _, name in ipairs({ "vec3", "quat", "ColorF", "ColorI" }) do _G[name] = stub end
