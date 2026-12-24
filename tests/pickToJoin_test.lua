@@ -55,7 +55,9 @@ local function start(settings, connected, withCar) -- a fresh server
 	settings.chatCommands = true
 	settings.vehicleSelectionTime = 20
 	json = {settings = settings, configs = settings.noCars and {} or {Mini = {CAR1, CAR2}}, car = {model = "a"}}
-	files = {["settings.json"] = "settings", ["allowedConfigs.json"] = "configs", [CAR1] = "car", [CAR2] = "car"}
+	local goal = {x = 0, y = 0, z = 0}
+	json.arenas = {Alpha = {goals = {goal, goal, goal}}, Beta = {goals = {goal, goal, goal}}}
+	files = {["settings.json"] = "settings", ["allowedConfigs.json"] = "configs", ["arenas.json"] = "arenas", [CAR1] = "car", [CAR2] = "car"}
 	players, cars, events, chat = {}, {}, {}, {}
 	for id, name in ipairs(connected) do players[id] = name end
 	for _, id in ipairs(withCar or {}) do cars[id] = {} end
@@ -65,10 +67,12 @@ local function start(settings, connected, withCar) -- a fresh server
 		return {read = function() return contents end, close = function() end, write = function() end}
 	end
 	print = function() end
+	for _, file in ipairs(vim.fn.glob("Server/Sumo/*.lua", true, true)) do -- BeamMP loads every file of the plugin
+		if vim.fn.fnamemodify(file, ":t") ~= "Sumo.lua" then dofile(file) end
+	end
 	dofile("Server/Sumo/Sumo.lua")
 	loadSettings()
-	setSumoArenaNames(1, "Alpha Beta")
-	setSumoGoalCount(1, "3")
+	loadSumoArenas() -- the server reads the arenas from arenas.json (claude/server-referee)
 end
 
 local tests = {}
