@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-25T00:01:24</created>
+    <modified>2026-12-25T00:01:24</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="ea_dark-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="ea_dark-material" name="ea_dark">
+      <instance_effect url="#ea_dark-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="Colmesh-1-mesh" name="Colmesh-1">
+      <mesh>
+        <source id="Colmesh-1-mesh-positions">
+          <float_array id="Colmesh-1-mesh-positions-array" count="120">-11 -11 -2.4 11 -11 -2.4 11 11 -2.4 -11 11 -2.4 -11.7 -11.7 -1.9 11.7 -11.7 -1.9 11.7 11.7 -1.9 -11.7 11.7 -1.9 -12 -12 -0.3 12 -12 -0.3 12 12 -0.3 -12 12 -0.3 -11.88 -11.88 0 11.88 -11.88 0 11.88 11.88 0 -11.88 11.88 0 -11.7 -11.7 -1.9 -11.7 -11.7 -1.9 -11.7 -11.7 -1.9 11.7 -11.7 -1.9 11.7 -11.7 -1.9 11.7 -11.7 -1.9 11.7 11.7 -1.9 11.7 11.7 -1.9 11.7 11.7 -1.9 -11.7 11.7 -1.9 -11.7 11.7 -1.9 -11.7 11.7 -1.9 -12 -12 -0.3 12 -12 -0.3 12 12 -0.3 -12 12 -0.3 -11.88 -11.88 0 -11.88 -11.88 0 11.88 -11.88 0 11.88 -11.88 0 11.88 11.88 0 11.88 11.88 0 -11.88 11.88 0 -11.88 11.88 0</float_array>
+          <technique_common>
+            <accessor source="#Colmesh-1-mesh-positions-array" count="40" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="Colmesh-1-mesh-normals">
+          <float_array id="Colmesh-1-mesh-normals-array" count="105">0.2358 -0.2358 -0.9428 0 -0.5812 -0.8137 -0.2358 -0.2358 -0.9428 0.2358 0.2358 -0.9428 0.5812 0 -0.8137 -0.2358 0.2358 -0.9428 0 0.5812 -0.8137 -0.5812 0 -0.8137 0 -0.9829 -0.1843 0 -0.9969 0.0781 0 -0.9829 -0.1843 0.9829 0 -0.1843 0.9969 0 0.0781 0.9829 0 -0.1843 0 0.9829 -0.1843 0 0.9969 0.0781 0 0.9829 -0.1843 -0.9829 0 -0.1843 -0.9969 0 0.0781 -0.9829 0 -0.1843 0 -0.9969 0.0781 0 -0.9285 0.3714 0.9969 0 0.0781 0.9285 0 0.3714 0 0.9969 0.0781 0 0.9285 0.3714 -0.9969 0 0.0781 -0.9285 0 0.3714 0 0 1 0 -0.5812 -0.8137 0.5812 0 -0.8137 0 0.5812 -0.8137 -0.5812 0 -0.8137 0 -0.9285 0.3714 0 0.9285 0.3714</float_array>
+          <technique_common>
+            <accessor source="#Colmesh-1-mesh-normals-array" count="35" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="Colmesh-1-mesh-map-0">
+          <float_array id="Colmesh-1-mesh-map-0-array" count="168">1.8333 -1.8333 -1.95 -1.95 -1.8333 -1.8333 1.8333 1.8333 1.95 -1.95 1.8333 -1.8333 -1.8333 1.8333 1.95 1.95 1.8333 1.8333 -1.8333 -1.8333 -1.95 1.95 -1.8333 1.8333 1.95 -0.3167 -2 -0.05 -1.95 -0.3167 1.95 -0.3167 -2 -0.05 -1.95 -0.3167 -1.95 -0.3167 2 -0.05 1.95 -0.3167 -1.95 -0.3167 2 -0.05 1.95 -0.3167 2 -0.05 -1.98 0 -2 -0.05 2 -0.05 -1.98 0 -2 -0.05 -2 -0.05 1.98 0 2 -0.05 -2 -0.05 1.98 0 2 -0.05 1.8333 1.8333 -1.8333 -1.8333 -1.8333 1.8333 1.98 -1.98 -1.98 1.98 -1.98 -1.98 1.8333 -1.8333 1.95 -1.95 -1.95 -1.95 1.8333 1.8333 1.95 1.95 1.95 -1.95 -1.8333 1.8333 -1.95 1.95 1.95 1.95 -1.8333 -1.8333 -1.95 -1.95 -1.95 1.95 1.95 -0.3167 2 -0.05 -2 -0.05 1.95 -0.3167 2 -0.05 -2 -0.05 -1.95 -0.3167 -2 -0.05 2 -0.05 -1.95 -0.3167 -2 -0.05 2 -0.05 2 -0.05 1.98 0 -1.98 0 2 -0.05 1.98 0 -1.98 0 -2 -0.05 -1.98 0 1.98 0 -2 -0.05 -1.98 0 1.98 0 1.8333 1.8333 1.8333 -1.8333 -1.8333 -1.8333 1.98 -1.98 1.98 1.98 -1.98 1.98</float_array>
+          <technique_common>
+            <accessor source="#Colmesh-1-mesh-map-0-array" count="84" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="Colmesh-1-mesh-vertices">
+          <input semantic="POSITION" source="#Colmesh-1-mesh-positions"/>
+        </vertices>
+        <triangles material="ea_dark-material" count="28">
+          <input semantic="VERTEX" source="#Colmesh-1-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#Colmesh-1-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#Colmesh-1-mesh-map-0" offset="2" set="0"/>
+          <p>1 0 0 16 1 1 0 2 2 2 3 3 20 4 4 1 0 5 3 5 6 23 6 7 2 3 8 0 2 9 26 7 10 3 5 11 21 8 12 28 9 13 18 10 14 24 11 15 9 12 16 5 13 17 27 14 18 10 15 19 6 16 20 4 17 21 11 18 22 7 19 23 29 20 24 32 21 25 28 9 26 30 22 27 35 23 28 9 12 29 31 24 30 37 25 31 10 15 32 8 26 33 39 27 34 11 18 35 2 3 36 0 2 37 3 5 38 13 28 39 15 28 40 12 28 41 1 0 42 19 29 43 16 1 44 2 3 45 22 30 46 20 4 47 3 5 48 25 31 49 23 6 50 0 2 51 17 32 52 26 7 53 21 8 54 29 20 55 28 9 56 24 11 57 30 22 58 9 12 59 27 14 60 31 24 61 10 15 62 4 17 63 8 26 64 11 18 65 29 20 66 34 33 67 32 21 68 30 22 69 36 23 70 35 23 71 31 24 72 38 34 73 37 25 74 8 26 75 33 27 76 39 27 77 2 3 78 1 0 79 0 2 80 13 28 81 14 28 82 15 28 83</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="eaHub-mesh" name="eaHub">
+      <mesh>
+        <source id="eaHub-mesh-positions">
+          <float_array id="eaHub-mesh-positions-array" count="120">-11 -11 -2.4 11 -11 -2.4 11 11 -2.4 -11 11 -2.4 -11.7 -11.7 -1.9 11.7 -11.7 -1.9 11.7 11.7 -1.9 -11.7 11.7 -1.9 -12 -12 -0.3 12 -12 -0.3 12 12 -0.3 -12 12 -0.3 -11.88 -11.88 0 11.88 -11.88 0 11.88 11.88 0 -11.88 11.88 0 -11.7 -11.7 -1.9 -11.7 -11.7 -1.9 -11.7 -11.7 -1.9 11.7 -11.7 -1.9 11.7 -11.7 -1.9 11.7 -11.7 -1.9 11.7 11.7 -1.9 11.7 11.7 -1.9 11.7 11.7 -1.9 -11.7 11.7 -1.9 -11.7 11.7 -1.9 -11.7 11.7 -1.9 -12 -12 -0.3 12 -12 -0.3 12 12 -0.3 -12 12 -0.3 -11.88 -11.88 0 -11.88 -11.88 0 11.88 -11.88 0 11.88 -11.88 0 11.88 11.88 0 11.88 11.88 0 -11.88 11.88 0 -11.88 11.88 0</float_array>
+          <technique_common>
+            <accessor source="#eaHub-mesh-positions-array" count="40" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="eaHub-mesh-normals">
+          <float_array id="eaHub-mesh-normals-array" count="105">0.2358 -0.2358 -0.9428 0 -0.5812 -0.8137 -0.2358 -0.2358 -0.9428 0.2358 0.2358 -0.9428 0.5812 0 -0.8137 -0.2358 0.2358 -0.9428 0 0.5812 -0.8137 -0.5812 0 -0.8137 0 -0.9829 -0.1843 0 -0.9969 0.0781 0 -0.9829 -0.1843 0.9829 0 -0.1843 0.9969 0 0.0781 0.9829 0 -0.1843 0 0.9829 -0.1843 0 0.9969 0.0781 0 0.9829 -0.1843 -0.9829 0 -0.1843 -0.9969 0 0.0781 -0.9829 0 -0.1843 0 -0.9969 0.0781 0 -0.9285 0.3714 0.9969 0 0.0781 0.9285 0 0.3714 0 0.9969 0.0781 0 0.9285 0.3714 -0.9969 0 0.0781 -0.9285 0 0.3714 0 0 1 0 -0.5812 -0.8137 0.5812 0 -0.8137 0 0.5812 -0.8137 -0.5812 0 -0.8137 0 -0.9285 0.3714 0 0.9285 0.3714</float_array>
+          <technique_common>
+            <accessor source="#eaHub-mesh-normals-array" count="35" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="eaHub-mesh-map-0">
+          <float_array id="eaHub-mesh-map-0-array" count="168">1.8333 -1.8333 -1.95 -1.95 -1.8333 -1.8333 1.8333 1.8333 1.95 -1.95 1.8333 -1.8333 -1.8333 1.8333 1.95 1.95 1.8333 1.8333 -1.8333 -1.8333 -1.95 1.95 -1.8333 1.8333 1.95 -0.3167 -2 -0.05 -1.95 -0.3167 1.95 -0.3167 -2 -0.05 -1.95 -0.3167 -1.95 -0.3167 2 -0.05 1.95 -0.3167 -1.95 -0.3167 2 -0.05 1.95 -0.3167 2 -0.05 -1.98 0 -2 -0.05 2 -0.05 -1.98 0 -2 -0.05 -2 -0.05 1.98 0 2 -0.05 -2 -0.05 1.98 0 2 -0.05 1.8333 1.8333 -1.8333 -1.8333 -1.8333 1.8333 1.98 -1.98 -1.98 1.98 -1.98 -1.98 1.8333 -1.8333 1.95 -1.95 -1.95 -1.95 1.8333 1.8333 1.95 1.95 1.95 -1.95 -1.8333 1.8333 -1.95 1.95 1.95 1.95 -1.8333 -1.8333 -1.95 -1.95 -1.95 1.95 1.95 -0.3167 2 -0.05 -2 -0.05 1.95 -0.3167 2 -0.05 -2 -0.05 -1.95 -0.3167 -2 -0.05 2 -0.05 -1.95 -0.3167 -2 -0.05 2 -0.05 2 -0.05 1.98 0 -1.98 0 2 -0.05 1.98 0 -1.98 0 -2 -0.05 -1.98 0 1.98 0 -2 -0.05 -1.98 0 1.98 0 1.8333 1.8333 1.8333 -1.8333 -1.8333 -1.8333 1.98 -1.98 1.98 1.98 -1.98 1.98</float_array>
+          <technique_common>
+            <accessor source="#eaHub-mesh-map-0-array" count="84" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="eaHub-mesh-vertices">
+          <input semantic="POSITION" source="#eaHub-mesh-positions"/>
+        </vertices>
+        <triangles material="ea_dark-material" count="28">
+          <input semantic="VERTEX" source="#eaHub-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#eaHub-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#eaHub-mesh-map-0" offset="2" set="0"/>
+          <p>1 0 0 16 1 1 0 2 2 2 3 3 20 4 4 1 0 5 3 5 6 23 6 7 2 3 8 0 2 9 26 7 10 3 5 11 21 8 12 28 9 13 18 10 14 24 11 15 9 12 16 5 13 17 27 14 18 10 15 19 6 16 20 4 17 21 11 18 22 7 19 23 29 20 24 32 21 25 28 9 26 30 22 27 35 23 28 9 12 29 31 24 30 37 25 31 10 15 32 8 26 33 39 27 34 11 18 35 2 3 36 0 2 37 3 5 38 13 28 39 15 28 40 12 28 41 1 0 42 19 29 43 16 1 44 2 3 45 22 30 46 20 4 47 3 5 48 25 31 49 23 6 50 0 2 51 17 32 52 26 7 53 21 8 54 29 20 55 28 9 56 24 11 57 30 22 58 9 12 59 27 14 60 31 24 61 10 15 62 4 17 63 8 26 64 11 18 65 29 20 66 34 33 67 32 21 68 30 22 69 36 23 70 35 23 71 31 24 72 38 34 73 37 25 74 8 26 75 33 27 76 39 27 77 2 3 78 1 0 79 0 2 80 13 28 81 14 28 82 15 28 83</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="eaHub" name="eaHub" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#eaHub-mesh" name="eaHub">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="ea_dark-material" target="#ea_dark-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+          <node id="Colmesh-1" name="Colmesh-1" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#Colmesh-1-mesh" name="Colmesh-1">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="ea_dark-material" target="#ea_dark-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>
