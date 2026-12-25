@@ -177,6 +177,11 @@ angular.module('beamng.stuff')
             <div class="sa-sec">
               <h4>Total scores</h4>
               <div class="sa-muted" style="margin-bottom:6px;">Everyone with a saved score, also players who are not on the server.</div>
+              <div class="sa-row" ng-if="scores">
+                <button class="sa-btn" ng-class="scoresLocked ? 'main' : 'stop'" ng-click="cmd(scoresLocked ? 'scores unlock' : 'scores lock')">{{ scoresLocked ? 'Unlock scores' : 'Lock scores' }}</button>
+              </div>
+              <div class="sa-warn" ng-if="scoresLocked">Scores are locked. Rounds are still played, but don't change the totals.</div>
+              <div class="sa-muted" style="margin-bottom:6px;" ng-if="scores && !scoresLocked">Lock the scores when the event is over. A round that is being played won't count anymore.</div>
               <div class="sa-list" style="max-height:none;">
                 <div class="sa-item" style="cursor:default;" ng-repeat="p in scores track by p.name">
                   <span><span class="sa-muted" style="display:inline-block; min-width:30px;">{{ $index + 1 }}.</span>{{ p.name }}<span class="sa-tag" ng-if="p.online">online</span></span>
@@ -699,12 +704,16 @@ angular.module('beamng.stuff')
 
       // ---- scores ----
       scope.scores = null; // null until the server answered
+      scope.scoresLocked = false;
       scope.openScores = function () {
         scope.ui.tab = 'scores';
         scope.lua('getSumoAdminScores()');
       };
       scope.$on('sumoAdminScores', function (_, data) {
-        scope.$evalAsync(function () { scope.scores = scope.toList((data || {}).scores); });
+        scope.$evalAsync(function () {
+          scope.scores = scope.toList((data || {}).scores);
+          scope.scoresLocked = (data || {}).locked === true;
+        });
       });
 
       scope.close = function () { scope.lua('openSumoAdminMenu(false)'); };

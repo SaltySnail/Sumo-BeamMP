@@ -304,6 +304,40 @@ local function readSumoTotalScores()
 	return {}
 end
 
+-- When an event is over an admin locks the total scores: rounds are still played, but their points are not added.
+-- Stored next to scores.json, so it survives a restart: {"locked": true}
+local function scoresLockPath()
+	return (SCORE_FOLDER_OVERWRITE ~= "" and SCORE_FOLDER_OVERWRITE or SUMO_SERVER_DATA_PATH) .. "scoresLock.json"
+end
+
+function areSumoScoresLocked()
+	local file = io.open(scoresLockPath(), "r")
+	if not file then return false end
+	local contents = file:read("*a")
+	file:close()
+	local ok, data = pcall(Util.JsonDecode, contents or "")
+	if ok and type(data) == "table" then return data.locked == true end
+	print("scoresLock.json could not be read, the scores stay locked until an admin unlocks them")
+	return true -- points that were added by mistake can't be taken out again
+end
+
+function setSumoScoresLocked(playerID, locked)
+	if areSumoScoresLocked() == locked then
+		replySumo(playerID, locked and "The scores are already locked." or "The scores are not locked.")
+		return
+	end
+	local file = io.open(scoresLockPath(), "w")
+	if not file then
+		replySumo(playerID, "Couldn't write scoresLock.json on the server.", "error")
+		return
+	end
+	file:write("{\n    \"locked\": " .. tostring(locked) .. "\n}\n")
+	file:close()
+	print(MP.GetPlayerName(playerID) .. (locked and " locked" or " unlocked") .. " the scores")
+	replySumo(playerID, locked and "The scores are locked, rounds no longer change them." or "The scores are unlocked, rounds count again.")
+	sendSumoNews(locked and "The scores are locked, rounds no longer count" or "The scores are unlocked, rounds count again")
+end
+
 -- Sends the total score of everyone online, the clients put the crowns on the 3 highest scores that have a car.
 function sendSumoCrowns(playerID, totalScore, leavingPlayer)
 	totalScore = totalScore or readSumoTotalScores()
@@ -1093,7 +1127,10 @@ function sumoGameEnd(reason)
 
 	if scoringSystem then
 		local totalScore = {}
-		if useDB then
+		local locked = areSumoScoresLocked()
+		if locked then
+			totalScore = readSumoTotalScores() -- only shown, nothing below saves it
+		elseif useDB then
 			local scoresQuery = db.execute_query("SELECT * FROM scores")
 			if not scoresQuery then
 				print("Make sure the SUMO_USE_DB env variable is set correctly, reading the database failed")
@@ -1107,12 +1144,12 @@ function sumoGameEnd(reason)
 		else
 			totalScore = loadScores()
 		end
-		local data = { players = {}, bestCar = bestCarText }
+		local data = { players = {}, bestCar = bestCarText, scoresLocked = locked }
 		for playername, player in pairs(gameState.players) do
 			if not totalScore then totalScore = {} end
 			print(totalScore[playername])
 			if not totalScore[playername] then 
-				if useDB then 
+				if useDB and not locked then 
 					db.execute_query("INSERT INTO scores (playername, score) VALUES (?, 0)", playername); 
 				end 
 				totalScore[playername] = 0 
@@ -1121,8 +1158,8 @@ function sumoGameEnd(reason)
 			if not player then player = {} end
 			if not player.roundScore then player.roundScore = 0 end
 			-- print(dump(player))
-			totalScore[playername] = totalScore[playername] + player.roundScore
-			if useDB then db.execute_query("UPDATE scores SET score = ? WHERE playername = ?", totalScore[playername], playername) end
+			if not locked then totalScore[playername] = totalScore[playername] + player.roundScore end
+			if useDB and not locked then db.execute_query("UPDATE scores SET score = ? WHERE playername = ?", totalScore[playername], playername) end
 			table.insert(data.players, {
 				name  = playername,
 				totalScore = totalScore[playername],
@@ -1134,7 +1171,7 @@ function sumoGameEnd(reason)
 		end
 		MP.TriggerClientEvent(-1, "onSumoShowScoreboard", Util.JsonEncode(data))
 		sendSumoCrowns(-1, totalScore)
-		if not useDB then
+		if not useDB and not locked then
 			saveScores(totalScore)
 		end
 	end
@@ -1227,6 +1264,7 @@ function sumo(player, argument)
 		replySumo(player.playerID, "\"/sumo arena vote \'true/false\' \" to let players vote for the next arena in auto mode.")
 		replySumo(player.playerID, "\"/sumo carstats \'class\' \" to show which cars do best in random vehicle rounds (defaults to the current class).")
 		replySumo(player.playerID, "\"/sumo carstats reset\" to reset the car stats.")
+		replySumo(player.playerID, "\"/sumo scores \'lock/unlock\' \" to lock the total scores when an event is over: rounds no longer change them, also the one being played.")
 		replySumo(player.playerID, "\"/sumo disable/enable arena \'arena\' \" to leave an arena out of random picks and votes, or put it back.")
 		replySumo(player.playerID, "\"/sumo safezone time \'arena\' \'seconds\' \" to set how long every safezone on an arena lasts.")
 		replySumo(player.playerID, "\"/sumo enable all arenas\" to enable every disabled arena.")
@@ -1426,6 +1464,8 @@ function sumo(player, argument)
 	elseif argument == "stop" then
 		sumoGameEnd("manual")
 		replySumo(player.playerID, "Sumo stopping...")
+	elseif argument == "scores lock" or argument == "scores unlock" then
+		setSumoScoresLocked(player.playerID, argument == "scores lock")
 	elseif argument == "carstats reset" then
 		saveCarStats({})
 		replySumo(player.playerID, "Car stats have been reset.")
@@ -2519,6 +2559,7 @@ function sumoAdminCommand(playerID, argument)
 	print(MP.GetPlayerName(playerID) .. " used admin command: " .. argument)
 	sumo({playerID = playerID}, argument)
 	requestSumoAdminState(playerID)
+	if argument == "scores lock" or argument == "scores unlock" then requestSumoAdminScores(playerID) end
 end
 
 function requestSumoAdminState(playerID)
@@ -2652,7 +2693,7 @@ function requestSumoAdminScores(playerID)
 		if a.score ~= b.score then return a.score > b.score end
 		return a.name < b.name
 	end)
-	MP.TriggerClientEvent(playerID, "setSumoAdminScores", Util.JsonEncode({scores = scores}))
+	MP.TriggerClientEvent(playerID, "setSumoAdminScores", Util.JsonEncode({scores = scores, locked = areSumoScoresLocked()}))
 end
 
 function setSumoArenaEnabled(playerID, arenaName, enable)

@@ -12,6 +12,7 @@ Available Commands:
   - `/sumo arena random` (back to a random arena each round)
   - `/sumo vehicle select true/false` (with random vehicles: players pick a car before each round. Without a pick, players that already have a car get a random one and the others sit out)
   - `/sumo arena vote true/false`
+  - `/sumo scores lock` / `/sumo scores unlock` (when an event is over: rounds no longer change the total scores)
   - `/sumo carstats` / `/sumo carstats Mini Class` / `/sumo carstats reset`
   - `/sumo safezone time Containers 45` (seconds per safezone on that arena, 10 to 120)
   - `/sumo disable arena Containers` / `/sumo enable arena Containers` / `/sumo enable all arenas`
