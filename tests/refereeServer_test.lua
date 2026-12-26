@@ -200,6 +200,71 @@ for mode, refused in pairs({enforce = 1, log = false}) do
 	assert(not onVehicleSpawn(1, 1, 'USER:b:1-1:{"jbm":"' .. expected .. '"}'), "the right car is allowed")
 end
 
+-- random vehicles: a var that isn't in their config (a bigger car) is refused in enforce mode, logged in log mode
+for mode, refused in pairs({enforce = 1, log = false}) do
+	run(mode, {"a", "b"}, function() end, -9, true)
+	local expected
+	onVehicleSpawn(1, 0, 'USER:b:1-0:{"jbm":"no_such_car","vcf":{}}')
+	for _, line in ipairs(printed) do expected = expected or line:match("b spawned a no_such_car instead of their (%S+)") end
+	printed = {}
+	local result = onVehicleSpawn(1, 1, 'USER:b:1-1:{"jbm":"' .. expected .. '","vcf":{"vars":{"$body_scale":1.6}}}')
+	assert((result or false) == refused, mode .. " scaled car")
+	assert(near(printed, "b spawned var $body_scale: 1.6 (not in their config)"), mode)
+end
+
+-- too fast, endless boost and driving through another car, from the positions and velocities the server gets
+local function drive(id, x, y, z, vx, vy) clock = clock + 0.01 cars[id] = {pos = {x, y, z}, vel = {vx, vy, 0}, tim = clock} end
+do
+	local speed, lastSecond, frame = 0, nil, 0
+	run("log", {"a", "speeder", "ghost", "honest"}, function(second, g)
+		inZone(0, g)
+		if second ~= lastSecond then lastSecond, frame = second, 0 end
+		frame = frame + 1 -- 1 to 4
+		if second < 2 then speed = 0 elseif speed < 110 then speed = speed + 2.5 end -- 10 m/s² for 11 s
+		drive(1, g.x + 50, g.y + 50, g.z + 0.5, speed, 0)
+		-- ghost drives east at 30 m/s (7.5 m a check) right through honest, who stands at x = 0 until it gets pushed
+		local gx = second < 4 and -20 or second > 4 and 20 or -11.25 + frame * 7.5 -- -3.75, 3.75 passes x = 0
+		drive(2, g.x + gx, g.y - 40, g.z + 0.5, 30, 0)
+		local pushed = second > 4 or second == 4 and frame >= 3 -- the ghost's car pushes honest on honest's client
+		drive(3, g.x, g.y - 40, g.z + 0.5, pushed and 8 or 0, 0)
+	end, 14)
+	assert(near(printed, "speeder too fast") or near(printed, "speeder reached"), "too fast")
+	assert(near(printed, "the fastest normal for any is 60 m/s (fixed limit)"))
+	assert(near(printed, "speeder accelerated hard for"), "endless boost")
+	assert(near(printed, "ghost drove through honest at 30 m/s"), "drove through")
+	assert(not near(printed, "honest drove through"), "honest was pushed")
+	assert(not near(printed, "a reached") and not near(printed, "a drove"))
+	local lines = {}
+	replySumo = function(_, text) table.insert(lines, text) end
+	sumo({playerID = 0}, "referee")
+	assert(near(lines, "speeder (too fast)") and near(lines, "ghost (drove through)"), "/sumo referee")
+	assert(onSumoConsoleInput("sumo referee"):find("kick <name>", 1, true), "console")
+	assert(onSumoConsoleInput("status") == nil)
+end
+
+-- other players' reports: a car that doesn't move when hit, and a car that is much bigger than the others
+do
+	run("log", {"a", "b", "c", "cheat"}, function(second, g)
+		for id = 0, 3 do inZone(id, g) end
+		if second == 3 then
+			sumoWitness(3, '{"kind":"ghost","target":"a"}') -- the cheat alone can't get anyone logged
+			sumoWitness(3, '{"kind":"ghost","target":"cheat"}') -- nor clear themselves
+			sumoWitness(0, '{"kind":"ghost","target":"cheat"}')
+			sumoWitness(1, '{"kind":"ghost","target":"cheat"}')
+			for id = 0, 3 do
+				for target, size in pairs({a = "[4,1.8,1.4]", b = "[4,1.8,1.4]", c = "[4,1.8,1.4]", cheat = "[6,2.7,2.1]"}) do
+					sumoWitness(id, '{"kind":"size","target":"' .. target .. '","size":' .. size .. '}')
+				end
+			end
+		end
+	end, 5)
+	assert(near(printed, "cheat was hit by 2 players without moving"), "ghost")
+	assert(not near(printed, " a was hit"), "one report about a")
+	assert(near(printed, "cheat looks 3.4x as big as a normal car"), "big car")
+	assert(not near(printed, " a looks") and not near(printed, " b looks"))
+	assert(not exploded("cheat"), "only logged")
+end
+
 -- clients can't run the timers or replace the arena list
 run("log", {"a", "b"}, function(_, g) inZone(0, g) inZone(1, g) end, 5)
 local function lastTime() local n = 0 for _ in pairs(events) do n = n + 1 end return n end

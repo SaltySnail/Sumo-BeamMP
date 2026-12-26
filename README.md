@@ -17,6 +17,7 @@ Available Commands:
   - `/sumo disable arena Containers` / `/sumo enable arena Containers` / `/sumo enable all arenas`
   - `/sumo disable class Low End` / `/sumo enable class Low End`
   - `/sumo test` / `/sumo test 10` (seconds per car) / `/sumo stop test`
+  - `/sumo referee` (what the referee found this round, also `sumo referee` in the server console, next to `kick <name>`)
 
 Arena pictures:
   - The arena vote shows a picture of each arena. In the admin menu, go to Arena editor > Pictures and click "Take pictures of all arenas", your game does the rest.
@@ -55,3 +56,5 @@ Referee (`"referee"` in `settings.json`, or the `SUMO_REFEREE` environment varia
   - `log`: the clients decide who is out, the server prints a `[referee log]` line whenever it disagrees (default). Only a player without a car is out right away, because nobody would report that
   - `enforce`: the server decides who is out from the positions of the cars, whatever the clients say
   - `off`: no checks
+
+The referee also looks for cheats, each line once per player per round: `wrong car` / `edited` (the config differs from the one they got, enforce refuses a different model or var and explodes an edit), `too fast`, `endless boost`, `drove through` (from the positions and velocities), `ghost` and `big car` (from what other players' clients see). Those last five are only logged, also in enforce mode. Normal top speeds, boosts and car sizes are learned per class in `Data/refereeStats.json`.
