@@ -24,7 +24,8 @@ local Sumo = dofile("Client/lua/ge/extensions/Sumo.lua")
 function removeSumoPrefabs() end -- not under test, needs a loaded level
 
 function vec3(x, y, z) return { x = x, y = y, z = z } end
-local altitude, jumpedTo, velocity
+local altitude, jumpedTo, velocity, rotSmoother
+local carVelocity = vec3(0, 0, 0)
 local roof, floor, wall -- distance from the car, wall: blocks every view that isn't straight up or down on the side x > 100
 local cam, camName = vec3(110, 100, 70), "orbit"
 core_camera = {
@@ -39,6 +40,7 @@ HeliCam = {
 	setRadius = function() end,
 	setVelocity = function(value) velocity = value end,
 	teleport = function(pos) jumpedTo = pos end,
+	setRotSmoother = function(value) rotSmoother = value end,
 	despawnHeli = function() end,
 	toggleUiRender = function() end,
 }
@@ -52,7 +54,7 @@ MPVehicleGE = {
 function getObjectByID()
 	return {
 		getPosition = function() return vec3(100, 100, 50) end,
-		getVelocity = function() return vec3(0, 0, 0) end,
+		getVelocity = function() return carVelocity end,
 		queueLuaCommand = function() end,
 	}
 end
@@ -79,6 +81,7 @@ open()
 Sumo.spectatePlayer("a")
 assert(altitude == 25, "starts above a normal car")
 assert(near(jumpedTo.x, 125) and near(jumpedTo.y, 100), "on the side the camera was on")
+assert(rotSmoother == sumoHeli.ROT_SMOOTHER, "turns the camera gently while spectating")
 
 trigger(2, "enter")
 assert(altitude == 25 and not jumpedTo, "another car going upside down changes nothing")
@@ -111,6 +114,7 @@ Sumo.spectatePlayer("b")
 assert(altitude == -25, "starts below a car that is already upside down")
 Sumo.sumoStopSpectating()
 assert(altitude == 25, "a helicopter the player spawns later isn't left upside down")
+assert(rotSmoother == sumoHeli.DEFAULT_ROT_SMOOTHER, "HeliCam's own camera turning is put back")
 
 -- an arena with a roof, like Hourglass
 Sumo.onSumoGameEnd("nil") -- the zones disappear with the arena
@@ -128,7 +132,24 @@ now, jumpedTo, wall = now + 10, nil, true
 tick()
 assert(not jumpedTo, "a short obstruction doesn't make the picture jump")
 for _ = 1, 4 do tick() end
-assert(jumpedTo and jumpedTo.x <= 100.01, "jumps to the free side when the car stays out of sight")
+assert(not jumpedTo, "glides instead of jumping while the car is out of sight for a moment")
+assert(velocity.x < 0, "flies towards the free side")
+for _ = 1, 7 do tick() end
+assert(jumpedTo and jumpedTo.x <= 100.01, "jumps to the free side as a last resort when the car stays out of sight")
+
+-- a car rocking back and forth
+now, jumpedTo, wall = now + 10, nil, false
+local function frame() now = now + 1 / 60 sumoHeli.tick(1 / 60) end
+carVelocity = vec3(10, 0, 0)
+for _ = 1, 120 do frame() end
+local before = velocity.x
+carVelocity = vec3(-10, 0, 0)
+frame()
+assert(math.abs(velocity.x - before) < 1, "the helicopter doesn't jerk around when the car reverses")
+for _ = 1, 120 do frame() end
+assert(velocity.x < -5, "and still follows the car")
+assert(not jumpedTo, "without teleporting")
+carVelocity = vec3(0, 0, 0)
 
 Sumo.sumoStopSpectating()
 velocity = nil

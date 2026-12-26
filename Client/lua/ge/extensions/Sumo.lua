@@ -157,17 +157,35 @@ end
 -- The spectator helicopter hovers above the car it follows, or below it while the car is upside down in a
 -- reverse gravity zone. HeliCam takes a negative altitude as the distance to keep below the car.
 -- In arenas with a roof it stays between the car and the roof (or the floor, for an upside down car).
+-- HeliCam flies it in the open. Under a roof (like the turns of SpiralTree above each other), or while a wall or
+-- tree hides the car, we fly it ourselves: a damped spring pulls it to a free spot around the car, and that spot
+-- glides to a new angle instead of jumping, so the picture moves smoothly. A teleport is the last resort.
+-- (Vectors are read by their x, y and z only, the tests stand in plain tables for vec3.)
 sumoHeli = {
 	DISTANCE = 25, -- m above or below the car, also the radius around it. Less when there is no room
 	JUMP_COOLDOWN = 2, -- s, a car bouncing on the edge of a zone shouldn't make the picture jump every time
 	UPDATE_INTERVAL = 0.25, -- s
-	MAX_BLOCKED = 0.75, -- s, jump to a free spot when a wall is in front of the car for longer than this
+	MAX_BLOCKED = 3, -- s, teleport to a free spot when flying there hasn't brought the car back in sight by then
+	FAR = 80, -- m, teleport instead of flying when the car is this far away, after a respawn
+	ASSIST_TIME = 2, -- s, we keep flying the helicopter this long after the car was last hidden, then HeliCam takes over
+	FOLLOW_RATE = 2.5, -- 1/s, how stiffly the helicopter is pulled to its spot, critically damped so it doesn't overshoot
+	MAX_ACCEL = 30, -- m/s², caps that pull after a big change of spot
+	SPOT_TIME = 0.6, -- s, the spot around the car takes about this long to glide to a new angle, radius or height
+	CAR_VEL_TIME = 0.4, -- s, the helicopter goes along with the car's smoothed speed: a car rocking back and forth doesn't shake it
+	ROT_SMOOTHER = 2.5, -- HeliCam's look-at smoothing while spectating. It aims ahead of the car, so the aim flips when the car reverses
+	DEFAULT_ROT_SMOOTHER = 5, -- HeliCam's own, put back after spectating
 	upsideDownCars = {}, -- by vehicle id, every car that is in a reverse gravity zone
 	target = nil, -- vehicle id of the spectated car
 	below = false, -- which side of the car the helicopter is on
 	height = nil, -- m, what HeliCam was last told to use
-	angle = 0, -- direction from the car to the helicopter's spot, and how far away it is
+	angle = 0, -- direction from the car to the helicopter's free spot, and how far away it is
 	radius = 25,
+	offset = nil, -- where the helicopter is flown to, from the car: glides towards the spot above
+	vel = nil, -- the velocity we last gave the helicopter
+	carVel = nil, -- the car's smoothed velocity
+	lastCam = nil, -- camera position in the last frame, and the camera's velocity from it
+	camVel = nil,
+	assist = 0, -- s, how much longer we fly the helicopter
 	blocked = 0, -- s, how long the car has been out of sight
 	untilUpdate = 0,
 	lastJump = 0
@@ -179,6 +197,9 @@ function sumoHeli.follow(vehID) -- the helicopter was just spawned above this ca
 	sumoHeli.height = sumoHeli.DISTANCE
 	sumoHeli.blocked = 0
 	sumoHeli.lastJump = 0
+	sumoHeli.assist = 0
+	sumoHeli.offset, sumoHeli.vel, sumoHeli.carVel, sumoHeli.lastCam, sumoHeli.camVel = nil, nil, nil, nil, nil
+	if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.ROT_SMOOTHER) end
 	sumoHeli.update()
 end
 
@@ -186,9 +207,11 @@ function sumoHeli.stop()
 	if sumoHeli.target then
 		HeliCam.setAltitude(sumoHeli.DISTANCE)
 		HeliCam.setRadius(sumoHeli.DISTANCE)
+		if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.DEFAULT_ROT_SMOOTHER) end
 	end
 	sumoHeli.target = nil
 	sumoHeli.below = false
+	sumoHeli.assist = 0
 end
 
 function sumoHeli.setUpsideDown(vehID, state)
@@ -245,7 +268,11 @@ function sumoHeli.findSpot(eye, velocity, height, angle)
 	return fallbackAngle or angle, fallbackRadius or 1 -- straight above or below the car is always free
 end
 
--- Jump to a free spot: flying there takes seconds, with a roof or wall between the camera and the car.
+function sumoHeli.ease(from, to, amount) -- from a part of the way to to
+	return vec3(from.x + (to.x - from.x) * amount, from.y + (to.y - from.y) * amount, from.z + (to.z - from.z) * amount)
+end
+
+-- The last resort: teleport to a free spot, when the car respawned far away or stayed hidden while we flew.
 function sumoHeli.jump(eye, velocity)
 	local now = sock.gettime()
 	if now - sumoHeli.lastJump < sumoHeli.JUMP_COOLDOWN then return end
@@ -253,16 +280,46 @@ function sumoHeli.jump(eye, velocity)
 	sumoHeli.blocked = 0
 	local cam = core_camera.getPosition()
 	sumoHeli.angle, sumoHeli.radius = sumoHeli.findSpot(eye, velocity, sumoHeli.height, math.atan2(cam.y - eye.y, cam.x - eye.x))
-	HeliCam.teleport(vec3(eye.x + math.cos(sumoHeli.angle) * sumoHeli.radius, eye.y + math.sin(sumoHeli.angle) * sumoHeli.radius, eye.z))
+	local x, y = math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius
+	HeliCam.teleport(vec3(eye.x + x, eye.y + y, eye.z))
+	sumoHeli.offset, sumoHeli.vel = vec3(x, y, sumoHeli.height), vec3(0, 0, 0) -- teleport stops it
+	sumoHeli.lastCam, sumoHeli.camVel = nil, nil
+end
+
+-- Smooths the car's velocity, and measures the camera's, so we can take over from HeliCam at the speed it flies.
+function sumoHeli.trackSpeeds(velocity, cam, dt)
+	local carVel = sumoHeli.carVel
+	sumoHeli.carVel = carVel and sumoHeli.ease(carVel, velocity, 1 - math.exp(-dt / sumoHeli.CAR_VEL_TIME)) or vec3(velocity.x, velocity.y, velocity.z)
+	local last = sumoHeli.lastCam
+	if last then
+		local camVel = vec3((cam.x - last.x) / dt, (cam.y - last.y) / dt, (cam.z - last.z) / dt)
+		sumoHeli.camVel = sumoHeli.camVel and sumoHeli.ease(sumoHeli.camVel, camVel, 1 - math.exp(-dt / 0.1)) or camVel
+	end
+	sumoHeli.lastCam = vec3(cam.x, cam.y, cam.z)
+	return sumoHeli.carVel
+end
+
+function sumoHeli.takeOver(eye, cam) -- start flying from where the helicopter is, as fast as it goes
+	local dx, dy = cam.x - eye.x, cam.y - eye.y
+	sumoHeli.angle, sumoHeli.radius = math.atan2(dy, dx), math.sqrt(dx * dx + dy * dy)
+	sumoHeli.offset = vec3(dx, dy, cam.z - eye.z)
+	local vel = sumoHeli.camVel or sumoHeli.carVel
+	sumoHeli.vel = vec3(vel.x, vel.y, vel.z)
 end
 
 -- HeliCam trails a driving car by tens of meters, too far to keep it in sight under a roof. There we fly it ourselves.
-function sumoHeli.steer(eye, velocity, cam)
-	local dx = eye.x + math.cos(sumoHeli.angle) * sumoHeli.radius - cam.x
-	local dy = eye.y + math.sin(sumoHeli.angle) * sumoHeli.radius - cam.y
-	local dz = eye.z + sumoHeli.height - cam.z
-	local speed = math.min(2, 40 / math.max(1, math.sqrt(dx * dx + dy * dy + dz * dz))) -- closes the gap in about a second
-	HeliCam.setVelocity(vec3(velocity.x + dx * speed, velocity.y + dy * speed, dz * speed))
+function sumoHeli.steer(eye, cam, dt)
+	local goal = vec3(math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius, sumoHeli.height)
+	local offset = sumoHeli.ease(sumoHeli.offset or goal, goal, 1 - math.exp(-dt / sumoHeli.SPOT_TIME))
+	sumoHeli.offset = offset
+	local car, vel, rate = sumoHeli.carVel, sumoHeli.vel or sumoHeli.carVel, sumoHeli.FOLLOW_RATE
+	local ax = (eye.x + offset.x - cam.x) * rate * rate + (car.x - vel.x) * 2 * rate
+	local ay = (eye.y + offset.y - cam.y) * rate * rate + (car.y - vel.y) * 2 * rate
+	local az = (eye.z + offset.z - cam.z) * rate * rate + (car.z - vel.z) * 2 * rate
+	local accel = math.sqrt(ax * ax + ay * ay + az * az)
+	local scale = dt * math.min(1, sumoHeli.MAX_ACCEL / math.max(accel, 0.001))
+	sumoHeli.vel = vec3(vel.x + ax * scale, vel.y + ay * scale, vel.z + az * scale)
+	HeliCam.setVelocity(sumoHeli.vel)
 end
 
 function sumoHeli.tick(dt)
@@ -274,16 +331,29 @@ function sumoHeli.tick(dt)
 		sumoHeli.update()
 	end
 	local vehicle = getObjectByID(sumoHeli.target)
-	if not vehicle or core_camera.getActiveCamName(0) ~= "helicam" then return end
-	local pos, velocity, cam = vehicle:getPosition(), vehicle:getVelocity(), core_camera.getPosition()
+	if not vehicle or core_camera.getActiveCamName(0) ~= "helicam" or dt <= 0 then
+		sumoHeli.lastCam = nil
+		return
+	end
+	local pos, cam = vehicle:getPosition(), core_camera.getPosition()
+	local velocity = sumoHeli.trackSpeeds(vehicle:getVelocity(), cam, dt)
 	local eye = vec3(pos.x, pos.y, pos.z + (sumoHeli.below and -1 or 1))
-	local underRoof = math.abs(sumoHeli.height) < sumoHeli.DISTANCE
 	if isUpdate then
-		if underRoof then sumoHeli.angle, sumoHeli.radius = sumoHeli.findSpot(eye, velocity, sumoHeli.height, sumoHeli.angle) end
-		sumoHeli.blocked = sumoHeli.canSee(eye, cam.x, cam.y, cam.z) and 0 or sumoHeli.blocked + sumoHeli.UPDATE_INTERVAL
+		local dx, dy, dz = cam.x - eye.x, cam.y - eye.y, cam.z - eye.z
+		if dx * dx + dy * dy + dz * dz > sumoHeli.FAR * sumoHeli.FAR then return sumoHeli.jump(eye, velocity) end
+		local seen = sumoHeli.canSee(eye, cam.x, cam.y, cam.z)
+		sumoHeli.blocked = seen and 0 or sumoHeli.blocked + sumoHeli.UPDATE_INTERVAL
+		if not seen or math.abs(sumoHeli.height) < sumoHeli.DISTANCE then -- hidden, or under a roof
+			if sumoHeli.assist <= 0 then sumoHeli.takeOver(eye, cam) end
+			sumoHeli.assist = sumoHeli.ASSIST_TIME
+		end
+		if sumoHeli.assist > 0 then sumoHeli.angle, sumoHeli.radius = sumoHeli.findSpot(eye, velocity, sumoHeli.height, sumoHeli.angle) end
 		if sumoHeli.blocked >= sumoHeli.MAX_BLOCKED then return sumoHeli.jump(eye, velocity) end
 	end
-	if underRoof then sumoHeli.steer(eye, velocity, cam) end
+	if sumoHeli.assist > 0 then
+		sumoHeli.assist = sumoHeli.assist - dt
+		sumoHeli.steer(eye, cam, dt)
+	end
 end
 
 local function spectatePlayer(playername)
