@@ -39,11 +39,11 @@ themeOf({"Christmas", "GingerbreadVillage", "SnowGlobe", "ToyExpress", "IceRink"
 themeOf({"JackOLantern", "WitchCauldron", "Graveyard", "SpiderWeb", "HauntedBallroom", "BoneSerpent", "MadLab",
 	"CreepyCarnival"}, "spooky", M.ARENA_THEMES)
 themeOf({"StarCarrier", "ShuttleLaunch", "RingStation", "Shipyard", "MoonBase", "AsteroidBelt",
-	"MirrorCity"}, "night", M.ARENA_THEMES) -- MirrorCity: its neon city blocks
+	"MirrorCity", "FinalDestination", "StarFountain"}, "night", M.ARENA_THEMES) -- MirrorCity: its neon city blocks
 themeOf({"LanternTemple", "DragonRing"}, "lanterns", M.ARENA_THEMES)
 themeOf({"EggBasket", "CrackedEgg", "BunnyBurrow", "ChocolateFactory"}, "spring", M.ARENA_THEMES)
 themeOf({"ThanksGiving"}, "autumn", M.ARENA_THEMES)
-themeOf({"VolcanoClimb"}, "sunset", M.ARENA_THEMES)
+themeOf({"VolcanoClimb", "Battlefield"}, "sunset", M.ARENA_THEMES)
 
 local current = nil -- the environment that is shown, nil when the level has its own. arena: whose it is, preview: not saved
 local levelEnvironment = nil -- what the level had before the first arena changed it
