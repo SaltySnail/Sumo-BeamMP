@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-26T20:11:34</created>
+    <modified>2026-12-26T20:11:34</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="sk_water-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="sk_water-material" name="sk_water">
+      <instance_effect url="#sk_water-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="skWaterfall-mesh" name="skWaterfall">
+      <mesh>
+        <source id="skWaterfall-mesh-positions">
+          <float_array id="skWaterfall-mesh-positions-array" count="189">-0.22 -2.2 -0.8 0.02 -1.1 -0.8 0.1 0 -0.8 0.02 1.1 -0.8 -0.22 2.2 -0.8 -0.22 0 -0.8 0.68 -2.2 -1.4 0.92 -1.1 -1.4 1 0 -1.4 0.92 1.1 -1.4 0.68 2.2 -1.4 0.68 0 -1.4 1.38 -2 -4 1.62 -1 -4 1.7 0 -4 1.62 1 -4 1.38 2 -4 1.38 0 -4 1.78 -1.7 -9 2.02 -0.85 -9 2.1 0 -9 2.02 0.85 -9 1.78 1.7 -9 1.78 0 -9 1.98 -1.3 -16 2.22 -0.65 -16 2.3 0 -16 2.22 0.65 -16 1.98 1.3 -16 1.98 0 -16 2.08 -0.6 -22 2.32 -0.3 -22 2.4 0 -22 2.32 0.3 -22 2.08 0.6 -22 2.08 0 -22 -0.22 -2.2 -0.8 0.68 -2.2 -1.4 0.68 -2.2 -1.4 0.68 -2.2 -1.4 0.92 -1.1 -1.4 1 0 -1.4 0.92 1.1 -1.4 0.68 2.2 -1.4 0.68 2.2 -1.4 0.68 2.2 -1.4 -0.22 2.2 -0.8 0.68 0 -1.4 -0.22 0 -0.8 1.38 -2 -4 1.38 2 -4 1.78 -1.7 -9 1.78 1.7 -9 1.98 -1.3 -16 1.98 1.3 -16 2.08 -0.6 -22 2.08 -0.6 -22 2.32 -0.3 -22 2.4 0 -22 2.32 0.3 -22 2.08 0.6 -22 2.08 0.6 -22 2.08 0 -22</float_array>
+          <technique_common>
+            <accessor source="#skWaterfall-mesh-positions-array" count="63" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="skWaterfall-mesh-normals">
+          <float_array id="skWaterfall-mesh-normals-array" count="153">0.5507 -0.1201 0.826 0.3009 -0.0453 0.9526 0.487 -0.1063 0.8669 0.553 -0.0771 0.8296 0.302 0 0.9533 0.553 0.0771 0.8296 0.5547 0 0.8321 0.5507 0.1201 0.826 0.3009 0.0453 0.9526 -0.5547 0 -0.8321 -0.5547 0 -0.8321 -0.5547 0 -0.8321 -0.5547 0 -0.8321 0.9604 -0.2278 0.1603 0.9577 -0.1444 0.249 0.9486 -0.207 0.2395 0.9746 -0.1549 0.1618 0.9661 0 0.258 0.9746 0.1549 0.1618 0.9857 0 0.1687 0.9604 0.2278 0.1603 0.9577 0.1444 0.249 -0.9847 0 -0.1744 -0.9656 0 -0.26 -0.9853 0 -0.1706 0.9622 -0.269 0.0413 0.9819 -0.1838 0.0466 0.9819 0.1838 0.0466 0.9986 0 0.0528 0.9622 0.269 0.0413 -0.9985 0 -0.0551 -0.9985 0 -0.0542 0.9392 -0.3434 -0.0029 0.9709 -0.2393 0.0072 0.9709 0.2393 0.0072 0.9998 0 0.0191 0.9392 0.3434 -0.0029 -0.9997 0 -0.0229 -0.9997 0 -0.0229 -0.9997 0 -0.0226 0.794 -0.6074 -0.0236 0.8982 -0.4395 -0.0032 0.8982 0.4395 -0.0032 0.9999 0 0.0167 0.794 0.6074 -0.0236 -0.9999 0 -0.0167 -0.9999 0 -0.0167 0.487 0.1063 0.8669 0 0 1 0 0 -1 0.9486 0.207 0.2395</float_array>
+          <technique_common>
+            <accessor source="#skWaterfall-mesh-normals-array" count="51" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="skWaterfall-mesh-map-0">
+          <float_array id="skWaterfall-mesh-map-0-array" count="408">0.17 -0.55 0.005 -0.275 -0.055 -0.55 0.23 -0.275 0.025 0 0.005 -0.275 0.23 0.275 0.025 0 0.25 0 0.17 0.55 0.005 0.275 0.23 0.275 0.17 0 -0.055 0.55 0.17 0.55 0.17 -0.55 -0.055 0 0.17 0 -0.5 -1 -0.275 -0.35 -0.55 -0.35 -0.25 -1 0 -0.35 -0.275 -0.35 0.25 -1 0 -0.35 0 -1 0.5 -1 0.275 -0.35 0.25 -1 0.5 -1 0 -0.35 0.55 -0.35 -0.5 -1 0 -0.35 0 -1 -0.425 -2.25 -0.25 -1 -0.5 -1 -0.2125 -2.25 0 -1 -0.25 -1 0.2125 -2.25 0 -1 0 -2.25 0.425 -2.25 0.25 -1 0.2125 -2.25 0.425 -2.25 0 -1 0.5 -1 -0.425 -2.25 0 -1 0 -2.25 -0.325 -4 -0.2125 -2.25 -0.425 -2.25 -0.1625 -4 0 -2.25 -0.2125 -2.25 0.1625 -4 0 -2.25 0 -4 0.325 -4 0.2125 -2.25 0.1625 -4 0.325 -4 0 -2.25 0.425 -2.25 -0.325 -4 0 -2.25 0 -4 -0.15 -5.5 -0.1625 -4 -0.325 -4 -0.075 -5.5 0 -4 -0.1625 -4 0.075 -5.5 0 -4 0 -5.5 0.15 -5.5 0.1625 -4 0.075 -5.5 0.15 -5.5 0 -4 0.325 -4 -0.15 -5.5 0 -4 0 -5.5 0.005 0.275 -0.055 0.55 -0.055 0 0.6 0 0.58 -0.075 0.52 0 0.17 -0.55 0.23 -0.275 0.005 -0.275 0.23 -0.275 0.25 0 0.025 0 0.23 0.275 0.005 0.275 0.025 0 0.17 0.55 -0.055 0.55 0.005 0.275 0.17 0 -0.055 0 -0.055 0.55 0.17 -0.55 -0.055 -0.55 -0.055 0 -0.5 -1 -0.25 -1 -0.275 -0.35 -0.25 -1 0 -1 0 -0.35 0.25 -1 0.275 -0.35 0 -0.35 0.5 -1 0.55 -0.35 0.275 -0.35 0.5 -1 0 -1 0 -0.35 -0.5 -1 -0.55 -0.35 0 -0.35 -0.425 -2.25 -0.2125 -2.25 -0.25 -1 -0.2125 -2.25 0 -2.25 0 -1 0.2125 -2.25 0.25 -1 0 -1 0.425 -2.25 0.5 -1 0.25 -1 0.425 -2.25 0 -2.25 0 -1 -0.425 -2.25 -0.5 -1 0 -1 -0.325 -4 -0.1625 -4 -0.2125 -2.25 -0.1625 -4 0 -4 0 -2.25 0.1625 -4 0.2125 -2.25 0 -2.25 0.325 -4 0.425 -2.25 0.2125 -2.25 0.325 -4 0 -4 0 -2.25 -0.325 -4 -0.425 -2.25 0 -2.25 -0.15 -5.5 -0.075 -5.5 -0.1625 -4 -0.075 -5.5 0 -5.5 0 -4 0.075 -5.5 0.1625 -4 0 -4 0.15 -5.5 0.325 -4 0.1625 -4 0.15 -5.5 0 -5.5 0 -4 -0.15 -5.5 -0.325 -4 0 -4 -0.055 0 -0.055 -0.55 0.005 -0.275 0.005 -0.275 0.025 0 -0.055 0 0.025 0 0.005 0.275 -0.055 0 0.52 -0.15 0.52 0 0.58 -0.075 0.52 0 0.52 0.15 0.58 0.075 0.6 0 0.52 0 0.58 0.075</float_array>
+          <technique_common>
+            <accessor source="#skWaterfall-mesh-map-0-array" count="204" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="skWaterfall-mesh-vertices">
+          <input semantic="POSITION" source="#skWaterfall-mesh-positions"/>
+        </vertices>
+        <triangles material="sk_water-material" count="68">
+          <input semantic="VERTEX" source="#skWaterfall-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#skWaterfall-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#skWaterfall-mesh-map-0" offset="2" set="0"/>
+          <p>37 0 0 1 1 1 36 2 2 40 3 3 2 4 4 1 1 5 42 5 6 2 4 7 41 6 8 43 7 9 3 8 10 42 5 11 47 9 12 4 10 13 44 11 14 38 10 15 48 12 16 47 9 17 49 13 18 7 14 19 39 15 20 13 16 21 8 17 22 7 14 23 15 18 24 8 17 25 14 19 26 50 20 27 9 21 28 15 18 29 16 22 30 11 23 31 10 23 32 12 22 33 11 23 34 17 24 35 51 25 36 13 16 37 49 13 38 19 26 39 14 19 40 13 16 41 21 27 42 14 19 43 20 28 44 52 29 45 15 18 46 21 27 47 22 30 48 17 24 49 16 22 50 18 30 51 17 24 52 23 31 53 53 32 54 19 26 55 51 25 56 25 33 57 20 28 58 19 26 59 27 34 60 20 28 61 26 35 62 54 36 63 21 27 64 27 34 65 28 37 66 23 31 67 22 30 68 24 38 69 23 31 70 29 39 71 55 40 72 25 33 73 53 32 74 57 41 75 26 35 76 25 33 77 59 42 78 26 35 79 58 43 80 60 44 81 27 34 82 59 42 83 61 45 84 29 39 85 28 37 86 56 45 87 29 39 88 62 46 89 3 8 90 46 47 91 5 48 92 32 49 93 31 49 94 35 49 95 37 0 96 40 3 97 1 1 98 40 3 99 41 6 100 2 4 101 42 5 102 3 8 103 2 4 104 43 7 105 46 47 106 3 8 107 47 9 108 48 12 109 4 10 110 38 10 111 0 12 112 48 12 113 49 13 114 13 16 115 7 14 116 13 16 117 14 19 118 8 17 119 15 18 120 9 21 121 8 17 122 50 20 123 45 50 124 9 21 125 16 22 126 17 24 127 11 23 128 12 22 129 6 23 130 11 23 131 51 25 132 19 26 133 13 16 134 19 26 135 20 28 136 14 19 137 21 27 138 15 18 139 14 19 140 52 29 141 50 20 142 15 18 143 22 30 144 23 31 145 17 24 146 18 30 147 12 22 148 17 24 149 53 32 150 25 33 151 19 26 152 25 33 153 26 35 154 20 28 155 27 34 156 21 27 157 20 28 158 54 36 159 52 29 160 21 27 161 28 37 162 29 39 163 23 31 164 24 38 165 18 30 166 23 31 167 55 40 168 57 41 169 25 33 170 57 41 171 58 43 172 26 35 173 59 42 174 27 34 175 26 35 176 60 44 177 54 36 178 27 34 179 61 45 180 62 46 181 29 39 182 56 45 183 24 38 184 29 39 185 5 48 186 36 2 187 1 1 188 1 1 189 2 4 190 5 48 191 2 4 192 3 8 193 5 48 194 30 49 195 35 49 196 31 49 197 35 49 198 34 49 199 33 49 200 32 49 201 35 49 202 33 49 203</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="skWaterfall" name="skWaterfall" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#skWaterfall-mesh" name="skWaterfall">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="sk_water-material" target="#sk_water-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>
