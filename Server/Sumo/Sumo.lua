@@ -339,6 +339,7 @@ function setSumoScoresLocked(playerID, locked)
 	print(MP.GetPlayerName(playerID) .. (locked and " locked" or " unlocked") .. " the scores")
 	replySumo(playerID, locked and "The scores are locked, rounds no longer change them." or "The scores are unlocked, rounds count again.")
 	sendSumoNews(locked and "The scores are locked, rounds no longer count" or "The scores are unlocked, rounds count again")
+	sendSumoScoreboard(-1) -- the scoreboard of the ctrl+s menu shows the lock
 end
 
 -- Sends the total score of everyone online, the clients put the crowns on the 3 highest scores that have a car.
@@ -349,6 +350,48 @@ function sendSumoCrowns(playerID, totalScore, leavingPlayer)
 		if name ~= leavingPlayer then scores[name] = tonumber(totalScore[name]) or 0 end
 	end
 	MP.TriggerClientEvent(playerID, "setSumoCrowns", Util.JsonEncode({enabled = sumoCrownsEnabled(), scores = scores}))
+	sendSumoScoreboard(playerID, totalScore, leavingPlayer) -- the scores changed, or a player came or left
+end
+
+-- The scoreboard of the ctrl+s menu: the saved total scores, highest first, with everyone online (0 for new players)
+-- and the best 50 players who are not online. Sent together with the crowns, so whenever they change.
+function sumoScoreboardRows(totalScore, onlineNames)
+	local rows, online = {}, {}
+	for _, name in pairs(onlineNames or {}) do
+		name = tostring(name)
+		if not online[name] then
+			online[name] = true
+			table.insert(rows, {name = name, score = tonumber((totalScore or {})[name]) or 0, online = true})
+		end
+	end
+	local offline = {}
+	for name, score in pairs(totalScore or {}) do
+		name = tostring(name)
+		if not online[name] then table.insert(offline, {name = name, score = tonumber(score) or 0, online = false}) end
+	end
+	local function better(a, b)
+		if a.score ~= b.score then return a.score > b.score end
+		return a.name < b.name
+	end
+	table.sort(offline, better)
+	for i = 1, math.min(#offline, 50) do table.insert(rows, offline[i]) end
+	table.sort(rows, better)
+	return rows
+end
+
+function requestSumoScoreboard(playerID) -- a client that missed it, its scoreboard extension loaded late
+	sendSumoScoreboard(playerID)
+end
+
+function sendSumoScoreboard(playerID, totalScore, leavingPlayer)
+	totalScore = totalScore or readSumoTotalScores()
+	local names = {}
+	for _, name in pairs(MP.GetPlayers() or {}) do
+		if name ~= leavingPlayer then table.insert(names, name) end
+	end
+	MP.TriggerClientEvent(playerID, "setSumoScoreboard", Util.JsonEncode({
+		locked = areSumoScoresLocked(), scoring = scoringSystem == true, rows = sumoScoreboardRows(totalScore, names)
+	}))
 end
 
 -- Tells a player (or everyone, -1) whether the 3D arrow to the safezone is shown.
@@ -544,6 +587,7 @@ function onInit()
 	MP.RegisterEvent("sumoAdminCommand", "sumoAdminCommand")
 	MP.RegisterEvent("requestSumoAdminState", "requestSumoAdminState")
 	MP.RegisterEvent("requestSumoAdminScores", "requestSumoAdminScores")
+	MP.RegisterEvent("requestSumoScoreboard", "requestSumoScoreboard")
 	MP.RegisterEvent("sumoClassAction", "sumoClassAction")
 	MP.RegisterEvent("sumoSaveClassCar", "sumoSaveClassCar")
 	MP.RegisterEvent("sumoSaveSettings", "sumoSaveSettings")

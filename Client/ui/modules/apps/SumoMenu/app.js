@@ -1,6 +1,7 @@
-// The ctrl+s menu of the Sumo gamemode, for every player: the state of the round, your own status,
+// The ctrl+s menu of the Sumo gamemode, for every player: the state of the round, your own status, the scoreboard,
 // joining the next round, spectating and the rules. Lua sends everything in one 'sumoMenuState' event
-// (Sumo.lua setSumoMenuSettings), again on every game state update while the menu is open.
+// (Sumo.lua setSumoMenuSettings), again on every game state update while the menu is open. The scoreboard comes from
+// the SumoScores extension in 'sumoScoreboardState', whenever the server sends new scores.
 angular.module('beamng.stuff')
 .directive('sumomenu', [function () {
   return {
@@ -72,6 +73,22 @@ angular.module('beamng.stuff')
         .sm-prompt-buttons { display:flex; gap:8px; }
         .sm-prompt-buttons .sm-button { margin-bottom:0; }
 
+        .sm-score-head { display:flex; align-items:center; margin-bottom:6px; }
+        .sm-score-head .sm-sec-title { margin-bottom:0; flex:1; }
+        .sm-badge { font-size:10px; letter-spacing:1px; text-transform:uppercase; font-weight:800; padding:2px 6px; background:rgba(255,255,255,0.14); }
+        .sm-badge.locked { background:#ff4d4d; }
+        .sm-scores { background:rgba(255,255,255,0.04); }
+        .sm-score { display:flex; align-items:center; gap:10px; padding:5px 10px; border-bottom:1px solid rgba(255,255,255,0.05); font-variant-numeric:tabular-nums; }
+        .sm-score:last-child { border-bottom:none; }
+        .sm-score.offline { opacity:0.5; }
+        .sm-score.me { background:rgba(245,166,35,0.22); box-shadow:inset 4px 0 0 #f5a623; opacity:1; font-weight:800; }
+        .sm-score-rank { flex:0 0 28px; font-weight:900; color:rgba(255,255,255,0.7); }
+        .sm-score-rank.r1 { color:#ffd54a; } .sm-score-rank.r2 { color:#d6dde4; } .sm-score-rank.r3 { color:#e0975a; }
+        .sm-score-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .sm-score-points { font-weight:800; }
+        .sm-score-gap { text-align:center; font-size:12px; opacity:0.5; padding:2px 0; }
+        .sm-link { background:none; border:none; color:#f5a623; font-size:12px; cursor:pointer; padding:6px 0 0; }
+
         .sm-foot { padding:10px 18px 14px; border-top:1px solid rgba(255,255,255,0.08); }
         .sm-hint { font-size:12px; opacity:0.55; text-align:center; }
       </style>
@@ -127,6 +144,30 @@ angular.module('beamng.stuff')
           </div>
         </div>
 
+        <!-- Scoreboard -->
+        <div class="sm-sec">
+          <div class="sm-score-head">
+            <div class="sm-sec-title">Scoreboard</div>
+            <span class="sm-badge locked" ng-if="board.locked" title="An admin locked the scores, rounds don't change them">Locked</span>
+            <span class="sm-badge" ng-if="!board.locked && !board.scoring">Scoring off</span>
+          </div>
+          <div class="sm-empty" ng-if="!board.loaded">Loading the scores...</div>
+          <div class="sm-empty" ng-if="board.loaded && !board.rows.length">No scores yet.</div>
+          <div class="sm-scores" ng-if="board.rows.length">
+            <div ng-repeat="row in shownScores() track by $index">
+              <div class="sm-score-gap" ng-if="row.gap">&middot;&middot;&middot;</div>
+              <div class="sm-score" ng-if="!row.gap" ng-class="{me: row.me, offline: !row.online}">
+                <span class="sm-score-rank" ng-class="'r' + row.rank">{{ row.rank }}</span>
+                <span class="sm-score-name">{{ row.name }}{{ row.me ? ' (you)' : '' }}</span>
+                <span class="sm-score-points">{{ row.score }}</span>
+              </div>
+            </div>
+          </div>
+          <button class="sm-link" ng-if="board.rows.length > SCORES_SHOWN" ng-click="ui.allScores = !ui.allScores">
+            {{ ui.allScores ? 'Show the top ' + SCORES_SHOWN : 'Show all ' + board.rows.length }}
+          </button>
+        </div>
+
         <!-- Spectating -->
         <div class="sm-sec">
           <div class="sm-sec-title">Spectate</div>
@@ -177,7 +218,9 @@ angular.module('beamng.stuff')
     `,
     restrict: 'E',
     link: function (scope) {
-      scope.ui = {rules: false};
+      scope.ui = {rules: false, allScores: false};
+      scope.board = {loaded: false, rows: []};
+      scope.SCORES_SHOWN = 10;
       scope.s = {joinNextRound: false, autoSpectate: true, alive: [], status: 'idle'};
 
       function asArray(value) { // empty Lua tables can arrive as {}
@@ -197,6 +240,28 @@ angular.module('beamng.stuff')
           scope.s = data;
         });
       });
+
+      scope.$on('sumoScoreboardState', function (_, data) {
+        scope.$evalAsync(function () {
+          data = data || {};
+          data.rows = asArray(data.rows);
+          scope.board = data;
+        });
+      });
+
+      // The top SCORES_SHOWN, and your own row below them when you are further down (or everything, after "Show all")
+      const GAP = {gap: true}; // always the same object, a new one in every digest would never settle
+      scope.shownScores = function () {
+        const rows = scope.board.rows;
+        if (scope.ui.allScores || rows.length <= scope.SCORES_SHOWN) return rows;
+        const shown = rows.slice(0, scope.SCORES_SHOWN);
+        const mine = rows.findIndex(function (row) { return row.me; });
+        if (mine >= scope.SCORES_SHOWN) {
+          if (mine > scope.SCORES_SHOWN) shown.push(GAP);
+          shown.push(rows[mine]);
+        }
+        return shown;
+      };
 
       scope.clock = function (seconds) {
         seconds = Math.max(0, Math.round(seconds || 0));
@@ -295,6 +360,7 @@ angular.module('beamng.stuff')
       };
 
       bngApi.engineLua('extensions.Sumo.getSumoMenuState()');
+      bngApi.engineLua('if extensions.SumoScores then extensions.SumoScores.requestState() end');
     }
   };
 }]);
