@@ -63,11 +63,11 @@ for _, name in ipairs({"JackOLantern", "WitchCauldron", "Graveyard", "SpiderWeb"
 	local e = E.forArena(name)
 	assert(e.theme == "spooky" and e.time == 0.5 and e.fog > 0.005 and not e.snow, name .. " is a foggy night")
 end
-for _, name in ipairs({"StarCarrier", "ShuttleLaunch", "RingStation", "Shipyard", "MoonBase", "AsteroidBelt"}) do
+for _, name in ipairs({"StarCarrier", "ShuttleLaunch", "RingStation", "Shipyard", "MoonBase", "AsteroidBelt", "EventHorizon", "MoonlitFountain"}) do
 	local e = E.forArena(name)
 	assert(e.theme == "night" and e.time == 0.5 and not e.snow, name .. " is at night")
 end
-for _, name in ipairs({"CastleIslands", "Grid", "Platforms", "Star", "SomethingNew"}) do
+for _, name in ipairs({"CastleIslands", "Grid", "Platforms", "Star", "CloudTemple", "SomethingNew"}) do
 	local e = E.forArena(name)
 	assert(e.theme == "day" and (e.time < 0.2 or e.time > 0.8) and e.clouds < 0.5 and not e.snow, name .. " is sunny")
 end
