@@ -18,7 +18,7 @@ local CLEAR_TIME = 30 -- seconds until the cars come back by themselves, every p
 local CAR_FOV = 20 -- a long lens like BeamNG's own vehicle pictures
 local CAR_PITCH = 8 -- degrees the camera looks down
 local CAR_MARGIN = 0.1 -- meters around the car
-local BACKGROUND = {205, 207, 210} -- of the car pictures
+local BACKGROUND = {20, 23, 29} -- of the car pictures, the dark of the menus (#14171d)
 
 -- versions: arena name or config path -> version of the picture on the server ("" for a car without a picture)
 -- pictures: the same -> path of the downloaded picture
