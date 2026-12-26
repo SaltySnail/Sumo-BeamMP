@@ -151,6 +151,46 @@ assert(velocity.x < -5, "and still follows the car")
 assert(not jumpedTo, "without teleporting")
 carVelocity = vec3(0, 0, 0)
 
+-- SpiralTree: watch from outside the spiral, not from above the tree in its middle
+function jsonDecode(value) return value end
+Sumo.setSumoArenasData({ Spiral = { spawnLocations = { { x = 125, y = 95, z = 50 }, { x = 135, y = 105, z = 50 } } } })
+Sumo.setSumoCurrentArena("Spiral") -- its middle is at x 130, so outside is towards -x from the car at x 100
+local realCast = castRayStatic
+local steepest, inside -- the turn above blocks views steeper than this, the tree every view towards +x
+function castRayStatic(_, dir, distance)
+	if dir.z == 1 or dir.z == -1 then return distance end
+	if (inside and dir.x > 0.01) or dir.z > steepest then return 0 end
+	return distance
+end
+local eye, still = vec3(100, 100, 51), vec3(0, 0, 0)
+local function isOutward(angle) return math.cos(angle) < -0.99 end
+steepest, inside = 2, false
+local angle, radius, height = sumoHeli.findSpot(eye, still, 25, 0)
+assert(isOutward(angle) and radius == 25 and height == 25, "prefers the outward side, even with a clear view from the inside")
+steepest, inside = 0.6, true
+angle, radius, height = sumoHeli.findSpot(eye, still, 25, 0)
+assert(isOutward(angle) and radius > 25 and height == 25, "goes further out when the turn above blocks the outward spot")
+steepest = 0.5
+angle, radius, height = sumoHeli.findSpot(eye, still, 25, 0)
+assert(isOutward(angle) and height < 25, "and lower when that is blocked too")
+assert(radius > 1, "no straight-above fallback when an outward spot is free")
+steepest = -1
+angle, radius = sumoHeli.findSpot(eye, still, 25, 0)
+assert(radius == 1, "straight above only when nothing else sees the car")
+
+-- easing around the outside: the spot turns a bit at a time, also in an open arena
+steepest, inside = 2, false
+sumoHeli.angle, sumoHeli.assist, sumoHeli.untilUpdate = 0.5, 0, 0
+cam = vec3(100 + 25 * math.cos(0.5), 100 + 25 * math.sin(0.5), 76)
+velocity = nil
+sumoHeli.tick(1 / 60)
+assert(velocity, "flies it in an arena, without a roof")
+local turned = sumoHeli.angle - 0.5
+assert(turned > 0 and turned <= sumoHeli.TURN_RATE * sumoHeli.UPDATE_INTERVAL + 1e-9, "turns towards the outside a bit at a time")
+castRayStatic = realCast
+Sumo.setSumoCurrentArena("")
+cam = vec3(105, 100, 66)
+
 Sumo.sumoStopSpectating()
 velocity = nil
 tick()
