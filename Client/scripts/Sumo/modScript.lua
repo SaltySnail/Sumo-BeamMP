@@ -2,6 +2,8 @@
 extensions.core_input_categories.PAafterburner = { order = 0, icon = "directions_car", title = "Project Academy Afterburner", desc = "Project Academy Afterburner Controls" }
 load('SumoUpsideDown') -- used by Sumo
 setExtensionUnloadMode('SumoUpsideDown', 'manual')
+load('SumoEnvironment') -- used by Sumo
+setExtensionUnloadMode('SumoEnvironment', 'manual')
 load('Sumo')
 setExtensionUnloadMode('Sumo', 'manual')
 load('SumoPictures')
