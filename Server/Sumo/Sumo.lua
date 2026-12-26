@@ -102,6 +102,9 @@ local refereeMode = "log"
 local refereeStates = {} -- player name -> what the referee knows about them this round
 local refereeBounds = {} -- out of bounds boxes of the arena of this round
 local refereeZone = nil -- the safezone the clients currently show
+-- cheat checks: round = what SumoReferee keeps for the round (overlaps, other players' reports), findings = every line
+-- the referee printed this round (/sumo referee), stats = refereeStats.json (normal top speed, boost and size per class)
+local refereeCheats = {round = {}, findings = {}, stats = nil}
 -- Hot reload: the Data files are read again every few seconds (they are small) and applied when their contents changed.
 -- The last contents are remembered here, so files the server writes itself don't count as edits.
 local DATA_FILE_CHECK_INTERVAL = 2 -- seconds
@@ -511,6 +514,8 @@ function onInit()
 	MP.RegisterEvent("markSumoVehicleToExplode", "markSumoVehicleToExplode")
 	MP.RegisterEvent("unmarkSumoVehicleToExplode", "unmarkSumoVehicleToExplode")
 	MP.RegisterEvent("onSumoPlayerExplode", "onSumoPlayerExplode")
+	MP.RegisterEvent("sumoWitness", "sumoWitness")
+	MP.RegisterEvent("onConsoleInput", "onSumoConsoleInput")
 	MP.RegisterEvent("onPlayerFirstAuth", "onPlayerFirstAuth")
 	MP.RegisterEvent("onPlayerAuth", "onPlayerAuth")
 	MP.RegisterEvent("onPlayerJoining", "onPlayerJoining")
@@ -1117,6 +1122,9 @@ function sumoGameEnd(reason)
 		end
 	end
 	-- recorded before the scoring below resets roundScore, shown on the scoreboard
+	local learnOk, learnError = pcall(learnRefereeStats, reason)
+	if not learnOk then print("Recording referee stats failed: " .. tostring(learnError)) end
+	MP.TriggerClientEvent(-1, "setSumoWitness", "off")
 	local statsOk, bestCar = pcall(recordSumoCarStats, reason) -- a stats error must not keep the round from ending
 	if not statsOk then
 		print("Recording car stats failed: " .. tostring(bestCar))
@@ -1266,6 +1274,7 @@ function sumo(player, argument)
 		replySumo(player.playerID, "\"/sumo carstats \'class\' \" to show which cars do best in random vehicle rounds (defaults to the current class).")
 		replySumo(player.playerID, "\"/sumo carstats reset\" to reset the car stats.")
 		replySumo(player.playerID, "\"/sumo scores \'lock/unlock\' \" to lock the total scores when an event is over: rounds no longer change them, also the one being played.")
+		replySumo(player.playerID, "\"/sumo referee\" to list what the referee found this round (also \"sumo referee\" in the server console).")
 		replySumo(player.playerID, "\"/sumo disable/enable arena \'arena\' \" to leave an arena out of random picks and votes, or put it back.")
 		replySumo(player.playerID, "\"/sumo safezone time \'arena\' \'seconds\' \" to set how long every safezone on an arena lasts.")
 		replySumo(player.playerID, "\"/sumo enable all arenas\" to enable every disabled arena.")
@@ -1467,6 +1476,8 @@ function sumo(player, argument)
 		replySumo(player.playerID, "Sumo stopping...")
 	elseif argument == "scores lock" or argument == "scores unlock" then
 		setSumoScoresLocked(player.playerID, argument == "scores lock")
+	elseif argument == "referee" then
+		for _, line in ipairs(sumoRefereeFindings()) do replySumo(player.playerID, line) end
 	elseif argument == "carstats reset" then
 		saveCarStats({})
 		replySumo(player.playerID, "Car stats have been reset.")
@@ -1792,7 +1803,11 @@ function onVehicleEdited(playerID, vehID,  data)
 	local name = MP.GetPlayerName(playerID)
 	local player = gameState.gameRunning and not gameState.gameEnding and (gameState.time or 0) > 0 and gameState.players[name]
 	if refereeMode == "off" or not player or player.dead then return end
-	refereeLog(name, "edited", "changed the parts of their car during the round")
+	-- with random vehicles the edit is compared with the config they got: a new paint is fine, bigger wheels are not
+	local diffs = player.chosenConfig and SumoReferee.configDiff(player.chosenConfig, decodeJson(tostring(data):match("{.*}")))
+	if diffs and #diffs == 0 then return end
+	refereeLog(name, "edited", diffs and ("changed their car during the round: " .. table.concat(diffs, ", "))
+		or "changed the parts of their car during the round")
 	if refereeMode == "enforce" then
 		killSumoPlayer(name, "changed the parts of their car")
 		return 1 -- BeamMP removes a car when its edit is refused
@@ -1874,10 +1889,13 @@ function refereeLog(name, key, text) -- key: every kind of message is printed on
 		state.logged[key] = true
 	end
 	print("[referee " .. refereeMode .. "] " .. tostring(gameState.time) .. "s " .. name .. " " .. text)
+	table.insert(refereeCheats.findings, tostring(gameState.time) .. "s " .. name .. " (" .. key .. "): " .. text)
 end
 
 function startSumoReferee() -- a new round starts in arena
 	refereeStates = {}
+	refereeCheats.round, refereeCheats.findings = {}, {}
+	if refereeMode ~= "off" then MP.TriggerClientEvent(-1, "setSumoWitness", "on") end
 	vehiclesToExplode = {}
 	local objects = {}
 	for line in (readSumoObstacles(arena) or ""):gmatch("[^\r\n]+") do
@@ -1914,6 +1932,7 @@ end
 function sumoRefereeTick(clientID)
 	if clientID ~= nil then return end -- sent by a client, timers pass nothing
 	if refereeMode == "off" or not gameState.gameRunning or (gameState.time or 0) <= 0 then return end
+	local moving = {} -- living cars with a new position, for SumoReferee.driveThroughs
 	for playerID, name in pairs(MP.GetPlayers() or {}) do
 		local player = gameState.players[name]
 		-- once the round is ending only the last death still has to be confirmed
@@ -1922,8 +1941,13 @@ function sumoRefereeTick(clientID)
 			refereeStates[name] = state
 			local hasCar = findSumoCar(playerID, state)
 			local position = hasCar and SumoReferee.readPosition((MP.GetPositionRaw(playerID, state.vehID))) or nil
+			local previous, waited = state.pos, (state.frozen or 0) + 1
 			local reason, jump = SumoReferee.check(state, hasCar, position, refereeBounds)
 			if jump then refereeLog(name, "jump", "moved at " .. floor(jump) .. " m/s, that is probably a teleport") end
+			if position and state.pos == position and not jump and not player.dead and not reason then
+				checkSumoMotion(name, player, state, position, waited * SumoReferee.CHECK_INTERVAL)
+				moving[name] = {prev = previous, pos = position}
+			end
 			if state.confirmDeath then
 				local result = SumoReferee.confirmDeath(state)
 				if result then state.confirmDeath = nil end
@@ -1952,6 +1976,109 @@ function sumoRefereeTick(clientID)
 			end
 		end
 	end
+	for _, found in ipairs(SumoReferee.driveThroughs(refereeCheats.round, moving)) do
+		refereeLog(found.suspect, "drove through", string.format("drove through %s at %d m/s without either of them bouncing off, collisions off?",
+			found.other, floor(found.speed)))
+	end
+end
+
+-- Cheat checks ---------------------------------------------------------------------------------------------------------
+
+function loadRefereeStats()
+	if not refereeCheats.stats then
+		local file = io.open(SUMO_SERVER_DATA_PATH .. "refereeStats.json", "r")
+		local data = file and decodeJson(file:read("*a"))
+		if file then file:close() end
+		refereeCheats.stats = type(data) == "table" and data or {}
+	end
+	return refereeCheats.stats
+end
+
+function checkSumoMotion(name, player, state, position, dt)
+	local classStats = loadRefereeStats().classes
+	local class = player.carClass or "any"
+	local limits = SumoReferee.limits(classStats, class)
+	local fast, boost = SumoReferee.motion(state, position, dt, limits)
+	if fast then
+		refereeLog(name, "too fast", string.format("reached %d m/s (%d km/h), the fastest normal for %s is %d m/s%s", floor(fast),
+			floor(fast * 3.6), class, floor(limits.topSpeed), limits.learned and "" or " (fixed limit)"))
+	end
+	if boost then
+		refereeLog(name, "endless boost", string.format("accelerated hard for %.1f s straight, the longest boost is %.1f s%s",
+			boost, limits.boostSeconds, limits.learned and "" or " (fixed limit)"))
+	end
+end
+
+-- Adds the top speed, longest boost and box size of every player the referee had nothing to say about
+function learnRefereeStats(reason)
+	if refereeMode == "off" or (reason ~= "time" and reason ~= "last alive") then return end
+	local stats = loadRefereeStats()
+	stats.classes = type(stats.classes) == "table" and stats.classes or {}
+	stats.sizes = type(stats.sizes) == "table" and stats.sizes or {}
+	local changed = false
+	for name, player in pairs(gameState.players or {}) do
+		local state = refereeStates[name]
+		if state and not next(state.logged or {}) then
+			if state.topSpeed then
+				SumoReferee.learn(stats.classes, player.carClass or "any", state.topSpeed, state.longestBoost)
+				changed = true
+			end
+			local volume = player.chosenConfigPath and SumoReferee.reportedVolume(refereeCheats.round, name)
+			if volume then
+				local old = tonumber(stats.sizes[player.chosenConfigPath])
+				stats.sizes[player.chosenConfigPath] = old and (old + volume) / 2 or volume
+				changed = true
+			end
+		end
+	end
+	if not changed then return end
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "refereeStats.json", "w")
+	if not file then return end
+	file:write(Util.JsonPrettify(Util.JsonEncode(stats)))
+	file:close()
+end
+
+-- Reports of the Sumo client (SumoWitness.lua) about the cars of other players. Nobody can report about themselves,
+-- and a report only counts once SumoReferee.WITNESSES different players sent it.
+-- data: {"kind": "ghost", "target": name} (hit it and it didn't move) or {"kind": "size", "target": name, "size": [x, y, z]}
+function sumoWitness(playerID, data)
+	local reporter = MP.GetPlayerName(playerID)
+	local report = decodeJson(data)
+	if refereeMode == "off" or not gameState.gameRunning or gameState.gameEnding or type(report) ~= "table" then return end
+	local target = type(report.target) == "string" and gameState.players[report.target] and report.target
+	if not target or gameState.players[target].dead or not reporter then return end
+	refereeStates[target] = refereeStates[target] or {} -- so refereeLog prints each finding once
+	if report.kind == "ghost" then
+		local count = SumoReferee.witness(refereeCheats.round, "ghost", reporter, target)
+		if count >= SumoReferee.WITNESSES then
+			refereeLog(target, "ghost", "was hit by " .. count .. " players without moving, collisions off?")
+		end
+	elseif report.kind == "size" and SumoReferee.volume(report.size) then
+		SumoReferee.witness(refereeCheats.round, "size", reporter, target, report.size)
+		local player, others = gameState.players[target], {}
+		for name, other in pairs(gameState.players) do
+			if other.carClass == player.carClass then table.insert(others, name) end
+		end
+		local sizes = loadRefereeStats().sizes
+		local normal = SumoReferee.normalVolume(refereeCheats.round, type(sizes) == "table" and sizes[player.chosenConfigPath or ""], others)
+		local factor = SumoReferee.bigCar(refereeCheats.round, target, normal)
+		if factor then
+			refereeLog(target, "big car", string.format("looks %.1fx as big as a normal %s to other players (%.1f m3 against %.1f m3)",
+				factor, player.chosenConfigPath and SumoCarStats.displayName(player.chosenConfigPath) or "car", factor * normal, normal))
+		end
+	end
+end
+
+-- What the referee printed this round, for /sumo referee and the server console ("sumo referee")
+function sumoRefereeFindings()
+	if #refereeCheats.findings == 0 then return {"The referee found nothing this round (mode " .. refereeMode .. ")."} end
+	local lines = {"Referee findings this round (kick from the console with: kick <name>):"}
+	for _, line in ipairs(refereeCheats.findings) do table.insert(lines, line) end
+	return lines
+end
+
+function onSumoConsoleInput(input)
+	if input == "sumo referee" then return table.concat(sumoRefereeFindings(), "\n") end
 end
 
 function judgeSumoSafezone() -- the safezone timer ran out
@@ -1981,18 +2108,18 @@ function judgeSumoSafezone() -- the safezone timer ran out
 	print("[referee " .. refereeMode .. "] safezone in " .. arena .. ": agreed with " .. agreed .. " client(s), differed from " .. differed)
 end
 
--- With random vehicles everyone has to spawn the car they got. Only the model is compared: the game fills in and
--- rewrites the parts of a config, so those never match exactly.
+-- With random vehicles everyone has to spawn the car they got. The whole config is compared (SumoReferee.configDiff),
+-- in enforce mode a different model or var is refused. Parts are only logged: the game fills in and renames parts.
 function refereeRejectsSpawn(playerID, data)
 	if refereeMode == "off" or not randomVehicles or not gameState.gameRunning then return false end
 	local name = MP.GetPlayerName(playerID)
 	local config = gameState.players[name] and gameState.players[name].chosenConfig
-	local expected = config and (config.model or config.mainPartName)
 	local spawned = decodeJson(tostring(data):match("{.*}"))
-	local model = spawned and spawned.jbm
-	if not expected or not model or model == expected or model == "unicycle" then return false end
-	refereeLog(name, "wrong car", "spawned a " .. tostring(model) .. " instead of their " .. expected)
-	return refereeMode == "enforce"
+	if not config or not spawned or spawned.jbm == "unicycle" then return false end
+	local diffs, certain = SumoReferee.configDiff(config, spawned)
+	if not diffs or #diffs == 0 then return false end
+	refereeLog(name, "wrong car", "spawned " .. table.concat(diffs, ", "))
+	return refereeMode == "enforce" and certain -- parts alone could also be renamed by a game update
 end
 
 function isSumoArena(name)
