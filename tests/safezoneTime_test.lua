@@ -198,4 +198,33 @@ do -- saving goals and spawns keeps the time
 	equal(#savedArenas().Slow.goals, 1, "goals after saving the points")
 end
 
+do -- the weather and time of day of an arena, saved from the admin menu (the client's SumoEnvironment.lua)
+	events = {}
+	sumoSaveArenaEnvironment(1, encode({arena = "Slow", environment = {theme = "night"}}))
+	equal(savedArenas().Slow.environment, nil, "only admins save it")
+	sumoSaveArenaEnvironment(0, encode({arena = "Slow", environment = {theme = "spooky", time = 1.5, fog = -1, clouds = "0.25", snow = true, extra = "x"}}))
+	local saved = savedArenas().Slow.environment
+	equal(saved.theme, "spooky", "theme")
+	equal(saved.time, 1, "time at most 1")
+	equal(saved.fog, 0, "no negative fog")
+	equal(saved.clouds, 0.25, "numbers as text")
+	equal(saved.snow, true, "snow")
+	equal(saved.extra, nil, "unknown fields are dropped")
+	equal(#savedArenas().Slow.goals, 1, "goals are kept")
+	equal(savedArenas().Slow.safezoneTime, 45, "the safezone time is kept")
+	local broadcast = false
+	for _, event in ipairs(events) do if event.name == "setSumoArenasData" and event.id == -1 then broadcast = true end end
+	assert(broadcast, "everyone gets the new arenas")
+	sumoSaveArena(0, encode({name = "Slow", goals = {{x = 8}}, spawnLocations = {{x = 8}}}))
+	equal(savedArenas().Slow.environment.theme, "spooky", "saving goals and spawns keeps the weather")
+	sumoSaveArenaEnvironment(0, encode({arena = "Slow", environment = {theme = "bad theme!", snow = "yes"}}))
+	equal(savedArenas().Slow.environment, nil, "nothing valid left removes it")
+	sumoSaveArenaEnvironment(0, encode({arena = "Slow", environment = {fog = 0.01}}))
+	sumoSaveArenaEnvironment(0, encode({arena = "Slow", environment = false}))
+	equal(savedArenas().Slow.environment, nil, "back to the theme")
+	sumoSaveArenaEnvironment(0, encode({arena = "Nowhere", environment = {fog = 0.01}}))
+	equal(savedArenas().Nowhere, nil, "unknown arenas are not created")
+	sumoSaveArenaEnvironment(0, "not json")
+end
+
 realPrint("all safezone time tests passed")

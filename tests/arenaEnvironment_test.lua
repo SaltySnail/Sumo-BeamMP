@@ -130,6 +130,59 @@ E.applyArena("Christmas")
 assert(snowing() == 0 and env.fog == E.THEMES.christmas.fog, "no snow, but the fog")
 E.restore()
 
+-- saved environments from the server, previews and saving in the admin menu
+resetGame()
+local json = {} -- "JSON" texts the test uses, and what they decode to
+jsonDecode = function(text) if json[text] == "error" then error("bad json") end return json[text] end
+jsonEncode = function(value) return value end
+local sent = {}
+TriggerServerEvent = function(name, data) table.insert(sent, {name = name, data = data}) end
+
+E.setArenaData({Grid = {environment = {theme = "night"}}})
+E.applyArena("Grid") -- like spawnSumoObstacles without data
+assert(env.time == 0.5 and E.getCurrent().arena == "Grid", "the saved environment of the arena")
+E.setArenaData({Grid = {environment = {snow = true}}}) -- an admin saved a new one
+assert(env.time == E.THEMES.day.time and snowing() == 1, "a saved environment shows right away on the arena that is shown")
+
+json.foggy = {theme = "spooky", fog = 0.04, snow = false}
+E.preview("foggy")
+assert(env.fog == 0.04 and env.time == 0.5 and snowing() == 0, "the preview shows")
+assert(E.getCurrent().preview and E.getCurrent().arena == "Grid", "a preview of the shown arena")
+E.setArenaData({Grid = {environment = {snow = true}}, Star = {}}) -- someone saves something else
+assert(env.fog == 0.04, "a preview isn't replaced while the admin is editing")
+local back = E.keep()
+E.applyArena("Grid")
+assert(snowing() == 1, "a picture in the saved environment")
+back()
+assert(env.fog == 0.04 and E.getCurrent().preview, "the preview comes back after the picture")
+E.stopPreview()
+assert(env.time == E.THEMES.day.time and snowing() == 1 and not E.getCurrent().preview, "stopping the preview shows what is saved")
+E.preview("nothing known") -- not JSON
+E.preview("error")
+assert(not E.getCurrent().preview, "broken previews are ignored")
+back = E.keep()
+E.restore()
+assert(env.time == 0.3 and snowing() == 0, "the level's own for a car picture")
+back()
+assert(E.getCurrent().arena == "Grid" and snowing() == 1, "and the arena's again after it")
+E.restore()
+json.foggy.arena = nil
+E.preview("foggy") -- no arena shown
+E.stopPreview()
+assert(E.getCurrent() == nil and env.time == 0.3 and env.fog == 0.004, "without an arena the preview goes back to the level")
+
+json.own = {theme = "spooky", time = 0.4}
+json.null = nil
+json.empty = {}
+E.save("Grid", "own")
+E.save("Grid", "null")
+E.save("Grid", "empty")
+E.save("bad name!", "own")
+assert(#sent == 3 and sent[1].name == "sumoSaveArenaEnvironment", "saving sends it to the server, got " .. #sent)
+assert(sent[1].data.arena == "Grid" and sent[1].data.environment.theme == "spooky" and sent[1].data.environment.time == 0.4, "the arena's own values")
+assert(sent[2].data.environment == false and sent[3].data.environment == false, "back to the theme")
+E.setArenaData(nil)
+
 -- Sumo.lua applies it when obstacles spawn and restores it when they are removed
 local anything = {}
 setmetatable(anything, {
@@ -145,6 +198,7 @@ core_environment = {setGravity = function() end, refreshnightLightsObjects = fun
 SumoEnvironment = {
 	applyArena = function(arena, data) table.insert(steps, "apply " .. arena .. " " .. tostring(data and data.marker)) end,
 	restore = function() table.insert(steps, "restore") end,
+	setArenaData = function(data) table.insert(steps, "data " .. tostring(data.Test.marker)) end,
 }
 extensions = setmetatable({getLoadedExtensionsNames = function() return {} end}, {__index = function() return anything end})
 package.loaded.socket = {gettime = function() return 1000 end}
@@ -156,7 +210,7 @@ print = function() end
 local S = dofile("Client/lua/ge/extensions/Sumo.lua")
 S.setSumoArenasData({Test = {marker = "data"}})
 S.spawnSumoObstacles({arena = "Test", prefab = '{"class":"TSStatic"}\n'})
-assert(table.concat(steps, ", ") == "restore, spawn, apply Test data, lights",
+assert(table.concat(steps, ", ") == "data data, restore, spawn, apply Test data, lights",
 	"the old arena's environment goes, the new one comes before the lights are switched, got " .. table.concat(steps, ", "))
 steps = {}
 S.removeSumoObstacles()
