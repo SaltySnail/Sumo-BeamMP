@@ -15,7 +15,7 @@ local now = 100
 package.loaded["socket"] = { gettime = function() return now end }
 for _, name in ipairs({ "extensions", "core_gamestate", "guihooks", "scenetree", "be", "spawn", "settings",
 	"core_input_actionFilter", "core_environment", "Engine", "core_vehicles", "core_quickAccess", "simTimeAuthority", "setSpawnpoint",
-	"vec3", "quat", "ColorF", "ColorI" }) do
+	"vec3", "quat", "ColorF", "ColorI", "SumoUpsideDown" }) do
 	_G[name] = stub
 end
 local realPrint = print
