@@ -154,9 +154,10 @@ end
 -- The spectator helicopter hovers above the car it follows, or below it while the car is upside down in a
 -- reverse gravity zone. HeliCam takes a negative altitude as the distance to keep below the car.
 -- In arenas with a roof it stays between the car and the roof (or the floor, for an upside down car).
--- HeliCam flies it in the open. Under a roof (like the turns of SpiralTree above each other), or while a wall or
--- tree hides the car, we fly it ourselves: a damped spring pulls it to a free spot around the car, and that spot
--- glides to a new angle instead of jumping, so the picture moves smoothly. A teleport is the last resort.
+-- In an arena we fly it ourselves (HeliCam only when the arena is unknown, in the open with the car in sight):
+-- a damped spring pulls it to a free spot around the car, on the side away from the arena's middle where it can,
+-- so on SpiralTree it watches from outside the spiral, not from above the tree. The spot eases around the car
+-- instead of jumping, so the picture moves smoothly. A teleport is the last resort.
 -- (Vectors are read by their x, y and z only, the tests stand in plain tables for vec3.)
 sumoHeli = {
 	DISTANCE = 25, -- m above or below the car, also the radius around it. Less when there is no room
@@ -169,6 +170,11 @@ sumoHeli = {
 	MAX_ACCEL = 30, -- m/s², caps that pull after a big change of spot
 	SPOT_TIME = 0.6, -- s, the spot around the car takes about this long to glide to a new angle, radius or height
 	CAR_VEL_TIME = 0.4, -- s, the helicopter goes along with the car's smoothed speed: a car rocking back and forth doesn't shake it
+	FLY_OUTSIDE = true, -- fly it ourselves whenever the arena is known, to keep it outside. false: only under a roof or while the car is hidden
+	OUTWARD_MIN = 6, -- m, closer than this to the arena's middle the car has no outside, the spot stays where it is
+	FURTHER = 1.4, -- times the radius, how much further out it tries when the outward spot is blocked, before going lower
+	LOWER = 0.5, -- times the height, how low it goes when the outward spot is blocked
+	TURN_RATE = math.pi / 2, -- rad/s, the most the spot turns around the car, so it eases around the outside instead of crossing over
 	ROT_SMOOTHER = 2.5, -- HeliCam's look-at smoothing while spectating. It aims ahead of the car, so the aim flips when the car reverses
 	DEFAULT_ROT_SMOOTHER = 5, -- HeliCam's own, put back after spectating
 	upsideDownCars = {}, -- by vehicle id, every car that is in a reverse gravity zone
@@ -177,6 +183,7 @@ sumoHeli = {
 	height = nil, -- m, what HeliCam was last told to use
 	angle = 0, -- direction from the car to the helicopter's free spot, and how far away it is
 	radius = 25,
+	spotHeight = nil, -- m, the spot's height above (or below) the car: lower than height when the outward spot is blocked
 	offset = nil, -- where the helicopter is flown to, from the car: glides towards the spot above
 	vel = nil, -- the velocity we last gave the helicopter
 	carVel = nil, -- the car's smoothed velocity
@@ -230,7 +237,7 @@ function sumoHeli.update()
 	local room = castRayStatic(eye, vec3(0, 0, up), sumoHeli.DISTANCE + 2, true) -- up to the roof, or down to the floor
 	local height = math.max(3, math.min(sumoHeli.DISTANCE, room - 1)) * up
 	if below ~= sumoHeli.below or math.abs(height - sumoHeli.height) > 0.5 then -- only on a change, players can adjust it with HeliCam's keys
-		sumoHeli.height = height
+		sumoHeli.height, sumoHeli.spotHeight = height, height
 		HeliCam.setAltitude(height)
 		HeliCam.setRadius(math.max(8, math.min(sumoHeli.DISTANCE, math.abs(height) * 1.2))) -- closer in low arenas, fewer walls in between
 	end
@@ -247,22 +254,67 @@ function sumoHeli.canSee(from, x, y, z)
 	return castRayStatic(from, vec3(dx / distance, dy / distance, dz / distance), distance, true) >= distance
 end
 
--- Picks a spot around the car that sees it now and half a second further on, as close as possible to the wanted angle.
+-- The middle of the arena: of its spawns, or of its goals. nil without an arena.
+function sumoHeli.centre()
+	local arena = mapData.arenaData and mapData.arenaData[currentArena]
+	local points = arena and ((arena.spawnLocations and #arena.spawnLocations > 0) and arena.spawnLocations or arena.goals)
+	if not points or #points == 0 then return end
+	local x, y = 0, 0
+	for _, point in ipairs(points) do x, y = x + point.x, y + point.y end
+	return { x = x / #points, y = y / #points }
+end
+
+function sumoHeli.outward(eye) -- direction from the arena's middle to the car, nil when there is none
+	local centre = sumoHeli.centre()
+	if not centre then return end
+	local dx, dy = eye.x - centre.x, eye.y - centre.y
+	if dx * dx + dy * dy < sumoHeli.OUTWARD_MIN * sumoHeli.OUTWARD_MIN then return end
+	return math.atan2(dy, dx)
+end
+
+function sumoHeli.wrap(angle) -- the same angle between -pi and pi
+	return (angle + math.pi) % (2 * math.pi) - math.pi
+end
+
+-- Picks a spot around the car that sees it now and half a second further on, outside first: in the outer half,
+-- the nearest to straight out, the camera's own side first. Where the turn above blocks it, further out, then lower.
+-- An outer spot that only sees the car now beats the inner half, closer in comes after that, straight above is last.
+-- Returns the angle, the distance and the height of the spot.
 function sumoHeli.findSpot(eye, velocity, height, angle)
 	local radius = math.max(8, math.min(sumoHeli.DISTANCE, math.abs(height) * 1.2))
 	local ahead = vec3(eye.x + velocity.x * 0.5, eye.y + velocity.y * 0.5, eye.z)
-	local fallbackAngle, fallbackRadius
-	for _, distance in ipairs({ radius, radius * 0.6, radius * 0.3 }) do
-		for step = 0, 11 do -- 0, 30, -30, 60, -60, ... degrees away
-			local turned = angle + math.ceil(step / 2) * (step % 2 == 1 and 1 or -1) * math.pi / 6
-			local x, y = math.cos(turned) * distance, math.sin(turned) * distance
-			if sumoHeli.canSee(eye, eye.x + x, eye.y + y, eye.z + height) then
-				if sumoHeli.canSee(ahead, ahead.x + x, ahead.y + y, ahead.z + height) then return turned, distance end
-				fallbackAngle, fallbackRadius = fallbackAngle or turned, fallbackRadius or distance
+	local out = sumoHeli.outward(eye) or angle
+	local side = sumoHeli.wrap(angle - out) < 0 and -1 or 1
+	local further, lower = radius * sumoHeli.FURTHER, height * sumoHeli.LOWER
+	local fallback
+	local function try(turned, distance, h)
+		local x, y = math.cos(turned) * distance, math.sin(turned) * distance
+		if not sumoHeli.canSee(eye, eye.x + x, eye.y + y, eye.z + h) then return end
+		if sumoHeli.canSee(ahead, ahead.x + x, ahead.y + y, ahead.z + h) then return { turned, distance, h } end
+		fallback = fallback or { turned, distance, h }
+	end
+	local function around(steps) -- the angles this many 30 degree steps away from straight out
+		if steps == 0 then return { out } end
+		return { out + side * steps * math.pi / 6, out - side * steps * math.pi / 6 }
+	end
+	local found
+	for steps = 0, 3 do
+		for _, turned in ipairs(around(steps)) do
+			found = try(turned, radius, height) or try(turned, further, height) or try(turned, radius, lower) or try(turned, further, lower)
+			if found then return found[1], found[2], found[3] end
+		end
+	end
+	if fallback then return fallback[1], fallback[2], fallback[3] end
+	for _, part in ipairs({ 1, 0.6, 0.3 }) do
+		for steps = part == 1 and 4 or 0, 6 do
+			for _, turned in ipairs(around(steps)) do
+				found = try(turned, radius * part, height)
+				if found then return found[1], found[2], found[3] end
 			end
 		end
 	end
-	return fallbackAngle or angle, fallbackRadius or 1 -- straight above or below the car is always free
+	if fallback then return fallback[1], fallback[2], fallback[3] end
+	return angle, 1, height -- straight above or below the car is always free
 end
 
 function sumoHeli.ease(from, to, amount) -- from a part of the way to to
@@ -276,9 +328,9 @@ function sumoHeli.jump(eye, velocity)
 	sumoHeli.lastJump = now
 	sumoHeli.blocked = 0
 	local cam = core_camera.getPosition()
-	sumoHeli.angle, sumoHeli.radius = sumoHeli.findSpot(eye, velocity, sumoHeli.height, math.atan2(cam.y - eye.y, cam.x - eye.x))
+	sumoHeli.angle, sumoHeli.radius, sumoHeli.spotHeight = sumoHeli.findSpot(eye, velocity, sumoHeli.height, math.atan2(cam.y - eye.y, cam.x - eye.x))
 	local x, y = math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius
-	HeliCam.teleport(vec3(eye.x + x, eye.y + y, eye.z))
+	HeliCam.teleport(vec3(eye.x + x, eye.y + y, eye.z)) -- at HeliCam's altitude, flying brings it lower when the spot is
 	sumoHeli.offset, sumoHeli.vel = vec3(x, y, sumoHeli.height), vec3(0, 0, 0) -- teleport stops it
 	sumoHeli.lastCam, sumoHeli.camVel = nil, nil
 end
@@ -304,9 +356,9 @@ function sumoHeli.takeOver(eye, cam) -- start flying from where the helicopter i
 	sumoHeli.vel = vec3(vel.x, vel.y, vel.z)
 end
 
--- HeliCam trails a driving car by tens of meters, too far to keep it in sight under a roof. There we fly it ourselves.
+-- HeliCam trails a driving car by tens of meters, too far to keep it in sight under a roof, and doesn't know the outside.
 function sumoHeli.steer(eye, cam, dt)
-	local goal = vec3(math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius, sumoHeli.height)
+	local goal = vec3(math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius, sumoHeli.spotHeight or sumoHeli.height)
 	local offset = sumoHeli.ease(sumoHeli.offset or goal, goal, 1 - math.exp(-dt / sumoHeli.SPOT_TIME))
 	sumoHeli.offset = offset
 	local car, vel, rate = sumoHeli.carVel, sumoHeli.vel or sumoHeli.carVel, sumoHeli.FOLLOW_RATE
@@ -340,11 +392,16 @@ function sumoHeli.tick(dt)
 		if dx * dx + dy * dy + dz * dz > sumoHeli.FAR * sumoHeli.FAR then return sumoHeli.jump(eye, velocity) end
 		local seen = sumoHeli.canSee(eye, cam.x, cam.y, cam.z)
 		sumoHeli.blocked = seen and 0 or sumoHeli.blocked + sumoHeli.UPDATE_INTERVAL
-		if not seen or math.abs(sumoHeli.height) < sumoHeli.DISTANCE then -- hidden, or under a roof
+		if not seen or math.abs(sumoHeli.height) < sumoHeli.DISTANCE or (sumoHeli.FLY_OUTSIDE and sumoHeli.centre()) then -- hidden, under a roof, or in an arena
 			if sumoHeli.assist <= 0 then sumoHeli.takeOver(eye, cam) end
 			sumoHeli.assist = sumoHeli.ASSIST_TIME
 		end
-		if sumoHeli.assist > 0 then sumoHeli.angle, sumoHeli.radius = sumoHeli.findSpot(eye, velocity, sumoHeli.height, sumoHeli.angle) end
+		if sumoHeli.assist > 0 then
+			local angle, radius, height = sumoHeli.findSpot(eye, velocity, sumoHeli.height, sumoHeli.angle)
+			local most = sumoHeli.TURN_RATE * sumoHeli.UPDATE_INTERVAL -- eases around the car, doesn't cross over it
+			sumoHeli.angle = sumoHeli.angle + math.max(-most, math.min(most, sumoHeli.wrap(angle - sumoHeli.angle)))
+			sumoHeli.radius, sumoHeli.spotHeight = radius, height
+		end
 		if sumoHeli.blocked >= sumoHeli.MAX_BLOCKED then return sumoHeli.jump(eye, velocity) end
 	end
 	if sumoHeli.assist > 0 then
