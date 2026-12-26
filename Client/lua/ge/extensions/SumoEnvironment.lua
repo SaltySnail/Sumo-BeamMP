@@ -4,7 +4,8 @@
 -- An arena in arenas.json can change its theme or single values with an optional "environment" object, for example
 --   "environment": {"theme": "night", "fog": 0.01}
 -- Fields: theme (a key of THEMES), time (0 is noon, 0.5 midnight), fog (the level's fogDensity, 0.05 is thick),
--- clouds (0 to 1) and snow (true or false).
+-- clouds (0 to 1) and snow (true or false). Admins set it in the arena editor of the admin menu (SumoAdmin app), which
+-- previews it here and saves it on the server with sumoSaveArenaEnvironment.
 -- Tests: tests/arenaEnvironment_test.lua
 local M = {}
 
@@ -44,13 +45,14 @@ themeOf({"EggBasket", "CrackedEgg", "BunnyBurrow", "ChocolateFactory"}, "spring"
 themeOf({"ThanksGiving"}, "autumn", M.ARENA_THEMES)
 themeOf({"VolcanoClimb"}, "sunset", M.ARENA_THEMES)
 
-local current = nil -- the environment of the arena that is shown, nil when the level has its own
+local current = nil -- the environment that is shown, nil when the level has its own. arena: whose it is, preview: not saved
 local levelEnvironment = nil -- what the level had before the first arena changed it
 local snowObject = nil
+local arenaData = {} -- arenas.json as the server sent it, by arena name
 
 -- The environment for an arena: its theme, with what arenas.json sets for it on top. arenaData is the arena's entry.
-function M.forArena(arena, arenaData)
-	local override = type(arenaData) == "table" and type(arenaData.environment) == "table" and arenaData.environment or {}
+function M.forArena(arena, data)
+	local override = type(data) == "table" and type(data.environment) == "table" and data.environment or {}
 	local theme = M.THEMES[override.theme] and override.theme or M.ARENA_THEMES[arena] or "day"
 	local environment = {theme = theme}
 	for key, value in pairs(M.THEMES[theme]) do environment[key] = value end
@@ -58,6 +60,7 @@ function M.forArena(arena, arenaData)
 		if tonumber(override[key]) then environment[key] = tonumber(override[key]) end
 	end
 	if type(override.snow) == "boolean" then environment.snow = override.snow end
+	environment.arena = arena
 	return environment
 end
 
@@ -112,11 +115,57 @@ function M.reapply()
 	if current.snow then addSnow() else removeSnow() end
 end
 
-function M.applyArena(arena, arenaData)
+function M.apply(environment) -- shows this environment, the level's own comes back with restore
 	if not levelEnvironment then levelEnvironment = readLevelEnvironment() end
-	current = M.forArena(arena, arenaData)
-	log('I', logTag, "Arena " .. tostring(arena) .. " gets the " .. current.theme .. " environment")
+	current = environment
 	M.reapply()
+end
+
+function M.applyArena(arena, data) -- data: the arena's entry of arenas.json, by default the one the server sent
+	if data == nil then data = arenaData[arena] end
+	M.apply(M.forArena(arena, data))
+	log('I', logTag, "Arena " .. tostring(arena) .. " gets the " .. current.theme .. " environment")
+end
+
+function M.setArenaData(data) -- the server sent arenas.json, which may have a new environment for the arena that is shown
+	arenaData = type(data) == "table" and data or {}
+	if current and current.arena and not current.preview then M.applyArena(current.arena) end
+end
+
+-- Remembers what is shown and returns a function that shows it again, for pictures that need another environment.
+function M.keep()
+	local kept = current
+	return function()
+		if kept then M.apply(kept) else M.restore() end
+	end
+end
+
+local function decode(text)
+	local ok, value = pcall(jsonDecode, text)
+	return ok and type(value) == "table" and value or nil
+end
+
+-- The admin menu shows how an environment looks: {theme, time, fog, clouds, snow} as JSON. Not saved, the arena that
+-- is shown keeps it until stopPreview, or until it is removed.
+function M.preview(json)
+	local values = decode(json)
+	if not values then return end
+	local environment = M.forArena(nil, {environment = values})
+	environment.arena = current and current.arena
+	environment.preview = true
+	M.apply(environment)
+end
+
+function M.stopPreview() -- back to the saved environment of the arena that is shown
+	if current and current.arena then M.applyArena(current.arena) elseif current then M.restore() end
+end
+
+-- Saves an arena's environment on the server: what differs from the arena's theme as JSON, or "null" to go back to it.
+function M.save(arena, json)
+	if type(arena) ~= "string" or not arena:match("^[%w_%-]+$") then return end
+	local values = decode(json)
+	if values and next(values) == nil then values = nil end
+	if TriggerServerEvent then TriggerServerEvent("sumoSaveArenaEnvironment", jsonEncode({arena = arena, environment = values or false})) end
 end
 
 function M.restore() -- the arena is gone, back to what the level had

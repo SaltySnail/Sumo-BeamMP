@@ -526,6 +526,7 @@ function onInit()
 	MP.RegisterEvent("onStopServer", "onStopServer")
 	MP.RegisterEvent("sumoSaveArena", "sumoSaveArena")
 	MP.RegisterEvent("sumoSaveObstacles", "sumoSaveObstacles")
+	MP.RegisterEvent("sumoSaveArenaEnvironment", "sumoSaveArenaEnvironment")
 	MP.RegisterEvent("sumoSaveArenaPicture", "sumoSaveArenaPicture")
 	MP.RegisterEvent("requestSumoArenaPicture", "requestSumoArenaPicture")
 	MP.RegisterEvent("requestSumoPictureObstacles", "requestSumoPictureObstacles")
@@ -2407,6 +2408,7 @@ function sumoSaveArena(playerID, data)
 	local arenaName = data.name
 	data.name = nil
 	data.safezoneTime = jsonTable[arenaName] and jsonTable[arenaName].safezoneTime -- set separately, see setSumoSafezoneTime
+	data.environment = jsonTable[arenaName] and jsonTable[arenaName].environment -- set separately, see sumoSaveArenaEnvironment
 	jsonTable[arenaName] = data
 	file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
 	if not file then
@@ -2470,6 +2472,52 @@ function sumoSaveArenaPicture(playerID, data)
 	end
 	print(MP.GetPlayerName(playerID) .. " saved a picture of arena " .. decoded.arena)
 	sendSumoArenaPictures(-1)
+end
+
+-- The weather and time of day of an arena, for the clients' SumoEnvironment.lua: only known fields within their limits,
+-- nil when nothing is left. time: 0 is noon, 0.5 midnight. fog: the level's fogDensity. theme: one of SumoEnvironment's.
+function cleanSumoArenaEnvironment(values)
+	if type(values) ~= "table" then return nil end
+	local clean = {}
+	if type(values.theme) == "string" and values.theme:match("^%a+$") and #values.theme <= 20 then clean.theme = values.theme end
+	local limits = {time = {0, 1}, fog = {0, 0.2}, clouds = {0, 1}}
+	for key, limit in pairs(limits) do
+		local value = tonumber(values[key])
+		if value and value == value then clean[key] = math.max(limit[1], math.min(limit[2], value)) end
+	end
+	if type(values.snow) == "boolean" then clean.snow = values.snow end
+	if next(clean) == nil then return nil end
+	return clean
+end
+
+function sumoSaveArenaEnvironment(playerID, data) -- from the arena editor of the admin menu: {arena, environment}, false to remove it
+	if not canEditSumoArenas(playerID) then return end
+	local decoded = type(data) == "string" and decodeJson(data)
+	if type(decoded) ~= "table" or type(decoded.arena) ~= "string" then return end
+	local arenaName = decoded.arena
+	local contents = readDataFile("arenas.json")
+	local arenas = contents and decodeJson(contents)
+	if not arenas then
+		replySumo(playerID, "Couldn't read arenas.json on the server, nothing saved.", "error")
+		return
+	end
+	if not arenas[arenaName] then
+		replySumo(playerID, "There is no arena called " .. arenaName .. ", save its goals and spawns first.", "error")
+		return
+	end
+	local environment = cleanSumoArenaEnvironment(decoded.environment)
+	arenas[arenaName].environment = environment
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
+	if not file then
+		replySumo(playerID, "Couldn't write arenas.json on the server.", "error")
+		return
+	end
+	file:write(Util.JsonPrettify(Util.JsonEncode(arenas)))
+	file:close()
+	broadcastSumoArenas()
+	print(MP.GetPlayerName(playerID) .. " saved the weather of arena " .. arenaName)
+	replySumo(playerID, environment and ("Saved the weather and time of day of " .. arenaName .. ".")
+		or (arenaName .. " has the weather and time of day of its theme again."))
 end
 
 function setSumoSafezoneTime(playerID, arenaName, value)

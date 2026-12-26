@@ -2130,6 +2130,7 @@ function setSumoArenasData(contents)
 	print("setSumoArenasData called")
 	print(contents)
 	mapData.arenaData = jsonDecode(contents)
+	if SumoEnvironment then SumoEnvironment.setArenaData(mapData.arenaData) end -- a saved environment shows right away
 end
 
 function onSumoSaveArena(name)
@@ -2590,7 +2591,8 @@ local unpackObstaclesFor = nil -- arena whose obstacles get unpacked as soon as 
 local function sendSumoAdminLocalState() -- what only this client knows: arena data, the edited obstacles, new goals and spawns
 	local arenas = {}
 	for name, data in pairs(mapData.arenaData or {}) do
-		table.insert(arenas, {name = name, goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0, safezoneTime = tonumber(data.safezoneTime) or 30})
+		table.insert(arenas, {name = name, goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0, safezoneTime = tonumber(data.safezoneTime) or 30,
+			environment = data.environment, defaultTheme = SumoEnvironment and SumoEnvironment.ARENA_THEMES[name] or "day"})
 	end
 	table.sort(arenas, function(a, b) return a.name:lower() < b.name:lower() end)
 	local myCarModel, myCarConfig = sumoAdminCurrentCar()
@@ -2611,6 +2613,7 @@ local function sendSumoAdminLocalState() -- what only this client knows: arena d
 		myCarModel = myCarModel,
 		myCarConfig = myCarConfig,
 		myClassCar = sumoAdminDrivingClassCar(),
+		environmentThemes = SumoEnvironment and SumoEnvironment.THEMES or {},
 	})
 end
 
