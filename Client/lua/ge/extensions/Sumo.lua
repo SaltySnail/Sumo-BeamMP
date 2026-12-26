@@ -731,8 +731,42 @@ function gravityZones.applyAll()
 	for vehID in pairs(gravityZones.cars) do gravityZones.apply(vehID) end
 end
 
+function gravityZones.useChaseCamera(vehID) -- most cameras can't handle the player's car being upside down
+	local name = core_camera.getActiveCamName(0)
+	if gravityZones.camera or not name or name == "chase" or name == "onboard_hood" or name == "driver" then return end
+	gravityZones.camera = {car = vehID, name = name}
+	core_camera.setByName(0, "chase")
+	core_camera.resetCamera(0)
+end
+
+-- Puts the camera back that useChaseCamera replaced for this car, or for any car without vehID.
+-- gone: the car or the arena disappeared, the player may be spectating or have picked another camera since
+function gravityZones.restoreCamera(vehID, gone)
+	local camera = gravityZones.camera
+	if not camera or (vehID and camera.car ~= vehID) then return end
+	gravityZones.camera = nil
+	if gone and core_camera.getActiveCamName(0) ~= "chase" then
+		if spectatingPlayer ~= "" and ogCamBeforeSpectating == "chase" then ogCamBeforeSpectating = camera.name end
+		return
+	end
+	core_camera.setByName(0, camera.name)
+	core_camera.resetCamera(0)
+end
+
+function gravityZones.leaveReverse(vehID, gone) -- don't ask BeamMP whose car it is, it forgets that once the car is gone
+	if gone then
+		sumoHeli.upsideDownCars[vehID] = nil -- nothing left to fly around
+	else
+		sumoHeli.setUpsideDown(vehID, false)
+	end
+	SumoUpsideDown.leave(vehID)
+	gravityZones.restoreCamera(vehID, gone)
+end
+
 function gravityZones.reset() -- the arena is gone, its triggers may never report that a car left
 	gravityZones.cars, gravityZones.guides = {}, {}
+	sumoHeli.upsideDownCars = {}
+	gravityZones.restoreCamera(nil, true)
 	SumoUpsideDown.clear()
 	core_environment.setGravity(-9.81) -- CastleIslands changes the whole level's gravity
 	be:queueAllObjectLua("obj:setGravity(-9.81)")
@@ -1232,29 +1266,19 @@ function onSumoTrigger(data)
 end
 
 function onReverseGravityTrigger(data) -- also called with "tick" while a car is in the zone
-	sumoHeli.setUpsideDown(data.subjectID, data.event ~= "exit")
+	local vehID, vehicle = data.subjectID, getObjectByID(data.subjectID)
+	-- a car that was deleted or replaced in the zone still leaves it, but is no longer there
+	if data.event == "exit" or not vehicle then gravityZones.leaveReverse(vehID, not vehicle) end
+	if not vehicle then return end
+	if data.event ~= "exit" then sumoHeli.setUpsideDown(vehID, true) end
 	if data.event == "enter" then
-		local vehicle = getObjectByID(data.subjectID)
 		vehicle:queueLuaCommand("obj:setGravity(9.81)")
-		if MPVehicleGE.isOwn(data.subjectID) then
-			ogCamName = core_camera.getActiveCamName(0)
-			if ogCamName ~= "chase" and ogCamName ~= "onboard_hood" and ogCamName ~= "driver" then
-				core_camera.setByName(0,"chase")
-				core_camera.resetCamera(0)
-			end
-			SumoUpsideDown.enter(data.subjectID)
+		if MPVehicleGE.isOwn(vehID) then
+			gravityZones.useChaseCamera(vehID)
+			SumoUpsideDown.enter(vehID)
 		end
 	elseif data.event == "exit" then
-		local vehicle = getObjectByID(data.subjectID)
 		vehicle:queueLuaCommand("obj:setGravity(-9.81)")
-		if MPVehicleGE.isOwn(data.subjectID) then
-			if ogCamName ~= "chase" and ogCamName ~= "onboard_hood" and ogCamName ~= "driver" then
-				core_camera.setByName(0,ogCamName)
-				core_camera.resetCamera(0)
-				ogCamName = ""
-			end
-			SumoUpsideDown.leave(data.subjectID)
-		end
 	end
 end
 
@@ -3388,7 +3412,7 @@ M.onExtensionUnloaded = onExtensionUnloaded
 M.onVehicleSpawned = onSumoCarSpawned
 function M.onVehicleDestroyed(vehID)
 	gravityZones.cars[vehID], gravityZones.guides[vehID] = nil, nil
-	SumoUpsideDown.leave(vehID)
+	gravityZones.leaveReverse(vehID, true)
 	forgetSumoCrownBox(vehID)
 end
 M.onResetGameplay = onResetGameplay
