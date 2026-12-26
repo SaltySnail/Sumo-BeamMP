@@ -2008,15 +2008,15 @@ local function forgetSumoCrownBox(vehID) -- respawned or replaced cars get a new
 	crownHeight.flex[vehID] = nil
 end
 
-function setSumoUnlimitedBoost(enabled) -- debug, for taking pictures: "true" or "false", for every car with the holiday boost (controller/ab3.lua)
+function setSumoUnlimitedBoost(enabled) -- debug, for taking pictures: "true" or "false", for every car with the holiday boost (vehicle/extensions/auto/SumoUnlimitedBoost.lua)
 	M.unlimitedBoost = tostring(enabled) == "true"
-	be:queueAllObjectLua("controller.getControllerSafe('ab3').setUnlimitedBoost(" .. tostring(M.unlimitedBoost) .. ")")
+	be:queueAllObjectLua("if SumoUnlimitedBoost then SumoUnlimitedBoost.setEnabled(" .. tostring(M.unlimitedBoost) .. ") end")
 end
 
 function onSumoCarSpawned(vehID)
 	forgetSumoCrownBox(vehID)
 	local veh = M.unlimitedBoost and be:getObjectByID(vehID)
-	if veh then veh:queueLuaCommand("controller.getControllerSafe('ab3').setUnlimitedBoost(true)") end
+	if veh then veh:queueLuaCommand("if SumoUnlimitedBoost then SumoUnlimitedBoost.setEnabled(true) end") end
 end
 
 function setSumoCrowns(data) -- {enabled = bool, scores = {player name = total score}}
