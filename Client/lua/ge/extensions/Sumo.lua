@@ -728,6 +728,7 @@ local function removeSumoObstacles()
 	obstaclesPrefabActive = false
 	obstaclesArena = nil
 	gravityZones.reset()
+	if SumoEnvironment then SumoEnvironment.restore() end -- the level's own weather and time of day
 	if sumoAdminOnObstaclesRemoved then sumoAdminOnObstaclesRemoved() end
 	be:reloadStaticCollision(true)
 end
@@ -761,6 +762,7 @@ function spawnSumoObstacles(data)
 	print("Spawning prefab: " .. prefabName .. " from " .. file)
 	spawnPrefab(prefabName, file, '0 0 0', '0 0 1', '1 1 1')
 	table.insert(spawnedObstaclePrefabs, prefabName)
+	if SumoEnvironment then SumoEnvironment.applyArena(data.arena, mapData.arenaData and mapData.arenaData[data.arena]) end -- its weather and time of day
 	if core_environment.refreshnightLightsObjects then core_environment.refreshnightLightsObjects() end -- it only looks for them when a level loads
 	obstaclesPrefabActive = true
 	obstaclesArena = data.arena

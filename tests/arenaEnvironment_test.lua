@@ -1,0 +1,165 @@
+-- Tests for the weather and time of day of the arenas, Client/lua/ge/extensions/SumoEnvironment.lua, and how
+-- Client/lua/ge/extensions/Sumo.lua applies it when an arena spawns and puts the level's own back when it's removed.
+-- Run from the repository root with LuaJIT (what the game uses), for example with Neovim:
+--   nvim -l tests/arenaEnvironment_test.lua
+local realPrint = print
+
+-- the game, as far as SumoEnvironment uses it
+local env, objects, hasSnowDatablock
+local function resetGame()
+	env = {time = 0.3, play = true, fog = 0.004, clouds = 0.6}
+	objects = {}
+	hasSnowDatablock = true
+end
+resetGame()
+core_environment = {
+	getTimeOfDay = function() return {time = env.time, play = env.play, dayLength = 1800} end,
+	setTimeOfDay = function(t)
+		if t.time ~= nil then env.time = t.time end
+		if t.play ~= nil then env.play = t.play end
+	end,
+	getFogDensity = function() return env.fog end,
+	setFogDensity = function(fog) env.fog = fog end,
+	getCloudCover = function() return env.clouds end,
+	setCloudCover = function(clouds) env.clouds = clouds end,
+}
+createObject = function(class)
+	local object = {class = class, fields = {}, deleted = false}
+	function object:setField(name, _, value) self.fields[name] = value end
+	function object:registerObject(name) self.name = name end
+	function object:delete() self.deleted = true end
+	table.insert(objects, object)
+	return object
+end
+scenetree = {
+	findObject = function(name) return name == "Snow_menu" and hasSnowDatablock or nil end,
+	MissionCleanup = {addObject = function(_, object) object.inLevel = true end},
+}
+log = function() end
+
+local E = dofile("Client/lua/ge/extensions/SumoEnvironment.lua")
+
+local function snowing() -- the snow objects that are still there
+	local count = 0
+	for _, object in ipairs(objects) do
+		if object.class == "Precipitation" and not object.deleted then
+			assert(object.fields.dataBlock == "Snow_menu", "snow, not rain")
+			assert(object.inLevel and object.name == "sumoArenaSnow", "the snow belongs to the level and has a name")
+			count = count + 1
+		end
+	end
+	return count
+end
+
+-- the arena groups
+for _, name in ipairs({"Christmas", "GingerbreadVillage", "SnowGlobe", "ToyExpress", "IceRink", "YuleLog", "NorthPole",
+	"SpiralTree", "ChristmasWreath", "ChristmasPeak", "ChristmasSleighs", "ChristmasCrater", "ChristmasSnowflake",
+	"ChristmasTree", "ChristmasCanyon"}) do
+	local e = E.forArena(name)
+	assert(e.theme == "christmas" and e.snow and e.fog > 0.005, name .. " has snow and fog")
+end
+for _, name in ipairs({"JackOLantern", "WitchCauldron", "Graveyard", "SpiderWeb", "HauntedBallroom", "BoneSerpent",
+	"MadLab", "CreepyCarnival"}) do
+	local e = E.forArena(name)
+	assert(e.theme == "spooky" and e.time == 0.5 and e.fog > 0.005 and not e.snow, name .. " is a foggy night")
+end
+for _, name in ipairs({"StarCarrier", "ShuttleLaunch", "RingStation", "Shipyard", "MoonBase", "AsteroidBelt"}) do
+	local e = E.forArena(name)
+	assert(e.theme == "night" and e.time == 0.5 and not e.snow, name .. " is at night")
+end
+for _, name in ipairs({"CastleIslands", "Grid", "Platforms", "Star", "SomethingNew"}) do
+	local e = E.forArena(name)
+	assert(e.theme == "day" and (e.time < 0.2 or e.time > 0.8) and e.clouds < 0.5 and not e.snow, name .. " is sunny")
+end
+for theme, values in pairs(E.THEMES) do
+	assert(values.time and values.fog and values.clouds and values.snow ~= nil, theme .. " sets everything, so arenas don't keep the last one's")
+end
+for arena, theme in pairs(E.ARENA_THEMES) do assert(E.THEMES[theme], arena .. " has a theme that exists") end
+
+-- arenas.json can change an arena
+local e = E.forArena("Grid", {goals = {}, environment = {theme = "spooky", fog = 0.03, snow = true}})
+assert(e.theme == "spooky" and e.fog == 0.03 and e.snow == true and e.time == 0.5, "an arena picks a theme and changes values")
+e = E.forArena("Christmas", {environment = {theme = "nope", time = "0.25", snow = "yes"}})
+assert(e.theme == "christmas" and e.time == 0.25 and e.snow == true, "an unknown theme and wrong values are ignored")
+assert(E.forArena("Christmas", {environment = {snow = false}}).snow == false, "snow can be switched off")
+
+-- applying and restoring
+E.applyArena("Christmas")
+assert(env.time == E.THEMES.christmas.time and env.fog == E.THEMES.christmas.fog and env.clouds == 1, "Christmas weather")
+assert(env.play == false, "the time stands still during the round")
+assert(snowing() == 1, "it snows")
+assert(E.getCurrent().theme == "christmas", "the current environment can be read")
+
+E.restore() -- what Sumo.lua does before the next arena spawns
+E.applyArena("Graveyard")
+assert(snowing() == 0, "the snow stops on another arena")
+assert(env.time == 0.5 and env.fog == E.THEMES.spooky.fog, "Graveyard weather")
+
+E.applyArena("MoonBase") -- even without a restore in between
+E.restore()
+assert(env.time == 0.3 and env.play == true and env.fog == 0.004 and env.clouds == 0.6, "the level gets its own environment back, not an arena's")
+assert(E.getCurrent() == nil, "no arena environment after the arena is gone")
+E.restore()
+assert(env.time == 0.3, "restoring twice changes nothing")
+
+-- applying again, for a later lock on the environment
+E.applyArena("SnowGlobe")
+env.time, env.fog = 0.6, 0
+local before = #objects
+E.reapply()
+assert(env.time == E.THEMES.christmas.time and env.fog == E.THEMES.christmas.fog, "reapply puts the arena's environment back")
+assert(#objects == before and snowing() == 1, "reapply doesn't add more snow")
+E.restore()
+env.time = 0.6 -- the player changed it
+E.reapply()
+assert(env.time == 0.6,"reapply does nothing when no arena is shown")
+
+-- a new level
+E.applyArena("Christmas")
+E.onClientEndMission()
+resetGame()
+env.time = 0.9
+E.applyArena("Grid")
+E.restore()
+assert(env.time == 0.9, "the new level's environment is kept, not the old level's")
+
+-- a game without the snow datablock still gets the rest
+resetGame()
+hasSnowDatablock = false
+E.applyArena("Christmas")
+assert(snowing() == 0 and env.fog == E.THEMES.christmas.fog, "no snow, but the fog")
+E.restore()
+
+-- Sumo.lua applies it when obstacles spawn and restores it when they are removed
+local anything = {}
+setmetatable(anything, {
+	__index = function() return anything end, __newindex = function() end, __call = function() return anything end,
+	__concat = function() return "" end,
+})
+local steps = {}
+be = setmetatable({}, {__index = function() return function() end end})
+jsonDecode = function(data) return data end
+writeFile = function() return true end
+spawnPrefab = function() table.insert(steps, "spawn") end
+core_environment = {setGravity = function() end, refreshnightLightsObjects = function() table.insert(steps, "lights") end}
+SumoEnvironment = {
+	applyArena = function(arena, data) table.insert(steps, "apply " .. arena .. " " .. tostring(data and data.marker)) end,
+	restore = function() table.insert(steps, "restore") end,
+}
+extensions = setmetatable({getLoadedExtensionsNames = function() return {} end}, {__index = function() return anything end})
+package.loaded.socket = {gettime = function() return 1000 end}
+setmetatable(_G, {__index = function(_, name)
+	if name == "MPGameNetwork" or name == "TriggerServerEvent" or name == "editor" or name:match("^sumoAdminOn") then return nil end
+	return anything
+end})
+print = function() end
+local S = dofile("Client/lua/ge/extensions/Sumo.lua")
+S.setSumoArenasData({Test = {marker = "data"}})
+S.spawnSumoObstacles({arena = "Test", prefab = '{"class":"TSStatic"}\n'})
+assert(table.concat(steps, ", ") == "restore, spawn, apply Test data, lights",
+	"the old arena's environment goes, the new one comes before the lights are switched, got " .. table.concat(steps, ", "))
+steps = {}
+S.removeSumoObstacles()
+assert(table.concat(steps, ", ") == "restore", "removing the arena restores the level's environment, got " .. table.concat(steps, ", "))
+print = realPrint
+print("arena environment: ok")
