@@ -24,13 +24,13 @@ check(count() == 0, "nothing pushed without the bar")
 M.onKey("next"); check(#calls == 0, "no keys without the bar")
 M.setBarShown(true, false); M.setBarShown(true, false)
 check(count() == 1, "pushed once with the bar shown")
-check(last("sumoPadState").active == false, "keyboard only: no button hints")
+check(last("sumoPadState") == nil, "no glyphs before the controller is used, also when one is plugged in")
 menuOpen = true; M.onMenuActionMapEnabled(true); check(count() == 0, "game menu open")
 menuOpen = false; M.onMenuActionMapEnabled(false); check(count() == 1, "game menu closed again")
 
 -- left and right switch players, down goes back to the free camera only while following somebody
 M.onKey("free"); check(#calls == 0, "already on the free camera")
-check(last("sumoPadState").active == true, "a button press shows the hints")
+check(last("sumoPadState").seconds == M.HINT_SECONDS, "a button press shows the glyphs for a while")
 M.onKey("next"); M.onKey("previous")
 check(calls[1] == "cycle 1" and calls[2] == "cycle -1", "switch players")
 M.setBarShown(true, true); check(count() == 1, "still pushed once while following")
@@ -40,15 +40,9 @@ M.setBarShown(false, false); check(count() == 0, "popped when the bar goes")
 M.setBarShown(false, false); check(count() == 0, "and only once")
 M.onKey("next"); check(#calls == 3, "no keys after the bar went")
 
--- button hints when a controller is plugged in
-M.padUsed = false
-core_input_bindings.devices = { keyboard0 = {}, dinput0 = { "", "Wheel", "c24f046d" } }
-check(M.padStyle() == nil, "a wheel is no controller")
-core_input_bindings.devices.dinput1 = { "", "Wireless Controller", "09cc054c" }
-check(M.padStyle() == "playstation", "a DualShock 4")
-M.setBarShown(true, false); check(last("sumoPadState").active == true, "hints with a controller plugged in")
-core_input_bindings.devices.xinput0 = { "", "Xbox", "02ea045e" }
-check(M.padStyle() == "xbox", "an Xbox controller wins")
+local before = #events
+M.setBarShown(true, false); M.onKey("next"); M.onKey("previous")
+check(#events == before + 2, "every press keeps the glyphs up")
 M.onExtensionUnloaded(); check(count() == 0, "popped on unload")
 
 -- the bindings: only the d-pad, only in the bar's own map

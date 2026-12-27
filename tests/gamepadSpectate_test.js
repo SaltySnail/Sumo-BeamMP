@@ -6,9 +6,12 @@ const vm = require('vm')
 const path = require('path')
 const source = fs.readFileSync(path.join(__dirname, '..', 'Client/ui/modules/apps/SumoStages/app.js'), 'utf8')
 
-const lua = [], handlers = {}
+const lua = [], handlers = {}, listeners = {}, timers = []
 let directive
 vm.runInNewContext(source, {
+  window: { addEventListener: (name, fn) => { listeners[name] = fn }, removeEventListener: (name) => { delete listeners[name] } },
+  setTimeout: (fn, ms) => { const t = { fn, ms, cleared: false }; timers.push(t); return t },
+  clearTimeout: t => { if (t) t.cleared = true },
   angular: { module: () => ({ directive(name, def) { directive = def[def.length - 1]() } }) },
   bngApi: { engineLua: cmd => lua.push(cmd) }
 })
@@ -29,11 +32,30 @@ assert.strictEqual(lua.at(-1), bar('true, true'), 'following Ann')
 state({ active: true, target: 'Bob', alive: ['Ann', 'Bob'] })
 assert.strictEqual(padCalls().length, 3, 'following somebody else changes nothing')
 
-// the hints show while a controller is plugged in
+// the glyphs show for a while after a d-pad press, and go with the mouse or a key
 assert.strictEqual(scope.pad.active, false)
-handlers.sumoPadState({}, { active: true, style: 'xbox' })
+handlers.sumoPadState({}, { seconds: 8 })
 assert.strictEqual(scope.pad.active, true)
-assert.ok(/class="ss-pad-hint" ng-if="pad.active"/.test(source))
+assert.strictEqual(timers.length, 1)
+assert.strictEqual(timers[0].ms, 8000)
+handlers.sumoPadState({}, { seconds: 8 })
+assert.strictEqual(timers.filter(t => !t.cleared).length, 1, 'a new press starts the timer again')
+timers.find(t => !t.cleared).fn()
+assert.strictEqual(scope.pad.active, false, 'gone after the time')
+handlers.sumoPadState({}, { seconds: 8 })
+listeners.mousemove()
+assert.strictEqual(scope.pad.active, false, 'gone when the mouse moves')
+handlers.sumoPadState({}, { seconds: 8 })
+listeners.keydown()
+assert.strictEqual(scope.pad.active, false, 'gone with a key')
+const before = timers.length
+listeners.mousemove()
+assert.strictEqual(timers.length, before)
+// small glyphs next to the buttons, no row of their own; the side ones keep their space
+assert.ok(!/ss-pad-hint|ss-pad-key/.test(source), 'no hint row')
+assert.strictEqual((source.match(/<svg class="ss-dpad/g) || []).length, 3, 'left, right and down')
+assert.strictEqual((source.match(/ng-class="\{'ss-dpad-off': !pad.active\}"/g) || []).length, 2)
+assert.ok(/<button class="ss-button" ng-if="spectator.target" ng-click="freeCam\(\)"><svg class="ss-dpad" ng-if="pad.active"/.test(source))
 
 // the arena vote takes the d-pad for its own cards
 state({ active: false }, { name: 'arenaVote', options: ['A', 'B'] })
@@ -42,4 +64,5 @@ assert.ok(lua.includes('extensions.Sumo.setSelectorShown(true)'))
 state({ active: true, target: '' })
 handlers.$destroy()
 assert.strictEqual(padCalls().at(-1), bar('false, false'), 'gone with the app')
+assert.deepStrictEqual(Object.keys(listeners), [], 'listeners removed')
 console.log('gamepadSpectate: all tests passed')

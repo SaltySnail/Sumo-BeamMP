@@ -70,10 +70,11 @@ angular.module('beamng.apps')
         .ss-switch:after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left 0.15s; }
         .ss-toggle.on .ss-switch { background:#f5a623; }
         .ss-toggle.on .ss-switch:after { left:21px; }
-        .ss-pad-hint { display:flex; justify-content:center; gap:16px; margin-top:8px; font-size:12px; opacity:0.8; }
-        .ss-pad-hint span { white-space:nowrap; }
-        .ss-pad-key { display:inline-block; min-width:20px; height:20px; line-height:20px; padding:0 4px; margin-right:4px; border-radius:4px;
-          background:rgba(255,255,255,0.9); color:#111; font-weight:900; font-size:11px; text-align:center; }
+        .ss-dpad { width:12px; height:12px; color:#fff; vertical-align:-1px; flex:0 0 auto; }
+        .ss-dpad .ss-dpad-cross { opacity:0.3; }
+        .ss-dpad-side { width:14px; height:14px; margin:0 8px; opacity:0.85; }
+        .ss-dpad-off { visibility:hidden; } /* keeps its space, the arrows don't move when it shows */
+        .ss-button .ss-dpad { margin-right:6px; }
       </style>
 
       <!-- Arena vote -->
@@ -146,22 +147,20 @@ angular.module('beamng.apps')
       <div ng-if="view === 'spectator'" class="ss-spectator" ng-class="{'ss-dead': spectator.eliminated}">
         <div class="ss-kicker"><span ng-if="spectator.arena">{{spectator.arena}} · </span>{{spectator.eliminated ? 'Eliminated · spectating' : 'Round in progress · spectating'}}</div>
         <div class="ss-spec-row">
+          <svg class="ss-dpad ss-dpad-side" ng-class="{'ss-dpad-off': !pad.active}" viewBox="0 0 14 14"><path class="ss-dpad-cross" fill="currentColor" d="M5 0h4v5h5v4H9v5H5V9H0V5h5z"/><rect fill="currentColor" x="0" y="5" width="5" height="4"/></svg>
           <button class="ss-arrow" ng-click="cycle(-1)">&#x276E;</button>
           <div class="ss-spec-name">{{spectator.target || 'Free camera'}}</div>
           <button class="ss-arrow" ng-click="cycle(1)">&#x276F;</button>
+          <svg class="ss-dpad ss-dpad-side" ng-class="{'ss-dpad-off': !pad.active}" viewBox="0 0 14 14"><path class="ss-dpad-cross" fill="currentColor" d="M5 0h4v5h5v4H9v5H5V9H0V5h5z"/><rect fill="currentColor" x="9" y="5" width="5" height="4"/></svg>
         </div>
         <div class="ss-spec-foot">
           <span>{{spectator.aliveCount}} of {{spectator.total}} alive</span>
-          <button class="ss-button" ng-if="spectator.target" ng-click="freeCam()">Free camera</button>
+          <button class="ss-button" ng-if="spectator.target" ng-click="freeCam()"><svg class="ss-dpad" ng-if="pad.active" viewBox="0 0 14 14"><path class="ss-dpad-cross" fill="currentColor" d="M5 0h4v5h5v4H9v5H5V9H0V5h5z"/><rect fill="currentColor" x="5" y="9" width="4" height="5"/></svg>Free camera</button>
           <span ng-if="!spectator.inRound && spectator.pickToJoin">Pick a car before the next round to join</span>
           <div class="ss-toggle" ng-if="!spectator.inRound && !spectator.pickToJoin" ng-class="{on: spectator.joinNextRound}" ng-click="toggleJoinNextRound()">
             <span>Join next round</span>
             <div class="ss-switch"></div>
           </div>
-        </div>
-        <div class="ss-pad-hint" ng-if="pad.active">
-          <span><span class="ss-pad-key">&#x25C0;</span><span class="ss-pad-key">&#x25B6;</span>Switch player</span>
-          <span ng-if="spectator.target"><span class="ss-pad-key">&#x25BC;</span>Free camera</span>
         </div>
       </div>
     </div>
@@ -177,7 +176,8 @@ angular.module('beamng.apps')
       scope.carPictures = {};
       scope.hover = null;
       scope.focusIndex = 0; // option highlighted with the d-pad, 0 until one is pressed
-      scope.pad = {active: false}; // a controller is plugged in: the spectator bar shows its d-pad buttons
+      scope.pad = {active: false}; // the controller is in use: small d-pad glyphs on the spectator bar's buttons
+      let padTimer = null;
       let padBar = null; // what SumoGamepad was last told: 'off', 'free' or 'following'
 
       function asArray(value) {
@@ -336,11 +336,27 @@ angular.module('beamng.apps')
         scope.$evalAsync(function () { onSelectorKey(key); });
       });
 
+      // The glyphs show for a few seconds after a d-pad press (SumoGamepad sends 'sumoPadState' {seconds}), and go
+      // right away when the mouse moves or a key is pressed
+      function setPadActive(active, seconds) {
+        if (padTimer) clearTimeout(padTimer);
+        padTimer = null;
+        if (active) padTimer = setTimeout(() => setPadActive(false), seconds * 1000);
+        if (scope.pad.active !== active) scope.$evalAsync(function () { scope.pad = {active: active}; });
+      }
+      function onOtherInput() { if (scope.pad.active || padTimer) setPadActive(false); }
+
       scope.$on('sumoPadState', function (event, data) {
-        scope.$evalAsync(function () { scope.pad = {active: !!(data && data.active)}; });
+        const seconds = Number(data && data.seconds) || 0;
+        setPadActive(seconds > 0, seconds);
       });
+      const page = typeof window !== 'undefined' ? window : null;
+      const OTHER_INPUT = ['mousemove', 'mousedown', 'keydown'];
+      if (page) OTHER_INPUT.forEach(name => page.addEventListener(name, onOtherInput));
 
       scope.$on('$destroy', function () {
+        if (padTimer) clearTimeout(padTimer);
+        if (page) OTHER_INPUT.forEach(name => page.removeEventListener(name, onOtherInput));
         bngApi.engineLua('if extensions.SumoGamepad then extensions.SumoGamepad.setBarShown(false, false) end');
         setSelectorShown(false);
       });
