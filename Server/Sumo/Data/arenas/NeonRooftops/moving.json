@@ -4,12 +4,12 @@
    "type": "slide",
    "model": "sumo_nr_bridge",
    "position": [
-    -111.3,
+    -110.5,
     248.35,
     439.0
    ],
    "heading": 0,
-   "travel": 9.2,
+   "travel": 7.6,
    "wait": 4.5,
    "move": 6.0,
    "phase": 0,
@@ -63,15 +63,15 @@
    "warn": 1.4,
    "out": 1.9,
    "hold": 0.8,
-   "back": 3.6
+   "back": 5.5
   },
   {
    "type": "swing",
    "model": "sumo_nr_cooler",
    "position": [
-    -90.029,
-    255.725,
-    451.24
+    -90.8517,
+    256.2,
+    451.3215
    ],
    "heading": 330,
    "angle": 48,
@@ -124,12 +124,12 @@
   {
    "type": "slide",
    "position": [
-    -111.3,
+    -110.5,
     248.35,
     447.0
    ],
    "heading": 0,
-   "travel": 9.2,
+   "travel": 7.6,
    "wait": 4.5,
    "move": 6.0,
    "phase": 0,
@@ -139,8 +139,8 @@
   {
    "type": "turntable",
    "position": [
-    -86.6515,
-    219.025,
+    -88.73,
+    220.225,
     442.7
    ],
    "startAngle": 0,

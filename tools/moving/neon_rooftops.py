@@ -19,7 +19,7 @@ Five moving parts:
     helipad   (turntable)  flush in the roof of SW, carries cars around
     billboard (punch)      waits on its dock off SE's inner edge, sounds the alarm, winds up and sweeps across the roof towards its open far edge
     cooler    (swing)      hangs from the crane, 0.4 m above the bridge, and knocks cars off its open sides
-The jump: a ramp at the edge of the middle roof throws a car off towards SW, over 10.5 m of nothing. Gravity is -4 in there, so it floats
+The jump: a ramp at the edge of the middle roof throws a car off towards SW, over 10.5 m of nothing. Gravity is -6 in there, so it floats
 across along the hoops of light. Too slow and it falls out of the arena. The dry way is over NW, or down the gondola and over S.
 What only looks: the koi, a halo of glyphs, flying cars, searchlights, a radar, fans, a drone, the city in its clouds.
 """
@@ -80,19 +80,23 @@ ROOFS = {
     "SW": hexagon(polar(RING, 210), 1.0, 4.0, "asphalt", "cyan"),
 }
 ROADS = [("N", "NE", 330), ("NE", "SE", 270), ("SE", "S", 210), ("S", "SW", 150), ("SW", "NW", 90), ("NW", "N", 30), ("C", "NE", 30), ("C", "NW", 150)]
+GUSSETS = {"NE": ((150, 210), (210, 270)), "NW": ((270, 330), (330, 30))}  # corners between two roads, by the edges that meet there
+MOUTH = 2.5  # m that the floor goes on there
 PAD, PAD_R = ROOFS["SW"]["center"], 7.0
 SLIDE_Y, LIFT_Y = 17.75, -17.75  # the middles of the gaps between the middle and N, and S
 BRIDGE = (7.5, 10.5 - 2 * DOCK)
-STOP = 4.6  # x of the bridge's middle at its two stops
+STOP = 3.8  # x of the bridge's middle at its two stops
 CAB = (8.0, 10.5 - 2 * DOCK)  # the gondola
+CAB_DEEP = 4.45  # its way up and more, so no car gets its nose under it, and 45 cm below the lower roof while up: no joint there
 RAM_FACE = 150  # the edge of SE that the billboard waits off
 RAM_HEADING = 330
 RAM_W, RAM_TRAVEL = 7.0, 13.0
+DOCK_X = -3.4  # its posts, m behind its front while it waits
 BUSY = {("C", 210), ("SW", 30), ("C", 90), ("C", 270), ("N", 270), ("S", 90), ("SE", 150)}  # faces of towers that parts move along: nothing sticks out there
 JUMP, JUMP_SIDE = 210, -3.8  # which way the jump goes, and how far beside the middle of the edge
 EDGE = 14.0  # m from the middle to the edge it leaves from; SW begins at 24.5
 KICK = dict(long=4.5, over=0.5, high=0.55, flat=4.4, slope=1.2)  # the ramp
-LOW = -4.0  # m/s2, gravity in the jump
+LOW = -6.0  # m/s2, gravity in the jump
 CRANE_AT, HANG, SWING, BEAT = 330, 12.0, 48, 6.4  # the way of the bridge it hangs over, m from its pivot to its bottom, degrees, s
 RAM = tuple(Vector((*ROOFS["SE"]["center"], 0)) + u(RAM_FACE) * 10.35)[:2]  # its front, while it waits
 
@@ -112,6 +116,35 @@ def outline(name):
                 out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
         pts = [p for i, p in enumerate(out) if hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]) > 1e-4]
     return pts
+
+
+def floor_outline(name):
+    """The roof with a level triangle more at the corners where two roads leave close to each other: a car that cuts the corner
+    has floor under it, up to where the roads are 5.5 m apart. The roads lie over its sides"""
+    out = []
+    for p in outline(name):
+        for a, b in GUSSETS.get(name, ()):
+            if all(abs(u(q).x * p[0] + u(q).y * p[1] - ROOFS[name]["planes"][q]) < 1e-5 for q in (a, b)):
+                k, along_a, along_b = Vector((*p, 0)), u(a + 90), u(b + 90)
+                p0, p1 = k - along_a * 2.27, k + along_b * 2.27
+                out += [tuple(q.xy) for q in (p0, p0 + u(a) * MOUTH, p1 + u(b) * MOUTH, p1)]
+                break
+        else:
+            out.append(p)
+    return out
+
+
+def level(name, a):
+    """m that a road goes on level beyond that edge of a roof"""
+    return MOUTH + 0.4 if any(a % 360 in pair for pair in GUSSETS.get(name, ())) else 1.0
+
+
+def slope(a_name, b_name, a):
+    """The middle of the slope of a road (x, y, height), and m that the slope is long"""
+    p, q = (Vector(e) for e in link(a_name, b_name, a))
+    long, l0, l1 = (q.xy - p.xy).length, level(a_name, a), level(b_name, a + 180)
+    at_ = p.lerp(q, (l0 + long - l1) / 2 / long)
+    return Vector((at_.x, at_.y, (p.z + q.z) / 2)), long - l0 - l1, q.z - p.z
 
 
 def span(name, a, side):
@@ -288,9 +321,9 @@ def kicker(v, s):
     # where it comes down
     z1 = ROOFS["SW"]["z"]
     for q in (-1, 1):
-        for a_, b_ in (((25.3, q * 1.9), (27.0, q * 1.9)),):
+        for a_, b_ in (((25.3, q * 1.9), (27.6, q * 1.9)),):
             paint(v, [jump(a_[0], a_[1] - 0.15), jump(b_[0], b_[1] - 0.15), jump(b_[0], b_[1] + 0.15), jump(a_[0], a_[1] + 0.15)], z1, "green")
-    neon.arrow(c, v, *jump(26.1), z1, JUMP, 1.6)
+    neon.arrow(c, v, *jump(26.8), z1, JUMP, 1.6)
 
 
 def roofs():
@@ -301,23 +334,25 @@ def roofs():
             holed(v, o, *PAD, PAD_R + GAP, z, 1.2, (m[roof["floor"]], m["dark"], m["cyan"]))
             holed(s, o, *PAD, PAD_R + GAP, z, roof["deep"], (m[roof["floor"]], None, None))
         else:
-            neon.deck(c, v, None, o, z, 1.2, roof["floor"], ribs=False)
+            neon.deck(c, v, None, floor_outline(name), z, 1.2, roof["floor"], ribs=False)
+            if name in GUSSETS:
+                looks.plate(s, floor_outline(name), z, 1.2, m[roof["floor"]])
             looks.plate(s, o, z, roof["deep"], m[roof["floor"]])
     for a_name, b_name, a in ROADS:
         p, q = link(a_name, b_name, a)
-        neon.road(c, v, s, p, q, WIDE, "tile" if a_name != "C" else "asphalt")
+        neon.road(c, v, s, p, q, WIDE, "tile" if a_name != "C" else "asphalt", ends=(level(a_name, a), level(b_name, a + 180)))
         for name, at, way in ((a_name, p, a), (b_name, q, a + 180)):  # arrows onto every bridge
             n = u(way)
             inward, size = (1.5, 1.5) if name == "SW" else (2.6, 1.8)  # there the helipad begins
             neon.arrow(c, v, at[0] - n.x * inward, at[1] - n.y * inward, at[2], way, size)
     kicker(v, s)
     # the crane: stripes across the bridge that its load passes over, they lie on the slope
-    p, q = (Vector(e) for e in link("N", "NE", CRANE_AT))
-    tilt = atan2((q.z - p.z) / 0.8, (q - p).length - 2)  # of the straight part of road()
-    turn = T((p + q) / 2 + Vector((0, 0, neon.LAP))) @ R(d(CRANE_AT), 4, "Z") @ R(-tilt, 4, "Y")
+    at_, run, rise = slope("N", "NE", CRANE_AT)
+    tilt = atan2(rise / 0.8, run)  # of the straight part of road()
+    turn = T(at_ + Vector((0, 0, neon.LAP))) @ R(d(CRANE_AT), 4, "Z") @ R(-tilt, 4, "Y")
     for e in (-1, 1):
-        looks.plate(v, rect(*sorted((e * 2.6, e * 1.9)), -WIDE / 2 + 0.45, WIDE / 2 - 0.45), 0.012, 0.05, m["hazard"], uv=3.0, matrix=turn)
-        looks.plate(v, rect(*sorted((e * 1.65, e * 1.5)), -WIDE / 2 + 0.45, WIDE / 2 - 0.45), 0.012, 0.05, m["red"], matrix=turn)
+        looks.plate(v, rect(*sorted((e * 2.0, e * 1.35)), -WIDE / 2 + 0.45, WIDE / 2 - 0.45), 0.012, 0.05, m["hazard"], uv=3.0, matrix=turn)
+        looks.plate(v, rect(*sorted((e * 1.12, e * 0.98)), -WIDE / 2 + 0.45, WIDE / 2 - 0.45), 0.012, 0.05, m["red"], matrix=turn)
     looks.letters(v, "LOOK UP", 0.8, 0.02, m["red"], turn @ T((0, 0, 0.012)) @ R(d(90), 4, "Z") @ FLAT)
     # the gondola: amber marks where it stops, arrows onto it
     for y, z, way in ((-12.5, 4.0, -90), (-23.0, 0.0, 90)):
@@ -332,8 +367,8 @@ def roofs():
     for y, way in ((12.5, 90), (23.0, -90)):
         q = 1 if way > 0 else -1
         for x in (-STOP, STOP):
-            for e in (-1, 1):
-                paint(v, rect(x + e * BRIDGE[0] / 2 - 0.2, x + e * BRIDGE[0] / 2 + 0.2, *sorted((y - q * 0.4, y - q * 2.4))), 4.0, "amber")
+            edge = x + (BRIDGE[0] / 2 if x > 0 else -BRIDGE[0] / 2)
+            paint(v, rect(edge - 0.2, edge + 0.2, *sorted((y - q * 0.4, y - q * 2.4))), 4.0, "amber")
             neon.arrow(c, v, x, y - q * 2.4, 4.0, way, 1.4)
     write(v, "SKY BRIDGE", 0.9, 0, 6.4, 4.0, 0, "amber")
     write(v, "SKY BRIDGE", 0.9, 0, 28.6, 4.0, 180, "amber")
@@ -366,7 +401,7 @@ def towers():
         v.loft([[(*p, h) for p in o] for h in (top, STREET)], m["facade"], uv=16.0)
         far.loft([[(*p, h) for p in o] for h in (top, STREET)], m["facade"], uv=16.0)
         wider = looks.inset(o, -0.3)
-        for h in (top - 6.0, top - 15.0, top - 24.0):  # ledges, below what moves beside the towers
+        for h in (top - 8.5, top - 16.0, top - 24.0):  # ledges, below what moves beside the towers
             v.loft([[(*p, q) for p in wider] for q in (h - 0.6, h)], m["dark"])
         v.loft([[(*p, top - 0.45) for p in looks.inset(o, -0.02)], [(*p, top - 0.3) for p in looks.inset(o, -0.02)]], m[roof["crown"]])
         for p in o:  # lines of light down the corners
@@ -449,8 +484,8 @@ CLUTTER = []  # what stands off the edges: (roof, edge, kind)
 
 
 def crane_pivot():
-    p, q = (Vector(e) for e in link("N", "NE", CRANE_AT))
-    return (p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2 + 0.4 + 0.34 + HANG  # 0.34: the bridge rises under its long side
+    at_, run, rise = slope("N", "NE", CRANE_AT)
+    return at_.x, at_.y, at_.z + 0.42 + abs(rise) / 0.8 / run * 2.2 + HANG  # the bridge rises under its long side
 
 
 def out_of(name, a, far):
@@ -522,15 +557,16 @@ def clutter():
         rbox(v, (x, LIFT_Y, 10.25), (1.0, 3.2, 0.6), m["dark"], r=0.08)
     # the dock of the billboard, off the inner edge of SE
     turn = T((*RAM, 2.0)) @ R(d(RAM_HEADING), 4, "Z")
-    for e in (-1, 1):
-        rbox(v, (-1.0, e * (RAM_W / 2 + 0.75), (STREET - 2.0 + 5.2) / 2), (0.6, 0.6, 5.2 - STREET + 2.0), m["dark"], r=0.06, matrix=turn)
-        s.box((-1.0, e * (RAM_W / 2 + 0.75), (-10 + 5.2) / 2), (0.6, 0.6, 15.2), m["dark"], matrix=turn)
+    for e in (-1, 1):  # posts and beam 3 m from the edge: what the billboard drags along on its way back falls
+        rbox(v, (DOCK_X, e * (RAM_W / 2 + 0.75), (STREET - 2.0 + 5.2) / 2), (0.6, 0.6, 5.2 - STREET + 2.0), m["dark"], r=0.06, matrix=turn)
+        s.box((DOCK_X, e * (RAM_W / 2 + 0.75), (-10 + 5.2) / 2), (0.6, 0.6, 15.2), m["dark"], matrix=turn)
         for h in (0.5, 1.5, 2.5, 3.5):
-            v.box((-1.0, e * (RAM_W / 2 + 0.75), h), (0.68, 0.68, 0.3), m["red"] if h % 2 > 1 else m["hazard"], matrix=turn)
-    rbox(v, (-1.0, 0, 5.4), (0.9, RAM_W + 2.4, 0.6), m["dark"], r=0.08, matrix=turn)
-    v.box((-0.53, 0, 5.4), (0.04, RAM_W + 1.6, 0.16), m["red"], matrix=turn)
-    looks.plate(v, rect(-3.4, -0.3, -RAM_W / 2 - 0.4, RAM_W / 2 + 0.4), -0.6, 0.5, m["dark"], matrix=turn)  # the shelf under it, out of reach
-    v.tube([(-2.0, 0, -0.9), (-0.6, 0, -4.5)], 0.25, m["steel"], n=6, matrix=turn)
+            v.box((DOCK_X, e * (RAM_W / 2 + 0.75), h), (0.68, 0.68, 0.3), m["red"] if h % 2 > 1 else m["hazard"], matrix=turn)
+        v.tube([(DOCK_X, e * 2.2, 5.5), (-1.0, e * 2.2, 5.0)], 0.12, m["steel"], n=6, matrix=turn)  # magnets that hold it, over its top
+        v.lathe([(0.3, 4.5), (0.5, 4.65), (0.5, 4.95), (0.2, 5.1)], m["dark"], n=12, matrix=turn @ T((-0.8, e * 2.2, 0)))
+        v.lathe([(0.42, 4.42), (0.42, 4.48)], m["violet"], n=12, matrix=turn @ T((-0.8, e * 2.2, 0)))
+    rbox(v, (DOCK_X, 0, 5.4), (0.9, RAM_W + 2.4, 0.6), m["dark"], r=0.08, matrix=turn)
+    v.box((DOCK_X + 0.47, 0, 5.4), (0.04, RAM_W + 1.6, 0.16), m["red"], matrix=turn)
     # tanks, dishes, antennas and coolers on brackets, all at least 3 m off an edge
     for name, a, kind in (("NE", 90, "tank"), ("NE", 30, "antenna"), ("NW", 150, "tank"), ("NW", 90, "dish"), ("N", 150, "antenna"), ("N", 30, "dish"),
                           ("S", 270, "tank"), ("S", 330, "cooler"), ("SE", 270, "dish"), ("SE", 30, "cooler"), ("SW", 210, "tank"), ("SW", 270, "cooler")):
@@ -619,7 +655,7 @@ def zone():
     v = Mesh()
     turn = R(d(JUMP), 4, "Z") @ T((0, JUMP_SIDE, 0))
     for i, s_ in enumerate((16.0, 18.4, 20.8, 23.2)):
-        z, w, h = arc(9.5, s_) + 1.0, 3.3, 2.3
+        z, w, h = arc(11, s_) + 1.0, 3.3, 2.3
         ring = [(s_, y, z + q) for y, q in looks.rounded((2 * w, 2 * h), 1.0, 3)]
         v.tube(ring + ring[:1], 0.1, m["violet" if i % 2 else "cyan"], n=6, matrix=turn)
         inner = [(s_, y, z + q) for y, q in looks.rounded((2 * w - 0.7, 2 * h - 0.7), 0.8, 3)]
@@ -635,6 +671,15 @@ def zone():
             r = 1.0 + 2.0 * (h + 5.6) / 16.6
             looks.annulus(v, r, r + 0.12, h, h + 0.08, m["violet"], n=24, matrix=turn @ T((s_, 0, 0)))
     v.tube([(13.6, 0, -6.6), (24.9, 0, -6.6)], 0.22, m["steel"], n=6, matrix=turn)  # the beam they sit on, between the towers
+    at_, run, _ = slope("N", "NE", CRANE_AT)  # red light over both ends of the bridge that the crane swings across
+    for (x, y, z), way in zip(link("N", "NE", CRANE_AT), (CRANE_AT, CRANE_AT + 180)):
+        turn = T((x, y, z + 4.4)) @ R(d(way - 90), 4, "Z")
+        v.box((0, 0.1, 0), (6.4, 0.06, 1.3), m["holo_red"], matrix=turn)
+        for h in (-0.75, 0.75):
+            v.tube([(-3.3, 0.1, h), (3.3, 0.1, h)], 0.07, m["red"], n=6, matrix=turn)
+        looks.letters(v, "CRANE", 0.85, 0.06, m["red"], turn)
+        for e in (-2.75, 2.75):  # an arrow down to what swings there
+            v.loft([[(e + a_, b_, h) for a_, h in ((-0.4, 0.35), (0.0, -0.4), (0.4, 0.35))] for b_ in (-0.03, 0.04)], m["red"], matrix=turn)
     c.static(A + "Zone", v)
 
 
@@ -660,7 +705,8 @@ def bridge():
 
 def gondola():
     v, s = Mesh(), Mesh()
-    neon.ride(c, v, s, CAB, 1.6, cell=2.4)
+    looks.plate(v, rect(-CAB[0] / 2, CAB[0] / 2, -CAB[1] / 2, CAB[1] / 2), 0, CAB_DEEP, m["ride"], m["dark"], trim=m["amber"], width=0.45, band=0.35, uv=5.0)
+    block(s, (0, 0, -CAB_DEEP / 2), (*CAB, CAB_DEEP), (3, 4, 2), m["ride"])
     x, y = CAB[0] / 2, CAB[1] / 2
     for i in range(2):
         neon.arrow(c, v, -1.6, -1.0 + 2.0 * i, 0, 90, 1.5, "amber")
@@ -676,9 +722,16 @@ def gondola():
         block(s, (q * 4.27, 0, 0.0), (0.8, 3.2, 2.6), (1, 2, 2), m["orange"])
         for e in (-1, 1):  # buckets, brushes: it cleans windows
             v.box((q * (x + 0.25), e * (y - 1.3), -0.9), (0.5, 1.6, 1.0), m["teal"])
-    v.loft([[(px * f, py * f, z) for px, py in looks.rounded((CAB[0] - 0.8, CAB[1] - 1.2), 1.4)] for f, z in ((0.75, -2.4), (1.0, -1.62))], m["steel"])
+    # its body: a wall for the lower roof while it is up. 1 cm proud, there is only DOCK to the towers
     for q in (-1, 1):
-        v.box((0, q * (y - 0.03), -0.9), (CAB[0] - 1.2, 0.06, 0.25), m["amber"])
+        for h, high, mat in ((-0.9, 0.16, "amber"), (-3.75, 0.7, "hazard")):
+            v.box((0, q * (y - 0.01), h), (CAB[0] - 0.5, 0.04, high), m[mat], uv=3.0)
+        for e in (-1, 1):
+            v.box((e * (x - 0.3), q * (y - 0.01), -2.25), (0.3, 0.04, 2.1), m["steel"])
+        looks.letters(v, "WAIT", 1.7, 0.03, m["amber"], T((0, q * (y - 0.005), -2.25)) @ R(d(0 if q < 0 else 180), 4, "Z"))
+        for e in (-3.6, -1.9, 1.9, 3.6):
+            v.box((q * (x + 0.03), e, -2.5), (0.1, 0.25, 3.2), m["steel"])
+        v.box((q * (x + 0.02), 0, -3.4), (0.08, CAB[1] - 1.0, 0.2), m["amber"])
     c.prop("sumo_nr_gondola", "Window cleaner's gondola", v, s, ground="asphalt", friction=0.9)
 
 
@@ -749,6 +802,7 @@ def cooler():
     z = -HANG + high / 2
     v.tube([(-2.2, 0, 0), (2.2, 0, 0)], 0.22, m["chrome"], n=10)
     v.box((0, 0, 0), (0.7, 0.7, 0.7), m["orange"])
+    v.lathe([(0.3, z + high / 2 - 0.05), (0.3, z + high / 2 + 0.2), (0.45, z + high / 2 + 0.25), (0.45, z + high / 2 + 0.7), (0.2, z + high / 2 + 0.95)], [m["dark"], m["dark"], m["red"], m["red"], m["dark"], m["red"]], n=14)  # its light
     for q in (-1, 1):
         for e in (-1, 1):
             v.tube([(q * 0.3, 0, 0), (q * (long / 2 - 0.25), e * (wide / 2 - 0.2), z + high / 2)], 0.08, m["steel"], n=5)
@@ -933,7 +987,7 @@ def arena():
     for x, y, z in ((0, 8, 4), (0, -8, 4), (-8, 36, 4), (8, 36, 4), (*ne["center"], 3), (nw["center"][0] - 3, nw["center"][1] + 4, 2.5), (nw["center"][0] + 2, nw["center"][1] - 5, 2.5),
                     (*(Vector((*RAM, 0)) + u(RAM_HEADING) * 16).xy, 2), (-7, -36, 0), (7, -36, 0), (PAD[0] - 9.5, PAD[1], 1)):
         a.goal(x, y, z)
-    for x, y in ((-9.5, 5), (-9.5, -5), (9.5, 5), (9.5, -5)):
+    for x, y in ((-9.5, 5), (-6.5, -8.5), (9.5, 5), (9.5, -5)):
         a.spawn(x, y, 0 if x < 0 else 180, 4)
     for x in (-11, 11):
         a.spawn(x, 32, 0 if x < 0 else 180, 4)
@@ -958,7 +1012,7 @@ def arena():
 
 def moving():
     w = kit.world
-    beat = dict(wait=3.6, warn=1.4, out=1.9, hold=0.8, back=3.6)
+    beat = dict(wait=3.6, warn=1.4, out=1.9, hold=0.8, back=5.5)
     print(f"billboard: {(RAM_TRAVEL + 0.4) / 2 * pi / beat['out']:.1f} m/s, back {RAM_TRAVEL / 2 * pi / beat['back']:.1f} m/s, every {sum(beat.values()):g} s")
     move, wait = 6.0, 4.5
     print(f"bridge: {STOP * pi / move:.1f} m/s, {STOP * (pi / move) ** 2:.2f} m/s2; gondola {4.0 / 2 * pi / 4.5:.2f} m/s")
@@ -969,7 +1023,7 @@ def moving():
         dict(type="punch", model="sumo_nr_billboard", position=w(*RAM, 2.0), heading=RAM_HEADING, travel=RAM_TRAVEL, windup=0.4, phase=1.0, warnSound="alarm", hitSound="whoosh", reach=5, **beat),
         dict(type="swing", model="sumo_nr_cooler", position=w(*crane_pivot()), heading=CRANE_AT, angle=SWING, period=BEAT, phase=0, reach=13)]
     print(f"cooler: {d(SWING) * 2 * pi / BEAT * (HANG - 1):.1f} m/s")
-    for speed in (6, 7, 8, 10, 12, 14, 16):
+    for speed in (7, 8, 9, 10, 12, 14, 15, 16):
         far, top, t_, down = flight(speed)
         print(f"jump at {speed} m/s: {far:.1f} m far, {EDGE + KICK['over'] + far:.1f} m from the middle (SW is 24.5 to 44.5), {top:.1f} m above C, {t_:.1f} s, lands at {down:.1f} m/s down")
     d_ = kit.decor
@@ -977,7 +1031,7 @@ def moving():
     parts.append(d_(A + "Halo", type="turntable", position=w(0, 0, 4.0 + 6.6), startAngle=0, speedStart=-0.2, speedEnd=-0.2, speedUpTime=60))
     parts.append(d_(A + "Ray", type="turntable", position=w(0, 0, 4.0), startAngle=0, speedStart=-0.3, speedEnd=-0.3, speedUpTime=60))
     parts.append(d_(A + "Marker", type="slide", position=w(-STOP, SLIDE_Y, 4.0 + 8.0), heading=0, travel=2 * STOP, wait=wait, move=move, phase=0))
-    beacon = Vector((*RAM, 0)) - u(RAM_HEADING) * 1.0
+    beacon = Vector((*RAM, 0)) - u(RAM_HEADING) * -DOCK_X
     parts.append(d_(A + "Beacon", type="turntable", position=w(beacon.x, beacon.y, 2.0 + 5.7), startAngle=0, speedStart=1.5, speedEnd=1.5, speedUpTime=60))
     for i, (x, y, z) in enumerate(FANS):
         parts.append(d_(A + "Fan", type="turntable", position=w(x, y, z), startAngle=40 * i, speedStart=1.5, speedEnd=1.5, speedUpTime=60))

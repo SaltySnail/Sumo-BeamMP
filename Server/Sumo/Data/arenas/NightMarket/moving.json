@@ -76,12 +76,12 @@
    "from": -44,
    "to": 0,
    "windup": 5,
+   "phase": 0,
    "wait": 3.6,
    "warn": 1.5,
    "out": 2.7,
    "hold": 0.8,
    "back": 3.0,
-   "phase": 0,
    "warnSound": "alarm",
    "hitSound": "gong",
    "reach": 24,
@@ -97,6 +97,27 @@
      437.6
     ]
    }
+  },
+  {
+   "position": [
+    -106.7,
+    230.6,
+    444.6
+   ],
+   "type": "punch",
+   "heading": 0,
+   "pitch": -90,
+   "travel": 6.25,
+   "windup": 0.4,
+   "phase": 0,
+   "warnSound": "bell",
+   "warn": 0.8,
+   "out": 0.9,
+   "back": 2.2,
+   "wait": 2.8,
+   "hold": 4.9,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_Warning.dae"
   },
   {
    "position": [

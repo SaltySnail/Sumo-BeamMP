@@ -6,7 +6,7 @@ local function read(name)
 	file:close()
 	return text
 end
-local NEON = {"MechBay", "NightMarket", "HoverStation"}
+local NEON = {"MechBay", "NightMarket", "HoverStation", "NeonArcade", "NeonRooftops"}
 local arenas = vim.json.decode(read("Server/Sumo/Data/arenas.json"))
 local names = vim.json.decode(read("tools/arenaNames/names.json"))
 
