@@ -1,0 +1,92 @@
+-- Moving arena parts, the optional Data/arenas/<arena>/moving.json. Every client simulates its own copy of the parts at the
+-- time of this server's clock (lua/ge/extensions/SumoMovers.lua of the client), the server only sends what there is and when
+-- it starts. The parts are props that BeamMP must not know about: one that arrives here as a player's car means that the
+-- client can't hide them any more, see broken.
+-- Pure Lua apart from the clock, so it can be tested standalone, see tests/moversServer_test.lua.
+-- BeamMP loads every top-level .lua file of the plugin into one state, so Sumo.lua uses the global below.
+
+SumoMovers = {}
+
+SumoMovers.MAX_PARTS = 8
+SumoMovers.start = nil -- time on our clock at which the parts of this round start moving
+SumoMovers.roundParts = nil -- of the arena that is being played
+SumoMovers.broken = false -- until the server restarts: arenas with moving parts are skipped and get no parts
+
+-- lowest and highest value of every number a part needs
+local FIELDS = {
+	arm = {startAngle = {-360, 360}, speedStart = {0.01, 1.5}, speedEnd = {0.01, 1.5}, speedUpTime = {1, 3600}},
+	lift = {travel = {0.1, 20}, wait = {0, 60}, move = {1, 60}, phase = {0, 3600}},
+}
+
+local function isNumber(value, low, high)
+	return type(value) == "number" and value >= (low or -1e5) and value <= (high or 1e5) -- NaN is neither
+end
+
+-- decoded: the contents of moving.json. Returns the parts with only the fields we know, or nil and what is wrong with it.
+function SumoMovers.check(decoded)
+	local list = type(decoded) == "table" and decoded.parts
+	if type(list) ~= "table" or #list == 0 then return nil, "it has no list of parts" end
+	if #list > SumoMovers.MAX_PARTS then return nil, "it has more than " .. SumoMovers.MAX_PARTS .. " parts" end
+	local parts = {}
+	for i, part in ipairs(list) do
+		local fields = type(part) == "table" and FIELDS[part.type]
+		if not fields then return nil, "part " .. i .. " has an unknown type" end
+		local p = part.position
+		if type(p) ~= "table" or not (isNumber(p[1]) and isNumber(p[2]) and isNumber(p[3])) then
+			return nil, "part " .. i .. " has no valid position"
+		end
+		local clean = {type = part.type, position = {p[1], p[2], p[3]}}
+		for name, limits in pairs(fields) do
+			if not isNumber(part[name], limits[1], limits[2]) then
+				return nil, string.format("%s of part %d has to be a number from %g to %g", name, i, limits[1], limits[2])
+			end
+			clean[name] = part[name]
+		end
+		table.insert(parts, clean)
+	end
+	return parts
+end
+
+-- What goes along with the obstacles of an arena. running: whether this arena is the one being played.
+function SumoMovers.message(parts, running)
+	if not parts or SumoMovers.broken then return nil end
+	return {parts = parts, start = running and SumoMovers.start or nil}
+end
+
+local ARM_REACH, ARM_HEIGHT = 18 + 4, 4 -- m, the arm's length plus a car
+
+function SumoMovers.newRound(parts) -- of the arena that will be played, or nil
+	SumoMovers.start, SumoMovers.roundParts = nil, parts
+end
+
+-- Whether the arm can be pushing something at this position: a wreck that moves there isn't driven by anyone
+function SumoMovers.canPush(position)
+	for _, part in ipairs(SumoMovers.roundParts or {}) do
+		local x, y, z = position.x - part.position[1], position.y - part.position[2], position.z - part.position[3]
+		if part.type == "arm" and x * x + y * y < ARM_REACH ^ 2 and math.abs(z) < ARM_HEIGHT then return true end
+	end
+	return false
+end
+
+function SumoMovers.isPart(spawnData) -- the text BeamMP gives to onVehicleSpawn
+	return tostring(spawnData):find('"jbm"%s*:%s*"sumo_arm"') ~= nil or tostring(spawnData):find('"jbm"%s*:%s*"sumo_lift"') ~= nil
+end
+
+local clock
+function SumoMovers.now()
+	clock = clock or MP.CreateTimer()
+	return clock:GetCurrent()
+end
+
+-- The clients show GO at the end of the round's tick that begins at time 0. Called at every tick: the one before
+-- that sends the start a second ahead, so it is there in time.
+function SumoMovers.tick(time)
+	if time ~= -1 or not SumoMovers.roundParts then return end
+	SumoMovers.start = SumoMovers.now() + 1
+	MP.TriggerClientEvent(-1, "sumoMoversStart", string.format("%.4f", SumoMovers.start))
+end
+
+function sumoMoverPing(playerID, data) -- how a client finds out the time of our clock
+	if type(data) ~= "string" or #data > 32 or not tonumber(data) then return end
+	MP.TriggerClientEvent(playerID, "sumoMoverPong", data .. ";" .. string.format("%.6f", SumoMovers.now()))
+end

@@ -1,0 +1,63 @@
+-- The server side of the moving arena parts. Run from the repository root with Neovim: nvim -l tests/moversServer_test.lua
+local sent, time = {}, 50
+MP = {
+	CreateTimer = function() return {GetCurrent = function() return time end} end,
+	TriggerClientEvent = function(...) table.insert(sent, {...}) end,
+}
+dofile("Server/Sumo/SumoMovers.lua")
+local function good()
+	return {parts = {
+		{type = "arm", position = {1, 2, 3}, startAngle = -90, speedStart = 0.3, speedEnd = 0.55, speedUpTime = 240, note = "ignored"},
+		{type = "lift", position = {1, 2, 3}, travel = 4, wait = 3, move = 4, phase = 7},
+	}}
+end
+local parts = assert(SumoMovers.check(good()))
+assert(#parts == 2 and parts[1].speedEnd == 0.55 and parts[1].note == nil and parts[2].phase == 7)
+
+local function refused(change, why)
+	local data = good()
+	data = change(data) or data
+	local result, reason = SumoMovers.check(data)
+	assert(result == nil and type(reason) == "string", why)
+end
+refused(function() return "text" end, "not a table")
+refused(function(d) d.parts = nil end, "no parts")
+refused(function(d) d.parts = {} end, "empty")
+refused(function(d) d.parts[1].type = "at" end, "unknown type")
+refused(function(d) d.parts[1].type = nil end, "no type")
+refused(function(d) d.parts[1] = 5 end, "part is a number")
+refused(function(d) d.parts[2].position = nil end, "no position")
+refused(function(d) d.parts[2].position = {1, "2", 3} end, "position is text")
+refused(function(d) d.parts[2].position = {1, 2} end, "position without height")
+refused(function(d) d.parts[2].move = 0 end, "would divide by zero")
+refused(function(d) d.parts[1].speedUpTime = 0 end, "would divide by zero")
+refused(function(d) d.parts[1].speedEnd = 0 / 0 end, "not a number")
+refused(function(d) d.parts[1].speedEnd = nil end, "missing field")
+refused(function(d) for _ = 1, 7 do table.insert(d.parts, d.parts[2]) end end, "9 parts")
+assert(SumoMovers.check(nil) == nil)
+
+for time = -10, 5 do SumoMovers.tick(time) end
+assert(#sent == 0, "an arena without parts sends nothing")
+SumoMovers.newRound(parts)
+for time = -10, 5 do SumoMovers.tick(time) end
+assert(#sent == 1 and sent[1][1] == -1 and sent[1][2] == "sumoMoversStart" and tonumber(sent[1][3]) == 51)
+assert(SumoMovers.message(parts, true).start == 51)
+assert(SumoMovers.message(parts, false).start == nil and SumoMovers.message(parts, false).parts == parts)
+assert(SumoMovers.message(nil, true) == nil, "an arena without parts")
+
+sent = {}
+sumoMoverPing(3, "1234.5")
+assert(sent[1][1] == 3 and sent[1][3] == "1234.5;50.000000")
+for _, bad in ipairs({"", "abc", ("1"):rep(40), 5}) do sumoMoverPing(3, bad) end
+assert(#sent == 1)
+
+assert(SumoMovers.isPart('{"jbm":"sumo_arm","vcf":{}}') and SumoMovers.isPart('0:{"jbm": "sumo_lift"}'))
+assert(not SumoMovers.isPart('{"jbm":"covet","vcf":{}}') and not SumoMovers.isPart(nil))
+SumoMovers.newRound(parts)
+assert(SumoMovers.start == nil, "the next round has not started yet")
+assert(SumoMovers.canPush({x = 21, y = 2, z = 4}) and not SumoMovers.canPush({x = 24, y = 2, z = 4}) and not SumoMovers.canPush({x = 1, y = 2, z = -15}))
+SumoMovers.newRound(nil)
+assert(not SumoMovers.canPush({x = 1, y = 2, z = 3}))
+SumoMovers.broken = true
+assert(SumoMovers.message(parts, true) == nil)
+print("moversServer_test: ok")

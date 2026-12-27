@@ -1,0 +1,156 @@
+-- The moving parts of an arena (Data/arenas/<arena>/moving.json on the server): keeps the shared clock, and spawns and removes
+-- the parts together with the obstacles. Every client has its own copies, lua/vehicle/extensions/sumoMover.lua puts them where
+-- they belong at the server's time. BeamMP must not know about them, or they would become a player's cars.
+-- Called by spawnSumoObstacles and removeSumoObstacles in Sumo.lua. Tests: tests/movers_test.lua
+local M = {}
+local path = require("sumoMoverPath")
+local socket = require("socket")
+
+local logTag = "SumoMovers"
+local PING_FAST, PING_SLOW, FAST_TIME = 0.5, 5, 10 -- s between pings, and how long the fast ones last
+local SAMPLES = 20
+local MODELS = {arm = "sumo_arm", lift = "sumo_lift"}
+local CAR_ROOM = 3 -- m between the arm and the middle of a car before the arm becomes solid
+
+local spawned = {} -- vehicle id -> part
+local start = nil -- server time at which the parts start moving, nil while they stand still
+local offset, samples = nil, {} -- server time minus ours
+local pingTimer, shownFor = 0, 0
+local hiding, hiddenID = false, nil -- while one of our parts spawns
+
+-- BeamMP announces every new vehicle with an "Os" packet. Only the one of our own part is dropped.
+local function hideFromBeamMP()
+	if not MPGameNetwork or MPGameNetwork.sumoMoversWrapped then return end
+	local send = MPGameNetwork.send
+	MPGameNetwork.send = function(data, ...)
+		if SumoMovers and SumoMovers.isHiding() and tostring(data):sub(1, 2) == "Os" then return end
+		return send(data, ...)
+	end
+	MPGameNetwork.sumoMoversWrapped = true
+end
+
+function M.isHiding() return hiding end
+function M.isPart(gameVehicleID) return spawned[gameVehicleID] ~= nil end
+
+local function serverTime() return offset and socket.gettime() + offset end
+
+local function tell(id, code)
+	local veh = getObjectByID(id)
+	if veh then veh:queueLuaCommand("if sumoMover then " .. code .. " end") end
+end
+
+local function tellAll()
+	for id in pairs(spawned) do
+		if offset then tell(id, string.format("sumoMover.setClock(%.6f)", offset)) end
+		tell(id, start and string.format("sumoMover.setStart(%.6f)", start) or "sumoMover.setStart()")
+	end
+end
+
+function M.clear()
+	for _, veh in ipairs(getAllVehicles()) do -- by model, so nothing stays behind when this extension was reloaded
+		local model = veh:getJBeamFilename()
+		if model == MODELS.arm or model == MODELS.lift then veh:delete() end
+	end
+	spawned, start = {}, nil
+end
+
+local function spawnPart(part)
+	local now = serverTime()
+	local state = path.at(part, now and start and now - start)
+	local position, angle = vec3(part.position[1], part.position[2], part.position[3]), math.pi
+	if part.type == "arm" then angle = state else position.z = position.z + state end
+	local model = MODELS[part.type]
+	local setGameCamera = commands.setGameCamera
+	hiding, hiddenID = true, nil
+	commands.setGameCamera = function() end -- BeamMP leaves the free camera for every new vehicle
+	local ok, err = pcall(core_vehicles.spawnNewVehicle, model, {config = "vehicles/" .. model .. "/base.pc", pos = position,
+		rot = quat(0, 0, math.sin(angle / 2), math.cos(angle / 2)), cling = false, autoEnterVehicle = false})
+	commands.setGameCamera = setGameCamera
+	hiding = false
+	local veh = hiddenID and getObjectByID(hiddenID) -- BeamMP's version of spawnNewVehicle returns nothing
+	if not ok or not veh then
+		log("E", logTag, "Could not spawn " .. model .. ": " .. tostring(err))
+		return
+	end
+	spawned[hiddenID] = part
+	veh.playerUsable = false
+	veh:queueLuaCommand("extensions.load('sumoMover') sumoMover.setup(" .. serialize(part) .. ")")
+end
+
+-- movers: {parts = {...}, start = server time or nil}, or nil for an arena without moving parts
+function M.show(movers)
+	M.clear()
+	if type(movers) ~= "table" or type(movers.parts) ~= "table" then return end
+	hideFromBeamMP()
+	start = tonumber(movers.start)
+	for _, part in ipairs(movers.parts) do
+		if MODELS[part.type] then spawnPart(part) end
+	end
+	pingTimer, shownFor = PING_FAST, 0
+	tellAll()
+end
+
+local function sumoMoversStart(data)
+	start = tonumber(data)
+	tellAll()
+end
+
+local function sumoMoverPong(data)
+	local sent, server = tostring(data):match("^([^;]+);([^;]+)$")
+	sent, server = tonumber(sent), tonumber(server)
+	if not sent or not server then return end
+	local now = socket.gettime()
+	table.insert(samples, {trip = now - sent, offset = server + (now - sent) / 2 - now})
+	if #samples > SAMPLES then table.remove(samples, 1) end
+	local best = samples[1] -- the quickest answer says the most about the server's clock
+	for _, sample in ipairs(samples) do
+		if sample.trip < best.trip then best = sample end
+	end
+	if offset == best.offset then return end
+	offset = best.offset
+	tellAll()
+end
+
+-- An arm that is in its place wants its collision back. Not while a car is in it, that would launch the car.
+function M.wantsSolid(id, angle)
+	local part = spawned[id]
+	if not part then return end
+	for _, veh in ipairs(getAllVehicles()) do
+		if not M.isPart(veh:getID()) then
+			local p = veh:getPosition()
+			local x, y, z = p.x - part.position[1], p.y - part.position[2], p.z - part.position[3]
+			local radius = math.sqrt(x * x + y * y)
+			if math.abs(z) < CAR_ROOM + 1 and radius < path.ARM_TO + CAR_ROOM then
+				local bend = path.bend(math.max(path.ARM_FROM, math.min(path.ARM_TO, radius)))
+				if math.abs(path.turn(angle + bend, math.atan2(y, x))) * radius < CAR_ROOM then return end
+			end
+		end
+	end
+	tell(id, "sumoMover.setSolid()")
+end
+
+function M.onUpdate(dt)
+	if not next(spawned) then return end
+	shownFor, pingTimer = shownFor + dt, pingTimer + dt
+	if pingTimer < (shownFor < FAST_TIME and PING_FAST or PING_SLOW) then return end
+	pingTimer = 0
+	if TriggerServerEvent then TriggerServerEvent("sumoMoverPing", string.format("%.6f", socket.gettime())) end
+end
+
+function M.onVehicleSpawned(id) if hiding then hiddenID = id end end
+
+function M.onVehicleDestroyed(id) spawned[id] = nil end
+
+function M.onClientEndMission() -- left the server, the next one has another clock
+	spawned, start, offset, samples = {}, nil, nil, {}
+end
+
+if AddEventHandler then
+	AddEventHandler("sumoMoversStart", sumoMoversStart)
+	AddEventHandler("sumoMoverPong", sumoMoverPong)
+end
+
+M.sumoMoversStart = sumoMoversStart
+M.sumoMoverPong = sumoMoverPong
+
+return M
