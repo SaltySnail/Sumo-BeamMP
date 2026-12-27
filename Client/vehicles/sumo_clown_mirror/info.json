@@ -1,0 +1,7 @@
+{
+ "Name": "Tilting mirror floor",
+ "Brand": "Sumo",
+ "Type": "Prop",
+ "default_pc": "base",
+ "isAuxiliary": true
+}
