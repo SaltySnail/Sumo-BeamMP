@@ -97,7 +97,7 @@ def wrecking_yard():
             platform(s * 45, y)
         for y in (-5, 5):
             platform(s * 35, y)
-        a.put("s_containers_40_beamng", 0, s * 33.4, turn=90)
+        block(0, s * 33.4, 0, (12.2, 2.5, 2.6))
 
     beam = AXIS_UP + HUB + 0.35  # its underside
     for x, y, heading, half, _ in HAMMERS:
