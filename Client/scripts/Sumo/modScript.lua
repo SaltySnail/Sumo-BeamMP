@@ -4,6 +4,8 @@ load('SumoUpsideDown') -- used by Sumo
 setExtensionUnloadMode('SumoUpsideDown', 'manual')
 load('SumoEnvironment') -- used by Sumo
 setExtensionUnloadMode('SumoEnvironment', 'manual')
+load('SumoMovers') -- used by Sumo
+setExtensionUnloadMode('SumoMovers', 'manual')
 load('Sumo')
 setExtensionUnloadMode('Sumo', 'manual')
 load('SumoPictures')

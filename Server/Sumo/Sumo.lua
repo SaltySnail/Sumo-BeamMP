@@ -256,7 +256,7 @@ end
 local function getEnabledArenaNames()
 	local enabled = {}
 	for _, name in pairs(arenaNames) do
-		if not disabledArenas[name] then table.insert(enabled, name) end
+		if not disabledArenas[name] and not (SumoMovers.broken and readDataFile("arenas/" .. name .. "/moving.json")) then table.insert(enabled, name) end
 	end
 	if #enabled == 0 then
 		for _, name in pairs(arenaNames) do table.insert(enabled, name) end
@@ -418,6 +418,15 @@ local function readSumoObstacles(arenaName)
 	return contents
 end
 
+-- The moving parts of an arena, nil when it has none. A file with a mistake is the same as no parts, plus a line in the log.
+local function readSumoMovers(arenaName)
+	local contents = isValidArenaName(arenaName) and readDataFile("arenas/" .. arenaName .. "/moving.json")
+	if not contents then return nil end
+	local parts, problem = SumoMovers.check(decodeJson(contents))
+	if not parts then print("moving.json of arena " .. arenaName .. " is not used: " .. problem) end
+	return parts
+end
+
 -- eventName is spawnSumoObstacles (always spawn) or updateSumoObstacles (only respawn on clients showing that arena)
 function sendSumoObstacles(playerID, arenaName, eventName, editorName)
 	local contents = readSumoObstacles(arenaName)
@@ -425,7 +434,8 @@ function sendSumoObstacles(playerID, arenaName, eventName, editorName)
 		print("No obstacles found for arena " .. tostring(arenaName) .. " at " .. sumoObstaclesPath(tostring(arenaName)))
 		return
 	end
-	MP.TriggerClientEvent(playerID, eventName or "spawnSumoObstacles", Util.JsonEncode({arena = arenaName, prefab = contents, editor = editorName or ""}))
+	MP.TriggerClientEvent(playerID, eventName or "spawnSumoObstacles", Util.JsonEncode({arena = arenaName, prefab = contents, editor = editorName or "",
+		movers = SumoMovers.message(readSumoMovers(arenaName), gameState.gameRunning and arenaName == arena)}))
 end
 
 local function cleanSafezoneTime(value) -- whole seconds within the limits, or nil when it isn't a number
@@ -558,6 +568,7 @@ function onInit()
 	MP.RegisterEvent("unmarkSumoVehicleToExplode", "unmarkSumoVehicleToExplode")
 	MP.RegisterEvent("onSumoPlayerExplode", "onSumoPlayerExplode")
 	MP.RegisterEvent("sumoWitness", "sumoWitness")
+	MP.RegisterEvent("sumoMoverPing", "sumoMoverPing")
 	MP.RegisterEvent("onConsoleInput", "onSumoConsoleInput")
 	MP.RegisterEvent("onPlayerFirstAuth", "onPlayerFirstAuth")
 	MP.RegisterEvent("onPlayerAuth", "onPlayerAuth")
@@ -1117,6 +1128,7 @@ function sumoGameSetup()
 	gameState.safezoneEndAlarm = safezoneEndAlarm
 
 	startSumoReferee()
+	SumoMovers.newRound(readSumoMovers(arena))
 	sendSumoObstacles(-1, arena)
 	updateSumoClients()
 	spawnSumoGoal()
@@ -1548,6 +1560,7 @@ function sumoGameRunningLoop()
 	elseif gameState.time == 0 then
 		sumoGameStarting()
 	end
+	SumoMovers.tick(gameState.time)
 
 	if gameState.time < -3 and gameState.time > -10 then
 		local possibleSpawns = {}
@@ -1817,6 +1830,17 @@ end
 --called whenever a player spawns a vehicle.
 function onVehicleSpawn(playerID, vehID, data)
 	print('onVehicleSpawn called')
+	if SumoMovers.isPart(data) then -- a client could not hide it from BeamMP, probably because of a BeamMP update
+		if not SumoMovers.broken then
+			SumoMovers.broken = true
+			print("A moving arena part arrived as a car of " .. tostring(MP.GetPlayerName(playerID)) .. ": arenas with moving parts are off until the server restarts")
+			for ID in pairs(MP.GetPlayers()) do
+				if isSumoAdmin(ID) then replySumo(ID, "This BeamMP version can't handle moving arena parts, those arenas are off until the server restarts.", "error") end
+			end
+			if gameState.gameRunning and not gameState.gameEnding and readSumoMovers(arena) then sumoGameEnd("manual") end
+		end
+		return 1
+	end
 	if (not randomVehicles and gameState and gameState.gameRunning) 
 		or (randomVehicles and gameState and gameState.gameRunning and gameState.time and gameState.randomVehicleStartWaitTime 
 		and gameState.time > (gameState.randomVehicleStartWaitTime + 20)) then -- 20 seconds to allow slower PC's to spawn a car
@@ -2002,7 +2026,9 @@ function sumoRefereeTick(clientID)
 				end
 			end
 			if player.dead then
-				if SumoReferee.isDrivingWhileDead(state) then
+				if position and SumoMovers.canPush(position) then
+					state.deadDriving = 0
+				elseif SumoReferee.isDrivingWhileDead(state) then
 					refereeLog(name, "dead driving", "keeps driving after dying")
 					if refereeMode == "enforce" then MP.RemoveVehicle(playerID, state.vehID) end
 				end

@@ -819,6 +819,7 @@ local function removeSumoObstacles()
 	obstaclesPrefabActive = false
 	obstaclesArena = nil
 	gravityZones.reset()
+	if SumoMovers then SumoMovers.clear() end
 	if SumoEnvironment then SumoEnvironment.restore() end -- the level's own weather and time of day
 	if sumoAdminOnObstaclesRemoved then sumoAdminOnObstaclesRemoved() end
 	be:reloadStaticCollision(true)
@@ -858,6 +859,7 @@ function spawnSumoObstacles(data)
 	obstaclesPrefabActive = true
 	obstaclesArena = data.arena
 	be:reloadStaticCollision(true)
+	if SumoMovers then SumoMovers.show(data.movers) end -- its moving parts
 	if sumoAdminOnObstaclesSpawned then sumoAdminOnObstaclesSpawned(data.arena) end
 end
 

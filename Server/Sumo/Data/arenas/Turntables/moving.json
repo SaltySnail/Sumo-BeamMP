@@ -1,0 +1,6 @@
+{ "parts": [
+  {"type": "turntable", "model": "sumo_disc_ccw", "position": [-87.7, 230.6, 435.0], "startAngle": 0, "speedStart": 0.2, "speedEnd": 0.38, "speedUpTime": 240},
+  {"type": "turntable", "model": "sumo_disc_cw", "position": [-106.7, 249.6, 435.0], "startAngle": 0, "speedStart": -0.2, "speedEnd": -0.38, "speedUpTime": 240},
+  {"type": "turntable", "model": "sumo_disc_ccw", "position": [-125.7, 230.6, 435.0], "startAngle": 0, "speedStart": 0.2, "speedEnd": 0.38, "speedUpTime": 240},
+  {"type": "turntable", "model": "sumo_disc_cw", "position": [-106.7, 211.6, 435.0], "startAngle": 0, "speedStart": -0.2, "speedEnd": -0.38, "speedUpTime": 240}
+] }

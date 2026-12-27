@@ -1,0 +1,135 @@
+-- The client side of the moving arena parts, with a fake game around it. Run from the repository root with Neovim:
+-- nvim -l tests/movers_test.lua
+package.path = "Client/lua/common/?.lua;" .. package.path
+local now = 100
+package.loaded.socket = {gettime = function() return now end}
+local vehicles, nextID, packets, pings, camera = {}, 10, {}, 0, 0
+local function newVehicle(model, x, y, z)
+	nextID = nextID + 1
+	local id = nextID
+	local veh = {told = {}, model = model}
+	function veh:getID() return id end
+	function veh:getJBeamFilename() return model end
+	function veh:getPosition() return {x = x, y = y, z = z} end
+	function veh:queueLuaCommand(code) table.insert(self.told, code) end
+	function veh:delete() vehicles[id] = nil SumoMovers.onVehicleDestroyed(id) end
+	vehicles[id] = veh
+	return id, veh
+end
+getObjectByID = function(id) return vehicles[id] end
+getAllVehicles = function()
+	local list = {}
+	for _, veh in pairs(vehicles) do table.insert(list, veh) end
+	return list
+end
+vec3 = function(x, y, z) return {x = x, y = y, z = z} end
+quat = function(...) return {...} end
+serialize = vim.inspect
+log = function(_, _, text) error(text) end
+commands = {setGameCamera = function() camera = camera + 1 end}
+MPGameNetwork = {send = function(data) table.insert(packets, data) end}
+TriggerServerEvent = function(name) assert(name == "sumoMoverPing") pings = pings + 1 end
+local options
+core_vehicles = {spawnNewVehicle = function(model, opt) -- like BeamMP: announces it, leaves the free camera, returns nothing
+	options = opt
+	local id = newVehicle(model, opt.pos.x, opt.pos.y, opt.pos.z)
+	SumoMovers.onVehicleSpawned(id)
+	MPGameNetwork.send("Os:0:" .. model)
+	MPGameNetwork.send("Zp:position")
+	commands.setGameCamera()
+end}
+SumoMovers = dofile("Client/lua/ge/extensions/SumoMovers.lua")
+local parts = {
+	{type = "arm", position = {0, 0, 435}, startAngle = -90, speedStart = 0.3, speedEnd = 0.55, speedUpTime = 240},
+	{type = "lift", position = {-25, 5, 435}, travel = 4, wait = 3, move = 4, phase = 0},
+	{type = "lift", position = {25, -5, 435}, travel = 4, wait = 3, move = 4, phase = 7},
+}
+local function count(model)
+	local n = 0
+	for _, veh in pairs(vehicles) do if veh.model == model then n = n + 1 end end
+	return n
+end
+local function find(model) for id, veh in pairs(vehicles) do if veh.model == model then return id, veh end end end
+local function wasTold(veh, code) return table.concat(veh.told, "\n"):find(code, 1, true) ~= nil end
+
+local car = newVehicle("covet", 40, 40, 435)
+SumoMovers.onVehicleSpawned(car)
+assert(not SumoMovers.isPart(car))
+SumoMovers.show(nil)
+SumoMovers.onUpdate(60)
+assert(pings == 0 and count("covet") == 1, "an arena without parts")
+
+SumoMovers.show({parts = parts})
+SumoMovers.show({parts = parts})
+assert(count("sumo_arm") == 1 and count("sumo_lift") == 2 and count("covet") == 1, "one set, also after two messages")
+assert(#packets == 6 and packets[1] == "Zp:position", "only the announcement of our own parts is dropped")
+MPGameNetwork.send("Os:0:covet")
+assert(packets[7] == "Os:0:covet", "other cars are still announced")
+assert(camera == 0, "spectators keep their camera")
+commands.setGameCamera()
+assert(camera == 1, "and the function works again")
+assert(options.pos.z == 439, "the second lift starts at the top")
+local armID, arm = find("sumo_arm")
+assert(SumoMovers.isPart(armID) and arm.playerUsable == false)
+
+SumoMovers.onUpdate(0.01)
+assert(pings == 1, "asks for the time right away")
+for _ = 1, 20 do SumoMovers.onUpdate(0.5) end
+assert(pings >= 20 and pings <= 21)
+local fast = pings
+for _ = 1, 20 do SumoMovers.onUpdate(0.5) end
+assert(pings == fast + 2, "slower after 10 s")
+
+now = 100.3 -- the quickest answer counts: 300 ms, then 20 ms, then 200 ms
+SumoMovers.sumoMoverPong("100.0;500.150")
+now = 110.02
+SumoMovers.sumoMoverPong("110.0;510.110")
+now = 120.2
+SumoMovers.sumoMoverPong("120.0;520.500")
+for _, bad in ipairs({"", "x;y", "5"}) do SumoMovers.sumoMoverPong(bad) end
+assert(arm.told[#arm.told - 1]:find("setClock(400.100000)", 1, true), arm.told[#arm.told - 1])
+SumoMovers.sumoMoversStart("521.0000")
+assert(wasTold(arm, "sumoMover.setStart(521.000000)"))
+
+-- joining halfway: the parts spawn where they are now. Server time 530.3, so 7.5 s after the start
+now = 130.2
+SumoMovers.show({parts = {parts[2]}, start = 522.8})
+assert(math.abs(options.pos.z - 439) < 1e-6, "the first lift is up by now")
+SumoMovers.show({parts = parts}) -- the next round
+armID, arm = find("sumo_arm")
+assert(arm.told[#arm.told]:find("setStart()", 1, true), "stands still again")
+
+-- solid only without a car in it. The tip points to (0, -18)
+local function solidWithCarAt(x, y, z)
+	arm.told = {}
+	local id = newVehicle("covet", x, y, z)
+	SumoMovers.wantsSolid(armID, -math.pi / 2)
+	vehicles[id] = nil
+	return wasTold(arm, "setSolid")
+end
+assert(not solidWithCarAt(1, -17, 435.5), "at the tip")
+assert(not solidWithCarAt(9 * math.cos(-math.pi / 2 + 0.4), 9 * math.sin(-math.pi / 2 + 0.4), 435.5), "halfway, where it bends")
+assert(solidWithCarAt(0, 17, 435.5) and solidWithCarAt(8, -15, 435.5) and solidWithCarAt(17, -17, 435.5))
+assert(solidWithCarAt(1, -17, 445), "high above it")
+SumoMovers.wantsSolid(999, 0)
+local liftID, lift = find("sumo_lift")
+local at = SumoMovers.partOf(liftID).position
+local function liftSolidWithCarAt(x, y, z)
+	lift.told = {}
+	local id = newVehicle("covet", at[1] + x, at[2] + y, at[3] + z)
+	SumoMovers.wantsSolid(liftID, 4, {-4.7, -4.7, -5}, {4.7, 4.7, 0})
+	vehicles[id] = nil
+	return wasTold(lift, "setSolid")
+end
+assert(not liftSolidWithCarAt(0, 0, 3) and not liftSolidWithCarAt(5.5, 0, 0), "a car in it")
+assert(liftSolidWithCarAt(0, 0, 4.2) and liftSolidWithCarAt(7, 0, 3) and liftSolidWithCarAt(0, 0, -4), "on it, beside it and below it")
+
+SumoMovers.clear()
+assert(count("sumo_arm") + count("sumo_lift") == 0 and count("covet") == 1)
+local before = pings
+SumoMovers.onUpdate(60)
+assert(pings == before, "no pings without parts")
+newVehicle("sumo_lift", 0, 0, 0) -- left behind by a reloaded extension
+SumoMovers.show(nil)
+assert(count("sumo_lift") == 0)
+print("movers_test: ok")

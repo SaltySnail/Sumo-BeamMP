@@ -1,0 +1,65 @@
+{
+ "sumo_wreck_black": {
+  "name": "sumo_wreck_black",
+  "mapTo": "sumo_wreck_black",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.025,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "sumo_wreck_steel": {
+  "name": "sumo_wreck_steel",
+  "mapTo": "sumo_wreck_steel",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.2,
+     0.21,
+     0.23,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "sumo_wreck_yellow": {
+  "name": "sumo_wreck_yellow",
+  "mapTo": "sumo_wreck_yellow",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.58,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ }
+}
