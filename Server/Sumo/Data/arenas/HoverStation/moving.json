@@ -1,0 +1,401 @@
+{
+ "parts": [
+  {
+   "type": "punch",
+   "model": "sumo_hs_express",
+   "position": [
+    -126.7,
+    247.6,
+    435.0
+   ],
+   "heading": 0,
+   "travel": 40.0,
+   "windup": 0.4,
+   "phase": 3.0,
+   "warnSound": "alarm",
+   "hitSound": "whoosh",
+   "reach": 9,
+   "wait": 9.0,
+   "warn": 1.6,
+   "out": 5.4,
+   "hold": 3.0,
+   "back": 7.0
+  },
+  {
+   "type": "slide",
+   "model": "sumo_hs_sled",
+   "position": [
+    -124.7,
+    215.6,
+    435.0
+   ],
+   "heading": 0,
+   "travel": 36.0,
+   "wait": 6.0,
+   "move": 9.5,
+   "phase": 0,
+   "reach": 14
+  },
+  {
+   "type": "turntable",
+   "model": "sumo_hs_turntable",
+   "position": [
+    -153.7,
+    232.6,
+    435.0
+   ],
+   "startAngle": 20,
+   "speedStart": 0.18,
+   "speedEnd": 0.32,
+   "speedUpTime": 120,
+   "reach": 12,
+   "deck": true,
+   "things": [
+    [
+     -1.8,
+     0,
+     2.0
+    ],
+    [
+     1.8,
+     0,
+     2.0
+    ]
+   ]
+  },
+  {
+   "type": "swing",
+   "model": "sumo_hs_crane",
+   "position": [
+    -123.7,
+    232.6,
+    448.0
+   ],
+   "heading": 0,
+   "angle": 38,
+   "period": 5.6,
+   "phase": 0,
+   "reach": 14
+  },
+  {
+   "type": "lift",
+   "model": "sumo_hs_lift",
+   "position": [
+    -126.7,
+    271.6,
+    435.0
+   ],
+   "travel": 3.5,
+   "wait": 3.5,
+   "move": 4.0,
+   "phase": 0,
+   "reach": 8
+  },
+  {
+   "type": "snap",
+   "position": [
+    -113.15,
+    241.3,
+    438.55
+   ],
+   "heading": -90,
+   "from": 78,
+   "to": 0,
+   "windup": 4,
+   "phase": 1.5,
+   "warnSound": "bell",
+   "warn": 0.8,
+   "out": 1.0,
+   "hold": 16.0,
+   "back": 1.5,
+   "wait": 6.7,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Boom.dae"
+  },
+  {
+   "type": "snap",
+   "position": [
+    -113.15,
+    253.9,
+    438.55
+   ],
+   "heading": -90,
+   "from": 78,
+   "to": 0,
+   "windup": 4,
+   "phase": 1.5,
+   "warnSound": "bell",
+   "warn": 0.8,
+   "out": 1.0,
+   "hold": 16.0,
+   "back": 1.5,
+   "wait": 6.7,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Boom.dae"
+  },
+  {
+   "type": "snap",
+   "position": [
+    -100.25,
+    241.3,
+    438.55
+   ],
+   "heading": 90,
+   "from": 78,
+   "to": 0,
+   "windup": 4,
+   "phase": 1.5,
+   "warnSound": "bell",
+   "warn": 0.8,
+   "out": 1.0,
+   "hold": 16.0,
+   "back": 1.5,
+   "wait": 6.7,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Boom.dae"
+  },
+  {
+   "type": "snap",
+   "position": [
+    -100.25,
+    253.9,
+    438.55
+   ],
+   "heading": 90,
+   "from": 78,
+   "to": 0,
+   "windup": 4,
+   "phase": 1.5,
+   "warnSound": "bell",
+   "warn": 0.8,
+   "out": 1.0,
+   "hold": 16.0,
+   "back": 1.5,
+   "wait": 6.7,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Boom.dae"
+  },
+  {
+   "type": "punch",
+   "position": [
+    -99.7,
+    247.6,
+    443.0
+   ],
+   "heading": 180,
+   "travel": 14,
+   "windup": 0.3,
+   "phase": 19.0,
+   "warnSound": "alarm",
+   "warn": 1.0,
+   "out": 2.2,
+   "hold": 14.400000000000002,
+   "back": 2.2,
+   "wait": 6.2,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Warner.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -124.7,
+    215.6,
+    442.5
+   ],
+   "heading": 0,
+   "travel": 36.0,
+   "wait": 6.0,
+   "move": 9.5,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Marker.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -49.7,
+    232.6,
+    456.5
+   ],
+   "heading": 0,
+   "startAngle": 40,
+   "speedStart": 0.5,
+   "speedEnd": 0.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Minute.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -49.7,
+    232.6,
+    456.5
+   ],
+   "heading": 0,
+   "startAngle": 40,
+   "speedStart": 0.0417,
+   "speedEnd": 0.0417,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Hour.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    447.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.14,
+   "speedEnd": 0.14,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_LoopA.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    447.0
+   ],
+   "startAngle": 70,
+   "speedStart": -0.14,
+   "speedEnd": -0.14,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_LoopB.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    475.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.09,
+   "speedEnd": 0.09,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Flyers.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    489.0
+   ],
+   "startAngle": 40,
+   "speedStart": -0.11,
+   "speedEnd": -0.11,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Flyers.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -130.7,
+    247.6,
+    448.0
+   ],
+   "heading": 0,
+   "travel": 50,
+   "wait": 2.5,
+   "move": 11,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Drone.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -80.7,
+    196.6,
+    449.0
+   ],
+   "heading": 180,
+   "travel": 55,
+   "wait": 2.5,
+   "move": 13,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Drone.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -50.2,
+    200.6,
+    444.0
+   ],
+   "heading": 90,
+   "travel": 25,
+   "wait": 2.5,
+   "move": 8,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Drone.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -163.7,
+    244.6,
+    435.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.4,
+   "speedEnd": 0.4,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Pillar.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -163.7,
+    216.6,
+    435.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.4,
+   "speedEnd": 0.4,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Pillar.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -49.7,
+    195.6,
+    435.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.4,
+   "speedEnd": 0.4,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Pillar.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -72.7,
+    290.6,
+    434.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.4,
+   "speedEnd": 0.4,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/HoverStation_Pillar.dae"
+  }
+ ]
+}
