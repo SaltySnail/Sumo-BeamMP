@@ -25,7 +25,8 @@ end
 vec3 = function(x, y, z) return {x = x, y = y, z = z} end
 quat = function(...) return {...} end
 serialize = vim.inspect
-log = function(_, _, text) error(text) end
+scenetree = {findObject = function() end} -- no decor until the end
+log = function(level, _, text) if level ~= "I" then error(text) end end
 commands = {setGameCamera = function() camera = camera + 1 end}
 MPGameNetwork = {send = function(data) table.insert(packets, data) end}
 TriggerServerEvent = function(name) assert(name == "sumoMoverPing") pings = pings + 1 end
@@ -185,4 +186,84 @@ for i = 1, 700 do
 	SumoMovers.onUpdate(0.01)
 end
 assert(#out == 1 and out[1] == inJaw and other, "crushed once")
+
+-- decor: a TSStatic without collision that is moved every frame, no vehicle. The fake game turns shapes for a quaternion
+-- like the real one may: the usual way or the other way round, the extension finds that out
+local objects, nextObject, gameConjugates = {}, 1000, false
+local function rotate(q, v) -- v turned by the unit quaternion q
+	local ux, uy, uz, w = q[1], q[2], q[3], q[4]
+	if gameConjugates then ux, uy, uz = -ux, -uy, -uz end
+	local cx, cy, cz = uy * v[3] - uz * v[2], uz * v[1] - ux * v[3], ux * v[2] - uy * v[1]
+	local dx, dy, dz = uy * cz - uz * cy, uz * cx - ux * cz, ux * cy - uy * cx
+	return {x = v[1] + 2 * (w * cx + dx), y = v[2] + 2 * (w * cy + dy), z = v[3] + 2 * (w * cz + dz)}
+end
+QuatF = function(x, y, z, w)
+	return {getMatrix = function()
+		local m = {q = {x, y, z, w}}
+		function m:setPosition(p) self.p = p end
+		function m:getColumn(i) return i == 3 and self.p or rotate(self.q, i == 0 and {1, 0, 0} or i == 1 and {0, 1, 0} or {0, 0, 1}) end
+		return m
+	end}
+end
+createObject = function(class)
+	assert(class == "TSStatic")
+	nextObject = nextObject + 1
+	local obj = {fields = {}, id = nextObject}
+	function obj:setField(name, _, value) self.fields[name] = value end
+	function obj:registerObject(name) self.name = name end
+	function obj:getID() return self.id end
+	function obj:setTransform(m) self.transform = m end
+	function obj:getTransform() return self.transform end
+	function obj:delete() objects[self.id] = nil end
+	objects[obj.id] = obj
+	return obj
+end
+scenetree = {
+	MissionGroup = {addObject = function() end},
+	findObjectById = function(id) return objects[id] end,
+	findObject = function(name) for _, o in pairs(objects) do if o.name == name then return o end end end,
+}
+local function decorAt(id) -- where its origin is, and where its y axis points
+	local m = objects[id].transform
+	return m.p, m:getColumn(1)
+end
+local function near(a, b, margin) assert(math.abs(a - b) < (margin or 1e-3), a .. " should be " .. b) end
+local function wheelArena()
+	return {start = now, parts = {
+		{type = "roll", decor = true, shape = "/art/w.dae", position = {0, 0, 450}, heading = 0, startAngle = 0, speedStart = 0.5, speedEnd = 0.5, speedUpTime = 1},
+		{type = "roll", decor = true, shape = "/art/g.dae", position = {0, 0, 450}, heading = 0, startAngle = 0, speedStart = 0.5, speedEnd = 0.5, speedUpTime = 1,
+			offset = {0, 13, 0}, upright = true},
+		{type = "lift", position = {-25, 5, 435}, travel = 4, wait = 3, move = 4, phase = 0},
+	}}
+end
+for _, conjugates in ipairs({false, true}) do
+	gameConjugates = conjugates
+	SumoMovers = dofile("Client/lua/ge/extensions/SumoMovers.lua") -- finds the game's way anew
+	SumoMovers.sumoMoverPong(now .. ";" .. now)
+	SumoMovers.show(wheelArena())
+	assert(count("sumo_lift") == 1 and #SumoMovers.decor() == 2, "decor parts are no vehicles")
+	local wheel, gondola = SumoMovers.decor()[1], SumoMovers.decor()[2]
+	assert(objects[wheel.id].fields.collisionType == "None" and objects[wheel.id].fields.shapeName == "/art/w.dae" and objects[wheel.id].dynamic)
+	for _ = 1, math.floor(math.pi / 0.5 / 0.01 + 0.5) do -- half a turn at 0.5 rad/s
+		now = now + 0.01
+		SumoMovers.onUpdate(0.01)
+	end
+	near(wheel.state, math.pi, 0.01)
+	local turned = wheel.state
+	local p, y = decorAt(wheel.id)
+	near(p.z, 450) near(y.y, math.cos(turned)) near(y.z, math.sin(turned)) -- turned around x: y points to about -y
+	p, y = decorAt(gondola.id)
+	near(p.y, 13 * math.cos(turned)) near(p.z, 450 + 13 * math.sin(turned)) near(y.y, 1) near(y.z, 0) -- over the top, upright
+	for _ = 1, 100 do
+		now = now + 0.01
+		SumoMovers.onUpdate(0.01)
+	end
+	near(wheel.state, turned + 0.5, 0.01)
+end
+SumoMovers.clear()
+assert(next(objects) == nil and #SumoMovers.decor() == 0, "cleared")
+local left = createObject("TSStatic")
+left:registerObject("sumoDecor1") -- left behind by a reloaded extension
+SumoMovers.clear()
+assert(next(objects) == nil)
 print("movers_test: ok")

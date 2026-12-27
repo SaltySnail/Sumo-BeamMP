@@ -489,6 +489,20 @@ def ignition():
     k.static(A + "Ignition", v, c)
 
 
+PULLEYS = (("Top", 5.0, 2.7), ("Bottom", -6.2, 3.2))  # name, height on the blower, radius
+
+
+def pulley(name, r):
+    """A pulley of the blower, turning around x. Spokes and bolts, so one sees it turn"""
+    v = Mesh()
+    v.lathe([(r + 0.35, -0.7), (r + 0.35, -0.45), (r, -0.4), (r, 1.5), (r + 0.35, 1.55), (r + 0.35, 1.8), (r * 0.6, 1.8), (r * 0.55, 1.4), (0.7, 1.4), (0.6, 2.1)], [chrome, chrome, chrome, chrome, chrome, chrome, red, red, chrome, chrome, chrome], n=28, matrix=UP_X)
+    for i in range(5):
+        a = 2 * pi * i / 5
+        v.box((1.55, 0, r * 0.32), (0.25, 0.5, r * 0.5), chrome, matrix=R(a, 4, "X"))
+        bolt(v, (0, 0, 0), 0.22, brass, matrix=T((1.82, r * 0.75 * cos(a + pi / 5), r * 0.75 * sin(a + pi / 5))) @ UP_X)
+    k.decor(A + "Pulley" + name, v)
+
+
 def blower():
     """The supercharger with its scoop, looks to +x. Its front is at x = 0, 0 is the height of the deck"""
     v, c = Mesh(), Mesh()
@@ -506,10 +520,7 @@ def blower():
     for i in range(12):
         a = 2 * pi * i / 12
         bolt(v, (0, 0, 0), 0.3, brass, matrix=T((-0.72, 6.3 * cos(a), 5.2 + 3.8 * sin(a))) @ UP_X)
-    # pulleys and the toothed belt
-    for y, z, r in ((0, 5.0, 2.7), (0, -6.2, 3.2)):
-        turn = T((0, y, z)) @ UP_X
-        v.lathe([(r + 0.35, -0.7), (r + 0.35, -0.45), (r, -0.4), (r, 1.5), (r + 0.35, 1.55), (r + 0.35, 1.8), (r * 0.6, 1.8), (r * 0.55, 1.4), (0.7, 1.4), (0.6, 2.1)], [chrome, chrome, chrome, chrome, chrome, chrome, red, red, chrome, chrome, chrome], n=28, matrix=turn)
+    # the toothed belt, its pulleys turn: decor parts, see pulley()
     loop = [(2.75 * cos(d(a)), 5.0 + 2.75 * sin(d(a))) for a in range(0, 181, 15)] + [(3.25 * cos(d(a)), -6.2 + 3.25 * sin(d(a))) for a in range(180, 361, 15)]
     outer, n = looks.inset(loop, -0.3), len(loop)
     verts = [(x, *p) for ring, x in ((loop, -0.3), (outer, -0.3), (outer, 1.4), (loop, 1.4)) for p in ring]
@@ -889,6 +900,8 @@ headers()
 plug()
 ignition()
 blower()
+for name, z, r in PULLEYS:
+    pulley(name, r)
 radiator()
 battery()
 air_filter()
@@ -907,6 +920,8 @@ parts = []
 for n, (s, x) in enumerate(((1, -7), (-1, 7), (1, 7), (-1, -7))):  # every 2 s two of the eight fire, on the other side each time
     parts.append(dict(type="punch", model="sumo_engine_pistons", position=kit.world(x, s * (WALL + 0.15), AXIS), heading=-90 * s, travel=TRAVEL, windup=0.4,
                       phase=(8 - 2 * n) % 8, warnSound="steam", hitSound="punch", reach=17, **beat))
+for name, z, r in PULLEYS:  # the belt runs over both, so the smaller one turns faster
+    parts.append(kit.decor(A + "Pulley" + name, type="roll", position=kit.world(-54, 0, z), heading=0, startAngle=0, speedStart=1.1 * 3.2 / r, speedEnd=1.1 * 3.2 / r, speedUpTime=60))
 parts += [
     dict(type="roll", model="sumo_engine_cam", position=kit.world(CAM_X, 0, 0.05 - CAM_R), heading=90, startAngle=0, speedStart=0.28, speedEnd=0.42, speedUpTime=120, reach=8),
     dict(type="turntable", model="sumo_engine_fan", position=kit.world(*FAN, 0), startAngle=0, speedStart=0.48, speedEnd=0.85, speedUpTime=120, reach=11),

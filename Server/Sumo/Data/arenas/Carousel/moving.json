@@ -18,7 +18,6 @@
    "type": "turntable",
    "startAngle": 0,
    "speedUpTime": 240,
-   "model": "sumo_fair_canopy",
    "position": [
     -106.7,
     230.6,
@@ -26,7 +25,8 @@
    ],
    "speedStart": 0.17,
    "speedEnd": 0.33,
-   "reach": 1
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_Canopy.dae"
   },
   {
    "type": "turntable",
@@ -124,6 +124,315 @@
    "warnSound": "laugh",
    "hitSound": "boing",
    "reach": 3
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_FerrisRotor.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    13.0,
+    0.0
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaA.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    11.713,
+    5.64
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaB.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    8.105,
+    10.164
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaC.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    2.893,
+    12.674
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaD.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -2.893,
+    12.674
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaE.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -8.105,
+    10.164
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaF.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -11.713,
+    5.64
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaA.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -13.0,
+    0.0
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaB.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -11.713,
+    -5.64
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaC.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -8.105,
+    -10.164
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaD.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -2.893,
+    -12.674
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaE.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    2.893,
+    -12.674
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaF.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    8.105,
+    -10.164
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaA.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -78.9791,
+    299.2116,
+    450.0
+   ],
+   "heading": 68,
+   "startAngle": 0,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    11.713,
+    -5.64
+   ],
+   "upright": true,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Carousel_GondolaB.dae"
   }
  ]
 }

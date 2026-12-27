@@ -7,7 +7,8 @@
 
 SumoMovers = {}
 
-SumoMovers.MAX_PARTS = 8
+SumoMovers.MAX_PARTS = 8 -- that cars can touch: each is a physics object on every client
+SumoMovers.MAX_DECOR = 24 -- that only look like they move, see "decor" below
 SumoMovers.start = nil -- time on our clock at which the parts of this round start moving
 SumoMovers.roundParts = nil -- of the arena that is being played
 SumoMovers.broken = false -- until the server restarts: arenas with moving parts are skipped and get no parts
@@ -37,8 +38,7 @@ local function isPlace(p) return type(p) == "table" and isNumber(p[1]) and isNum
 function SumoMovers.check(decoded)
 	local list = type(decoded) == "table" and decoded.parts
 	if type(list) ~= "table" or #list == 0 then return nil, "it has no list of parts" end
-	if #list > SumoMovers.MAX_PARTS then return nil, "it has more than " .. SumoMovers.MAX_PARTS .. " parts" end
-	local parts = {}
+	local parts, solid, decor = {}, 0, 0
 	for i, part in ipairs(list) do
 		local fields = type(part) == "table" and FIELDS[part.type]
 		if not fields then return nil, "part " .. i .. " has an unknown type" end
@@ -46,11 +46,24 @@ function SumoMovers.check(decoded)
 		if not isPlace(p) then
 			return nil, "part " .. i .. " has no valid position"
 		end
-		if part.model ~= nil and not (type(part.model) == "string" and part.model:match("^sumo_[%w_]+$")) or not part.model and OWN_MODEL[part.type] then
+		-- decor: a shape without collision that the clients move themselves, no physics object. For what no car can reach
+		if part.decor ~= nil and part.decor ~= true then return nil, "part " .. i .. " has no valid decor" end
+		if part.decor then decor = decor + 1 else solid = solid + 1 end
+		if part.decor and not (type(part.shape) == "string" and part.shape:match("^/art/[%w_/]+%.dae$") and not part.shape:find("..", 1, true)) then
+			return nil, "part " .. i .. " has no valid shape"
+		end
+		if part.offset ~= nil and not (part.decor and isPlace(part.offset)) then return nil, "part " .. i .. " has no valid offset" end
+		if part.upright ~= nil and not (part.decor and type(part.upright) == "boolean") then return nil, "part " .. i .. " has no valid upright" end
+		local model = part.model
+		if not part.decor and (model ~= nil and not (type(model) == "string" and model:match("^sumo_[%w_]+$")) or not model and OWN_MODEL[part.type]) then
 			return nil, "part " .. i .. " has no valid model"
 		end
 		if part.reach ~= nil and not (type(part.reach) == "number" and part.reach > 0 and part.reach <= 100) then return nil, "part " .. i .. " has no valid reach" end
-		local clean = {type = part.type, model = part.model, reach = part.reach, position = {p[1], p[2], p[3]}}
+		local clean = {type = part.type, model = not part.decor and part.model or nil, reach = not part.decor and part.reach or nil, position = {p[1], p[2], p[3]}}
+		if part.decor then
+			clean.decor, clean.shape, clean.upright = true, part.shape, part.upright or nil
+			clean.offset = part.offset and {part.offset[1], part.offset[2], part.offset[3]}
+		end
 		for name, limits in pairs(fields) do
 			if not isNumber(part[name], limits[1], limits[2]) then
 				return nil, string.format("%s of part %d has to be a number from %g to %g", name, i, limits[1], limits[2])
@@ -67,7 +80,7 @@ function SumoMovers.check(decoded)
 				if part[name] ~= nil and not (type(part[name]) == "string" and part[name]:match("^[%w_]+$")) then return nil, "part " .. i .. " has no valid " .. name end
 				clean[name] = part[name]
 			end
-			if part.crush ~= nil then -- a box in the world, whoever is in it when the part has closed is out
+			if part.crush ~= nil and not part.decor then -- a box in the world, whoever is in it when the part has closed is out
 				local box = part.crush
 				if type(box) ~= "table" or not (isPlace(box.from) and isPlace(box.to)) then return nil, "part " .. i .. " has no valid crush" end
 				clean.crush = {from = {box.from[1], box.from[2], box.from[3]}, to = {box.to[1], box.to[2], box.to[3]}}
@@ -75,6 +88,8 @@ function SumoMovers.check(decoded)
 		end
 		table.insert(parts, clean)
 	end
+	if solid > SumoMovers.MAX_PARTS then return nil, "it has more than " .. SumoMovers.MAX_PARTS .. " parts" end
+	if decor > SumoMovers.MAX_DECOR then return nil, "it has more than " .. SumoMovers.MAX_DECOR .. " decor parts" end
 	return parts
 end
 
@@ -96,7 +111,7 @@ end
 function SumoMovers.canPush(position)
 	for _, part in ipairs(SumoMovers.roundParts or {}) do
 		local x, y, z = position.x - part.position[1], position.y - part.position[2], position.z - part.position[3]
-		if PUSHERS[part.type] and x * x + y * y < ((part.reach or REACH) + CAR + (part.travel or 0)) ^ 2
+		if PUSHERS[part.type] and not part.decor and x * x + y * y < ((part.reach or REACH) + CAR + (part.travel or 0)) ^ 2
 			and math.abs(z) < (TILTS[part.type] and (part.reach or REACH) or part.pitch and part.pitch ~= 0 and part.travel + HEIGHT or HEIGHT) then return true end
 	end
 	return false

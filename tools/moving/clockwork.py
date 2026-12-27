@@ -447,19 +447,27 @@ def loupe():
     k.static(A + "Loupe", v, c, far=far)
 
 
-def spare_wheels():
-    """Big wheels standing upright around the watch, far out of reach, so it does not float in an empty hall"""
+SPARE = ((112, 66, 14, -4, 0.22), (205, 70, 18, -10, -0.16), (338, 64, 11, -2, 0.3), (25, 72, 16, -12, -0.19))  # where, size, height, rad/s
+
+
+def spare_wheel(i, size, mat):
+    """A big wheel standing upright around the watch, far out of reach, so it does not float in an empty hall. It turns: a decor
+    part, around its axle along x"""
     v, far = Mesh(), Mesh()
-    for t, r, size, z, lean in ((112, 66, 14, -4, 12), (205, 70, 18, -10, -8), (338, 64, 11, -2, 20), (25, 72, 16, -12, -15)):
-        x, y = at(t, r)
-        stand = T((x, y, z)) @ R(d(t + 90), 4, "Z") @ R(d(90 + lean), 4, "X")
-        looks.cog(v, size * 0.18, size * 0.88, size, 48, -0.6, 0.6, gold if t % 2 else steel, matrix=stand)
-        looks.annulus(v, size * 0.18, size * 0.32, -0.9, 0.9, plate_, n=24, matrix=stand)
-        for q in range(5):
-            v.box((size * 0.55, 0, 0), (size * 0.6, size * 0.12, 0.5), gold if t % 2 else steel, matrix=stand @ R(d(72 * q), 4, "Z"))
-        v.ball((0, 0, 0), size * 0.16, ruby, n=12, scale=(1, 1, 0.5), matrix=stand @ T((0, 0, 0.9)))
-        looks.annulus(far, size * 0.18, size, -0.6, 0.6, gold if t % 2 else steel, n=24, matrix=stand)
-    k.static(A + "Wheels", v, far=far)
+    stand = R(d(90), 4, "Y")
+    looks.cog(v, size * 0.18, size * 0.88, size, 48, -0.6, 0.6, mat, matrix=stand)
+    looks.annulus(v, size * 0.18, size * 0.32, -0.9, 0.9, plate_, n=24, matrix=stand)
+    for q in range(5):
+        v.box((size * 0.55, 0, 0), (size * 0.6, size * 0.12, 0.5), mat, matrix=stand @ R(d(72 * q), 4, "Z"))
+    for side in (0.9, -0.9):
+        v.ball((0, 0, 0), size * 0.16, ruby, n=12, scale=(1, 1, 0.5), matrix=stand @ T((0, 0, side)))
+    looks.annulus(far, size * 0.18, size, -0.6, 0.6, mat, n=24, matrix=stand)
+    k.decor(A + "Spare" + "ABCD"[i], v, far=far)
+
+
+def spare_wheels():
+    for i, (t, r, size, z, speed) in enumerate(SPARE):
+        spare_wheel(i, size, gold if t % 2 else steel)
 
 
 # ---------------------------------------------------------------- moving parts
@@ -546,7 +554,6 @@ def arena():
     a.put(A + "Loupe", 0, 0)
     a.put(A + "PusherTube", PUSHER[0], PUSHER[1], PUSHER[2], turn=-90)
     a.put(A + "Striker", HINGE_X, 0, turn=-90)
-    a.put(A + "Wheels", 0, 0, solid=False)
     for t in (30, 60, 120, 150, 210, 240, 300, 330):
         a.spawn(*at(t, 38), t + 180)
     for t in (45, 135, 225, 315):
@@ -590,4 +597,6 @@ parts = [
          warnSound="creak", hitSound="gong", reach=10,
          crush={"from": kit.world(HINGE_X + HAMMER - 1.5, -1.5, -0.5), "to": kit.world(HINGE_X + HAMMER + 1.5, 1.5, 2.4)}, **beat),
 ]
+for i, (t, r, size, z, speed) in enumerate(SPARE):
+    parts.append(kit.decor(A + "Spare" + "ABCD"[i], type="roll", position=kit.world(*at(t, r), z), heading=t, startAngle=0, speedStart=speed, speedEnd=speed, speedUpTime=60))
 k.save(arena(), parts, safezone=35, environment={"theme": "night"})

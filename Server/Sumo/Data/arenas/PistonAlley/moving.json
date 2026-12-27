@@ -86,6 +86,36 @@
   },
   {
    "type": "roll",
+   "position": [
+    -160.7,
+    230.6,
+    440.0
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": 1.3037037037037038,
+   "speedEnd": 1.3037037037037038,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/PistonAlley_PulleyTop.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -160.7,
+    230.6,
+    428.8
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": 1.1,
+   "speedEnd": 1.1,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/PistonAlley_PulleyBottom.dae"
+  },
+  {
+   "type": "roll",
    "model": "sumo_engine_cam",
    "position": [
     -92.7,

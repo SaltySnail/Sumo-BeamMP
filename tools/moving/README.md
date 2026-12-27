@@ -6,7 +6,8 @@ Every player's game simulates its own copy of the parts at the server's time, so
 
 ## Parts: `Server/Sumo/Data/arenas/<arena>/moving.json`
 
-`{"parts": [...]}`, at most 8 and preferably 5 or fewer: each is a physics object with its own processor time.
+`{"parts": [...]}`, at most 8 and preferably 5 or fewer that cars touch: each is a physics object with its own processor time.
+What only has to look like it moves is a decor part, see below.
 Every part has `type`, `position` (world, m) and, apart from arm and lift, `model`: a prop `Client/vehicles/sumo_<name>`.
 The model's origin is put at `position`. Checked by `Server/Sumo/SumoMovers.lua`, moved by `Client/lua/common/sumoMoverPath.lua`.
 
@@ -27,6 +28,21 @@ Its top speed is `(travel + windup) / 2 * pi / out`. Punches and snaps can have 
 has its middle in there at the moment the part has closed is out.
 A slide can have a `pitch` (deg up) too. `deck: true` on a part that cars drive on at the height of its origin while something stands on it.
 A swing or snap of a positive angle moves +y of the model up.
+
+### Decor parts: moving things that no car can reach
+
+`"decor": true` and `"shape": "/art/MovingPackAssets/<Arena>_<Name>.dae"` instead of `model`: the same types and motion fields,
+but the clients spawn a TSStatic without collision and move it themselves every frame from the shared clock, with
+`sumoMoverPath.pose`. No vehicle, no physics, no jbeam, nothing sent over the network. Up to 24 per arena, beside the 8 that
+cars touch. For everything out of reach: a Ferris wheel and its gondolas, a canopy, background cogs, pulleys, a record, needles.
+Cars drive straight through it, so `check.py` makes sure it never comes within 3 m of a goal or spawn.
+- `offset: [x, y, z]`: where on the part the shape's origin hangs, seen from the part. `upright: true`: the shape keeps its
+  `heading` and doesn't tilt, so a gondola stays level while its wheel turns (one part per gondola, with the wheel's motion).
+- A turntable turns around the vertical axis, a roll or swing around the horizontal one that points to `heading`: a decor part on a
+  slanted axis can't be made.
+- `crush` and `reach` are ignored, sounds still play. Made with `k.decor(name, visual, far=...)` and `kit.decor(name, type=..., ...)`.
+- What it saves: every physics part is a vehicle on every client, with its own physics at 2000 steps a second. A decor part is one
+  transform a frame. The Carousel canopy was such a vehicle (128 nodes, 480 beams): now 6 physics parts and 16 decor parts there.
 
 `reach` (m, 18 if left out) says how far a part gets from its position, without the `travel` of a slide. The referee leaves
 wrecks within it alone, so don't make it larger than needed. A swing also has to reach the cars below it.

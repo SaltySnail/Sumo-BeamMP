@@ -36,10 +36,14 @@ for name, arena in pairs(arenas) do
 		assert(#arena.goals >= 8 and #arena.spawnLocations >= 12 and arena.safezoneTime >= 25 and arena.safezoneTime <= 60, name)
 		assert(exists(folder .. "picture.jpg"), name .. " has no picture")
 		for i, part in ipairs(parts) do
-			local model = part.model or "sumo_" .. part.type
-			local files = "Client/vehicles/" .. model .. "/"
-			for _, file in ipairs({model .. ".dae", model .. ".jbeam", "base.pc", "info.json"}) do assert(exists(files .. file), name .. ": " .. files .. file) end
-			checkMaterials(files .. "main.materials.json", model)
+			if part.decor then -- a shape of the arena itself, its materials are those of the level folder below
+				assert(exists("Client" .. part.shape), name .. ": " .. part.shape)
+			else
+				local model = part.model or "sumo_" .. part.type
+				local files = "Client/vehicles/" .. model .. "/"
+				for _, file in ipairs({model .. ".dae", model .. ".jbeam", "base.pc", "info.json"}) do assert(exists(files .. file), name .. ": " .. files .. file) end
+				checkMaterials(files .. "main.materials.json", model)
+			end
 			for _, sound in ipairs({part.warnSound or "bite", part.hitSound or "bite"}) do assert(exists("Client/art/sound/movers/" .. sound .. ".wav"), name .. ": sound " .. sound) end
 			if part.out then assert(part.warn >= 0.6 and part.warnSound, name .. ": part " .. i .. " strikes without a warning") end
 			local last = path.at(part, 0)

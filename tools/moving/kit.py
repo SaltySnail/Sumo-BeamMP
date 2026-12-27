@@ -6,6 +6,7 @@
     k.material("red", (0.8, 0.05, 0.03), rough=0.4)  # see Kit.material for textures and glow
     k.static("Seesaw_Island", visual, collision)     # Client/art/MovingPackAssets/Seesaw_Island.dae
     k.prop("sumo_toy_glove", "Toy glove", visual, collision, ground="rubber")  # Client/vehicles/sumo_toy_glove
+    k.decor("Seesaw_Flag", visual)                   # moves, but no car can reach it: no collision, no physics
     k.material("wood", texture=k.texture("wood", rgb), normal=k.normal("wood", height))  # rgb, height = looks.planks()
     a = k.arena(deep=20); a.put("Seesaw_Island", 0, 0); a.goal(..); a.spawn(..); a.light(..)
     k.save(a, parts, safezone=40, environment={"theme": "night"})
@@ -43,6 +44,12 @@ CENTER = (base.CX, base.CY, base.CZ)
 def world(x, y, z=0.0):
     """For position and crush in moving.json: the arena's middle is 0, 0, 0"""
     return [round(CENTER[0] + x, 4), round(CENTER[1] + y, 4), round(CENTER[2] + z, 4)]
+
+
+def decor(name, **motion):
+    """A part of moving.json for a shape made with Kit.decor: the same motion fields as any other part of that type, plus
+    offset (where on the part the shape hangs) and upright (it keeps its heading, like a gondola)"""
+    return dict(motion, decor=True, shape=f"{base.ART}{name}.dae")
 
 
 def floor_cells(m, size, deep, mat, cell=2.4, x=0.0, y=0.0, top=0.0):
@@ -144,6 +151,11 @@ class Kit:
         self._known(visual, collision, *([far] if far else []))
         meshes.export(name, visual, collision, radians(sharp), far)
         slim(meshes.OUT / f"{name}.dae")
+
+    def decor(self, name, visual, far=None, sharp=38):
+        """A shape that moves but that no car can reach, so without collision and without physics: the clients move it
+        themselves. Put it in the parts with decor(name, type=..., ...) below"""
+        self.static(name, visual, None, sharp, far)
 
     def prop(self, model, title, visual, collision, ground="metal", friction=0.5, reach=None, sharp=38):
         """collision: a coarse Mesh of closed shapes, every corner becomes a node (at most 130) and every triangle something to hit.

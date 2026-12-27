@@ -231,25 +231,43 @@ def stage():
 # ---------------------------------------------------------------- around it, only to look at
 
 def record_player():
-    """West, behind the mixing desk: a turntable with its record, tilted towards the arena"""
+    """West, behind the mixing desk: a turntable whose record turns (a decor part, see platter)"""
     v, far = Mesh(), Mesh()
-    base = T((-72, 0, -6)) @ R(d(-14), 4, "Y")
+    base = T(RECORD)
     rbox(v, (0, 0, -1.4), (40, 46, 2.8), darkalu, r=0.6, matrix=base)
-    v.lathe([(16.5, 0.0), (16.5, 0.6), (16.3, 0.7)], [chrome, chrome, chrome, chrome], n=96, matrix=base)
-    looks.revolve(v, [(1.2, 0.7), (16.0, 0.7), (16.0, 0.82), (1.2, 0.82)], vinyl, n=96, matrix=base, polar=(16, 2.0))
-    v.lathe([(5.2, 0.81), (5.2, 0.86)], label, n=48, matrix=base)
     v.lathe([(0.5, 0.8), (0.5, 1.6)], chrome, n=16, matrix=base)
-    for q in range(48):  # the strobe dots on the platter's edge
-        a = 2 * pi * q / 48
-        v.box((16.55 * cos(a), 16.55 * sin(a), 0.35), (0.12, 0.5, 0.25), neon["cyan"] if q % 2 else chrome, matrix=base @ R(a, 4, "Z") @ R(-a, 4, "Z"))
     arm = base @ T((14.5, 18.5, 0))
     v.lathe([(2.0, 0.0), (2.0, 1.4), (1.5, 1.8)], [darkalu, chrome, chrome, chrome], n=32, matrix=arm)
     v.tube([(0, 0, 2.6), (-5, -6, 2.8), (-11.5, -12.5, 2.2), (-12.5, -14.5, 1.6)], 0.35, chrome, n=10, matrix=arm)
     rbox(v, (-12.8, -15.0, 1.3), (1.6, 2.6, 0.9), black, r=0.15, matrix=arm)
     v.ball((3.0, 3.0, 2.6), 1.3, chrome, n=16, matrix=arm)
-    far.lathe([(16.5, 0.0), (16.5, 0.82)], vinyl, n=24, matrix=base)
     far.box((0, 0, -1.4), (40, 46, 2.8), darkalu, matrix=base)
     k.static(A + "RecordPlayer", v, far=far)
+
+
+RECORD = (-72, 0, -6)  # the middle of the record player's platter
+
+
+def platter():
+    """The platter with the record, turning around its middle. Strobe dots and a label with a stripe show that it turns"""
+    v, far = Mesh(), Mesh()
+    v.lathe([(16.5, 0.0), (16.5, 0.6), (16.3, 0.7)], [chrome, chrome, chrome, chrome], n=96)
+    looks.revolve(v, [(1.2, 0.7), (16.0, 0.7), (16.0, 0.82), (1.2, 0.82)], vinyl, n=96, polar=(16, 2.0))
+    v.lathe([(5.2, 0.81), (5.2, 0.86)], label, n=48)
+    v.box((0, 0, 0.875), (9.6, 1.1, 0.03), neon["amber"])
+    for q in range(48):  # the strobe dots on the platter's edge
+        a = 2 * pi * q / 48
+        v.box((0, 0, 0), (0.12, 0.5, 0.25), neon["cyan"] if q % 2 else chrome, matrix=T((16.55 * cos(a), 16.55 * sin(a), 0.35)) @ R(a, 4, "Z"))
+    far.lathe([(16.5, 0.0), (16.5, 0.82)], vinyl, n=24)
+    k.decor(A + "Platter", v, far=far)
+
+
+def needle():
+    """The needle of a VU meter, standing up from its pivot: a decor part that swings in the plane of the panel"""
+    v = Mesh()
+    v.tube([(0, 0, 0), (0, 0, 7.4)], 0.07, black, n=4)
+    v.ball((0, 0, 0), 0.35, black, n=8)
+    k.decor(A + "Needle", v)
 
 
 def speakers():
@@ -286,8 +304,6 @@ def vu_meters():
         for q in range(11):  # the scale, red at the end
             a = d(140 - 10 * q)
             v.box((0, 0, 0.12), (0.9, 0.14, 0.04), neon["red"] if q > 7 else black, matrix=meter @ T((7.0 * cos(a), 7.0 * sin(a) - 6.0, 0)) @ R(a, 4, "Z"))
-        a = d(120 if x < 0 else 75)
-        v.tube([(0, -6.0, 0.18), (7.4 * cos(a), 7.4 * sin(a) - 6.0, 0.18)], 0.07, black, n=4, matrix=meter)
         looks.letters(v, "VU", 1.0, 0.04, black, meter @ T((0, -1.4, 0.13)) @ R(d(-90), 4, "X"))
     for x in (-21.6, 21.6):
         neon_line(v, (x, y - 1.1, -3), (x, y - 1.1, 15), neon["cyan"], 0.1)
@@ -340,6 +356,8 @@ def arena():
 
 stage()
 record_player()
+platter()
+needle()
 speakers()
 vu_meters()
 for i in range(4):
@@ -348,4 +366,7 @@ speed, push = (MIDDLE + PIT) / 2 * pi / MOVE, (MIDDLE + PIT) / 2 * (pi / MOVE) *
 print(f"bars: {speed:.2f} m/s, {push:.2f} m/s2, {2 * (WAIT + MOVE):g} s per cycle")
 parts = [dict(type="lift", model="sumo_eq_" + BANDS[i], position=kit.world(x, 0, low), travel=high - low, wait=WAIT, move=MOVE,
               phase=-late % (2 * (WAIT + MOVE)), reach=10) for i, (x, low, high, late) in enumerate(bars())]
+parts.append(kit.decor(A + "Platter", type="turntable", position=kit.world(*RECORD), startAngle=0, speedStart=1.2, speedEnd=1.2, speedUpTime=60))
+for x, period in ((-10.5, 2.0), (10.5, 2.6)):  # the needles dance, each to its own beat, in the plane of the panel (it faces -y)
+    parts.append(kit.decor(A + "Needle", type="swing", position=kit.world(x, ROAD + 22 - 1.3, 0), heading=90, angle=32, period=period, phase=0))
 k.save(arena(), parts, safezone=45, environment={"theme": "night"})

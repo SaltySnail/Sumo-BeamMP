@@ -1,1 +1,0 @@
-{"format": 2, "model": "sumo_fair_canopy", "parts": {}, "vars": {}}
