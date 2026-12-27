@@ -1,0 +1,82 @@
+{
+  "fullsize.skin_sedan.sumomeme": {
+    "name": "fullsize.skin_sedan.sumomeme",
+    "mapTo": "fullsize.skin_sedan.sumomeme",
+    "class": "Material",
+    "Stages": [
+      {
+        "ambientOcclusionMap": "/vehicles/fullsize/fullsize_main_ao.data.png",
+        "baseColorMap": "/vehicles/fullsize/fullsize_main_b.color.png",
+        "metallicFactor": 1,
+        "metallicMap": "/vehicles/fullsize/fullsize_main_m.data.png",
+        "normalMap": "vehicles/fullsize/fullsize_main_n.normal.png",
+        "roughnessMap": "/vehicles/fullsize/fullsize_main_r.data.png"
+      },
+      {
+        "ambientOcclusionMap": "/vehicles/fullsize/fullsize_main_ao.data.png",
+        "baseColorMap": "/vehicles/fullsize/sumo_meme_fullsize_b.color.png",
+        "clearCoatFactor": 1,
+        "clearCoatMap": "/vehicles/fullsize/fullsize_main_cc.data.png",
+        "clearCoatRoughnessFactor": 0.100000001,
+        "detailNormalMap": "/vehicles/common/orange_peel_n.normal.png",
+        "detailNormalMapStrength": 0.150000006,
+        "detailScale": [
+          128,
+          64
+        ],
+        "diffuseMapUseUV": 1,
+        "metallicFactor": 0.449999988,
+        "normalDetailMapUseUV": 1,
+        "normalMap": "/vehicles/fullsize/fullsize_main_n.normal.png",
+        "opacityMap": "/vehicles/fullsize/fullsize_main_alt_c.data.png"
+      },
+      {},
+      {}
+    ],
+    "activeLayers": 2,
+    "dynamicCubemap": true,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "version": 1.5
+  },
+  "fullsize_aftermarket.skin_sedan.sumomeme": {
+    "name": "fullsize_aftermarket.skin_sedan.sumomeme",
+    "mapTo": "fullsize_aftermarket.skin_sedan.sumomeme",
+    "class": "Material",
+    "Stages": [
+      {
+        "ambientOcclusionMap": "/vehicles/fullsize/fullsize_aftermarket_ao.data.png",
+        "baseColorMap": "/vehicles/fullsize/fullsize_aftermarket_b.color.png",
+        "metallicFactor": 1,
+        "metallicMap": "/vehicles/fullsize/fullsize_aftermarket_m.data.png",
+        "normalMap": "vehicles/fullsize/fullsize_aftermarket_nm.normal.png",
+        "roughnessMap": "/vehicles/fullsize/fullsize_aftermarket_r.data.png"
+      },
+      {
+        "ambientOcclusionMap": "/vehicles/fullsize/fullsize_aftermarket_ao.data.png",
+        "baseColorMap": "/vehicles/fullsize/sumo_meme_fullsize_b.color.png",
+        "clearCoatFactor": 1,
+        "clearCoatMap": "/vehicles/fullsize/fullsize_aftermarket_cc.data.png",
+        "clearCoatRoughnessFactor": 0.100000001,
+        "detailNormalMap": "/vehicles/common/orange_peel_n.normal.png",
+        "detailNormalMapStrength": 0.150000006,
+        "detailScale": [
+          128,
+          64
+        ],
+        "diffuseMapUseUV": 1,
+        "metallicFactor": 0.449999988,
+        "normalDetailMapUseUV": 1,
+        "normalMap": "/vehicles/fullsize/fullsize_aftermarket_nm.normal.png",
+        "opacityMap": "/vehicles/fullsize/fullsize_aftermarket_cc.data.png"
+      },
+      {},
+      {}
+    ],
+    "activeLayers": 2,
+    "dynamicCubemap": true,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "version": 1.5
+  }
+}
