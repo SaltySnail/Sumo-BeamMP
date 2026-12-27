@@ -106,7 +106,7 @@ check(math.pi, {-5, 6, 435})
 now = now + 7 -- froze for half a cycle
 run(3.5)
 near(mover.getState(), (path.lift(lift, 19.5)), 0.1)
-assert(log.ghost == nil, "a lift always stays solid, there can be cars on it")
+assert(log.ghost == false, "a lift becomes solid by itself and stays it, there can be cars on it")
 
 -- the other types, with the lift's model: every node is where the motion says, whichever way the prop stands
 local function world(part, turn, at, seconds, where)
@@ -115,7 +115,7 @@ local function world(part, turn, at, seconds, where)
 	mover.setStart(now + 500)
 	run(seconds)
 	where(check)
-	assert(log.ghost == nil, "only an arm loses its collision")
+	assert(log.ghost == (seconds <= 5), "solid after 5 s, whoever is in it")
 end
 world({type = "slide", heading = 90, position = {3, 4, 435}, travel = 12, wait = 2, move = 5, phase = 0}, 0.7, {x = 3, y = 4, z = 435}, 7.5, function(check) check(math.pi / 2, {3, 16, 435}) end)
 world({type = "turntable", startAngle = 0, speedStart = -0.3, speedEnd = -0.3, speedUpTime = 1, position = {3, 4, 435}}, 0, {x = 3, y = 4, z = 435}, 5, function(check) check(-1.5, {3, 4, 435}) end)

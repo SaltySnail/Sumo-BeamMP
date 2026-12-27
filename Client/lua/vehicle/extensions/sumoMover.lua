@@ -12,6 +12,7 @@ local CLOCK_JUMP = 0.5 -- s, a bigger error is corrected at once. The part still
 local GHOST_SPEED = 2 -- rad/s, an arm without collision on its way to its place
 local IN_PLACE = 0.05 -- rad
 local ASK_INTERVAL = 0.1 -- s
+local LONGEST_GHOST = 5 -- s, for everything but an arm: a car inside it has fallen out by then
 
 local part -- {type, position, ...} from moving.json
 local beams, count = {}, 0
@@ -19,30 +20,36 @@ local spawnAngle, spawnState, shiftX, shiftY, shiftZ -- how the prop was put in 
 local heading -- of a slide or swing in the world, in radians
 local state, applied -- see lua/common/sumoMoverPath.lua: an angle in the world, or how far it moved from the part's position
 local offset, start, clock -- server time minus ours, server time at which the parts start, server time now
-local ghost, askTimer = false, 0
+local ghost, askTimer, ghostTime = false, 0, 0
+local box -- text for SumoMovers: the size of the moving nodes around the model's origin
 
 local function setGhost(enabled)
-	ghost, askTimer = enabled, 0
+	ghost, askTimer, ghostTime = enabled, ASK_INTERVAL, 0
 	obj:setGhostEnabled(enabled)
 end
 
 local function toSpawn() -- where the nodes are after a spawn or reset
 	state, applied = spawnState, nil
-	if part.type == "arm" then setGhost(true) end -- there can be a car in the way, SumoMovers decides when it is free
+	setGhost(true) -- there can be a car in the way, SumoMovers decides when it is free
 end
 
 function M.setup(newPart)
 	part = newPart
 	local nodes, ref = v.data.nodes, v.data.refNodes[0]
 	beams, count = {}, 0
+	local low, high = {1e9, 1e9, 1e9}, {-1e9, -1e9, -1e9}
 	for _, beam in pairs(v.data.beams) do
 		if beam.mover then
 			local anchor, node = nodes[beam.id1], nodes[beam.id2]
 			if not anchor.fixed then anchor, node = node, anchor end
 			count = count + 1
 			beams[count] = {beam.cid, anchor.pos.x, anchor.pos.y, anchor.pos.z, node.pos.x, node.pos.y, node.pos.z}
+			for i = 1, 3 do
+				low[i], high[i] = min(low[i], beams[count][4 + i]), max(high[i], beams[count][4 + i])
+			end
 		end
 	end
+	box = string.format("{%.2f,%.2f,%.2f},{%.2f,%.2f,%.2f}", low[1], low[2], low[3], high[1], high[2], high[3])
 	-- the fixed nodes show how it stands in the world, "back" is on +y of the model
 	local origin, r, b = obj:getPosition(), obj:getNodePosition(ref.ref), obj:getNodePosition(ref.back)
 	spawnAngle = math.atan2(b.y - r.y, b.x - r.x) - math.pi / 2
@@ -102,9 +109,15 @@ function M.updateGFX(dt)
 		local err = now - (clock or -1e9)
 		if abs(err) > CLOCK_JUMP then clock = now else clock = clock + max(-MAX_CLOCK_SLEW * dt, min(MAX_CLOCK_SLEW * dt, err * dt)) end
 	end
-	if ghost then -- only arms
-		askTimer = askTimer + dt
-		if askTimer >= ASK_INTERVAL and abs(path.turn(state, (path.at(part, clock and start and clock - start)))) < IN_PLACE then
+	if ghost then
+		askTimer, ghostTime = askTimer + dt, ghostTime + dt
+		if part.type ~= "arm" then
+			if ghostTime > LONGEST_GHOST then setGhost(false)
+			elseif askTimer >= ASK_INTERVAL then
+				askTimer = 0
+				obj:queueGameEngineLua(string.format("if SumoMovers then SumoMovers.wantsSolid(%d, %.4f, %s) end", obj:getID(), state, box))
+			end
+		elseif askTimer >= ASK_INTERVAL and abs(path.turn(state, (path.at(part, clock and start and clock - start)))) < IN_PLACE then
 			askTimer = 0
 			obj:queueGameEngineLua(string.format("if SumoMovers then SumoMovers.wantsSolid(%d, %.4f) end", obj:getID(), state))
 		end

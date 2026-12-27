@@ -67,7 +67,7 @@ def carousel():
 
 
 def moving_parts():
-    parts = [{"type": "arm", "position": [base.CX, base.CY, base.CZ], "startAngle": -90, "speedStart": 0.3, "speedEnd": 0.55, "speedUpTime": 240}]
+    parts = [{"type": "arm", "position": [base.CX, base.CY, base.CZ], "startAngle": -90, "speedStart": 0.3, "speedEnd": 0.7, "speedUpTime": 240}]
     for x, y, phase in LIFTS:
         parts.append({"type": "lift", "position": [round(base.CX + x, 4), round(base.CY + y, 4), base.CZ], "travel": RING_UP, "wait": 3, "move": 4, "phase": phase})
     lines = ",\n".join("  " + json.dumps(p) for p in parts)

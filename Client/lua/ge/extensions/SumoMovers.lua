@@ -31,6 +31,7 @@ local function hideFromBeamMP()
 end
 
 function M.isHiding() return hiding end
+function M.partOf(id) return spawned[id] end -- for tests
 function M.isPart(gameVehicleID) return spawned[gameVehicleID] ~= nil end
 
 local function serverTime() return offset and socket.gettime() + offset end
@@ -62,6 +63,7 @@ local function spawnPart(part)
 	if path.TURNS[part.type] then angle = state
 	elseif part.type == "lift" then position.z = position.z + state
 	elseif part.type == "slide" then position.x, position.y = position.x + state * math.cos(heading), position.y + state * math.sin(heading) end
+	angle = math.pi - angle -- spawned with angle a, the game puts the model's +x at 180 degrees - a
 	local model = part.model or MODELS[part.type]
 	local setGameCamera = commands.setGameCamera
 	hiding, hiddenID = true, nil
@@ -114,18 +116,31 @@ local function sumoMoverPong(data)
 	tellAll()
 end
 
--- An arm that is in its place wants its collision back. Not while a car is in it, that would launch the car.
-function M.wantsSolid(id, angle)
+-- Whether the middle of a car is inside a platform, ram or hammer, not on top of it. low, high: its size seen from the model
+local function isInside(part, state, low, high, x, y, z)
+	local angle = path.TURNS[part.type] and state or math.rad(part.heading or 0)
+	x, y = x * math.cos(angle) + y * math.sin(angle), y * math.cos(angle) - x * math.sin(angle)
+	if part.type == "slide" then x = x - state elseif part.type == "lift" then z = z - state end
+	return x > low[1] - 1 and x < high[1] + 1 and y > low[2] - 1 and y < high[2] + 1 and z > low[3] - 1.5 and z < high[3] + 0.15
+end
+
+-- A part wants its collision (back): after spawning, and an arm that is in its place again.
+-- Not while a car is in it, that would launch the car. state: angle or height, low and high only come from other parts than arms
+function M.wantsSolid(id, state, low, high)
 	local part = spawned[id]
 	if not part then return end
 	for _, veh in ipairs(getAllVehicles()) do
 		if not M.isPart(veh:getID()) then
 			local p = veh:getPosition()
 			local x, y, z = p.x - part.position[1], p.y - part.position[2], p.z - part.position[3]
+			if part.type ~= "arm" then
+				if isInside(part, state, low, high, x, y, z) then return end
+				x = 1e9
+			end
 			local radius = math.sqrt(x * x + y * y)
 			if math.abs(z) < CAR_ROOM + 1 and radius < path.ARM_TO + CAR_ROOM then
 				local bend = path.bend(math.max(path.ARM_FROM, math.min(path.ARM_TO, radius)))
-				if math.abs(path.turn(angle + bend, math.atan2(y, x))) * radius < CAR_ROOM then return end
+				if math.abs(path.turn(state + bend, math.atan2(y, x))) * radius < CAR_ROOM then return end
 			end
 		end
 	end

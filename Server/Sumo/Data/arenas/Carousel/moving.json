@@ -1,5 +1,5 @@
 { "parts": [
-  {"type": "arm", "position": [-106.7, 230.6, 435.0], "startAngle": -90, "speedStart": 0.3, "speedEnd": 0.55, "speedUpTime": 240},
+  {"type": "arm", "position": [-106.7, 230.6, 435.0], "startAngle": -90, "speedStart": 0.3, "speedEnd": 0.7, "speedUpTime": 240},
   {"type": "lift", "position": [-131.7, 235.6, 435.0], "travel": 4.0, "wait": 3, "move": 4, "phase": 0},
   {"type": "lift", "position": [-81.7, 225.6, 435.0], "travel": 4.0, "wait": 3, "move": 4, "phase": 7}
 ] }

@@ -112,6 +112,17 @@ assert(not solidWithCarAt(9 * math.cos(-math.pi / 2 + 0.4), 9 * math.sin(-math.p
 assert(solidWithCarAt(0, 17, 435.5) and solidWithCarAt(8, -15, 435.5) and solidWithCarAt(17, -17, 435.5))
 assert(solidWithCarAt(1, -17, 445), "high above it")
 SumoMovers.wantsSolid(999, 0)
+local liftID, lift = find("sumo_lift")
+local at = SumoMovers.partOf(liftID).position
+local function liftSolidWithCarAt(x, y, z)
+	lift.told = {}
+	local id = newVehicle("covet", at[1] + x, at[2] + y, at[3] + z)
+	SumoMovers.wantsSolid(liftID, 4, {-4.7, -4.7, -5}, {4.7, 4.7, 0})
+	vehicles[id] = nil
+	return wasTold(lift, "setSolid")
+end
+assert(not liftSolidWithCarAt(0, 0, 3) and not liftSolidWithCarAt(5.5, 0, 0), "a car in it")
+assert(liftSolidWithCarAt(0, 0, 4.2) and liftSolidWithCarAt(7, 0, 3) and liftSolidWithCarAt(0, 0, -4), "on it, beside it and below it")
 
 SumoMovers.clear()
 assert(count("sumo_arm") + count("sumo_lift") == 0 and count("covet") == 1)
