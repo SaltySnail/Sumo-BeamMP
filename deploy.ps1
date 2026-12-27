@@ -90,6 +90,9 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $keptServerFiles = 0
 $packagedClientZips = @{}
 $changedServerCode = @()
+$changedClientZips = @()
+$serverLogPath = Join-Path $ServerRoot 'Server.log'
+$serverLogLinesBefore = @(Get-Content -LiteralPath $serverLogPath -ErrorAction SilentlyContinue).Count
 $archive = [System.IO.Compression.ZipFile]::OpenRead($destinationPath)
 try {
     foreach ($entry in $archive.Entries) {
@@ -109,15 +112,17 @@ try {
             $keptServerFiles++
             continue
         }
-        # Server code that changes needs a restart; client zips and server data alone can be reloaded.
-        if ($relativePath -like 'Server\*' -and -not ($relativePath -like 'Server\*\Data\*')) {
-            $existing = if (Test-Path -LiteralPath $resourcePath -PathType Leaf) { [IO.File]::ReadAllBytes($resourcePath) } else { $null }
-            $reader = $entry.Open(); $buffer = [IO.MemoryStream]::new()
-            try { $reader.CopyTo($buffer) } finally { $reader.Dispose() }
-            if ($null -eq $existing -or -not [Linq.Enumerable]::SequenceEqual([byte[]]$existing, $buffer.ToArray())) {
-                $changedServerCode += $relativePath
+        # Leave files that didn't change alone: the server reloads its Lua and rehashes client zips on every write.
+        if (Test-Path -LiteralPath $resourcePath -PathType Leaf) {
+            $existing = Get-Item -LiteralPath $resourcePath
+            if ($existing.Length -eq $entry.Length) {
+                $reader = $entry.Open(); $buffer = [IO.MemoryStream]::new()
+                try { $reader.CopyTo($buffer) } finally { $reader.Dispose() }
+                if ([Linq.Enumerable]::SequenceEqual([IO.File]::ReadAllBytes($resourcePath), $buffer.ToArray())) { continue }
             }
         }
+        if ($relativePath -like 'Server\*' -and -not ($relativePath -like 'Server\*\Data\*')) { $changedServerCode += $relativePath }
+        if ($relativePath -ilike 'Client\*.zip') { $changedClientZips += $relativePath }
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $resourcePath) | Out-Null
         $source = $entry.Open()
         try {
@@ -144,6 +149,7 @@ foreach ($name in @('SumoGamemode.zip', 'SumoAssets_*.zip')) {
         Where-Object { -not $packagedClientZips.ContainsKey($_.Name.ToLowerInvariant()) } |
         ForEach-Object {
             Remove-Item -LiteralPath $_.FullName -Force
+            $script:changedClientZips += "Client\$($_.Name)"
             Write-Host "Removed $($_.Name) from Resources\Client: it is not part of this build."
         }
 }
@@ -151,9 +157,20 @@ if ($keptServerFiles -gt 0) {
     Write-Host "Kept $keptServerFiles server data file(s) (arenas, scores, car stats, vehicle classes) already on the server; pass -OverwriteData to replace them."
 }
 
-# Started with tools/serverHost/BeamMP-Server-Host.ps1 instead of the watchdog, the server takes console
-# commands from server-commands.txt. Then new client zips only need `reloadmods`: no restart, nobody kicked.
-# Players get the new mod when they rejoin.
+# No restart, so nobody is kicked:
+# - New server code: BeamMP reloads the whole plugin by itself when one of its Lua files changes (onInit runs
+#   again and gives connected players what joining would). Only between rounds: a reload ends a running round.
+# - New client zips: `reloadmods`, sent through the console of tools/serverHost/BeamMP-Server-Host.ps1 (the
+#   watchdog's console can't be reached). Players get the new mod when they rejoin.
+# A restart only with -Restart, or when one of these can't be confirmed.
+function Wait-LogLine([string]$path, [int]$skip, [string]$pattern, [int]$seconds) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ((Get-Date) -lt $deadline) {
+        if (@(Get-Content -LiteralPath $path -ErrorAction SilentlyContinue | Select-Object -Skip $skip) -match $pattern) { return $true }
+        Start-Sleep -Milliseconds 500
+    }
+    return $false
+}
 $hostStateFile = Join-Path $ServerRoot 'server-host.json'
 $serverHost = $null
 if (Test-Path -LiteralPath $hostStateFile) {
@@ -163,23 +180,39 @@ if (Test-Path -LiteralPath $hostStateFile) {
             -not (Get-Process -Id $serverHost.serverPid -ErrorAction SilentlyContinue)) { $serverHost = $null }
     } catch { $serverHost = $null }
 }
-if ($serverHost -and -not $Restart -and $changedServerCode.Count -eq 0) {
-    $serverLog = Join-Path $ServerRoot 'server-console.log'   # written by the host; Server.log leaves out command answers
-    $logLinesBefore = @(Get-Content -LiteralPath $serverLog -ErrorAction SilentlyContinue).Count
-    Add-Content -LiteralPath (Join-Path $ServerRoot 'server-commands.txt') -Value 'reloadmods'
-    $deadline = (Get-Date).AddSeconds(20)
-    $reloaded = $false
-    while (-not $reloaded -and (Get-Date) -lt $deadline) {
-        Start-Sleep -Milliseconds 500
-        $reloaded = @(Get-Content -LiteralPath $serverLog -ErrorAction SilentlyContinue | Select-Object -Skip $logLinesBefore) -match 'Mods reloaded|Loaded \d+ Mods' | Select-Object -First 1
+$serverRunning = @(Get-Process -Name 'BeamMP-Server' -ErrorAction SilentlyContinue).Count -gt 0
+if (-not $Restart -and $serverRunning) {
+    $noRestart = $true
+    if ($changedServerCode.Count -gt 0) {
+        if (Wait-LogLine $serverLogPath $serverLogLinesBefore 'Sumo Loaded' 20) {
+            Write-Host "The server reloaded the changed server code by itself ($($changedServerCode.Count) file(s))."
+        } else {
+            Write-Warning 'The server did not reload the changed server code within 20 s.'
+            $noRestart = $false
+        }
     }
-    if ($reloaded) {
-        Write-Host "Reloaded the client mods without restarting the server (PID $($serverHost.serverPid)). Rejoin to get them."
+    if ($noRestart -and $changedClientZips.Count -gt 0) {
+        if ($serverHost) {
+            $consoleLog = Join-Path $ServerRoot 'server-console.log'   # Server.log leaves out command answers
+            $consoleLinesBefore = @(Get-Content -LiteralPath $consoleLog -ErrorAction SilentlyContinue).Count
+            Add-Content -LiteralPath (Join-Path $ServerRoot 'server-commands.txt') -Value 'reloadmods'
+            if (Wait-LogLine $consoleLog $consoleLinesBefore 'Mods reloaded' 20) {
+                Write-Host "Reloaded the client mods ($($changedClientZips.Count) changed zip(s)). Rejoin to get them."
+            } else {
+                Write-Warning 'The server did not confirm reloadmods within 20 s.'
+                $noRestart = $false
+            }
+        } else {
+            Write-Host 'Client zips changed, but the server runs without BeamMP-Server-Host, so reloadmods cannot be sent.'
+            $noRestart = $false
+        }
+    }
+    if ($noRestart) {
+        if ($changedServerCode.Count -eq 0 -and $changedClientZips.Count -eq 0) { Write-Host 'Nothing but server data changed.' }
+        Write-Host 'Deployed without restarting the server: nobody was disconnected.'
         return
     }
-    Write-Warning 'The server did not confirm reloadmods within 20 s; restarting it instead.'
-} elseif ($serverHost -and $changedServerCode.Count -gt 0) {
-    Write-Host "Server code changed ($($changedServerCode.Count) file(s), e.g. $($changedServerCode[0])): restarting the server."
+    Write-Host 'Restarting the server instead.'
 }
 
 function Get-TargetServerProcesses {

@@ -617,6 +617,12 @@ function onInit()
 	loadSumoArenas()
 	syncBannedPlayers()
 	math.randomseed(os.time())
+	-- BeamMP reloads the whole plugin when one of its files changes, which is how a deploy between rounds
+	-- brings new server code without kicking anyone. Players already on the server don't join again, so
+	-- give them what onPlayerJoin would. At server start nobody is connected yet.
+	for playerID in pairs(MP.GetPlayers() or {}) do
+		onPlayerJoin(playerID)
+	end
 end
 
 function sumoGameStarting()
