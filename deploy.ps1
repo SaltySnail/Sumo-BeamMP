@@ -164,7 +164,7 @@ if (Test-Path -LiteralPath $hostStateFile) {
     } catch { $serverHost = $null }
 }
 if ($serverHost -and -not $Restart -and $changedServerCode.Count -eq 0) {
-    $serverLog = Join-Path $ServerRoot 'Server.log'
+    $serverLog = Join-Path $ServerRoot 'server-console.log'   # written by the host; Server.log leaves out command answers
     $logLinesBefore = @(Get-Content -LiteralPath $serverLog -ErrorAction SilentlyContinue).Count
     Add-Content -LiteralPath (Join-Path $ServerRoot 'server-commands.txt') -Value 'reloadmods'
     $deadline = (Get-Date).AddSeconds(20)
