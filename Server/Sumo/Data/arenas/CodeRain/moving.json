@@ -6,12 +6,12 @@
    "position": [
     -106.7,
     265.241,
-    432.5867
+    432.4067
    ],
    "heading": 0,
    "startAngle": 0,
    "speedStart": 0.1,
-   "speedEnd": 0.15,
+   "speedEnd": 0.12,
    "speedUpTime": 120,
    "reach": 9
   },
@@ -21,12 +21,12 @@
    "position": [
     -106.7,
     195.959,
-    432.7867
+    432.6067
    ],
    "heading": 0,
    "startAngle": 0,
    "speedStart": -0.1,
-   "speedEnd": -0.15,
+   "speedEnd": -0.12,
    "speedUpTime": 120,
    "reach": 9
   },
@@ -36,7 +36,7 @@
    "position": [
     -136.7,
     230.6,
-    433.9
+    433.85
    ],
    "heading": 0,
    "travel": 60.0,
@@ -263,6 +263,34 @@
    "speedUpTime": 2,
    "decor": true,
    "shape": "/art/MovingPackAssets/CodeRain_Beacon.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -133.4,
+    235.0,
+    435.13
+   ],
+   "travel": 1.2,
+   "wait": 11.0,
+   "move": 5.800000000000001,
+   "phase": 13.067,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Signal.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -80.0,
+    226.2,
+    435.13
+   ],
+   "travel": 1.2,
+   "wait": 11.0,
+   "move": 5.800000000000001,
+   "phase": 29.867,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Signal.dae"
   }
  ]
 }

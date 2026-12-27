@@ -183,9 +183,9 @@
   "version": 1.5,
   "groundType": "ASPHALT"
  },
- "sumo_coderain_beam": {
-  "name": "sumo_coderain_beam",
-  "mapTo": "sumo_coderain_beam",
+ "sumo_coderain_beama": {
+  "name": "sumo_coderain_beama",
+  "mapTo": "sumo_coderain_beama",
   "class": "Material",
   "Stages": [
    {
@@ -193,7 +193,7 @@
      0.7,
      1.0,
      0.8,
-     0.13
+     0.1
     ],
     "roughnessFactor": 0.6,
     "metallicFactor": 0.0,
@@ -203,7 +203,109 @@
      0.55,
      0.4
     ],
-    "opacityFactor": 0.13
+    "opacityFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "sumo_coderain_beamb": {
+  "name": "sumo_coderain_beamb",
+  "mapTo": "sumo_coderain_beamb",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     1.0,
+     0.8,
+     0.06
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.55,
+     0.4
+    ],
+    "opacityFactor": 0.06
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "sumo_coderain_beamc": {
+  "name": "sumo_coderain_beamc",
+  "mapTo": "sumo_coderain_beamc",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     1.0,
+     0.8,
+     0.03
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.55,
+     0.4
+    ],
+    "opacityFactor": 0.03
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "sumo_coderain_beamd": {
+  "name": "sumo_coderain_beamd",
+  "mapTo": "sumo_coderain_beamd",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     1.0,
+     0.8,
+     0.012
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.55,
+     0.4
+    ],
+    "opacityFactor": 0.012
    },
    {},
    {},

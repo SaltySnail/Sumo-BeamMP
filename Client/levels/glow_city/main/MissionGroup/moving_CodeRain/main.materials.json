@@ -492,9 +492,9 @@
   "version": 1.5,
   "groundType": "ASPHALT"
  },
- "coderain_beam": {
-  "name": "coderain_beam",
-  "mapTo": "coderain_beam",
+ "coderain_beama": {
+  "name": "coderain_beama",
+  "mapTo": "coderain_beama",
   "class": "Material",
   "Stages": [
    {
@@ -502,7 +502,7 @@
      0.7,
      1.0,
      0.8,
-     0.13
+     0.1
     ],
     "roughnessFactor": 0.6,
     "metallicFactor": 0.0,
@@ -512,7 +512,109 @@
      0.55,
      0.4
     ],
-    "opacityFactor": 0.13
+    "opacityFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "coderain_beamb": {
+  "name": "coderain_beamb",
+  "mapTo": "coderain_beamb",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     1.0,
+     0.8,
+     0.06
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.55,
+     0.4
+    ],
+    "opacityFactor": 0.06
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "coderain_beamc": {
+  "name": "coderain_beamc",
+  "mapTo": "coderain_beamc",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     1.0,
+     0.8,
+     0.03
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.55,
+     0.4
+    ],
+    "opacityFactor": 0.03
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "coderain_beamd": {
+  "name": "coderain_beamd",
+  "mapTo": "coderain_beamd",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     1.0,
+     0.8,
+     0.012
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.55,
+     0.4
+    ],
+    "opacityFactor": 0.012
    },
    {},
    {},
