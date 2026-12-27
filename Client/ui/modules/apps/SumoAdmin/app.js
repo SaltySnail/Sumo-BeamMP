@@ -80,6 +80,7 @@ angular.module('beamng.stuff')
           .sa-dd-item.sel { background:rgba(245,166,35,0.2); }
 
           .sa-tag { font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; background:#f5a623; color:#111; padding:1px 5px; margin-left:6px; }
+          .sa-key { font-size:11px; color:rgba(255,255,255,0.45); margin-left:6px; }
           .sa-tag.off { background:rgba(255,255,255,0.2); color:#fff; }
         </style>
 
@@ -112,8 +113,8 @@ angular.module('beamng.stuff')
             <div class="sa-sec">
               <h4>Round</h4>
               <div class="sa-row sa-muted">
-                Arena: <b style="color:#fff">{{ server.arena || '-' }}</b> &middot;
-                Next round: <b style="color:#fff">{{ server.fixedArena || 'random' }}</b> &middot;
+                Arena: <b style="color:#fff">{{ server.arena ? arenaTitle(server.arena) : '-' }}</b> &middot;
+                Next round: <b style="color:#fff">{{ server.fixedArena ? arenaTitle(server.fixedArena) : 'random' }}</b> &middot;
                 <span ng-class="server.gameRunning ? 'sa-ok' : 'sa-muted'">{{ server.gameRunning ? 'Game running' : 'No game running' }}</span>
               </div>
               <div class="sa-row">
@@ -129,10 +130,10 @@ angular.module('beamng.stuff')
               <h4>Arena</h4>
               <div class="sa-row">
                 <div class="sa-dd">
-                  <button class="sa-dd-btn" ng-click="ui.dd = !ui.dd">{{ form.arena || 'Random arena each round' }}</button>
+                  <button class="sa-dd-btn" ng-click="ui.dd = !ui.dd">{{ form.arena ? arenaTitle(form.arena) : 'Random arena each round' }}</button>
                   <div class="sa-dd-list" ng-if="ui.dd">
                     <div class="sa-dd-item" ng-class="{sel: !form.arena}" ng-click="form.arena = ''; ui.dd = false">Random arena each round</div>
-                    <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.arena}" ng-click="form.arena = a; ui.dd = false">{{ a }}<span class="sa-tag off" ng-if="arenaDisabled(a)">disabled</span></div>
+                    <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.arena}" ng-click="form.arena = a; ui.dd = false">{{ arenaTitle(a) }}<span class="sa-key" ng-if="arenaTitle(a) !== a">{{ a }}</span><span class="sa-tag off" ng-if="arenaDisabled(a)">disabled</span></div>
                     <div class="sa-dd-item sa-muted" ng-if="!serverArenas().length">No arenas</div>
                   </div>
                 </div>
@@ -149,7 +150,7 @@ angular.module('beamng.stuff')
               <h4>Arenas in rotation</h4>
               <div class="sa-list">
                 <div class="sa-item" ng-repeat="a in serverArenas()" ng-class="{off: arenaDisabled(a)}" ng-click="toggleArena(a)">
-                  <span><input type="checkbox" ng-checked="!arenaDisabled(a)" />{{ a }}<span class="sa-tag" ng-if="a === server.arena">current</span></span>
+                  <span><input type="checkbox" ng-checked="!arenaDisabled(a)" />{{ arenaTitle(a) }}<span class="sa-key" ng-if="arenaTitle(a) !== a">{{ a }}</span><span class="sa-tag" ng-if="a === server.arena">current</span></span>
                   <span class="sa-muted">{{ arenaDisabled(a) ? 'disabled' : '' }}</span>
                 </div>
                 <div class="sa-item sa-muted" ng-if="!serverArenas().length">No arenas</div>
@@ -256,10 +257,10 @@ angular.module('beamng.stuff')
               <h4>What to test</h4>
               <div class="sa-row">
                 <div class="sa-dd">
-                  <button class="sa-dd-btn" ng-click="ui.ddTestArena = !ui.ddTestArena; ui.ddTestClass = false">{{ form.testArena || 'All arenas' }}</button>
+                  <button class="sa-dd-btn" ng-click="ui.ddTestArena = !ui.ddTestArena; ui.ddTestClass = false">{{ form.testArena ? arenaTitle(form.testArena) : 'All arenas' }}</button>
                   <div class="sa-dd-list" ng-if="ui.ddTestArena">
                     <div class="sa-dd-item" ng-class="{sel: !form.testArena}" ng-click="form.testArena = ''; ui.ddTestArena = false">All arenas</div>
-                    <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.testArena}" ng-click="form.testArena = a; ui.ddTestArena = false">{{ a }}</div>
+                    <div class="sa-dd-item" ng-repeat="a in serverArenas()" ng-class="{sel: a === form.testArena}" ng-click="form.testArena = a; ui.ddTestArena = false">{{ arenaTitle(a) }}<span class="sa-key" ng-if="arenaTitle(a) !== a">{{ a }}</span></div>
                   </div>
                 </div>
                 <div class="sa-dd">
@@ -418,7 +419,7 @@ angular.module('beamng.stuff')
               <h4>1. Pick an arena</h4>
               <div class="sa-list">
                 <div class="sa-item" ng-repeat="a in local.arenas" ng-class="{sel: a.name === form.editArena}" ng-click="pickArena(a.name)">
-                  <span>{{ a.name }}<span class="sa-tag" ng-if="a.name === server.arena">current</span><span class="sa-tag" ng-if="a.name === local.obstaclesArena">shown</span><span class="sa-tag off" ng-if="arenaDisabled(a.name)">disabled</span></span>
+                  <span>{{ arenaTitle(a.name) }}<span class="sa-key" ng-if="arenaTitle(a.name) !== a.name">{{ a.name }}</span><span class="sa-tag" ng-if="a.name === server.arena">current</span><span class="sa-tag" ng-if="a.name === local.obstaclesArena">shown</span><span class="sa-tag off" ng-if="arenaDisabled(a.name)">disabled</span></span>
                   <span class="sa-muted">{{ a.goals }} goals &middot; {{ a.spawns }} spawns &middot; {{ a.safezoneTime }}s</span>
                 </div>
                 <div class="sa-item sa-muted" ng-if="!local.arenas.length">No arenas received from the server yet.</div>
@@ -431,6 +432,12 @@ angular.module('beamng.stuff')
               <div class="sa-muted" ng-if="validName(form.editArena) && !isExisting(form.editArena)">
                 <b>{{ form.editArena }}</b> is a new arena: build its obstacles in the SumoObstacles group and add its goals and spawns below.
               </div>
+              <div class="sa-row" style="margin-top:6px;" ng-if="isExisting(form.editArena)">
+                <span style="flex:0 0 70px;">Name</span>
+                <input class="sa-in" maxlength="40" placeholder="{{ splitKey(form.editArena) }}" ng-model="form.arenaTitle" ng-change="ui.arenaTitleEdited = true" />
+                <button class="sa-btn main" ng-click="saveArenaTitle()">Save name</button>
+              </div>
+              <div class="sa-muted" ng-if="isExisting(form.editArena)">The name players see in the vote, the menus and chat. Empty shows {{ splitKey(form.editArena) }}. The arena itself stays {{ form.editArena }}.</div>
             </div>
 
             <div class="sa-sec">
@@ -581,6 +588,17 @@ angular.module('beamng.stuff')
       scope.validName = function (name) { return typeof name === 'string' && /^[A-Za-z0-9_-]+$/.test(name); };
       scope.isExisting = function (name) { return scope.local.arenas.some(a => a.name === name); };
       scope.luaStr = function (s) { return '"' + String(s).replace(/[\\"]/g, '\\$&').replace(/\n/g, ' ') + '"'; };
+      // the name players see: the server's list of names, the arenas.json this game has, or the key in words
+      scope.splitKey = function (key) {
+        return String(key || '').replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
+          .replace(/([A-Za-z])([0-9])/g, '$1 $2').replace(/([0-9])([A-Za-z])/g, '$1 $2').replace(/\s+/g, ' ').trim();
+      };
+      scope.arenaTitle = function (key) {
+        const titles = scope.server.arenaTitles;
+        if (titles && !Array.isArray(titles) && titles[key]) return titles[key];
+        const arena = scope.local.arenas.find(a => a.name === key);
+        return arena && arena.title ? arena.title : scope.splitKey(key);
+      };
       scope.serverArenas = function () { return (scope.server.arenas || []).slice().sort((a, b) => a.localeCompare(b)); };
 
       // ---- disabled arenas & classes ----
@@ -817,6 +835,23 @@ angular.module('beamng.stuff')
         scope.ui.safezoneTimeArena = scope.form.editArena;
         scope.form.safezoneTime = arena ? arena.safezoneTime : 30;
       });
+
+      // the name field follows the picked arena, unless you are typing a new one for it
+      scope.$watch(function () {
+        const arena = scope.local.arenas.find(a => a.name === scope.form.editArena);
+        return scope.form.editArena + '/' + (arena ? arena.ownTitle : '');
+      }, function () {
+        const arena = scope.local.arenas.find(a => a.name === scope.form.editArena);
+        if (scope.ui.arenaTitleEdited && scope.ui.arenaTitleArena === scope.form.editArena) return;
+        scope.ui.arenaTitleEdited = false;
+        scope.ui.arenaTitleArena = scope.form.editArena;
+        scope.form.arenaTitle = arena && arena.ownTitle ? arena.ownTitle : '';
+      });
+      scope.saveArenaTitle = function () {
+        if (!scope.isExisting(scope.form.editArena)) return;
+        scope.ui.arenaTitleEdited = false;
+        scope.engineLua('extensions.SumoArenaNames.save(' + scope.luaStr(scope.form.editArena) + ', ' + scope.luaStr(scope.form.arenaTitle || '') + ')');
+      };
 
       // ---- weather & time of the edited arena, see lua/ge/extensions/SumoEnvironment.lua ----
       scope.env = { theme: 'day', time: 0.08, fog: 0.001, clouds: 0.15, snow: false, lights: 'auto' };

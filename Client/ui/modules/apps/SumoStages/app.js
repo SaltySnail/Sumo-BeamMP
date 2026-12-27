@@ -94,7 +94,7 @@ angular.module('beamng.apps')
               <span ng-if="!opt.picture">{{opt.name.charAt(0)}}</span>
             </div>
             <div class="ss-arena-body">
-              <div class="ss-arena-name">{{opt.name}}</div>
+              <div class="ss-arena-name">{{opt.title}}</div>
               <div class="ss-votebar"><div ng-style="{width: (opt.share * 100) + '%'}"></div></div>
               <div class="ss-card-foot">{{opt.votes}} vote{{opt.votes === 1 ? '' : 's'}}</div>
             </div>
@@ -107,7 +107,7 @@ angular.module('beamng.apps')
       <div ng-if="view === 'vehicleSelect'" class="ss-screen">
         <div class="ss-header">
           <div>
-            <div class="ss-kicker">{{stage.arena}} · {{stage.class}}</div>
+            <div class="ss-kicker">{{stage.arenaName || stage.arena}} · {{stage.class}}</div>
             <div class="ss-title">{{hasCar ? 'Pick a car' : 'Pick a car to join'}}</div>
           </div>
           <div class="ss-timer" ng-class="{'ss-urgent': stage.timeLeft <= 5}">{{stage.timeLeft}}<small>s</small></div>
@@ -144,7 +144,7 @@ angular.module('beamng.apps')
 
       <!-- Spectator bar -->
       <div ng-if="view === 'spectator'" class="ss-spectator" ng-class="{'ss-dead': spectator.eliminated}">
-        <div class="ss-kicker">{{spectator.eliminated ? 'Eliminated · spectating' : 'Round in progress · spectating'}}</div>
+        <div class="ss-kicker"><span ng-if="spectator.arena">{{spectator.arena}} · </span>{{spectator.eliminated ? 'Eliminated · spectating' : 'Round in progress · spectating'}}</div>
         <div class="ss-spec-row">
           <button class="ss-arrow" ng-click="cycle(-1)">&#x276E;</button>
           <div class="ss-spec-name">{{spectator.target || 'Free camera'}}</div>
@@ -263,11 +263,13 @@ angular.module('beamng.apps')
           let total = 0;
           Object.keys(votes).forEach(name => { counts[votes[name]] = (counts[votes[name]] || 0) + 1; total++; });
           const best = Math.max(0, ...Object.values(counts));
+          const titles = asArray(stage.optionNames); // the names players see, the options are the arenas' keys
           scope.arenaOptions = asArray(stage.options).map((name, i) => {
             const count = counts[i + 1] || 0;
             return {
               index: i + 1,
               name: name,
+              title: titles[i] || name,
               picture: scope.pictures[name],
               votes: count,
               share: total ? count / total : 0,
