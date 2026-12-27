@@ -7,6 +7,24 @@ local function read(path)
 	file:close()
 	return text
 end
+-- BeamNG reads a number at the end of a mesh's name as the size in pixels from which it is drawn. 0 is never drawn, but still solid
+local function checkVisible(shapeName, solid)
+	local dae = read("Client" .. shapeName)
+	local visible, collision = 0, 0
+	for node in dae:gmatch('<node .-</node>') do
+		local name, mesh = node:match('name="([^"]+)" type="NODE">%s*<matrix[^>]*>[^<]*</matrix>%s*<instance_geometry url="#([^"]+)"')
+		if name and name:match("^Colmesh") then
+			collision = collision + 1
+		elseif name then
+			assert(not name:match("%d$"), shapeName .. " has a mesh that BeamNG hides, its name ends in a number: " .. name)
+			local geometry = assert(dae:match('<geometry id="' .. vim.pesc(mesh) .. '".-</geometry>'), shapeName .. " misses the mesh of " .. name)
+			assert(geometry:match('<triangles [^>]*count="[1-9]'), shapeName .. " has an empty mesh: " .. name)
+			visible = visible + 1
+		end
+	end
+	assert(visible > 0, shapeName .. " has nothing to see")
+	assert(not solid or collision > 0, shapeName .. " should be solid but has no collision mesh")
+end
 local arenas = vim.json.decode(read("Server/Sumo/Data/arenas.json"))
 local safezoneTimes = {EventHorizon = 45, RuneCircle = 45, CloudTemple = 60, MoonlitFountain = 45}
 local X, Y, FLOOR = -106.7, 230.6, 435 -- the middle of every arena
@@ -24,6 +42,7 @@ for name, safezoneTime in pairs(safezoneTimes) do
 			local file = io.open("Client" .. object.shapeName)
 			assert(file, name .. " uses a missing model: " .. object.shapeName)
 			file:close()
+			checkVisible(object.shapeName, object.collisionType ~= "None")
 		end
 	end
 	local boxes = SumoReferee.bounds(objects, arena.goals)
