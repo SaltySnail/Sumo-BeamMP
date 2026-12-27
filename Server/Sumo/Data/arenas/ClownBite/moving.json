@@ -1,0 +1,122 @@
+{
+ "parts": [
+  {
+   "type": "snap",
+   "model": "sumo_clown_head",
+   "position": [
+    -106.7,
+    253.5,
+    441.5
+   ],
+   "heading": 0,
+   "from": -14.0,
+   "to": 0,
+   "windup": 4.5,
+   "phase": 0,
+   "wait": 3.6,
+   "warn": 1.6,
+   "out": 0.9,
+   "hold": 1.1,
+   "back": 1.8,
+   "reach": 26,
+   "warnSound": "laugh",
+   "hitSound": "bite",
+   "crush": {
+    "from": [
+     -113.1,
+     224.7,
+     434.5
+    ],
+    "to": [
+     -100.3,
+     230.9,
+     439.0
+    ]
+   }
+  },
+  {
+   "type": "snap",
+   "model": "sumo_clown_teeth",
+   "position": [
+    -151.7,
+    258.1,
+    438.7
+   ],
+   "heading": 0,
+   "from": -30,
+   "to": 0,
+   "windup": 5,
+   "phase": 0.5,
+   "wait": 1.6,
+   "warn": 1.0,
+   "out": 0.5,
+   "hold": 0.3,
+   "back": 0.8,
+   "reach": 8,
+   "warnSound": "creak",
+   "hitSound": "bite",
+   "crush": {
+    "from": [
+     -154.7,
+     248.7,
+     434.5
+    ],
+    "to": [
+     -148.7,
+     252.9,
+     437.6
+    ]
+   }
+  },
+  {
+   "type": "punch",
+   "model": "sumo_clown_glove",
+   "position": [
+    -65.821,
+    194.721,
+    437.05
+   ],
+   "heading": 135,
+   "travel": 9.0,
+   "windup": 0.6,
+   "wait": 2.2,
+   "warn": 1.2,
+   "out": 1.4,
+   "hold": 0.4,
+   "back": 2.4,
+   "phase": 1.5,
+   "reach": 4,
+   "warnSound": "laugh",
+   "hitSound": "boing"
+  },
+  {
+   "type": "roll",
+   "model": "sumo_clown_drum",
+   "position": [
+    -137.45,
+    234.6,
+    432.27
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": 0.3,
+   "speedEnd": 0.6,
+   "speedUpTime": 120,
+   "reach": 7
+  },
+  {
+   "type": "swing",
+   "model": "sumo_clown_mirror",
+   "position": [
+    -75.95,
+    234.6,
+    435.02
+   ],
+   "heading": 0,
+   "angle": 13,
+   "period": 6.5,
+   "phase": 0,
+   "reach": 7
+  }
+ ]
+}
