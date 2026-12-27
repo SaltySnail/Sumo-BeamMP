@@ -25,7 +25,7 @@
           64
         ],
         "diffuseMapUseUV": 1,
-        "metallicFactor": 0.2,
+        "metallicFactor": 0.25,
         "normalDetailMapUseUV": 1,
         "normalMap": "/vehicles/vivace/vivace_main_nm.normal.png",
         "opacityMap": "/vehicles/vivace/vivace_main_c.data.png",

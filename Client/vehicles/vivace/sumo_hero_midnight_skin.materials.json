@@ -16,7 +16,7 @@
           64
         ],
         "diffuseMapUseUV": 1,
-        "metallicFactor": 0.2,
+        "metallicFactor": 0.35,
         "normalDetailMapUseUV": 1,
         "normalMap": "vehicles/vivace/ardente/ardente_main_nm.normal.png",
         "paletteBaseColor": false,

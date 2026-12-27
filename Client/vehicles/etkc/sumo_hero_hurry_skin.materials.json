@@ -25,7 +25,7 @@
           64
         ],
         "diffuseMapUseUV": 1,
-        "metallicFactor": 0.2,
+        "metallicFactor": 0.3,
         "normalDetailMapUseUV": 1,
         "normalMap": "/vehicles/etkc/etkc_main_n.normal.png",
         "opacityMap": "/vehicles/etkc/etkc_main_c.data.png",
@@ -66,7 +66,7 @@
           64
         ],
         "diffuseMapUseUV": 1,
-        "metallicFactor": 0.2,
+        "metallicFactor": 0.3,
         "normalDetailMapUseUV": 1,
         "normalMap": "/vehicles/etkc/sport_custom/etkc_extra_nm.normal.png",
         "opacityMap": "/vehicles/etkc/sport_custom/etkc_extra_c.data.png",
