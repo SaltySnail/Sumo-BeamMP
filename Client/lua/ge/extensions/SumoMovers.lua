@@ -13,6 +13,8 @@ local SAMPLES = 20
 local MODELS = {arm = "sumo_arm", lift = "sumo_lift"} -- of parts without their own "model"
 local FLOOR_DISTANCE = 4 -- m, how far above a floor a car can still be reset onto it
 local CLEARANCE, REPEAT_TIME = 0.15, 0.5 -- m between a car that is reset and the floor, s in which a second request is the same reset
+local HEARD = 70 -- m, how far away the sounds of a part can be heard
+local BITE_EARLY, BITE_LATE = 0.25, 0.3 -- s around the moment a crusher has closed in which a car between it is crushed
 local CAR_ROOM = 3 -- m between the arm and the middle of a car before the arm becomes solid
 
 local spawned = {} -- vehicle id -> part
@@ -21,6 +23,7 @@ local recoveredAt = {} -- vehicle id -> when a player reset their car
 local start = nil -- server time at which the parts start moving, nil while they stand still
 local offset, samples = nil, {} -- server time minus ours
 local pingTimer, shownFor = 0, 0
+local stages, crushed = {}, {} -- vehicle id of a part -> what it was doing, own vehicle id -> crushed in this round
 local hiding, hiddenID = false, nil -- while one of our parts spawns
 
 -- BeamMP announces every new vehicle with an "Os" packet. Only the one of our own part is dropped.
@@ -60,7 +63,7 @@ function M.clear()
 	for _, veh in ipairs(getAllVehicles()) do -- by model, so nothing stays behind when this extension was reloaded
 		if veh:getJBeamFilename():find("^sumo_") then veh:delete() end
 	end
-	spawned, boxes, start = {}, {}, nil
+	spawned, boxes, start, stages, crushed = {}, {}, nil, {}, {}
 end
 
 local function spawnPart(part)
@@ -70,7 +73,10 @@ local function spawnPart(part)
 	local angle = heading -- of the model's +x axis
 	if path.TURNS[part.type] then angle = state
 	elseif part.type == "lift" then position.z = position.z + state
-	elseif part.type == "slide" then position.x, position.y = position.x + state * math.cos(heading), position.y + state * math.sin(heading) end
+	elseif path.SHIFTS[part.type] then
+		local x, y, z = path.direction(part)
+		position.x, position.y, position.z = position.x + state * x, position.y + state * y, position.z + state * z
+	end
 	angle = math.pi - angle -- spawned with angle a, the game puts the model's +x at 180 degrees - a
 	local model = part.model or MODELS[part.type]
 	local setGameCamera = commands.setGameCamera
@@ -124,17 +130,21 @@ local function sumoMoverPong(data)
 	tellAll()
 end
 
--- A place in the world, relative to the part's position, seen from the part. Without the tilt of a swing
+-- A place in the world, relative to the part's position, seen from the part. Without the tilt of a swing, snap or roll
 local function toModel(part, state, x, y, z)
 	local angle = path.TURNS[part.type] and state or math.rad(part.heading or 0)
 	x, y = x * math.cos(angle) + y * math.sin(angle), y * math.cos(angle) - x * math.sin(angle)
-	if part.type == "slide" then x = x - state elseif part.type == "lift" then z = z - state end
+	if path.SHIFTS[part.type] then
+		local pitch = math.rad(part.pitch or 0)
+		x, z = x - state * math.cos(pitch), z - state * math.sin(pitch)
+	elseif part.type == "lift" then z = z - state end
 	return x, y, z
 end
 
 -- Whether the middle of a car is inside a platform, ram or hammer, not on top of it. low, high: its size seen from the model
 local function isInside(part, state, low, high, x, y, z)
 	x, y, z = toModel(part, state, x, y, z)
+	if path.TILTS[part.type] then y, z = y * math.cos(state) + z * math.sin(state), z * math.cos(state) - y * math.sin(state) end
 	return x > low[1] - 1 and x < high[1] + 1 and y > low[2] - 1 and y < high[2] + 1 and z > low[3] - 1.5 and z < high[3] + 0.15
 end
 
@@ -168,13 +178,14 @@ local function platformUnder(p)
 	local now = serverTime()
 	for id, box in pairs(boxes) do
 		local part, low, high = spawned[id], box[1], box[2]
-		if part and math.abs(high[3]) < 0.05 then -- the origin of everything one can drive on is on its floor
+		if part and (math.abs(high[3]) < 0.05 or part.deck or part.type == "roll") then -- the origin of everything one can drive on is on its floor
 			local state = path.at(part, now and start and now - start)
 			local x, y, z = toModel(part, state, p.x - part.position[1], p.y - part.position[2], p.z - part.position[3])
 			local on = x > low[1] and x < high[1] and y > low[2] and y < high[2]
 			if part.type == "turntable" then on = x * x + y * y < high[1] ^ 2 end
-			local tilt = part.type == "swing" and state or 0
+			local tilt = (part.type == "swing" or part.type == "snap") and state or 0
 			local above = z - y * math.tan(tilt)
+			if part.type == "roll" then above = z - math.sqrt(math.max(0, high[3] ^ 2 - y * y)) end -- on top of a drum
 			if on and above > -1.5 and above < FLOOR_DISTANCE and (not height or p.z - above > height) then
 				local heading = math.rad(part.heading or 0)
 				height, normal = p.z - above, vec3(math.sin(tilt) * math.sin(heading), -math.sin(tilt) * math.cos(heading), math.cos(tilt))
@@ -216,8 +227,44 @@ function M.recover(vehID)
 	return true
 end
 
+local function play(sound, p) -- louder when it is close to the camera
+	if not sound then return end
+	local camera = getCameraPosition()
+	local distance = math.sqrt((camera.x - p[1]) ^ 2 + (camera.y - p[2]) ^ 2 + (camera.z - p[3]) ^ 2)
+	if distance < HEARD then Engine.Audio.playOnce("AudioGui", "/art/sound/movers/" .. sound .. ".wav", {volume = 1.5 * (1 - distance / HEARD) ^ 1.5}) end
+end
+
+local function crush(box) -- everyone does this for their own car, like falling off
+	for vehID in pairs(MPVehicleGE.getOwnMap()) do
+		local vehicle = not crushed[vehID] and not M.isPart(vehID) and getObjectByID(vehID)
+		if vehicle then
+			local p = SumoUpsideDown.centerOf(vehicle)
+			if p.x > box.from[1] and p.x < box.to[1] and p.y > box.from[2] and p.y < box.to[2] and p.z > box.from[3] and p.z < box.to[3] then
+				crushed[vehID] = true
+				Sumo.onSumoTrigger({triggerName = "outOfBoundTrigger", event = "enter", subjectID = vehID})
+			end
+		end
+	end
+end
+
+local function beats() -- the sounds of punches and snaps, and the cars between them
+	local now = serverTime()
+	if not start or not now or now < start then return end
+	for id, part in pairs(spawned) do
+		if part.out then
+			local stage, since, length = path.stage(part, now - start)
+			if stage ~= stages[id] then
+				if stages[id] then play(stage == "warn" and part.warnSound or stage == "out" and part.hitSound or nil, part.position) end
+				stages[id] = stage
+			end
+			if part.crush and (stage == "out" and length - since < BITE_EARLY or stage == "hold" and since < BITE_LATE) then crush(part.crush) end
+		end
+	end
+end
+
 function M.onUpdate(dt)
 	if not next(spawned) then return end
+	beats()
 	shownFor, pingTimer = shownFor + dt, pingTimer + dt
 	if pingTimer < (shownFor < FAST_TIME and PING_FAST or PING_SLOW) then return end
 	pingTimer = 0
@@ -226,7 +273,7 @@ end
 
 function M.onVehicleSpawned(id) if hiding then hiddenID = id end end
 
-function M.onVehicleDestroyed(id) spawned[id], boxes[id], recoveredAt[id] = nil, nil, nil end
+function M.onVehicleDestroyed(id) spawned[id], boxes[id], recoveredAt[id], stages[id], crushed[id] = nil, nil, nil, nil, nil end
 
 function M.onClientEndMission() -- left the server, the next one has another clock
 	spawned, start, offset, samples = {}, nil, nil, {}

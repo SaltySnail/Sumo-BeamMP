@@ -18,13 +18,20 @@ local FIELDS = {
 	lift = {travel = {0.1, 20}, wait = {0, 60}, move = {1, 60}, phase = {0, 3600}},
 	slide = {heading = {-360, 360}, travel = {0.1, 60}, wait = {0, 60}, move = {0.5, 60}, phase = {0, 3600}},
 	turntable = {startAngle = {-360, 360}, speedStart = {-1.5, 1.5}, speedEnd = {-1.5, 1.5}, speedUpTime = {1, 3600}},
+	punch = {heading = {-360, 360}, travel = {0.1, 40}, wait = {0, 60}, warn = {0, 10}, out = {0.1, 10}, hold = {0, 60}, back = {0.3, 60}, phase = {0, 3600}},
+	snap = {heading = {-360, 360}, from = {-180, 180}, to = {-180, 180}, wait = {0, 60}, warn = {0, 10}, out = {0.1, 10}, hold = {0, 60}, back = {0.3, 60}, phase = {0, 3600}},
+	roll = {heading = {-360, 360}, startAngle = {-360, 360}, speedStart = {-6, 6}, speedEnd = {-6, 6}, speedUpTime = {1, 3600}},
 	swing = {heading = {-360, 360}, angle = {1, 80}, period = {2, 120}, phase = {0, 3600}},
 }
-local OWN_MODEL = {slide = true, turntable = true, swing = true} -- the others have a normal one: sumo_arm and sumo_lift
+-- numbers a part may leave out, and what they are then
+local OPTIONAL = {slide = {pitch = {-90, 90, 0}}, punch = {pitch = {-90, 90, 0}, windup = {0, 2, 0.25}}, snap = {windup = {0, 30, 4}}}
+local OWN_MODEL = {slide = true, turntable = true, swing = true, punch = true, snap = true, roll = true} -- the others have a normal one: sumo_arm and sumo_lift
 
 local function isNumber(value, low, high)
 	return type(value) == "number" and value >= (low or -1e5) and value <= (high or 1e5) -- NaN is neither
 end
+
+local function isPlace(p) return type(p) == "table" and isNumber(p[1]) and isNumber(p[2]) and isNumber(p[3]) end
 
 -- decoded: the contents of moving.json. Returns the parts with only the fields we know, or nil and what is wrong with it.
 function SumoMovers.check(decoded)
@@ -36,7 +43,7 @@ function SumoMovers.check(decoded)
 		local fields = type(part) == "table" and FIELDS[part.type]
 		if not fields then return nil, "part " .. i .. " has an unknown type" end
 		local p = part.position
-		if type(p) ~= "table" or not (isNumber(p[1]) and isNumber(p[2]) and isNumber(p[3])) then
+		if not isPlace(p) then
 			return nil, "part " .. i .. " has no valid position"
 		end
 		if part.model ~= nil and not (type(part.model) == "string" and part.model:match("^sumo_[%w_]+$")) or not part.model and OWN_MODEL[part.type] then
@@ -50,6 +57,22 @@ function SumoMovers.check(decoded)
 			end
 			clean[name] = part[name]
 		end
+		for name, limits in pairs(OPTIONAL[part.type] or {}) do
+			if part[name] ~= nil and not isNumber(part[name], limits[1], limits[2]) then return nil, "part " .. i .. " has no valid " .. name end
+			clean[name] = part[name] or limits[3]
+		end
+		clean.deck = part.deck == true or nil -- one can drive on it at the height of its origin, but something stands on it
+		if fields.out then
+			for _, name in ipairs({"warnSound", "hitSound"}) do
+				if part[name] ~= nil and not (type(part[name]) == "string" and part[name]:match("^[%w_]+$")) then return nil, "part " .. i .. " has no valid " .. name end
+				clean[name] = part[name]
+			end
+			if part.crush ~= nil then -- a box in the world, whoever is in it when the part has closed is out
+				local box = part.crush
+				if type(box) ~= "table" or not (isPlace(box.from) and isPlace(box.to)) then return nil, "part " .. i .. " has no valid crush" end
+				clean.crush = {from = {box.from[1], box.from[2], box.from[3]}, to = {box.to[1], box.to[2], box.to[3]}}
+			end
+		end
 		table.insert(parts, clean)
 	end
 	return parts
@@ -62,7 +85,8 @@ function SumoMovers.message(parts, running)
 end
 
 local REACH, CAR, HEIGHT = 18, 4, 4 -- m: how far a part gets from its position unless it has its own "reach", a car, and how far above or below
-local PUSHERS = {arm = true, slide = true, swing = true, turntable = true}
+local PUSHERS = {arm = true, slide = true, swing = true, turntable = true, punch = true, snap = true, roll = true}
+local TILTS = {swing = true, snap = true, roll = true}
 
 function SumoMovers.newRound(parts) -- of the arena that will be played, or nil
 	SumoMovers.start, SumoMovers.roundParts = nil, parts
@@ -72,8 +96,20 @@ end
 function SumoMovers.canPush(position)
 	for _, part in ipairs(SumoMovers.roundParts or {}) do
 		local x, y, z = position.x - part.position[1], position.y - part.position[2], position.z - part.position[3]
-		if PUSHERS[part.type] and x * x + y * y < ((part.reach or REACH) + CAR + (part.type == "slide" and part.travel or 0)) ^ 2
-			and math.abs(z) < (part.type == "swing" and (part.reach or REACH) or HEIGHT) then return true end
+		if PUSHERS[part.type] and x * x + y * y < ((part.reach or REACH) + CAR + (part.travel or 0)) ^ 2
+			and math.abs(z) < (TILTS[part.type] and (part.reach or REACH) or part.pitch and part.pitch ~= 0 and part.travel + HEIGHT or HEIGHT) then return true end
+	end
+	return false
+end
+
+-- Whether a car at this position can have been crushed: its client says that it is out, and it is not out of bounds
+function SumoMovers.canCrush(position)
+	for _, part in ipairs(SumoMovers.roundParts or {}) do
+		local box, inside = part.crush, true
+		for i, axis in ipairs({"x", "y", "z"}) do
+			inside = inside and box and position[axis] and position[axis] > box.from[i] - CAR and position[axis] < box.to[i] + CAR
+		end
+		if inside then return true end
 	end
 	return false
 end

@@ -53,4 +53,22 @@ near(path.slide({travel = 12, wait = 2, move = 5, phase = 0}, 4.5), 6)
 local back = {type = "turntable", startAngle = 0, speedStart = -0.3, speedEnd = -0.3, speedUpTime = 1}
 near(path.turntable(back, 10), -3)
 near(path.follow(back, 0, -1, -0.3, 0.1), -0.045)
+-- punch and snap: the speed belongs to the movement, it winds up the other way and never jumps
+local punch = {type = "punch", heading = 90, pitch = 30, travel = 8, windup = 0.3, wait = 2, warn = 1, out = 0.5, hold = 0.7, back = 3, phase = 0.4}
+local snap = {type = "snap", heading = 0, from = 50, to = -5, windup = 6, wait = 2, warn = 1, out = 0.4, hold = 1, back = 2, phase = 0}
+for _, part in ipairs({punch, snap}) do
+	local low, high, last = 1e9, -1e9, path.at(part, 0)
+	for i = 1, 40000 do
+		local t = i / 2000
+		local state, speed = path.at(part, t)
+		assert(math.abs(state - last) < 0.02, "no jump")
+		assert(math.abs((path.at(part, t + 1e-5) - path.at(part, t - 1e-5)) / 2e-5 - speed) < 0.1, "speed")
+		low, high, last = math.min(low, state), math.max(high, state), state
+	end
+	if part == punch then assert(math.abs(low + 0.3) < 1e-6 and math.abs(high - 8) < 1e-6)
+	else assert(math.abs(low - math.rad(-5)) < 1e-6 and math.abs(high - math.rad(56)) < 1e-6) end
+end
+assert(path.stage(punch, 1.7) == "warn" and path.stage(punch, 2.7) == "out" and path.stage(punch, nil) == "wait")
+local dx, dy, dz = path.direction(punch)
+assert(math.abs(dx) < 1e-9 and math.abs(dy - math.cos(math.rad(30))) < 1e-9 and math.abs(dz - 0.5) < 1e-9)
 print("moverPath_test: ok")
