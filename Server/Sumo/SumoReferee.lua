@@ -183,6 +183,13 @@ SumoReferee.BOOST_SECONDS = 9 -- s of hard acceleration in a row before it is "e
 SumoReferee.MIN_BOOST_SECONDS = 6 -- s, a learned limit is never lower
 SumoReferee.TOP_SPEED = 60 -- m/s (216 km/h), above the holiday boost's peak, until enough is learned
 SumoReferee.MIN_TOP_SPEED = 30 -- m/s, a learned limit is never lower
+-- Classes whose boosts go beyond the normal limits, never lower than these, also once learned. The Meme Pack's boosts
+-- (SumoMemeBoost.lua) add up to 14 m/s at once: a sneeze on top of top speed, a shockwave hitting a light car (the
+-- server only lets Meme Pack cars shove, so only Meme Pack cars get shoved in a round), and three sneezes in a row look
+-- like one long hard acceleration to a check every second.
+SumoReferee.CLASS_LIMITS = {
+	["Meme Pack"] = {topSpeed = 75, boostSeconds = 12},
+}
 SumoReferee.LEARN_SAMPLES = 30 -- player rounds of a class before its own limits are used
 SumoReferee.LEARN_KEEP = 300 -- player rounds kept per class, the oldest go first
 SumoReferee.LEARN_MARGIN = 1.25 -- the limit is the 95th percentile of what was seen, times this
@@ -305,6 +312,11 @@ function SumoReferee.limits(stats, class)
 		limits.boostSeconds = math.max(SumoReferee.MIN_BOOST_SECONDS,
 			percentile(learned.boostSeconds, 0.95) * SumoReferee.LEARN_MARGIN)
 		limits.learned = true
+	end
+	local floor = SumoReferee.CLASS_LIMITS[class]
+	if floor then
+		limits.topSpeed = math.max(limits.topSpeed, floor.topSpeed or 0)
+		limits.boostSeconds = math.max(limits.boostSeconds, floor.boostSeconds or 0)
 	end
 	return limits
 end
