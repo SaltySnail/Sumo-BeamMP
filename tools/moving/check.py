@@ -62,6 +62,8 @@ def cycle(part):
     return sum(part[k] for k in ("wait", "warn", "out", "hold", "back")) if "out" in part else 2 * (part["wait"] + part["move"])
 
 
+DECOR_ROOM, DECOR_HIGH = 3.0, 3.0  # m around and above a goal or spawn where a decor part may never be
+
 SPEED, STEP = 8.0, 0.2  # m/s, s. A car moves one square of 1.6 m per step
 SQUARE = SPEED * STEP
 CLIMB, DROP, BODY = 1.3, 4.0, 1.4  # m up and down to the next square, height of a car
@@ -232,8 +234,30 @@ def check(arena):
                 triangles += [tuple(start + i for i in c) for c in t]
     solid = BVHTree.FromPolygons(points, triangles)
 
-    if len(parts) > 8:
-        problem(arena, f"{len(parts)} parts")
+    decor = [part for part in parts if part.get("decor")]
+    parts = [part for part in parts if not part.get("decor")]
+    if len(parts) > 8 or len(decor) > 24:
+        problem(arena, f"{len(parts)} parts, {len(decor)} decor parts")
+    places = [Vector((g["x"], g["y"], g["z"])) - CENTER for g in entry["goals"] + entry["spawnLocations"]]
+    for n, part in enumerate(decor):  # a shape without collision: cars drive through it, so it has to stay out of their way
+        file = render.part_file(part)
+        if not file.exists():
+            problem(arena, f"decor {n}: no model {part['shape']}")
+            continue
+        visual, collision, used = shapes(file)
+        visible += sum(len(t) for _, t in visual)
+        if used - known:
+            problem(arena, f"{file.name}: materials without a definition: {used - known}")
+        points_of = [p for v, _ in visual for p in v[::max(1, len(v) // 400)]]
+        closest = 1e9
+        for i in range(25):
+            m = render.part_matrix(part, cycle(part) * i / 25)
+            for q in points_of:
+                q = m @ q
+                closest = min(closest, min(max(abs(q.x - g.x), abs(q.y - g.y)) if g.z - 0.5 < q.z < g.z + DECOR_HIGH else 1e9 for g in places))
+        print(f"{arena} decor {n} {part['type']} {file.stem}: {len(points_of)} points looked at, {min(closest, 99):.1f} m from a goal or spawn")
+        if closest < DECOR_ROOM:
+            problem(arena, f"decor {n} {file.stem} comes within {closest:.1f} m of a goal or spawn, a car would drive through it")
     swept, bodies = [], []
     for n, part in enumerate(parts):
         model = part.get("model") or "sumo_" + part["type"]

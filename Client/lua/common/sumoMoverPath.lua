@@ -98,6 +98,27 @@ function M.direction(part)
 	return cos(pitch) * cos(heading), cos(pitch) * sin(heading), sin(pitch)
 end
 
+-- Where a decor part's shape goes at this state: its origin x, y, z in the world, and how it is turned: yaw around the
+-- vertical axis, then tilt around its own x axis (the same as a vehicle part, see sumoMover.lua). offset: where on the part
+-- the shape hangs, seen from the part. upright: the shape keeps its heading and doesn't tilt, like a gondola on a wheel
+function M.pose(part, state)
+	local x, y, z = part.position[1], part.position[2], part.position[3]
+	local heading = math.rad(part.heading or 0)
+	local yaw, tilt = M.TURNS[part.type] and state or heading, M.TILTS[part.type] and state or 0
+	if part.type == "lift" then z = z + state
+	elseif M.SHIFTS[part.type] then
+		local dx, dy, dz = M.direction(part)
+		x, y, z = x + state * dx, y + state * dy, z + state * dz
+	end
+	local o = part.offset
+	if o then
+		local oy, oz = o[2] * cos(tilt) - o[3] * sin(tilt), o[2] * sin(tilt) + o[3] * cos(tilt)
+		x, y, z = x + o[1] * cos(yaw) - oy * sin(yaw), y + o[1] * sin(yaw) + oy * cos(yaw), z + oz
+	end
+	if part.upright then yaw, tilt = heading, 0 end
+	return x, y, z, yaw, tilt
+end
+
 -- how far the arm is ahead of its tip at this distance from the centre, in radians
 function M.bend(radius) return math.tan(math.rad(M.ARM_SWEEP)) * math.log(M.ARM_TO / radius) end
 

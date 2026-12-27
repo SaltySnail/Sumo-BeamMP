@@ -59,13 +59,40 @@ for name, bad in pairs({warnSound = "../x", windup = "1", crush = {from = {1, 2}
 	assert(not SumoMovers.check({parts = {copy}}), name)
 end
 
+-- decor: only a shape that the clients move, with no physics object, so it has its own limit and never pushes or crushes
+local wheel = {type = "roll", decor = true, shape = "/art/MovingPackAssets/Carousel_Wheel.dae", position = {0, 0, 0}, heading = 68,
+	startAngle = 0, speedStart = 0.1, speedEnd = 0.1, speedUpTime = 1, model = "covet", reach = 5}
+local cabin = vim.tbl_extend("force", wheel, {offset = {0, 13, 0}, upright = true})
+local decorList = {wheel, cabin, vim.tbl_extend("force", jaw, {decor = true, shape = "/art/x.dae", model = nil})}
+for _ = 1, 8 do table.insert(decorList, good().parts[2]) end
+local withDecor = assert(SumoMovers.check({parts = decorList}), "8 parts and 3 decor")
+assert(withDecor[1].decor and withDecor[1].shape == wheel.shape and withDecor[1].model == nil and withDecor[1].reach == nil)
+assert(withDecor[2].upright and withDecor[2].offset[2] == 13 and withDecor[3].crush == nil and withDecor[3].warnSound == "creak")
+SumoMovers.newRound(withDecor)
+assert(not SumoMovers.canPush({x = 1, y = 0, z = 0}) and not SumoMovers.canCrush({x = 0, y = 0, z = 0}), "decor has no collision")
+SumoMovers.newRound(nil)
+table.insert(decorList, good().parts[2])
+assert(not SumoMovers.check({parts = decorList}), "9 parts that cars touch, also next to decor")
+local many = {}
+for _ = 1, 25 do table.insert(many, wheel) end
+assert(SumoMovers.check({parts = {unpack(many, 1, 24)}}) and not SumoMovers.check({parts = many}), "24 decor at most")
+for name, bad in pairs({decor = "yes", shape = "/art/../x.dae", offset = {1, 2}, upright = 1}) do
+	assert(not SumoMovers.check({parts = {vim.tbl_extend("force", wheel, {[name] = bad})}}), name)
+end
+assert(not SumoMovers.check({parts = {vim.tbl_extend("force", good().parts[2], {offset = {0, 0, 1}})}}), "offset is only for decor")
+assert(not SumoMovers.check({parts = {vim.tbl_extend("force", wheel, {shape = false})}}), "decor needs a shape")
+
 for time = -10, 5 do SumoMovers.tick(time) end
 assert(#sent == 0, "an arena without parts sends nothing")
 SumoMovers.newRound(parts)
 for time = -10, 5 do SumoMovers.tick(time) end
 assert(#sent == 1 and sent[1][1] == -1 and sent[1][2] == "sumoMoversStart" and tonumber(sent[1][3]) == 51)
 assert(SumoMovers.message(parts, true).start == 51)
-assert(SumoMovers.message(parts, false).start == nil and SumoMovers.message(parts, false).parts == parts)
+-- outside its round an arena's parts move on the idle clock, unless they only move during rounds, or never
+assert(SumoMovers.message(parts, false).start == SumoMovers.IDLE_START and SumoMovers.message(parts, false).parts == parts, "always, the default")
+assert(SumoMovers.message(parts, false, "always").start == 0 and SumoMovers.message(parts, false, "nonsense").start == 0)
+assert(SumoMovers.message(parts, false, "round").start == nil and SumoMovers.message(parts, true, "round").start == 51)
+assert(SumoMovers.message(parts, true, "off").start == nil and SumoMovers.message(parts, false, "off").start == nil)
 assert(SumoMovers.message(nil, true) == nil, "an arena without parts")
 
 sent = {}
@@ -78,6 +105,14 @@ assert(SumoMovers.isPart('{"jbm":"sumo_arm","vcf":{}}') and SumoMovers.isPart('0
 assert(not SumoMovers.isPart('{"jbm":"covet","vcf":{}}') and not SumoMovers.isPart(nil))
 SumoMovers.newRound(parts)
 assert(SumoMovers.start == nil, "the next round has not started yet")
+assert(SumoMovers.message(parts, true).start == 0, "they keep moving during the countdown")
+assert(SumoMovers.message(parts, true, "round").start == nil, "or wait for GO")
+sent = {}
+SumoMovers.newRound(parts, "off")
+for t = -10, 5 do SumoMovers.tick(t) end
+assert(#sent == 0 and SumoMovers.motion == "off", "parts that never move get no start")
+SumoMovers.newRound(parts, "bad")
+assert(SumoMovers.motion == "always")
 assert(SumoMovers.canPush({x = 21, y = 2, z = 4}) and not SumoMovers.canPush({x = 24, y = 2, z = 4}) and not SumoMovers.canPush({x = 1, y = 2, z = -15}))
 SumoMovers.newRound(nil)
 assert(not SumoMovers.canPush({x = 1, y = 2, z = 3}))

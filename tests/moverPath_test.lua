@@ -71,4 +71,17 @@ end
 assert(path.stage(punch, 1.7) == "warn" and path.stage(punch, 2.7) == "out" and path.stage(punch, nil) == "wait")
 local dx, dy, dz = path.direction(punch)
 assert(math.abs(dx) < 1e-9 and math.abs(dy - math.cos(math.rad(30))) < 1e-9 and math.abs(dz - 0.5) < 1e-9)
+-- decor poses: a wheel turning around x, with a gondola that hangs upright at the top
+local wheel = {type = "roll", position = {10, 20, 30}, heading = 90}
+local x, y, z, yaw, tilt = path.pose(wheel, 0.5)
+assert(x == 10 and y == 20 and z == 30 and math.abs(yaw - math.pi / 2) < 1e-9 and tilt == 0.5)
+local gondola = {type = "roll", position = {0, 0, 0}, heading = 0, offset = {0, 13, 0}, upright = true}
+x, y, z, yaw, tilt = path.pose(gondola, math.pi / 2) -- a quarter turn: from +y to the top
+near(x, 0) near(y, 0) near(z, 13) near(yaw, 0) near(tilt, 0)
+x, y, z, yaw = path.pose({type = "turntable", position = {0, 0, 1}, offset = {2, 0, 0}}, math.pi / 2)
+near(x, 0) near(y, 2) near(z, 1) near(yaw, math.pi / 2)
+x, y, z = path.pose({type = "lift", position = {0, 0, 1}}, 3)
+near(z, 4)
+x, y, z = path.pose({type = "punch", position = {0, 0, 0}, heading = 90, pitch = 0}, 2)
+near(x, 0) near(y, 2)
 print("moverPath_test: ok")

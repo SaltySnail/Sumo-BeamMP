@@ -82,6 +82,66 @@
    "warn": 1.2,
    "hold": 0.6,
    "back": 2.2
+  },
+  {
+   "type": "roll",
+   "position": [
+    -131.424,
+    291.7941,
+    431.0
+   ],
+   "heading": 112,
+   "startAngle": 0,
+   "speedStart": 0.22,
+   "speedEnd": 0.22,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Clockwork_SpareA.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -170.1415,
+    201.0167,
+    425.0
+   ],
+   "heading": 205,
+   "startAngle": 0,
+   "speedStart": -0.16,
+   "speedEnd": -0.16,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Clockwork_SpareB.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -47.3602,
+    206.6252,
+    433.0
+   ],
+   "heading": 338,
+   "startAngle": 0,
+   "speedStart": 0.3,
+   "speedEnd": 0.3,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Clockwork_SpareC.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -41.4458,
+    261.0285,
+    423.0
+   ],
+   "heading": 25,
+   "startAngle": 0,
+   "speedStart": -0.19,
+   "speedEnd": -0.19,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Clockwork_SpareD.dae"
   }
  ]
 }

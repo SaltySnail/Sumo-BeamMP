@@ -618,11 +618,11 @@ def kraken():
         tentacle(v, line, (1.9, 0.22), (0, 0, -1), n=12, every=1.5)
         v.lathe([(2.0, SEA + 0.02), (2.3, SEA + 0.1)], foam, n=14, matrix=T(out * far + cross * 1.4))
     static("Kraken", v, c)
-    v = Mesh()  # another arm out of the water, for around the arena. It bends to +x
+    v = Mesh()  # another arm out of the water, for around the arena. It bends to +x. Decor: it sways, far out of reach
     line = spline([(0, 0, -14), (0, 0, -8), (-0.8, 0.3, -2), (-1.2, 0.5, 4), (0, 0.2, 9), (2.6, 0, 12), (5.4, 0, 11.4), (6.0, 0, 9.0), (4.6, 0, 8.0), (3.7, 0, 9.2)], 28)
     tentacle(v, line, (2.0, 0.22), (1, 0, 0), n=12, every=1.5)
     v.lathe([(2.4, SEA + 0.02), (2.8, SEA + 0.1)], foam, n=16)
-    static("Arm", v)
+    k.decor("FerryCrossing_Arm", v)
 
 
 # ---------------------------------------------------------------- the islands
@@ -1350,8 +1350,6 @@ def layout():
         put("SeaRock", x, y, turn=t, solid=False)
     put("Rowboat", 5.0, -29.5, SEA - 0.2, turn=15, solid=False)
     put("Rowboat", -24, -17, SEA - 0.2, turn=-40, solid=False)
-    for x, y, t, s in ((60, 15, 215, 1.1), (33, -62, 120, 1.25), (-60, -26, 30, 1.15), (-24, 60, -60, 1.2)):  # more arms around the arena
-        put("Arm", x, y, 0, turn=t, solid=False)
 
     for x, y, z in ((-27.5, 6.6, 0), (-41.5, -2.0, 0), (6.8, 27.5, 0), (0, 49.0, TERRACE), (28.0, 0, 0), (42.0, 7.5, 0), (5.2, -42.0, 0), (-13.4, -38.6, 0),
                     (-45, 47, 0.05), (45, 47, 0.05), (45, -45, 0.05), (-45, -45, 0.05)):
@@ -1383,6 +1381,8 @@ def layout():
              warnSound="creak", hitSound="punch", reach=3),
         dict(type="swing", model="sumo_cove_anchor", position=kit.world(-AXIS, AXIS, HOOK), heading=45, angle=48, period=7.2, phase=0, reach=14),
     ]
+    for i, (x, y, t) in enumerate(((60, 15, 215), (33, -62, 120), (-60, -26, 30), (-24, 60, -60))):  # more arms around the arena, swaying
+        parts.append(kit.decor("FerryCrossing_Arm", type="swing", position=kit.world(x, y, 0), heading=t, angle=7, period=5.5 + i * 0.7, phase=i * 1.3))
     k.save(a, parts, safezone=45, environment={"theme": "sunset"})
 
 

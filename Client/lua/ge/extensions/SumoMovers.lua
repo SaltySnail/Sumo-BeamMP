@@ -1,6 +1,7 @@
 -- The moving parts of an arena (Data/arenas/<arena>/moving.json on the server): keeps the shared clock, and spawns and removes
 -- the parts together with the obstacles. Every client has its own copies, lua/vehicle/extensions/sumoMover.lua puts them where
 -- they belong at the server's time. BeamMP must not know about them, or they would become a player's cars.
+-- Decor parts ("decor": true) are no vehicles: a shape without collision that this file moves every frame. No physics, no jbeam.
 -- Called by spawnSumoObstacles and removeSumoObstacles in Sumo.lua. Tests: tests/movers_test.lua
 local M = {}
 package.loaded["sumoMoverPath"] = nil -- the game keeps the old one when the server sends a new version of the mod
@@ -25,6 +26,10 @@ local offset, samples = nil, {} -- server time minus ours
 local pingTimer, shownFor = 0, 0
 local stages, crushed = {}, {} -- vehicle id of a part -> what it was doing, own vehicle id -> crushed in this round
 local hiding, hiddenID = false, nil -- while one of our parts spawns
+local decor = {} -- {part, id, state, placed} of every decor part: a TSStatic without collision
+local DECOR_NAME, MOST_DECOR = "sumoDecor", 64 -- its scene object names, and how many to look for when clearing up
+local shown, blind = nil, false -- the parts we show, and whether they were spawned before we knew the server's time
+local conjugate = nil -- whether the game turns a TSStatic the other way for a quaternion, found out with the first decor
 
 -- BeamMP announces every new vehicle with an "Os" packet. Only the one of our own part is dropped.
 local function hideFromBeamMP()
@@ -39,6 +44,7 @@ end
 
 function M.isHiding() return hiding end
 function M.partOf(id) return spawned[id] end -- for tests
+function M.decor() return decor end -- for tests
 function M.isPart(gameVehicleID) -- also right after this extension was reloaded
 	if spawned[gameVehicleID] then return true end
 	local veh = getObjectByID(gameVehicleID)
@@ -63,7 +69,65 @@ function M.clear()
 	for _, veh in ipairs(getAllVehicles()) do -- by model, so nothing stays behind when this extension was reloaded
 		if veh:getJBeamFilename():find("^sumo_") then veh:delete() end
 	end
-	spawned, boxes, start, stages, crushed = {}, {}, nil, {}, {}
+	for i = 1, MOST_DECOR do -- by name, also after this extension was reloaded
+		local obj = scenetree.findObject(DECOR_NAME .. i)
+		if obj then obj:delete() end
+	end
+	spawned, boxes, start, stages, crushed, decor = {}, {}, nil, {}, {}, {}
+end
+
+local function quaternion(yaw, tilt) -- turned by yaw around z, after tilt around x
+	local cz, sz, cx, sx = math.cos(yaw / 2), math.sin(yaw / 2), math.cos(tilt / 2), math.sin(tilt / 2)
+	local x, y, z, w = cz * sx, sz * sx, cx * sz, cz * cx
+	if conjugate then return -x, -y, -z, w end
+	return x, y, z, w
+end
+
+-- Puts the shape of a decor part where its state says. The first time it is turned clearly, it finds out which way the game
+-- turns a TSStatic for a quaternion: from the direction its own y axis ends up in
+local function placeDecor(d)
+	local obj = scenetree.findObjectById(d.id)
+	if not obj then return end
+	d.placed = d.state
+	local x, y, z, yaw, tilt = path.pose(d.part, d.state)
+	local transform = QuatF(quaternion(yaw, tilt)):getMatrix()
+	transform:setPosition(vec3(x, y, z))
+	obj:setTransform(transform)
+	if conjugate ~= nil or (math.abs(math.sin(yaw)) < 0.2 and math.abs(math.sin(tilt)) < 0.2) then return end
+	local ok, axis = pcall(function() return obj:getTransform():getColumn(1) end)
+	if not ok or not axis then return end
+	local cy, sy, ct, st = math.cos(yaw), math.sin(yaw), math.cos(tilt), math.sin(tilt)
+	local function off(ax, ay, az) return (axis.x - ax) ^ 2 + (axis.y - ay) ^ 2 + (axis.z - az) ^ 2 end
+	local wrong = off(-sy * ct, cy * ct, st) > off(sy, cy * ct, -cy * st) -- column 1 of the turn, or of the turn back
+	conjugate = wrong
+	if wrong then
+		log("I", logTag, "TSStatics turn the other way, decor uses the conjugate")
+		placeDecor(d)
+	end
+end
+
+local function spawnDecor(part)
+	local obj = createObject("TSStatic")
+	obj:setField("shapeName", 0, part.shape)
+	obj:setField("collisionType", 0, "None")
+	obj:setField("decalType", 0, "None")
+	obj.canSave = false
+	obj.dynamic = true -- moved every frame: kept out of the static shape manager, like the crowns in Sumo.lua
+	obj:registerObject(DECOR_NAME .. (#decor + 1))
+	scenetree.MissionGroup:addObject(obj)
+	local now = serverTime()
+	local d = {part = part, id = obj:getID(), state = (path.at(part, now and start and now - start))}
+	table.insert(decor, d)
+	placeDecor(d)
+end
+
+local function moveDecor(dt)
+	local now = serverTime()
+	for _, d in ipairs(decor) do
+		local target, speed = path.at(d.part, now and start and now - start)
+		d.state = path.follow(d.part, d.state, target, speed, dt)
+		if d.state ~= d.placed then placeDecor(d) end
+	end
 end
 
 local function spawnPart(part)
@@ -99,11 +163,16 @@ end
 -- movers: {parts = {...}, start = server time or nil}, or nil for an arena without moving parts
 function M.show(movers)
 	M.clear()
+	shown, blind = nil, false
 	if type(movers) ~= "table" or type(movers.parts) ~= "table" then return end
 	hideFromBeamMP()
 	start = tonumber(movers.start)
+	shown, blind = movers, start ~= nil and not offset -- they would stand at their start and need ages to catch up
 	for _, part in ipairs(movers.parts) do
-		if path[part.type] and (part.model or MODELS[part.type]) then spawnPart(part) end
+		if not path[part.type] then -- a type from a newer server
+		elseif part.decor then
+			if part.shape and #decor < MOST_DECOR then spawnDecor(part) end
+		elseif part.model or MODELS[part.type] then spawnPart(part) end
 	end
 	pingTimer, shownFor = PING_FAST, 0
 	tellAll()
@@ -127,6 +196,10 @@ local function sumoMoverPong(data)
 	end
 	if offset == best.offset then return end
 	offset = best.offset
+	if blind then -- just joined: put them where they are now, every other player sees them there
+		M.show(shown)
+		return
+	end
 	tellAll()
 end
 
@@ -250,7 +323,10 @@ end
 local function beats() -- the sounds of punches and snaps, and the cars between them
 	local now = serverTime()
 	if not start or not now or now < start then return end
-	for id, part in pairs(spawned) do
+	local all = {}
+	for id, part in pairs(spawned) do all[id] = part end
+	for _, d in ipairs(decor) do all[d.id] = d.part end
+	for id, part in pairs(all) do
 		if part.out then
 			local stage, since, length = path.stage(part, now - start)
 			if stage ~= stages[id] then
@@ -263,7 +339,8 @@ local function beats() -- the sounds of punches and snaps, and the cars between 
 end
 
 function M.onUpdate(dt)
-	if not next(spawned) then return end
+	if not next(spawned) and not decor[1] then return end
+	moveDecor(dt)
 	beats()
 	shownFor, pingTimer = shownFor + dt, pingTimer + dt
 	if pingTimer < (shownFor < FAST_TIME and PING_FAST or PING_SLOW) then return end
@@ -276,12 +353,18 @@ function M.onVehicleSpawned(id) if hiding then hiddenID = id end end
 function M.onVehicleDestroyed(id) spawned[id], boxes[id], recoveredAt[id], stages[id], crushed[id] = nil, nil, nil, nil, nil end
 
 function M.onClientEndMission() -- left the server, the next one has another clock
-	spawned, start, offset, samples = {}, nil, nil, {}
+	spawned, start, offset, samples, decor = {}, nil, nil, {}, {}
 end
 
 if AddEventHandler then
 	AddEventHandler("sumoMoversStart", sumoMoversStart)
 	AddEventHandler("sumoMoverPong", sumoMoverPong)
+end
+
+-- From the arena editor: when the parts of an arena move, "always", "round" or "off" (see Server/Sumo/SumoMovers.lua)
+function M.saveMotion(arena, motion)
+	if type(arena) ~= "string" or not arena:match("^[%w_%-]+$") then return end
+	if TriggerServerEvent then TriggerServerEvent("sumoSaveArenaMotion", jsonEncode({arena = arena, motion = motion})) end
 end
 
 M.getServerTime = serverTime -- nil until the server answered

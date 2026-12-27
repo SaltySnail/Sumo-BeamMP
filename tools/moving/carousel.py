@@ -306,8 +306,8 @@ CANOPY = 9.0
 
 
 def canopy():
-    """The roof with the horses, turns along with the floor. Origin on the floor"""
-    v, c, n = Mesh(), Mesh(), 28
+    """The roof with the horses, turns along with the floor. Origin on the floor. Decor: it is too high up to be hit"""
+    v, n = Mesh(), 28
     a0 = [2 * pi * i / n for i in range(n)]
     rings = [[(r * cos(a), r * sin(a), z) for a in a0] for r, z in ((15.9, 10.0), (11.6, 11.5), (7.6, 13.4), (4.2, 15.5), (1.7, 17.4), (1.0, 18.4))]
     v.loft(rings, [STRIPES[i % 2] for i in range(n)])
@@ -330,7 +330,6 @@ def canopy():
     for r, count in ((14.2, 28), (7.0, 14)):
         looks.annulus(v, r - .2, r + .2, CANOPY - .1, CANOPY + .05, gold, n=28)
         dots(v, [(*p, CANOPY - .14) for _, _, p in around(count, r)], .13, bulb)
-    c.lathe([(15.9, CANOPY - .5), (15.9, 10), (7.6, 13.4), (1.0, 18.4)], red, n=14)
     for i, a, p in around(8, 1):
         r, z = (12.6, 6.0) if i % 2 else (9.2, 6.5)
         place = T((p[0] * r, p[1] * r, z)) @ R(a + pi / 2, 4, "Z") @ M.Scale(1.12, 4)
@@ -338,8 +337,7 @@ def canopy():
         x, y = p[0] * r, p[1] * r
         v.tube([(x, y, z - 1.0), (x, y, CANOPY + .05)], .075, gold, n=6)
         v.ball((x, y, z - 1.05), .15, gold, n=6)
-        c.box((.1, 0, .1), (2.6, .9, 2.2), red, matrix=place)
-    k.prop("sumo_fair_canopy", "Merry-go-round roof with horses", v, c)
+    k.decor("Carousel_Canopy", v)
 
 
 SWEEP = radians(20)
@@ -948,39 +946,45 @@ def helter_skelter():
     k.static("Carousel_HelterSkelter", v, c)
 
 
+WHEEL_BIG, GONDOLAS = 13.0, 14
+
+
 def ferris_wheel():
-    """Far behind the arena. Origin: its axle, the wheel stands in the plane of y and z"""
-    v, big, n = Mesh(), 13.0, 14
+    """Far behind the arena. Origin: its axle, the wheel stands in the plane of y and z. The stand is fixed, the wheel and its
+    gondolas are decor parts that turn around the axle"""
+    v, w, big, n = Mesh(), Mesh(), WHEEL_BIG, GONDOLAS
     side = R(radians(90), 4, "Y")
     for s in (-1, 1):
         for r, t in ((big, .2), (big - 1.6, .13), (3.0, .14)):
-            looks.revolve(v, [(r - t, -t), (r + t, -t), (r + t, t), (r - t, t)], (gold, red)[s > 0] if r > 5 else gold, n=42, matrix=T((s * 1.3, 0, 0)) @ side)
-        dots(v, [(s * 1.62, p[0], p[1]) for _, _, p in around(70, big)], .19, (bulb, bulb_pink, bulb, bulb_blue), far=True)
+            looks.revolve(w, [(r - t, -t), (r + t, -t), (r + t, t), (r - t, t)], (gold, red)[s > 0] if r > 5 else gold, n=42, matrix=T((s * 1.3, 0, 0)) @ side)
+        dots(w, [(s * 1.62, p[0], p[1]) for _, _, p in around(70, big)], .19, (bulb, bulb_pink, bulb, bulb_blue), far=True)
         for i, a, p in around(n, 1.0):
-            v.tube([(s * .9, p[0], p[1]), (s * 1.3, p[0] * big, p[1] * big)], .1, (red, cream)[i % 2], n=4)
+            w.tube([(s * .9, p[0], p[1]), (s * 1.3, p[0] * big, p[1] * big)], .1, (red, cream)[i % 2], n=4)
             b = a + pi / n
-            v.tube([(s * 1.3, 3 * p[0], 3 * p[1]), (s * 1.3, cos(b) * (big - 1.6), sin(b) * (big - 1.6))], .06, gold, n=4)
-            dots(v, [(s * 1.45, p[0] * r, p[1] * r) for r in (4.5, 6, 7.5, 9, 10.3)], .17, (bulb_pink, bulb)[i % 2], far=True)
-        v.lathe([(1.7, -.2), (1.7, .2)], [gold, red, red], n=24, matrix=T((s * 1.5, 0, 0)) @ side)
-        looks.plate(v, looks.star(1.35, .6), .32, .6, bulb, matrix=T((s * 1.5, 0, 0)) @ R(radians(90 * s), 4, "Z") @ R(radians(90), 4, "X"))
+            w.tube([(s * 1.3, 3 * p[0], 3 * p[1]), (s * 1.3, cos(b) * (big - 1.6), sin(b) * (big - 1.6))], .06, gold, n=4)
+            dots(w, [(s * 1.45, p[0] * r, p[1] * r) for r in (4.5, 6, 7.5, 9, 10.3)], .17, (bulb_pink, bulb)[i % 2], far=True)
+        w.lathe([(1.7, -.2), (1.7, .2)], [gold, red, red], n=24, matrix=T((s * 1.5, 0, 0)) @ side)
+        looks.plate(w, looks.star(1.35, .6), .32, .6, bulb, matrix=T((s * 1.5, 0, 0)) @ R(radians(90 * s), 4, "Z") @ R(radians(90), 4, "X"))
         for q in (-1, 1):
             looks.barber(v, (s * 2.6, q * 7.5, -16.2), (s * 2.3, 0, 0), .4, (cream, red), 5, n=8, step=.9)
         v.tube([(s * 2.5, -4.2, -9), (s * 2.5, 4.2, -9)], .22, gold, n=8)
     v.tube([(-2.7, 0, 0), (2.7, 0, 0)], .45, gold, n=12)
-    for i, a, p in around(n, big):  # gondolas
-        x = T((0, p[0], p[1]))
-        v.tube([x @ Vector((-1.57, 0, 0)), x @ Vector((1.57, 0, 0))], .09, gold, n=5)
-        mat = PARTY[i % 6]
-        v.lathe([(.5, -2.55), (.95, -2.2), (1.05, -1.6), (1.12, -1.55), (1.0, -1.5)], [gold, mat, gold, gold, gold, dark], n=10, matrix=x)
-        awning(v, ((1.25, -.5), (.7, -.12), (.12, .12)), 8, (mat, cream), x.translation)
-        for b in (0, 90, 180, 270):
-            v.tube([x @ Vector((.92 * cos(radians(b)), .92 * sin(radians(b)), -1.55)), x @ Vector((.92 * cos(radians(b)), .92 * sin(radians(b)), -.42))], .05, gold, n=4)
-        v.ball(x @ Vector((0, 0, -.75)), .2, bulb, n=6)
+    for i, a, p in around(n, big):  # where the gondolas hang
+        w.tube([(-1.57, p[0], p[1]), (1.57, p[0], p[1])], .09, gold, n=5)
     looks.plate(v, looks.rounded((9, 20), 1.5), -16, 1.2, boards, red_wood, trim=trim)
     scallops(v, along(looks.rounded((9, 20), 1.5), 1.6, .05), 1.2, STRIPES, z=-16.35)
     for i, r in enumerate((3.8, 2.4, 1.0)):
         rbox(v, (0, 0, -18.2 - i * 2.0), (r * 1.9, r * 4.4, 2.2), (beam, red_wood, gold)[i], r=.3)
     k.static("Carousel_FerrisWheel", v)
+    k.decor("Carousel_FerrisRotor", w)
+    for colour in range(6):  # a gondola in every colour, origin where it hangs
+        g, mat = Mesh(), PARTY[colour]
+        g.lathe([(.5, -2.55), (.95, -2.2), (1.05, -1.6), (1.12, -1.55), (1.0, -1.5)], [gold, mat, gold, gold, gold, dark], n=10)
+        awning(g, ((1.25, -.5), (.7, -.12), (.12, .12)), 8, (mat, cream), Vector((0, 0, 0)))
+        for b in (0, 90, 180, 270):
+            g.tube([(.92 * cos(radians(b)), .92 * sin(radians(b)), -1.55), (.92 * cos(radians(b)), .92 * sin(radians(b)), -.42)], .05, gold, n=4)
+        g.ball((0, 0, -.75), .2, bulb, n=6)
+        k.decor(f"Carousel_Gondola{'ABCDEF'[colour]}", g)
 
 
 def sign():
@@ -1136,7 +1140,8 @@ for shape, turn in (("Balloons", 72.5), ("TicketBooth", 107), ("TicketBooth", 27
     a.put("Carousel_" + shape, *at(turn, OUT), UP, turn=turn)
 for shape, turn in (("Balloons", 45), ("Sign", 135), ("PopcornCart", 225)):
     a.put("Carousel_" + shape, *at(turn, SAUCER_AT + SAUCER - .1), turn=turn)
-a.put("Carousel_FerrisWheel", *at(68, 74), 15, turn=68, solid=False)
+FERRIS = (*at(68, 74), 15)
+a.put("Carousel_FerrisWheel", *FERRIS, turn=68, solid=False)
 for x, y, z, turn, scale in ((-48, 66, 17, 20, 1.2), (74, 30, 9, 50, 1.0), (-70, -24, 7, 0, .9), (52, -56, 5, 30, .9), (-24, -74, 14, 70, 1.0)):
     a.put("Carousel_AirBalloon", x, y, z, turn=turn, scale=scale, solid=False)
 
@@ -1167,7 +1172,7 @@ turning = dict(type="turntable", startAngle=0, speedUpTime=240)
 beat = dict(type="swing", model="sumo_fair_boat", angle=60, period=7.0, reach=10)
 parts = [
     dict(turning, model="sumo_fair_floor", position=kit.world(0, 0), speedStart=.17, speedEnd=.33, reach=18.5),
-    dict(turning, model="sumo_fair_canopy", position=kit.world(0, 0), speedStart=.17, speedEnd=.33, reach=1),
+    kit.decor("Carousel_Canopy", **turning, position=kit.world(0, 0), speedStart=.17, speedEnd=.33),
     dict(turning, model="sumo_fair_sweeper", position=kit.world(0, 0), speedStart=-.34, speedEnd=-.6, reach=14.6),
     dict(beat, position=kit.world(BOAT_AT, 0, BOAT_HIGH), heading=0, phase=0),
     dict(beat, position=kit.world(-BOAT_AT, 0, BOAT_HIGH), heading=180, phase=1.9),
@@ -1177,6 +1182,10 @@ parts = [
     dict(type="punch", model="sumo_fair_jack", position=kit.world(JACK_X, -39.4 - .9, UP + 1.65), heading=90, travel=REACH, windup=.4,
          wait=2.4, warn=1.2, out=1.25, hold=.6, back=2.6, phase=4.2, warnSound="laugh", hitSound="boing", reach=3),
 ]
+wheel = dict(type="roll", position=kit.world(*FERRIS), heading=68, startAngle=0, speedStart=.12, speedEnd=.12, speedUpTime=60)
+parts.append(kit.decor("Carousel_FerrisRotor", **wheel))
+for i, a_, p in around(GONDOLAS, WHEEL_BIG):
+    parts.append(kit.decor(f"Carousel_Gondola{'ABCDEF'[i % 6]}", **wheel, offset=[0, round(p[0], 3), round(p[1], 3)], upright=True))
 k.save(a, parts, safezone=40, environment={"theme": "night"})
 
 

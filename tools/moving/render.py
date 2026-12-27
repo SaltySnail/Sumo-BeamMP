@@ -145,7 +145,20 @@ def part_matrix(part, t):  # the same as Client/lua/common/sumoMoverPath.lua
         moved = part["travel"] * (0.5 - 0.5 * cos(pi * max(0, p - half * back - part["wait"]) / part["move"]))
         moved = part["travel"] - moved if back else moved
         position += Vector((0, 0, moved)) if kind == "lift" else Vector((cos(radians(part.get("pitch", 0))) * cos(angle), cos(radians(part.get("pitch", 0))) * sin(angle), sin(radians(part.get("pitch", 0))))) * moved
-    return Matrix.Translation(position) @ Matrix.Rotation(angle, 4, "Z") @ Matrix.Rotation(tilt, 4, "X")
+    turn = Matrix.Rotation(angle, 4, "Z") @ Matrix.Rotation(tilt, 4, "X")
+    if part.get("offset"):  # a decor shape that hangs on the part, see pose() in sumoMoverPath.lua
+        position += turn.to_3x3() @ Vector(part["offset"])
+    if part.get("upright"):
+        turn = Matrix.Rotation(radians(part.get("heading", 0)), 4, "Z")
+    return Matrix.Translation(position) @ turn
+
+
+def part_file(part):
+    """The model of a part: a vehicle's, or the shape of a decor part"""
+    if part.get("decor"):
+        return ROOT / "Client" / part["shape"].lstrip("/")
+    model = part.get("model") or "sumo_" + part["type"]
+    return ROOT / "Client/vehicles" / model / (model + ".dae")
 
 
 def render(name, degrees, t):
@@ -167,8 +180,7 @@ def render(name, degrees, t):
             place(ROOT / "Client" / entry["shapeName"].lstrip("/"),
                   Matrix.Translation(Vector(entry["position"]) - CENTER) @ turn @ Matrix.Diagonal((*entry["scale"], 1)), points)
     for part in json.loads((folder / "moving.json").read_text(encoding="utf-8"))["parts"]:
-        model = part.get("model") or "sumo_" + part["type"]
-        place(ROOT / "Client/vehicles" / model / (model + ".dae"), part_matrix(part, t), points)
+        place(part_file(part), part_matrix(part, t), points)
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
     sun.data.energy, sun.rotation_euler = 1.5, (radians(35), radians(15), radians(40))
     scene.collection.objects.link(sun)

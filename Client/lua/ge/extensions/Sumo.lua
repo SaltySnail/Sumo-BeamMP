@@ -2677,7 +2677,7 @@ local function sendSumoAdminLocalState() -- what only this client knows: arena d
 	local arenas = {}
 	for name, data in pairs(mapData.arenaData or {}) do
 		table.insert(arenas, {name = name, goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0, safezoneTime = tonumber(data.safezoneTime) or 30,
-			environment = data.environment, defaultTheme = SumoEnvironment and SumoEnvironment.ARENA_THEMES[name] or "day"})
+			environment = data.environment, defaultTheme = SumoEnvironment and SumoEnvironment.ARENA_THEMES[name] or "day", motion = data.motion or "always"})
 	end
 	table.sort(arenas, function(a, b) return a.name:lower() < b.name:lower() end)
 	local myCarModel, myCarConfig = sumoAdminCurrentCar()

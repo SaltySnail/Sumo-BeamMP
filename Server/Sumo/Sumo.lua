@@ -435,7 +435,7 @@ function sendSumoObstacles(playerID, arenaName, eventName, editorName)
 		return
 	end
 	MP.TriggerClientEvent(playerID, eventName or "spawnSumoObstacles", Util.JsonEncode({arena = arenaName, prefab = contents, editor = editorName or "",
-		movers = SumoMovers.message(readSumoMovers(arenaName), gameState.gameRunning and arenaName == arena)}))
+		movers = SumoMovers.message(readSumoMovers(arenaName), gameState.gameRunning and arenaName == arena, arenaData[arenaName] and arenaData[arenaName].motion)}))
 end
 
 local function cleanSafezoneTime(value) -- whole seconds within the limits, or nil when it isn't a number
@@ -587,6 +587,7 @@ function onInit()
 	MP.RegisterEvent("sumoSaveArena", "sumoSaveArena")
 	MP.RegisterEvent("sumoSaveObstacles", "sumoSaveObstacles")
 	MP.RegisterEvent("sumoSaveArenaEnvironment", "sumoSaveArenaEnvironment")
+	MP.RegisterEvent("sumoSaveArenaMotion", "sumoSaveArenaMotion")
 	MP.RegisterEvent("sumoSaveArenaPicture", "sumoSaveArenaPicture")
 	MP.RegisterEvent("requestSumoArenaPicture", "requestSumoArenaPicture")
 	MP.RegisterEvent("requestSumoPictureObstacles", "requestSumoPictureObstacles")
@@ -1129,7 +1130,7 @@ function sumoGameSetup()
 	gameState.safezoneEndAlarm = safezoneEndAlarm
 
 	startSumoReferee()
-	SumoMovers.newRound(readSumoMovers(arena))
+	SumoMovers.newRound(readSumoMovers(arena), arenaData[arena] and arenaData[arena].motion)
 	sendSumoObstacles(-1, arena)
 	updateSumoClients()
 	spawnSumoGoal()
@@ -2612,6 +2613,7 @@ function sumoSaveArena(playerID, data)
 	data.name = nil
 	data.safezoneTime = jsonTable[arenaName] and jsonTable[arenaName].safezoneTime -- set separately, see setSumoSafezoneTime
 	data.environment = jsonTable[arenaName] and jsonTable[arenaName].environment -- set separately, see sumoSaveArenaEnvironment
+	data.motion = jsonTable[arenaName] and jsonTable[arenaName].motion -- set separately, see sumoSaveArenaMotion
 	jsonTable[arenaName] = data
 	file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
 	if not file then
@@ -2723,6 +2725,39 @@ function sumoSaveArenaEnvironment(playerID, data) -- from the arena editor of th
 	print(MP.GetPlayerName(playerID) .. " saved the weather of arena " .. arenaName)
 	replySumo(playerID, environment and ("Saved the weather and time of day of " .. arenaName .. ".")
 		or (arenaName .. " has the weather and time of day of its theme again."))
+end
+
+-- From the arena editor of the admin menu: {arena, motion}, when its moving parts move, see SumoMovers.cleanMotion. "always" is
+-- the default and leaves the field out. Shown right away where the arena is shown, unless its round is being played.
+function sumoSaveArenaMotion(playerID, data)
+	if not canEditSumoArenas(playerID) then return end
+	local decoded = type(data) == "string" and decodeJson(data)
+	if type(decoded) ~= "table" or type(decoded.arena) ~= "string" then return end
+	local arenaName, motion = decoded.arena, SumoMovers.cleanMotion(decoded.motion)
+	local contents = readDataFile("arenas.json")
+	local arenas = contents and decodeJson(contents)
+	if not arenas then
+		replySumo(playerID, "Couldn't read arenas.json on the server, nothing saved.", "error")
+		return
+	end
+	if not arenas[arenaName] then
+		replySumo(playerID, "There is no arena called " .. arenaName .. ", save its goals and spawns first.", "error")
+		return
+	end
+	arenas[arenaName].motion = motion ~= "always" and motion or nil
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
+	if not file then
+		replySumo(playerID, "Couldn't write arenas.json on the server.", "error")
+		return
+	end
+	file:write(Util.JsonPrettify(Util.JsonEncode(arenas)))
+	file:close()
+	broadcastSumoArenas()
+	local playing = gameState.gameRunning and arenaName == arena
+	if not playing and readSumoMovers(arenaName) then sendSumoObstacles(-1, arenaName, "updateSumoObstacles") end
+	print(MP.GetPlayerName(playerID) .. " set the moving parts of arena " .. arenaName .. " to " .. motion)
+	local words = {always = "always move", round = "only move during rounds", off = "stand still"}
+	replySumo(playerID, "The moving parts of " .. arenaName .. " " .. words[motion] .. (playing and " from the next round on." or " now."))
 end
 
 function setSumoSafezoneTime(playerID, arenaName, value)

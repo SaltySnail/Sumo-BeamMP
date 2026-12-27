@@ -55,6 +55,48 @@
    "move": 3.5,
    "phase": 5.0,
    "reach": 10
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -178.7,
+    230.6,
+    429.0
+   ],
+   "startAngle": 0,
+   "speedStart": 1.2,
+   "speedEnd": 1.2,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Equalizer_Platter.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -117.2,
+    276.3,
+    435.0
+   ],
+   "heading": 90,
+   "angle": 32,
+   "period": 2.0,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Equalizer_Needle.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -96.2,
+    276.3,
+    435.0
+   ],
+   "heading": 90,
+   "angle": 32,
+   "period": 2.6,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Equalizer_Needle.dae"
   }
  ]
 }

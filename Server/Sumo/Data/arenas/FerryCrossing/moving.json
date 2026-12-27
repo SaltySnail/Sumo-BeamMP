@@ -149,6 +149,62 @@
    "period": 7.2,
    "phase": 0,
    "reach": 14
+  },
+  {
+   "type": "swing",
+   "position": [
+    -46.7,
+    245.6,
+    435.0
+   ],
+   "heading": 215,
+   "angle": 7,
+   "period": 5.5,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/FerryCrossing_Arm.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -73.7,
+    168.6,
+    435.0
+   ],
+   "heading": 120,
+   "angle": 7,
+   "period": 6.2,
+   "phase": 1.3,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/FerryCrossing_Arm.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -166.7,
+    204.6,
+    435.0
+   ],
+   "heading": 30,
+   "angle": 7,
+   "period": 6.9,
+   "phase": 2.6,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/FerryCrossing_Arm.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -130.7,
+    290.6,
+    435.0
+   ],
+   "heading": -60,
+   "angle": 7,
+   "period": 7.6,
+   "phase": 3.9000000000000004,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/FerryCrossing_Arm.dae"
   }
  ]
 }
