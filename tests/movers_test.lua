@@ -124,6 +124,37 @@ end
 assert(not liftSolidWithCarAt(0, 0, 3) and not liftSolidWithCarAt(5.5, 0, 0), "a car in it")
 assert(liftSolidWithCarAt(0, 0, 4.2) and liftSolidWithCarAt(7, 0, 3) and liftSolidWithCarAt(0, 0, -4), "on it, beside it and below it")
 
+-- a reset puts the car upright where it is: on the part under it, else on the fixed floor. x points forward here
+local vector = {}
+vector.__index = vector
+vec3 = function(x, y, z) if type(x) == "table" then x, y, z = x.x, x.y, x.z end return setmetatable({x = x, y = y, z = z}, vector) end
+vector.__add = function(a, b) return vec3(a.x + b.x, a.y + b.y, a.z + b.z) end
+vector.__sub = function(a, b) return vec3(a.x - b.x, a.y - b.y, a.z - b.z) end
+vector.__mul = function(a, k) return vec3(a.x * k, a.y * k, a.z * k) end
+function vector:dot(b) return self.x * b.x + self.y * b.y + self.z * b.z end
+function vector:normalized() return self * (1 / math.sqrt(self:dot(self))) end
+local floor, put
+castRayStatic = function(from, _, distance) return floor and floor <= from.z and math.min(distance, from.z - floor) or distance end
+SumoUpsideDown = {
+	centerOf = function(veh) return vec3(veh:getPosition()), vec3(1, 2.3, 0.7) end,
+	put = function(_, center, forward, up) put = {center = center, forward = forward, up = up} end,
+}
+local function reset(x, y, z, fixedFloor)
+	local id, veh = newVehicle("covet", x, y, z)
+	function veh:getDirectionVector() return vec3(0, 1, 0) end
+	function veh:getDirectionVectorUp() return vec3(0, 0, -1) end
+	floor, put = fixedFloor, nil
+	now = now + 10
+	local done = SumoMovers.recover(id)
+	vehicles[id] = nil
+	return done
+end
+local top = 435 + (at[1] < 0 and 0 or 4) -- the two lifts, both stand still
+assert(reset(at[1] + 1, at[2], top + 1) and put.center.x == at[1] + 1 and math.abs(put.center.z - top - 0.85) < 1e-6 and put.up.z == 1, "on a lift")
+assert(reset(60, 60, 441, 439) and math.abs(put.center.z - 439.85) < 1e-6, "on fixed floor")
+assert(not reset(60, 60, 441) and not put, "over nothing: up to the game")
+assert(not reset(at[1], at[2], top + 9), "far above the lift")
+
 SumoMovers.clear()
 assert(count("sumo_arm") + count("sumo_lift") == 0 and count("covet") == 1)
 local before = pings

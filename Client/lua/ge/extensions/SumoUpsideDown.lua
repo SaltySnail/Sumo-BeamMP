@@ -119,7 +119,6 @@ function M.put(vehID, center, forward, up) -- places and repairs a car, also use
 	vehicle:setPositionRotation(pos.x, pos.y, pos.z, rot.x, rot.y, rot.z, rot.w) -- also repairs it, except for its broken meshes
 	vehicle:resetBrokenFlexMesh()
 	be.nodeGrabber:clearVehicleFixedNodes(vehID)
-	vehicle:queueLuaCommand("obj:setGravity(9.81)")
 end
 
 local function place(vehID)
@@ -130,6 +129,7 @@ local function place(vehID)
 	local heading = flat(forward) or flat(up) or vec3(0, 1, 0)
 	center, forward, up = findSpot(vehID, center, heading, half)
 	M.put(vehID, center, forward, up)
+	vehicle:queueLuaCommand("obj:setGravity(9.81)")
 	cars[vehID].placedAt = now
 end
 
