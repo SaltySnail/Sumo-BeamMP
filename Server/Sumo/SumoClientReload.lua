@@ -1,6 +1,6 @@
 -- New client mod after a deploy on the local test server: deploy.ps1 writes Data/clientReload.json when client zips
 -- changed. This file sees that the file changed and tells the clients (lua/ge/extensions/SumoClientReload.lua):
--- players connecting from this PC (loopback or one of its addresses) rejoin by themselves, the others see a message.
+-- players connecting from this PC or the home network rejoin by themselves, the others see a message.
 -- BeamMP loads every top-level .lua file of the plugin into one state.
 
 SumoClientReload = {}
@@ -32,11 +32,17 @@ function sumoClientReloadCheck()
 	end
 end
 
--- A player who connects from the server's own PC: loopback, or one of the PC's addresses that deploy.ps1 listed
+-- A player who connects from the server's own PC or the home network: loopback, a private address, or one of the PC's
+-- addresses that deploy.ps1 listed
 function SumoClientReload.isThisPC(ip, hosts)
 	if type(ip) ~= "string" then return false end
 	ip = ip:lower():gsub("^::ffff:", ""):gsub("^%[(.*)%]$", "%1")
 	if ip == "127.0.0.1" or ip == "::1" or ip:match("^127%.") then return true end
+	-- the home network: those games are the user's own too (10/8, 172.16/12, 192.168/16, IPv6 link-local and unique local)
+	local a, b = ip:match("^(%d+)%.(%d+)%.%d+%.%d+$")
+	a, b = tonumber(a), tonumber(b)
+	if a == 10 or (a == 192 and b == 168) or (a == 172 and b and b >= 16 and b <= 31) then return true end
+	if ip:match("^fe[89ab]%x:") or ip:match("^f[cd]%x%x:") then return true end
 	for _, host in ipairs(type(hosts) == "table" and hosts or {}) do
 		if tostring(host):lower() == ip then return true end
 	end
