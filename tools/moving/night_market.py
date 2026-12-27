@@ -15,7 +15,8 @@ Five moving parts:
     barges  (slide) against the square they lie between it and a market, touching both: a bridge. Then they glide off to a boulevard and
             stay there for a while: a ferry. They leave clockwise, a quarter of the cycle after each other, so there is always a pair
             that still joins the square to the markets, and always a pair that doesn't
-    paw     (snap) the cat slams it down on the north of the square, on the hazard stripes. Whoever is under it is out
+    paw     (snap) the cat slams it down on the north of the square, on the hazard stripes. Whoever is under it is out. It hangs 14 m up, out
+            of a driver's sight, so a red frame (decor) drops to 3 m above the stripes as soon as the alarm sounds
 Everything else that moves is decor: the other arm beckons, bell, tail, lanterns, a robot that cooks noodles, fish, drones, traffic.
 """
 import sys
@@ -49,6 +50,8 @@ MOVE, WAIT = 5.4, 5.0
 HINGE = Vector((8.0, 23.5, 13.0))  # the shoulder of the arm that strikes
 PAW = -4.4, 4.4, 4.0, 11.6  # x and y it covers when it lies on the square
 SOLE, PAW_UP = 0.2, 3.0  # z of its underside and its top, then
+FRAME, FRAME_LOW, FRAME_UP = (-6.2, 6.2, 1.9, 12.3), 3.35, 9.6  # the warning around it: x and y, z of its underside when down and up
+LEG = 2.2  # m along y of a leg of the gate
 FACE = -pi / 2
 
 
@@ -59,10 +62,10 @@ def side(m, x0, x1, section, mat, parts=1):
 
 def pod(v, x, y, z, r, lamp="cyan"):
     """A hover engine that hangs under a floor"""
-    at = T((x, y, z))
-    v.lathe([(r * 0.45, 0), (r * 0.6, -0.5), (r, -0.9), (r, -1.7), (r * 0.8, -2.0)][::-1], n["steel"], n=20, matrix=at)
-    looks.revolve(v, [(r * 0.99, -1.4), (r + 0.06, -1.4), (r + 0.06, -1.15), (r * 0.99, -1.15)], n[lamp], n=20, matrix=at)
-    v.lathe([(r * 0.68, -2.12), (r * 0.7, -1.95)], n[lamp], n=16, matrix=at)
+    at, n_ = T((x, y, z)), 14 if r > 2 else 10
+    v.lathe([(r * 0.45, 0), (r * 0.6, -0.5), (r, -0.9), (r, -1.7), (r * 0.8, -2.0)][::-1], n["steel"], n=n_, matrix=at)
+    looks.revolve(v, [(r * 0.99, -1.4), (r + 0.06, -1.4), (r + 0.06, -1.15), (r * 0.99, -1.15)], n[lamp], n=n_, matrix=at)
+    v.lathe([(r * 0.68, -2.12), (r * 0.7, -1.95)], n[lamp], n=n_, matrix=at)
 
 
 # ---------------------------------------------------------------- small things of a market
@@ -75,6 +78,17 @@ def lantern(v, p, r, mat="paper"):
     v.tube([Vector(p) - Vector((0, 0, r * 1.2)), Vector(p) - Vector((0, 0, r * 1.9))], r * 0.12, n["rose"], n=5)
 
 
+def small_lantern(v, p, r, mat):
+    """One of the many on a rope: the same shape with few sides"""
+    v.lathe([(r * 0.5, -r * 1.1), (r, -r * 0.4), (r, r * 0.4), (r * 0.5, r * 1.1)], [n[mat]] * 3 + [n["black"]] * 2, n=8, matrix=T(p))
+    v.tube([Vector(p) - Vector((0, 0, r * 1.05)), Vector(p) - Vector((0, 0, r * 1.9))], r * 0.12, n["rose"], n=3)
+
+
+def bulbs(v, points, r, mat):
+    for p in points:
+        v.ball(p, r, n[mat], n=4)
+
+
 def string(v, a, b, sag=1.2, every=2.6, r=0.32):
     """Paper lanterns on a rope"""
     a, b = Vector(a), Vector(b)
@@ -82,7 +96,7 @@ def string(v, a, b, sag=1.2, every=2.6, r=0.32):
     count = int((b - a).length / every)
     for i in range(1, count):
         t = i / count
-        lantern(v, a.lerp(b, t) - Vector((0, 0, sag * 4 * t * (1 - t) + r * 1.2)), r, ("paper", "paper_rose")[i % 2])
+        small_lantern(v, a.lerp(b, t) - Vector((0, 0, sag * 4 * t * (1 - t) + r * 1.2)), r, ("paper", "paper_rose")[i % 2])
 
 
 def umbrella(v, matrix, r, a, b, stick=1.8):
@@ -104,12 +118,12 @@ def fish(v, matrix, long, body, fin, eye="white"):
     x = long / 2
     rings = []
     for f, w, h in ((-0.75, 0.05, 0.1), (-0.45, 0.12, 0.22), (0.0, 0.23, 0.4), (0.4, 0.25, 0.42), (0.75, 0.18, 0.3), (1.0, 0.05, 0.1)):
-        rings.append([(f * x, w * x * cos(2 * pi * q / 10), h * x * sin(2 * pi * q / 10)) for q in range(10)])
+        rings.append([(f * x, w * x * cos(2 * pi * q / 8), h * x * sin(2 * pi * q / 8)) for q in range(8)])
     v.loft(rings, n[body], matrix=matrix)
     for outline in (((-0.7, 0.0), (-1.25, 0.5), (-1.1, 0.0), (-1.25, -0.5)), ((-0.25, 0.28), (0.4, 0.38), (0.05, 0.75), (-0.4, 0.62)), ((-0.1, -0.33), (0.25, -0.36), (-0.15, -0.68))):
         v.prism([(a * x, b * x) for a, b in outline], 0.05 * x, n[fin], matrix=matrix)
     for s in (-1, 1):
-        v.ball((0.68 * x, s * 0.19 * x, 0.1 * x), 0.06 * x, n[eye], n=8, matrix=matrix)
+        v.ball((0.68 * x, s * 0.19 * x, 0.1 * x), 0.06 * x, n[eye], n=6 if long > 2 else 4, matrix=matrix)
 
 
 def icon(v, theme, matrix, k=1.0, color="magenta"):
@@ -117,9 +131,9 @@ def icon(v, theme, matrix, k=1.0, color="magenta"):
     m = matrix @ M.Scale(k, 4)
 
     def line(points, mat=color):
-        v.tube([(x, 0, z) for x, z in points], 0.075, n[mat], n=6, matrix=m)
+        v.tube([(x, 0, z) for x, z in points], 0.075, n[mat], n=4, matrix=m)
 
-    def arc(x, z, r, a, b, squash=1.0, count=12):
+    def arc(x, z, r, a, b, squash=1.0, count=9):
         return [(x + r * cos(radians(a + (b - a) * i / count)), z + squash * r * sin(radians(a + (b - a) * i / count))) for i in range(count + 1)]
     if theme == "noodles":
         line(arc(0, 0.0, 1.2, 180, 360))
@@ -164,23 +178,23 @@ def stall(v, theme, wide, matrix=M(), sign=True):
         x = -h + wide * (i + 0.5) / panels
         rbox(s, (x, -0.5, 0.52), (wide / panels - 0.25, 0.05, 0.55), n[(a, "black")[i % 2]], r=0.02)
         for q in range(3):
-            s.ball((x - 0.35 + 0.35 * q, -0.525, 0.52), 0.05, n["amber"], n=6)
+            s.box((x - 0.35 + 0.35 * q, -0.53, 0.52), (0.08, 0.05, 0.08), n["amber"])
     strips = max(6, round(wide / 1.0) // 2 * 2)
     for i in range(strips):
         x0, x1 = -h + wide * i / strips, -h + wide * (i + 1) / strips
         side(s, x0, x1, AWNING, n[(a, b)[i % 2]])
         side(s, x0 + 0.04, x1 - 0.04, [(-1.0, 2.86), (-0.96, 2.86), (-0.96, 3.1), (-1.0, 3.1)], n[(a, b)[i % 2]])
-    side(s, -h, h, [(-1.03, 3.1), (-0.99, 3.1), (-0.99, 3.17), (-1.03, 3.17)], n["amber"])
+    side(s, -h - 0.02, h + 0.02, [(-1.03, 3.1), (-0.99, 3.1), (-0.99, 3.17), (-1.03, 3.17)], n["amber"])
     for x in (-h + 0.15, h - 0.15):
         s.box((x, 0.35, 2.3), (0.2, 0.2, 2.6), n["steel"])
-    looks.bulbs(s, looks.spread((-h + 0.4, -0.7, 3.05), (h - 0.4, -0.7, 3.05), int(wide)), 0.09, n["white"])
+    bulbs(s, looks.spread((-h + 0.4, -0.7, 3.05), (h - 0.4, -0.7, 3.05), int(wide)), 0.1, "white")
     spots = [-h + wide * (i + 0.5) / 5 for i in range(5)]
     for i, x in enumerate(spots):
         if theme == "noodles":
-            s.lathe([(0.3, 1.0), (0.34, 1.05), (0.34, 1.32), (0.37, 1.35)], [n["chrome"]] * 4 + [n["amber"]], n=14, matrix=T((x, 0.1, 0)))
+            s.lathe([(0.3, 1.0), (0.34, 1.05), (0.34, 1.32), (0.37, 1.35)], [n["chrome"]] * 4 + [n["amber"]], n=10, matrix=T((x, 0.1, 0)))
             if i % 2 == 0:
-                s.lathe([(0.2, 1.4), (0.42, 1.9), (0.3, 2.4), (0.5, 2.8), (0.1, 3.0)], n["steam"], n=10, matrix=T((x, 0.05, 0)))
-            s.lathe([(0.1, 1.0), (0.2, 1.13)], n["white"], n=10, matrix=T((x + 0.7, -0.2, 0)))
+                s.lathe([(0.2, 1.4), (0.42, 1.9), (0.3, 2.4), (0.5, 2.8), (0.1, 3.0)], n["steam"], n=8, matrix=T((x, 0.05, 0)))
+            s.lathe([(0.1, 1.0), (0.2, 1.13)], n["white"], n=8, matrix=T((x + 0.7, -0.2, 0)))
         elif theme == "fish":
             if i % 2:
                 s.box((x, 0.12, 1.2), (1.6, 0.42, 0.4), n["holo_cyan"])
@@ -193,7 +207,7 @@ def stall(v, theme, wide, matrix=M(), sign=True):
         elif theme == "flowers":
             s.lathe([(0.3, 1.0), (0.4, 1.12)], n["orange"], n=10, matrix=T((x, 0.1, 0)))
             for q in range(7):
-                s.ball((x + 0.27 * cos(q * 0.9), 0.1 + 0.2 * sin(q * 0.9), 1.2 + 0.07 * (q % 3)), 0.11, n[("magenta", "amber", "violet", "white")[(q + i) % 4]], n=6)
+                s.ball((x + 0.27 * cos(q * 0.9), 0.1 + 0.2 * sin(q * 0.9), 1.2 + 0.07 * (q % 3)), 0.11, n[("magenta", "amber", "violet", "white")[(q + i) % 4]], n=4)
             if i in (0, 2, 4):
                 umbrella(s, T((x, -0.2, 4.35)) @ R(0.35 * (i - 2) / 2, 4, "Y") @ R(0.25, 4, "X"), 1.0, ("rose", "teal", "violet")[i // 2], "armor", stick=1.0)
         else:
@@ -287,45 +301,41 @@ def floor():
     c.static(A + "Floor", v, s)
 
 
-def outside():
-    """Stalls, crates and masts on brackets beyond the edges, more than 3 m away so no car gets stuck on them"""
-    v = Mesh()
+STALLS = {"noodles": 0, "fish": 1, "flowers": 2, "gadgets": 3}
+EAVES = MARKET[1] + 4.4, SOUTH[0] - 4.4  # x of the stalls in the west and east, y of those in the south
+MAST = QUAY[0][1] + 4.2
 
-    def bracket(m, wide, deep):
-        """Carries what stands at the origin, the floor it hangs on is 3.6 m away at -y"""
-        s = Mesh()
-        looks.plate(s, rect(-wide / 2, wide / 2, -1.2, deep), -0.02, 0.35, n["steel"], n["dark"], trim=n["magenta"], width=0.12, band=0.1)
-        for x in (-wide / 2 + 0.5, wide / 2 - 0.5):
-            s.tube([(x, 0.6, -0.5), (x, -4.0, -0.7)], 0.16, n["steel"], n=6)
-            s.tube([(x, 1.2, -0.5), (x, -4.0, -2.0)], 0.12, n["dark"], n=6)
-        pod(s, 0, deep / 2 - 0.5, -0.3, 0.9, "amber")
-        place(v, s, m)
-    themes = ("noodles", "fish", "flowers", "gadgets")
-    spots = []
+
+def bracket(s, wide, deep):
+    """Carries what stands at the origin, the floor it hangs on is 3.6 m away at -y"""
+    looks.plate(s, rect(-wide / 2, wide / 2, -1.2, deep), 0.01, 0.35, n["steel"], n["dark"], trim=n["magenta"], width=0.12, band=0.1)
+    for x in (-wide / 2 + 0.5, wide / 2 - 0.5):
+        s.tube([(x, 0.6, -0.5), (x, -4.0, -0.7)], 0.16, n["steel"], n=6)
+        s.tube([(x, 1.2, -0.5), (x, -4.0, -2.0)], 0.12, n["dark"], n=6)
+    pod(s, 0, deep / 2 - 0.5, -0.3, 0.9, "amber")
+
+
+def outside():
+    """Stalls, crates and masts on brackets beyond the edges, more than 3 m away so no car gets stuck on them. Each stall is a model that stands
+    in two places, the mast in four, see arena()"""
+    for theme, i in STALLS.items():
+        v = Mesh()
+        bracket(v, 8.2, 3.4)
+        stall(v, theme, 6.8)
+        crates(v, 0.7 * (-1) ** i, 2.4, -0.02, i)
+        c.static(A + "Stall_" + theme, v)
+    v = Mesh()
+    bracket(v, 7.0, 2.6)
+    v.tube([(0, 0, -0.2), (0, 0, 10.4)], [0.3, 0.2], n["steel"], n=8)
+    v.tube([(0, 0, 10.0), (0, -2.4, 10.6)], 0.12, n["steel"], n=6)
+    neon.signboard(c, v, T((2.6, 0, 3.0)), 1.8, 5.4, "magenta")
+    v.tube([(2.6, 0.35, -0.1), (2.6, 0.35, 0.4)], 0.12, n["steel"], n=6)
+    crates(v, -1.9, 0.9, -0.02, 1)
+    c.static(A + "Mast", v)
+    v = Mesh()
     for q in (-1, 1):
-        for i, y in enumerate((-8, 8)):
-            spots.append((q * (MARKET[1] + 4.4), y, -90 * q, 6.4, themes[(i + (0 if q < 0 else 2)) % 4]))
-    for i, x in enumerate((-19, -6.5, 6.5, 19)):
-        spots.append((x, SOUTH[0] - 4.4, 180, 7.0, themes[(i + 1) % 4]))
-    for i, (x, y, turn, wide, theme) in enumerate(spots):
-        m = T((x, y, -0.6)) @ R(radians(turn), 4, "Z")
-        bracket(m, wide + 1.4, 3.4)
-        stall(v, theme, wide, m)
-        crates(v, *(m @ Vector((0.7 * (-1) ** i, 2.2, 0))).xy, -0.6, i)
-    (x0, x1), (y0, y1), up = QUAY
-    for q in (-1, 1):
-        for w in (-1, 1):  # beyond the quays: a mast that carries lanterns, and a sign
-            turn = R(radians(-90 * q), 4, "Z")
-            m = T((q * (x1 + 4.2), w * 30, 0.6)) @ turn
-            bracket(m, 7.0, 2.6)
-            x = q * (x1 + 4.2)
-            v.tube([(x, w * 30, 0.4), (x, w * 30, 11)], [0.3, 0.2], n["steel"], n=8)
-            v.tube([(x, w * 30, 10.6), (x - q * 2.4, w * 30, 11.2)], 0.12, n["steel"], n=6)
-            neon.signboard(c, v, T((x, w * 27.4, 3.6)) @ turn, 1.8, 5.4, "magenta" if w > 0 else "amber")
-            v.tube([(x + q * 0.35, w * 27.4, 0.5), (x + q * 0.35, w * 27.4, 1.0)], 0.12, n["steel"], n=6)
-            crates(v, x, w * 32.2, 0.6, int(q + 2 * w))
-            # strings of lanterns from mast to mast, high above the road
-            y = w * 30
+        for w in (-1, 1):  # strings of lanterns from mast to mast, high above the road
+            x, y = q * MAST, w * 30
             string(v, (x, y, 10.8), (q * (MARKET[1] + 5.6), w * 11.4, 6.4), 1.0)
             v.tube([(q * (MARKET[1] + 5.6), w * 11.4, -0.7), (q * (MARKET[1] + 5.6), w * 11.4, 6.6)], 0.13, n["steel"], n=6)
             if w < 0:
@@ -338,7 +348,7 @@ def outside():
     for x in (-12.6, 0, 12.6):
         v.tube([(x, SOUTH[0] - 5.4, -0.7), (x, SOUTH[0] - 5.4, 7.0)], 0.13, n["steel"], n=6)
         v.tube([(x, SOUTH[0] - 5.4, -0.9), (x, SOUTH[0] + 0.1, -1.3)], 0.16, n["steel"], n=6)
-    c.static(A + "Stalls", v)
+    c.static(A + "Strings", v)
 
 
 ROBOT = MARKET[1] + 6.6, 3.4  # m west of the middle, height of its shoulders
@@ -392,24 +402,25 @@ def gate():
     """What the cat sits on: a platform on four legs with engines, the boulevard runs through"""
     v, s = Mesh(), Mesh()
     y0, y1 = 22.0, 45.0
+    legs = NORTH[0] - LEG / 2 + 0.05, NORTH[1] + LEG / 2 - 0.05  # against the edges of the boulevard: no slot where a car hangs
     top = looks.rounded((23.4, y1 - y0), 2.5, y=(y0 + y1) / 2)
     looks.plate(v, top, SEAT, 2.0, n["dark"], n["rose"], trim=n["magenta"], width=0.4, band=0.35)
     looks.plate(s, top, SEAT, 2.0, n["dark"])
     looks.plate(v, looks.inset(top, 1.6), SEAT - 1.95, 0.35, n["dark"], n["steel"])
     for q in (-1, 1):
-        for y in (23.3, 35.8):
-            rbox(v, (q * 9, y, -1.2), (2.0, 2.2, 14.4), n["steel"], r=0.25)
-            s.box((q * 9, y, -1.2), (2.0, 2.2, 14.4), n["steel"])
+        for y in legs:
+            rbox(v, (q * 9, y, -1.2), (2.0, LEG, 14.4), n["steel"], r=0.25)
+            s.box((q * 9, y, -1.2), (2.0, LEG, 14.4), n["steel"])
             for z in (0.6, 2.4, 4.2):
                 for w in (-1, 1):
                     v.box((q * 9, y + w * 1.1, z), (1.3, 0.1, 0.9), n["sign_amber" if (z > 2) == (w > 0) else "sign_magenta"], uv=3.6)
                 v.box((q * 9 - q * 1.0, y, z), (0.1, 1.3, 0.9), n["sign_cyan"], uv=3.6)
             for w in (-1, 1):
                 v.box((q * 9 + w * 1.01, y - 0.95, -1), (0.08, 0.12, 12), n["magenta"])
-            v.lathe([(1.0, -11.2), (2.6, -10.4), (2.8, -9.0), (2.0, -8.2), (1.5, -7.6)], n["dark"], n=24, matrix=T((q * 9, y, 0)))
-            v.lathe([(1.9, -11.0), (2.0, -10.8)], n["magenta"], n=20, matrix=T((q * 9, y, 0)))
-            looks.revolve(v, [(2.7, -9.9), (2.95, -9.9), (2.95, -9.6), (2.7, -9.6)], n["magenta"], n=24, matrix=T((q * 9, y, 0)))
-        v.tube([(q * 9, 23.3, -5), (q * 9, 35.8, -5)], 0.5, n["steel"], n=8)
+            v.lathe([(1.0, -11.2), (2.6, -10.4), (2.8, -9.0), (2.0, -8.2), (1.5, -7.6)], n["dark"], n=16, matrix=T((q * 9, y, 0)))
+            v.lathe([(1.9, -11.0), (2.0, -10.8)], n["magenta"], n=16, matrix=T((q * 9, y, 0)))
+            looks.revolve(v, [(2.7, -9.9), (2.95, -9.9), (2.95, -9.6), (2.7, -9.6)], n["magenta"], n=16, matrix=T((q * 9, y, 0)))
+        v.tube([(q * 9, legs[0], -5), (q * 9, legs[1], -5)], 0.5, n["steel"], n=8)
     for x in (-6, -2, 2, 6):  # lamps above the road
         v.box((x, 29.5, SEAT - 2.4), (0.3, 9.0, 0.14), n["white" if abs(x) < 3 else "amber"])
     for x in (-7, -4.2, -1.4, 1.4, 4.2, 7):
@@ -451,31 +462,31 @@ def cat():
     flat = T((0, CAT, 0)) @ M.Diagonal((1, 0.9, 1, 1))
     outline = [(9.4, 7.6), (10.4, 8.6), (10.9, 10.6), (10.8, 13.0), (10.7, 13.15), (10.7, 13.45), (10.75, 13.6), (9.9, 16.4), (8.6, 18.9), (8.5, 19.0), (8.4, 19.25), (8.35, 19.4), (7.2, 21.4), (6.6, 22.4)]
     mats = [n[q] for q in ("dark", "armor", "armor", "dark", "magenta", "dark", "armor", "armor", "dark", "magenta", "dark", "armor", "dark", "dark", "dark")]
-    v.lathe(outline, mats, n=56, matrix=flat)
+    v.lathe(outline, mats, n=44, matrix=flat)
     far.lathe([outline[i] for i in (0, 2, 6, 13)], n["armor"], n=16, matrix=flat)
     for a in range(12):  # seams from top to bottom
         t = radians(15 + 30 * a)
-        v.tube([flat @ Vector(((r + 0.02) * cos(t), (r + 0.02) * sin(t), z)) for r, z in outline[1:-1]], 0.09, n["dark"], n=5)
+        v.tube([flat @ Vector(((r + 0.02) * cos(t), (r + 0.02) * sin(t), z)) for r, z in outline[1:-1]], 0.09, n["dark"], n=3)
     # the screen on its belly
     face = T((0, 25.2, 14.2)) @ R(pi / 2, 4, "X")
-    v.lathe([(5.0, -1.5), (5.0, 0.55), (4.7, 0.8), (4.3, 0.8), (4.25, 0.6)], [n["steel"], n["steel"], n["amber"], n["steel"], n["dark"], n["circuit_violet"]], n=48, matrix=face)
+    v.lathe([(5.0, -1.5), (5.0, 0.55), (4.7, 0.8), (4.3, 0.8), (4.25, 0.6)], [n["steel"], n["steel"], n["amber"], n["steel"], n["dark"], n["circuit_violet"]], n=36, matrix=face)
     m = T((0, 24.52, 14.2))
     looks.letters(v, "LUCK", 1.5, 0.16, n["amber"], m @ T((0, 0, 0.9)))
     looks.letters(v, "24 H", 1.1, 0.16, n["magenta"], m @ T((0, 0, -1.4)))
     # collar
-    looks.revolve(v, [(6.6, 21.0), (8.3, 21.0), (8.5, 21.5), (8.3, 22.1), (6.6, 22.1)], [n["rose"], n["rose"], n["rose"], n["rose"], n["dark"]], n=48, matrix=flat)
+    looks.revolve(v, [(6.6, 21.0), (8.3, 21.0), (8.5, 21.5), (8.3, 22.1), (6.6, 22.1)], [n["rose"], n["rose"], n["rose"], n["rose"], n["dark"]], n=36, matrix=flat)
     for i, a, (x, y) in kit.around(24, 8.5):
-        v.ball(flat @ Vector((x, y, 21.5)), 0.26, n["amber"], n=8)
+        v.ball(flat @ Vector((x, y, 21.5)), 0.26, n["amber"], n=6)
     # head
-    v.ball(HEAD, 1.0, n["armor"], n=44, matrix=T(HEAD) @ M.Diagonal((*HEAD_R, 1)) @ T(-HEAD))
+    v.ball(HEAD, 1.0, n["armor"], n=36, matrix=T(HEAD) @ M.Diagonal((*HEAD_R, 1)) @ T(-HEAD))
     far.ball(HEAD, 1.0, n["armor"], n=16, matrix=T(HEAD) @ M.Diagonal((*HEAD_R, 1)) @ T(-HEAD))
-    patch(v, (-0.95, 0.95), (-0.12, 0.5), n["black"], out=1.025, round_=0.45, n_=(24, 8))
+    patch(v, (-0.95, 0.95), (-0.12, 0.5), n["black"], out=1.025, round_=0.45, n_=(18, 6))
     for q in (-1, 1):
         eye = []
         for i in range(13):
             t = i / 6 - 1
             eye.append(on_head(q * 0.45 + 0.27 * t, 0.06 + 0.28 * (1 - t * t), 1.035))
-        v.tube(eye, 0.36, n["cyan"], n=8)
+        v.tube(eye, 0.36, n["cyan"], n=6)
         far.tube(eye[::3], 0.36, n["cyan"], n=4)
         cheek = on_head(q * 0.82, -0.34, 1.0)
         v.ball(cheek, 1.0, n["magenta"], n=16, matrix=T(cheek) @ R(q * 0.82, 4, "Z") @ M.Diagonal((1.0, 0.22, 0.7, 1)) @ T(-cheek))
@@ -488,7 +499,7 @@ def cat():
         v.tube(mouth, 0.17, n["magenta"], n=6)
         # ears
         for mesh, k, mat, back in ((v, 1.0, "armor", 0), (v, 0.66, "magenta", -0.75), (far, 1.0, "armor", 0)):
-            base = Vector((q * 5.7, HEAD.y - 0.4 + back, 32.0))
+            base = Vector((q * 5.7, HEAD.y - 0.4 + back, 32.0 + (0.1 if back else 0)))  # the inner one starts higher: their ends would flicker
             tip = Vector((q * 7.6, HEAD.y - 0.4 + back * 0.9, 38.8 if k == 1 else 36.8))
             rings = []
             for t, w in ((0, 1), (0.35, 0.78), (0.75, 0.36), (1, 0.05)):
@@ -501,7 +512,7 @@ def cat():
         looks.cushion(v, foot, (5.0, 5.6, 2.5), n["armor"], round_=4, n=24)
         v.ball((q * 5.6, 22.75, SEAT + 1.0), 1.0, n["magenta"], n=16, matrix=T((q * 5.6, 22.75, SEAT + 1.0)) @ M.Diagonal((0.9, 0.35, 0.55, 1)) @ T((-q * 5.6, -22.75, -SEAT - 1.0)))
         for x in (-1.25, 0, 1.25):
-            v.ball((q * 5.6 + x, 22.8, SEAT + 1.9 - 0.12 * abs(x)), 0.33, n["magenta"], n=10)
+            v.ball((q * 5.6 + x, 22.8, SEAT + 1.9 - 0.12 * abs(x)), 0.33, n["magenta"], n=8)
         # knees
         looks.cushion(v, (q * 8.0, 30.0, 11.0), (6.4, 9.0, 6.6), n["armor"], round_=3, n=24)
     nose = on_head(0, -0.2, 1.02)
@@ -553,10 +564,10 @@ def bell():
     way = [Vector((3.6 * sin(t * 2.6), 0, 14 * t)) for t in [i / 16 for i in range(17)]]
     for i, (a, b) in enumerate(zip(way, way[1:])):
         r = 1.35 - 0.035 * i
-        v.tube([a, b], r, n[("armor", "rose")[(i // 2) % 2] if i < 14 else "rose"], n=14)
-        v.ball(b, r * 0.98, n["dark"], n=12)
+        v.tube([a, b], r, n[("armor", "rose")[(i // 2) % 2] if i < 14 else "rose"], n=10)
+        v.ball(b, r * 0.98, n["dark"], n=8)
         if i % 4 == 1:
-            looks.revolve(v, [(r - 0.1, -0.12), (r + 0.1, -0.12), (r + 0.1, 0.12), (r - 0.1, 0.12)], n["magenta"], n=14, matrix=T((a + b) / 2) @ (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4())
+            looks.revolve(v, [(r - 0.1, -0.12), (r + 0.1, -0.12), (r + 0.1, 0.12), (r - 0.1, 0.12)], n["magenta"], n=10, matrix=T((a + b) / 2) @ (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4())
     v.ball(way[-1], 1.0, n["magenta"], n=14)
     c.decor(A + "Tail", v)
 
@@ -616,6 +627,34 @@ def paw():
     c.prop("sumo_nm_paw", "Night market paw", v, s, ground="metal", friction=0.4)
 
 
+def warning():
+    """A red frame around the place where the paw lands, its underside at 0: it comes down before the paw does. Open in the middle, the paw goes through"""
+    v = Mesh()
+    x0, x1, y0, y1 = FRAME
+    for z, r in ((0.12, 0.12), (1.3, 0.07)):
+        v.tube([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), (x0, y0, z)], r, n["red"], n=6)
+    for x in (x0, x1):
+        for y in (y0, y1):
+            rbox(v, (x, y, 0.7), (0.5, 0.5, 1.4), n["dark"], r=0.08)
+            v.ball((x, y, 1.6), 0.32, n["red"], n=10)
+    for i, (wide, m) in enumerate(((x1 - x0, T(((x0 + x1) / 2, y0, 0))), (y1 - y0, T((x1, (y0 + y1) / 2, 0)) @ R(pi / 2, 4, "Z")),
+                                   (x1 - x0, T(((x0 + x1) / 2, y1, 0)) @ R(pi, 4, "Z")), (y1 - y0, T((x0, (y0 + y1) / 2, 0)) @ R(-pi / 2, 4, "Z")))):
+        v.box((0, 0, 0.7), (wide - 0.6, 0.05, 1.0), n["black"], matrix=m)
+        for side_ in (0, pi):  # chevrons that point down, and what to do, to both sides
+            at = m @ R(side_, 4, "Z")
+            text = Mesh()
+            looks.letters(text, "LOOK UP", 0.8, 0.06, n["white"])
+            text.bm.normal_update()
+            for face in [f for f in text.bm.faces if f.normal.y > -0.5]:  # only the front, the rest is against the board
+                text.bm.faces.remove(face)
+            for vert in [p for p in text.bm.verts if not p.link_faces]:
+                text.bm.verts.remove(vert)
+            place(v, text, at @ T((0, -0.06, 0.7)))
+            for x in (-4.6, -3.6, 3.6, 4.6) if wide > 11 else (-4.1, -3.2, 3.2, 4.1):
+                v.prism([(x - 0.4, 1.1), (x - 0.4, 0.75), (x, 0.3), (x + 0.4, 0.75), (x + 0.4, 1.1), (x, 0.65)][::-1], 0.06, n["red"], matrix=at @ T((0, -0.06, 0)))
+    c.decor(A + "Warning", v)
+
+
 # ---------------------------------------------------------------- the barges
 
 def barge(theme):
@@ -639,12 +678,22 @@ def barge(theme):
         pod(v, 2.2, q * 3.3, -1.55, 1.7, "amber")
         pod(v, -2.6, q * 3.3, -1.55, 1.7, "amber")
         rope(v, (-4, q * 4.6, -1.6), (4, q * 4.6, -1.6), 0.7, 0.07, n["black"], n=5)
-        looks.bulbs(v, [(-3 + 1.5 * i, q * 4.6, -1.6 - 0.7 * (1 - ((i - 2) / 2.7) ** 2)) for i in range(5)], 0.17, n["amber"])
+        bulbs(v, [(-3 + 1.5 * i, q * 4.6, -1.6 - 0.7 * (1 - ((i - 2) / 2.7) ** 2)) for i in range(5)], 0.18, "amber")
     side(v, -2.2, 2.2, [(-1.0, -2.3), (1.0, -2.3), (1.5, -1.5), (-1.5, -1.5)], n["steel"])
     c.prop("sumo_nm_" + theme, f"Night market barge {theme}", v, s, ground="asphalt_wet", friction=0.6)
 
 
 # ---------------------------------------------------------------- what only has to look alive
+
+def flying_car(v, body, lamp):
+    """neon.flyer with fewer sides: these are never closer than 60 m"""
+    v.loft([[(x, y * w, z * h + up) for y, z in ((-1, -0.5), (1, -0.5), (1.1, 0), (0.7, 0.5), (-0.7, 0.5), (-1.1, 0))] for x, w, h, up in ((-2.5, 0.8, 0.7, 0.1), (-1.6, 1.0, 1.1, 0.15), (0.2, 1.0, 1.2, 0.15), (1.5, 0.95, 0.7, 0.0), (2.6, 0.6, 0.35, -0.1))], n[body])
+    v.box((2.42, 0, -0.05), (0.5, 1.1, 0.16), n["white"])
+    v.box((-2.5, 0, 0.1), (0.2, 1.4, 0.16), n["red"])
+    for x in (-1.6, 1.6):
+        for y in (-1.15, 1.15):
+            v.lathe([(0.5, -0.5), (0.6, -0.2), (0.5, -0.1)], [n["dark"], n["dark"], n[lamp], n["dark"]], n=8, matrix=T((x, y, 0)))
+
 
 def small_parts():
     v = Mesh()  # three lanterns below each other
@@ -682,7 +731,7 @@ def small_parts():
         for i, a, (x, y) in kit.around(count, r):
             a += 0.17 * sin(i * 2.3)
             s = Mesh()
-            neon.flyer(c, s, ("rose", "teal", "armor", "orange")[i % 4], ("cyan", "magenta")[i % 2])
+            flying_car(s, ("rose", "teal", "armor", "orange")[i % 4], ("cyan", "magenta")[i % 2])
             place(v, s, T((r * cos(a), r * sin(a), 2.5 * sin(i * 1.7))) @ R(a + way * pi / 2, 4, "Z") @ M.Scale(1.15, 4))
         c.decor(A + name, v)
 
@@ -703,8 +752,15 @@ def arena():
     a = c.arena(deep=16)
     a.put(A + "Floor", 0, 0)
     a.put(A + "Gate", 0, 0)
-    for name in ("Stalls", "NoodleRobot", "Cat", "City"):
+    for name in ("Strings", "NoodleRobot", "Cat", "City"):
         a.put(A + name, 0, 0, solid=False)
+    x, y = EAVES
+    for theme, *at in (("noodles", -x, -8, 90), ("fish", -x, 8, 90), ("flowers", x, -8, -90), ("gadgets", x, 8, -90),
+                       ("fish", -19, y, 180), ("flowers", -6.5, y, 180), ("gadgets", 6.5, y, 180), ("noodles", 19, y, 180)):
+        a.put(A + "Stall_" + theme, *at[:2], -0.6, at[2], solid=False)
+    for q in (-1, 1):
+        for w in (-1, 1):
+            a.put(A + "Mast", q * MAST, w * 30, 0.6, -90 * q, solid=False)
     up = QUAY[2]
     white, amber, cyan, magenta, violet = (1.0, 0.92, 0.85), (1.0, 0.6, 0.22), (0.3, 0.8, 1.0), (1.0, 0.25, 0.7), (0.6, 0.35, 1.0)
     for q in (-1, 1):
@@ -737,6 +793,7 @@ cat()
 waving_arm()
 bell()
 paw()
+warning()
 THEMES = ("noodles", "fish", "gadgets", "flowers")  # clockwise from the north west
 for name in THEMES:
     barge(name)
@@ -750,9 +807,10 @@ for i, theme in enumerate(THEMES):
     parts.append(dict(type="slide", model="sumo_nm_" + theme, position=kit.world(q * (SQUARE + MARKET[0]) / 2, w * (BERTH + BARGE[0] / 2), 0), heading=90 * w, travel=round(TRAVEL, 4),
                       wait=WAIT, move=MOVE, phase=round(-CYCLE * i / 4 % CYCLE, 3), deck=True, reach=9))
 LIFT, WINDUP, OUT = 44, 5, 2.7
+beat = dict(wait=3.6, warn=1.5, out=OUT, hold=0.8, back=3.0)
 tip = hypot(HINGE.y - PAW[2], HINGE.z - SOLE)
 print(f"paw: up to {radians(LIFT + WINDUP) / 2 * pi / OUT * tip:.1f} m/s")
-parts.append(dict(type="snap", model="sumo_nm_paw", position=kit.world(*HINGE), heading=0, **{"from": -LIFT, "to": 0}, windup=WINDUP, wait=3.6, warn=1.5, out=OUT, hold=0.8, back=3.0, phase=0,
+parts.append(dict(type="snap", model="sumo_nm_paw", position=kit.world(*HINGE), heading=0, **{"from": -LIFT, "to": 0}, windup=WINDUP, phase=0, **beat,
                   warnSound="alarm", hitSound="gong", reach=24, crush={"from": kit.world(PAW[0] + 0.1, PAW[2] + 0.1, -0.5), "to": kit.world(PAW[1] - 0.1, PAW[3] - 0.1, 2.6)}))
 
 
@@ -760,6 +818,11 @@ def add(name, *at, **motion):
     parts.append(kit.decor(A + name, position=kit.world(*at), **motion))
 
 
+# the frame falls in the first 0.9 s of the paw's warning, stays until the paw is on its way up again and follows it
+falls = dict(warn=0.8, out=0.9, back=2.2)
+falls["wait"] = round(beat["wait"] - falls["warn"], 3)
+falls["hold"] = round(sum(beat.values()) - sum(falls.values()), 3)
+add("Warning", 0, 0, FRAME_UP, type="punch", heading=0, pitch=-90, travel=round(FRAME_UP - FRAME_LOW, 3), windup=0.4, phase=0, warnSound="bell", **falls)
 add("Wave", *WAVE, type="swing", heading=0, angle=17, period=2.6, phase=0)
 add("Bell", 0, 24.6, 21.6, type="swing", heading=90, angle=9, period=2.6, phase=0.6)
 add("Tail", 11.5, 43.0, 9.4, type="swing", heading=90, angle=8, period=5.2, phase=0)
