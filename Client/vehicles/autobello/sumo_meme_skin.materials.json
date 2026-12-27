@@ -1,0 +1,41 @@
+{
+  "autobello.skin.sumomeme": {
+    "name": "autobello.skin.sumomeme",
+    "mapTo": "autobello.skin.sumomeme",
+    "class": "Material",
+    "Stages": [
+      {
+        "ambientOcclusionMap": "/vehicles/autobello/autobello_main_ao.data.png",
+        "baseColorMap": "/vehicles/autobello/autobello_main_b.color.png",
+        "metallicFactor": 1,
+        "metallicMap": "/vehicles/autobello/autobello_main_m.data.png",
+        "normalMap": "vehicles/autobello/autobello_main_nm.normal.png",
+        "roughnessMap": "/vehicles/autobello/autobello_main_r.data.png"
+      },
+      {
+        "ambientOcclusionMap": "/vehicles/autobello/autobello_main_ao.data.png",
+        "baseColorMap": "/vehicles/autobello/sumo_meme_autobello_b.color.png",
+        "clearCoatFactor": 1,
+        "clearCoatMap": "/vehicles/autobello/autobello_main_cc.data.png",
+        "clearCoatRoughnessFactor": 0.100000001,
+        "detailNormalMap": "/vehicles/common/orange_peel_n.normal.png",
+        "detailNormalMapStrength": 0.100000001,
+        "detailScale": [
+          64,
+          64
+        ],
+        "diffuseMapUseUV": 1,
+        "normalDetailMapUseUV": 1,
+        "normalMap": "/vehicles/autobello/autobello_main_nm.normal.png",
+        "opacityMap": "/vehicles/autobello/autobello_main_c.data.png"
+      },
+      {},
+      {}
+    ],
+    "activeLayers": 2,
+    "dynamicCubemap": true,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "version": 1.5
+  }
+}

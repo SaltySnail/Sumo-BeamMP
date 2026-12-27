@@ -38,6 +38,7 @@
   function nameOf(state) {
     if (state.status === 'critical') return 'Let go!'
     if (state.status === 'broken') return 'Blown up'
+    if (typeof state.meme === 'string' && state.meme) return state.meme // a Meme Pack boost, by its own name
     if (state.kind !== 'tank') return { overheat: 'Overheat', nitrous: 'Nitrous' }[state.kind] || ''
     if (state.charges > 1) return CHARGE_NAMES[state.charges] || state.charges + ' charges'
     return state.charges === 1 ? 'One shot' : 'Burn'

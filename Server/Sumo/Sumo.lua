@@ -569,6 +569,7 @@ function onInit()
 	MP.RegisterEvent("onSumoPlayerExplode", "onSumoPlayerExplode")
 	MP.RegisterEvent("sumoWitness", "sumoWitness")
 	MP.RegisterEvent("sumoMoverPing", "sumoMoverPing")
+	MP.RegisterEvent("sumoMemeBoost", "sumoMemeBoost")
 	MP.RegisterEvent("onConsoleInput", "onSumoConsoleInput")
 	MP.RegisterEvent("onPlayerFirstAuth", "onPlayerFirstAuth")
 	MP.RegisterEvent("onPlayerAuth", "onPlayerAuth")
@@ -2061,6 +2062,12 @@ function loadRefereeStats()
 		refereeCheats.stats = type(data) == "table" and data or {}
 	end
 	return refereeCheats.stats
+end
+
+-- The car class a player got this round, nil outside a round (for SumoMemeBoost.lua)
+function sumoPlayerCarClass(playerID)
+	local player = gameState.gameRunning and gameState.players[MP.GetPlayerName(playerID) or ""]
+	return player and player.carClass or nil
 end
 
 function checkSumoMotion(name, player, state, position, dt)

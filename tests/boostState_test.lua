@@ -262,6 +262,15 @@ do
 	assert(flameOf() == nil and flameOf("my_own_flame") == nil, "unknown: the gauge has a color of its own")
 end
 
+-- A Meme Pack car (controller/sumoMemeBoost.lua) tells the gauge the name of its boost
+do
+	local settings = readSettings("Client/vehicles/sbr/spaceboostfx.jbeam")
+	local car = newCar(settings)
+	car.loaded.sumoMemeBoost = {getName = function() return "Turbo Sneeze" end}
+	assert(car.run(0.2).meme == "Turbo Sneeze")
+	assert(newCar(settings).run(0.2).meme == nil, "other cars have no name for it")
+end
+
 -- No boost, and an ab3 that can't be read: no bar, and that one keeps its own button
 do
 	local car = newCar()

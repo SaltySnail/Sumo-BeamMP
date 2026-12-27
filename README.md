@@ -31,6 +31,10 @@ Car pictures:
   - Adding a car to a class or overwriting one takes its picture.
   - Pictures are stored next to the config, `Data/vehicles/bx/Holiday.pc` has `Holiday.jpg`. Your own JPGs work too (at most 400 KB), use `/sumo reload arenas` after changing them. The first picture that gets replaced is kept as `.jpg.bak`.
 
+Meme Pack (class `Meme Pack`, see [docs/meme-pack-balance.md](docs/meme-pack-balance.md)):
+  - Four cars with meme liveries and silly boosts, on the normal boost key and gauge: Sneezy Bello (Turbo Sneeze, a forward kick), Boing Pigeon (Giant Boing, jumps over a push), Honk Lord (Horn of Doom, shoves every car close by) and Absolute Chonk (Belly Flop, hops and the landing shoves).
+  - Everyone sees a label and hears the boost. A shove moves light cars further than heavy ones. Only Meme Pack cars can shove during a round.
+  - `deploy.ps1` never changes the `allowedConfigs.json` of an existing server: copy its `Meme Pack` entry by hand. The configs and pictures in `Data/vehicles/{autobello,pigeon,fullsize,van}/` are only copied when the server doesn't have them yet.
 
 ## Tests in the admin menu
 The **Tests** tab of the admin menu (ctrl+shift+s) checks arenas and cars in the game, for example by putting every car on every spawn. The results are also saved to `testResults.json` in the server's Data folder.

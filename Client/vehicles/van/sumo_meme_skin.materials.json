@@ -1,0 +1,42 @@
+{
+  "van.skin.sumomeme": {
+    "name": "van.skin.sumomeme",
+    "mapTo": "van.skin.sumomeme",
+    "class": "Material",
+    "Stages": [
+      {
+        "ambientOcclusionMap": "/vehicles/van/van_main_ao.data.png",
+        "baseColorMap": "/vehicles/van/van_main_b.color.png",
+        "metallicFactor": 1,
+        "metallicMap": "/vehicles/van/van_main_m.data.png",
+        "normalMap": "/vehicles/van/van_main_nm.normal.png",
+        "roughnessMap": "/vehicles/van/van_main_r.data.png"
+      },
+      {
+        "ambientOcclusionMap": "/vehicles/van/van_main_ao.data.png",
+        "baseColorMap": "/vehicles/van/sumo_meme_van_b.color.png",
+        "clearCoatFactor": 1,
+        "clearCoatMap": "/vehicles/van/van_main_cc.data.png",
+        "clearCoatRoughnessFactor": 0.0500000007,
+        "detailNormalMap": "/vehicles/common/orange_peel_n.normal.png",
+        "detailNormalMapStrength": 0.150000006,
+        "detailScale": [
+          128,
+          64
+        ],
+        "diffuseMapUseUV": 1,
+        "metallicFactor": 0.5,
+        "normalDetailMapUseUV": 1,
+        "normalMap": "/vehicles/van/van_main_nm.normal.png",
+        "opacityMap": "/vehicles/van/van_main_c.data.png"
+      },
+      {},
+      {}
+    ],
+    "activeLayers": 2,
+    "dynamicCubemap": true,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "version": 1.5
+  }
+}
