@@ -64,10 +64,34 @@ def floor_cells(m, size, deep, mat, cell=2.4, x=0.0, y=0.0, top=0.0):
     m.add(verts, faces, mat)
 
 
-def shorten(file):
-    """A millimeter is precise enough, and makes the download smaller"""
-    text = re.sub(r"-?\d+\.\d{4,}(?:e-?\d+)?|-?\d+(?:\.\d+)?e-\d+", lambda v: f"{float(v[0]):.3f}".rstrip("0").rstrip(".").replace("-0", "0", v[0].startswith("-") and abs(float(v[0])) < 0.0005), file.read_text(encoding="utf-8"))
-    file.write_text(text, encoding="utf-8", newline="\n")
+def slim(file):
+    """Makes an exported .dae a lot smaller: fewer digits, and every normal and place in a texture only once"""
+    text = file.read_text(encoding="utf-8")
+
+    def block(found):
+        part = found[0]
+        remap = []
+        for name, digits, wide in (("positions", 3, 3), ("normals", 2, 3), ("map-0", 3, 2)):
+            array = re.search(r'(<float_array id="[^"]*-' + name + r'-array" count=")(\d+)(">)([^<]*)(</float_array>)', part)
+            if not array:
+                remap.append(None)
+                continue
+            values = array[4].split()
+            seen, index = {}, []
+            for i in range(0, len(values), wide):
+                key = " ".join(f"{round(float(q), digits) + 0.0:.{digits}f}".rstrip("0").rstrip(".") for q in values[i:i + wide])
+                index.append(seen.setdefault(key, len(seen)))
+            remap.append(index)
+            part = part[:array.start()] + array[1] + str(len(seen) * wide) + array[3] + " ".join(seen) + array[5] + part[array.end():]
+            part = re.sub(r'(<accessor source="#[^"]*-' + name + r'-array" count=")\d+', lambda q: q[1] + str(len(seen)), part)
+
+        def indices(q):
+            count = part[:q.start()].rfind("<triangles")
+            inputs = part[count:q.start()].count("<input")
+            numbers = q[1].split()
+            return "<p>" + " ".join(str(remap[i % inputs][int(n)]) for i, n in enumerate(numbers)) + "</p>"
+        return re.sub(r"<p>([^<]*)</p>", indices, part)
+    file.write_text(re.sub(r"<geometry .*?</geometry>", block, text, flags=re.S), encoding="utf-8", newline="\n")
 
 
 class Kit:
@@ -118,7 +142,7 @@ class Kit:
         assert not name[-1].isdigit(), name
         self._known(visual, collision)
         meshes.export(name, visual, collision, radians(sharp))
-        shorten(meshes.OUT / f"{name}.dae")
+        slim(meshes.OUT / f"{name}.dae")
 
     def prop(self, model, title, visual, collision, ground="metal", friction=0.5, reach=None, sharp=38):
         """collision: a coarse Mesh of closed shapes, every corner becomes a node (at most 130) and every triangle something to hit.
@@ -158,7 +182,7 @@ class Kit:
         bpy.ops.object.select_all(action="DESELECT")
         shape.select_set(True)
         bpy.ops.wm.collada_export(filepath=str(folder / (model + ".dae")), selected=True, triangulate=True, use_texture_copies=False)
-        shorten(folder / (model + ".dae"))
+        slim(folder / (model + ".dae"))
         for o in list(bpy.data.objects):
             bpy.data.objects.remove(o, do_unlink=True)
 
