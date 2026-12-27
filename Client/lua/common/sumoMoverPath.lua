@@ -6,7 +6,6 @@ local M = {}
 local pi, cos, sin, min, max = math.pi, math.cos, math.sin, math.min, math.max
 
 M.CATCH_UP = 1.5 -- times the normal speed, for a part that is behind
-local SLOWEST_LIFT = 0.5 -- m/s, a lift that is behind also moves while it should be waiting
 M.QUARTER_TURN = pi / 2
 
 -- The arm's shape, the same as in tools/carousel/build_parts.py. It bends backwards: a car it hits slides out along it.
@@ -67,7 +66,7 @@ function M.follow(part, state, target, speed, dt)
 	elseif part.type == "swing" then
 		diff, limit = target - state, math.rad(part.angle) * 2 * pi / part.period
 	else
-		diff, limit = target - state, max(math.abs(speed), SLOWEST_LIFT)
+		diff, limit = target - state, part.travel / 2 * pi / part.move -- also while it should be waiting
 	end
 	limit = limit * M.CATCH_UP * dt
 	return state + max(-limit, min(limit, diff))

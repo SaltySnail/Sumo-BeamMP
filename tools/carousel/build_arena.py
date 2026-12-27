@@ -51,9 +51,9 @@ def carousel():
         block(side * 30.5, y, (1.0, 10.0, RING_UP - 0.02))
     for i in (-1, 1):
         for j in (-1, 1):
-            facing = {(1, 1): 225, (-1, 1): 315, (-1, -1): 45, (1, -1): 135}[i, j]
-            for x, y in ((17, 17), (17, 12), (12, 17)):
-                a.spawn(i * x, j * y, facing)
+            a.spawn(17 * i, 17 * j, {(1, 1): 225, (-1, 1): 315, (-1, -1): 45, (1, -1): 135}[i, j])
+            a.spawn(35 * i, 29 * j, 270 if j > 0 else 90, RING_UP)  # out of the arm's reach there is no room for more below
+            a.spawn(29 * i, 35 * j, 180 if i > 0 else 0, RING_UP)
             a.light(12 * i, 12 * j, 14, WHITE, 11, 42)
             a.light(35 * i, 35 * j, RING_UP + 13, WARM, 11, 40)
             a.light(25 * i, 25 * j, -14, BLUE, 14, 42)

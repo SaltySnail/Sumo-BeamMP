@@ -1831,8 +1831,7 @@ end
 function onVehicleSpawn(playerID, vehID, data)
 	print('onVehicleSpawn called')
 	if SumoMovers.isPart(data) then -- a client could not hide it from BeamMP, probably because of a BeamMP update
-		if not SumoMovers.broken then
-			SumoMovers.broken = true
+		if SumoMovers.report(tostring(MP.GetPlayerName(playerID)), MP.GetPlayerCount()) then
 			print("A moving arena part arrived as a car of " .. tostring(MP.GetPlayerName(playerID)) .. ": arenas with moving parts are off until the server restarts")
 			for ID in pairs(MP.GetPlayers()) do
 				if isSumoAdmin(ID) then replySumo(ID, "This BeamMP version can't handle moving arena parts, those arenas are off until the server restarts.", "error") end

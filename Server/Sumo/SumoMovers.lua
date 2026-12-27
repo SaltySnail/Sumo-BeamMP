@@ -82,10 +82,27 @@ function SumoMovers.isPart(spawnData) -- the text BeamMP gives to onVehicleSpawn
 	return tostring(spawnData):find('"jbm"%s*:%s*"sumo_') ~= nil
 end
 
-local clock
+-- A client that can't hide the parts from BeamMP, probably because of a BeamMP update, sends them as cars. True when that makes
+-- these arenas unusable. One player alone could also have spawned a part as a car.
+local reporters = {}
+function SumoMovers.report(name, playerCount)
+	if SumoMovers.broken then return false end
+	reporters[name] = true
+	local count = 0
+	for _ in pairs(reporters) do count = count + 1 end
+	SumoMovers.broken = count >= math.min(2, playerCount) or nil
+	return SumoMovers.broken == true
+end
+
+local clock, before = nil, 0
 function SumoMovers.now()
 	clock = clock or MP.CreateTimer()
-	return clock:GetCurrent()
+	local time = clock:GetCurrent()
+	if time > 600 then -- the timer gets less precise the longer it runs, that would be days on a server
+		before, time = before + time, 0
+		clock:Start()
+	end
+	return before + time
 end
 
 -- The clients show GO at the end of the round's tick that begins at time 0. Called at every tick: the one before

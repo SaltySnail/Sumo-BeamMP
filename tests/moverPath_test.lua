@@ -39,9 +39,9 @@ local step = path.follow(arm, 0, 1, 0.4, 0.1)
 near(step, 0.06)
 near(path.follow(arm, 0, 2 * math.pi - 1, 0.4, 0.1), -0.06)
 near(path.follow(arm, 0.1, 0.11, 0.4, 0.1), 0.11)
-near(path.follow(lift, 0, 4, 1.5, 0.1), 0.225)
+near(path.follow(lift, 0, 4, 1.5, 0.1), 1.5 * math.pi / 2 * 0.1)
 near(path.follow(lift, 3.99, 4, 0, 0.1), 4)
-near(path.follow(lift, 0, 4, 0, 0.1), 0.075) -- also while it should be waiting at the top
+near(path.follow(lift, 0, 4, 0, 0.1), 1.5 * math.pi / 2 * 0.1) -- also while it should be waiting at the top
 -- swings, slides and turntables
 local swing = {type = "swing", angle = 30, period = 6, phase = 1.5}
 near(path.swing(swing, nil), math.rad(30))

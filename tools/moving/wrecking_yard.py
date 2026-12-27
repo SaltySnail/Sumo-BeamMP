@@ -131,7 +131,7 @@ def wrecking_yard():
 
 def moving_parts():
     lines = ",\n".join("  " + json.dumps({
-        "type": "swing", "model": HAMMER, "position": [round(base.CX + x, 4), round(base.CY + y, 4), round(base.CZ + AXIS_UP, 4)],
+        "type": "swing", "model": HAMMER, "reach": 14, "position": [round(base.CX + x, 4), round(base.CY + y, 4), round(base.CZ + AXIS_UP, 4)],
         "heading": heading, "angle": ANGLE, "period": PERIOD, "phase": phase}) for x, y, heading, _, phase in HAMMERS)
     (base.DATA / "arenas/WreckingYard/moving.json").write_text('{ "parts": [\n' + lines + "\n] }\n", encoding="utf-8", newline="\n")
 

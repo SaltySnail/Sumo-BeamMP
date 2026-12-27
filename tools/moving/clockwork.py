@@ -242,8 +242,8 @@ def clockwork():
 
 def moving_parts():
     middle = [base.CX, base.CY, base.CZ]
-    parts = [{"type": "turntable", "model": "sumo_clock_short", "position": middle, "startAngle": 90, "speedStart": -0.32, "speedEnd": -0.6, "speedUpTime": 240},
-             {"type": "turntable", "model": "sumo_clock_long", "position": middle, "startAngle": -30, "speedStart": -0.15, "speedEnd": -0.3, "speedUpTime": 240, "reach": 32.5}]
+    parts = [{"type": "turntable", "model": "sumo_clock_short", "reach": 16, "position": middle, "startAngle": 90, "speedStart": -0.32, "speedEnd": -0.6, "speedUpTime": 240},
+             {"type": "turntable", "model": "sumo_clock_long", "reach": 32.5, "position": middle, "startAngle": -30, "speedStart": -0.15, "speedEnd": -0.3, "speedUpTime": 240}]
     lines = ",\n".join("  " + json.dumps(p) for p in parts)
     (base.DATA / "arenas/Clockwork/moving.json").write_text('{ "parts": [\n' + lines + "\n] }\n", encoding="utf-8", newline="\n")
 

@@ -100,7 +100,7 @@ def piston_alley():
 
 def moving_parts():
     lines = ",\n".join("  " + json.dumps({
-        "type": "slide", "model": "sumo_piston_ram", "position": [round(base.CX + x, 4), round(base.CY + side * CORE_Y, 4), base.CZ],
+        "type": "slide", "model": "sumo_piston_ram", "reach": 3, "position": [round(base.CX + x, 4), round(base.CY + side * CORE_Y, 4), base.CZ],
         "heading": 90 * side, "travel": TRAVEL, "wait": WAIT, "move": MOVE, "phase": round((1 - opens) % 1 * CYCLE, 4)}) for x, side, opens in RAMS)
     (base.DATA / "arenas/PistonAlley/moving.json").write_text('{ "parts": [\n' + lines + "\n] }\n", encoding="utf-8", newline="\n")
 

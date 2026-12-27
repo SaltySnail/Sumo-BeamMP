@@ -94,7 +94,7 @@ def moving_parts():
     for k in range(4):
         x, y = quarter(k, TRAVEL / 2, DOCK)
         lines.append("  " + json.dumps({
-            "type": "slide", "model": "sumo_ferry_deck", "position": [round(base.CX + x, 4), round(base.CY + y, 4), base.CZ],
+            "type": "slide", "model": "sumo_ferry_deck", "reach": 7, "position": [round(base.CX + x, 4), round(base.CY + y, 4), base.CZ],
             "heading": (180 + 90 * k) % 360, "travel": TRAVEL, "wait": WAIT, "move": MOVE, "phase": 0}))
     (base.DATA / "arenas/FerryCrossing/moving.json").write_text('{ "parts": [\n' + ",\n".join(lines) + "\n] }\n", encoding="utf-8", newline="\n")
 
