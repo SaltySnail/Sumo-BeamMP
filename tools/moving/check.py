@@ -403,10 +403,11 @@ def check(arena):
         problem(arena, "too many triangles")
 
 
-for name in sys.argv[sys.argv.index("--") + 1:]:
-    check(name)
-print("CHECK", "failed" if problems else "ok", problems)
-sys.stdout.flush()
-if problems:
-    import os
-    os._exit(1)
+if __name__ == "__main__":
+    for name in sys.argv[sys.argv.index("--") + 1:]:
+        check(name)
+    print("CHECK", "failed" if problems else "ok", problems)
+    sys.stdout.flush()
+    if problems:
+        import os
+        os._exit(1)
