@@ -5,8 +5,8 @@
       <author>Blender User</author>
       <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
     </contributor>
-    <created>2026-12-27T19:12:45</created>
-    <modified>2026-12-27T19:12:45</modified>
+    <created>2026-12-27T19:30:33</created>
+    <modified>2026-12-27T19:30:33</modified>
     <unit name="meter" meter="1"/>
     <up_axis>Z_UP</up_axis>
   </asset>
@@ -199,7 +199,7 @@
     <geometry id="Colmesh-1-mesh" name="Colmesh-1">
       <mesh>
         <source id="Colmesh-1-mesh-positions">
-          <float_array id="Colmesh-1-mesh-positions-array" count="48">-11 -3 -0.7 11 -3 -0.7 11 3 -0.7 -11 3 -0.7 -11 -3 0 11 -3 0 11 3 0 -11 3 0 -9.9 2.7 -0.1 9.9 2.7 -0.1 9.9 3 -0.1 -9.9 3 -0.1 -9.9 2.7 1.2 9.9 2.7 1.2 9.9 3 1.2 -9.9 3 1.2</float_array>
+          <float_array id="Colmesh-1-mesh-positions-array" count="48">-11 -3 -0.7 -11 3 -0.7 -11 3 0 -11 -3 0 11 -3 -0.7 11 3 -0.7 11 3 0 11 -3 0 -9.9 2.7 -0.1 -9.9 3 -0.1 -9.9 3 1.2 -9.9 2.7 1.2 9.9 2.7 -0.1 9.9 3 -0.1 9.9 3 1.2 9.9 2.7 1.2</float_array>
           <technique_common>
             <accessor source="#Colmesh-1-mesh-positions-array" count="16" stride="3">
               <param name="X" type="float"/>
@@ -209,7 +209,7 @@
           </technique_common>
         </source>
         <source id="Colmesh-1-mesh-normals">
-          <float_array id="Colmesh-1-mesh-normals-array" count="18">0 -1 0 1 0 0 0 1 0 -1 0 0 0 0 -1 0 0 1</float_array>
+          <float_array id="Colmesh-1-mesh-normals-array" count="18">0 0 -1 0 1 0 0 0 1 0 -1 0 -1 0 0 1 0 0</float_array>
           <technique_common>
             <accessor source="#Colmesh-1-mesh-normals-array" count="6" stride="3">
               <param name="X" type="float"/>
@@ -219,7 +219,7 @@
           </technique_common>
         </source>
         <source id="Colmesh-1-mesh-map-0">
-          <float_array id="Colmesh-1-mesh-map-0-array" count="48">5.5 -0.35 -5.5 0 -5.5 -0.35 1.5 -0.35 -1.5 0 -1.5 -0.35 5.5 0 1.5 0 5.5 1.5 -5.5 -1.5 -5.5 1.5 5.5 -1.5 4.95 -0.05 -4.95 0.6 -4.95 -0.05 1.5 -0.05 1.35 0.6 1.35 -0.05 4.95 0.6 1.5 0.6 4.95 1.5 -4.95 1.35 -4.95 1.5 4.95 1.35</float_array>
+          <float_array id="Colmesh-1-mesh-map-0-array" count="48">-5.5 1.5 5.5 -1.5 -5.5 -1.5 -5.5 0 5.5 -0.35 -5.5 -0.35 5.5 1.5 5.5 0 1.5 0 -1.5 -0.35 -1.5 0 1.5 -0.35 -4.95 1.5 4.95 1.35 -4.95 1.35 -4.95 0.6 4.95 -0.05 -4.95 -0.05 4.95 1.5 4.95 0.6 1.5 0.6 1.35 -0.05 1.35 0.6 1.5 -0.05</float_array>
           <technique_common>
             <accessor source="#Colmesh-1-mesh-map-0-array" count="24" stride="2">
               <param name="S" type="float"/>

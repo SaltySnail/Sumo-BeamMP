@@ -24,6 +24,7 @@ from kit import M, Mesh, R, T, Vector, at, around  # noqa: E402
 from looks import X, Y, rbox  # noqa: E402
 
 UP = 1.3  # height of the north and south boardwalk
+LIP = 0.008  # m, one floor lies this much below another where they overlap: no wheel feels it and it does not flicker
 RING_IN, RING, GAP = 7.18, 18.8, 0.06  # the solid rim of the floor goes on under what is around it, see ring_floor
 IN, OUT, SAUCER_AT, SAUCER = 28.0, 43.0, 37.0, 7.0
 HALF_EW, HALF_NS = 24.0, 22.0  # degrees to each side
@@ -678,8 +679,8 @@ def mallet():
 def striker():
     """The high striker: a tower with a bell, and the stand that the mallet turns in. The mallet strikes at -x, origin: on the floor below the hinge"""
     v, c = Mesh(), Mesh()
-    looks.plate(v, looks.rounded((5.4, 6.6), .5, x=2.1), -.03, .7, boards, red_wood, trim=trim)
-    c.box((2.1, 0, -.38), (5.4, 6.6, .7), red)
+    looks.plate(v, looks.rounded((5.4, 6.6), .5, x=2.1), -LIP, .7, boards, red_wood, trim=trim)
+    c.box((2.1, 0, -LIP - .35), (5.4, 6.6, .7), red)
     for s in (-1, 1):
         v.prism([(-1.0, 0), (1.3, 0), (.45, HINGE + .7), (-.45, HINGE + .7)], .42, red_wood, matrix=T((0, s * 1.35, -.02)))
         v.lathe([(.75, -.3), (.75, .3)], gold, n=20, matrix=T((0, s * 1.35, HINGE)) @ R(radians(90), 4, "X"))
@@ -750,7 +751,7 @@ def jack_box():
     v, c = Mesh(), Mesh()
     long, w, high = 11.6, 1.75, 4.9
     looks.plate(v, [(-.4, -2.7), (long + .5, -2.7), (long + .5, 2.7), (-.4, 2.7)], .1, .8, gold_wood, red_wood, trim=trim, width=.2)
-    c.box((long / 2, 0, -.33), (long + .9, 5.4, .8), red)
+    c.box((long / 2, 0, -.303), (long + .9, 5.4, .8), red)
     for s in (-1, 1):
         rbox(v, (long / 2, s * (w + .15), high / 2 + .08), (long, .3, high), red_wood, r=.06)
         c.box((long / 2, s * (w + .15), high / 2), (long, .3, high), red)
@@ -783,8 +784,8 @@ def jack_box():
 
 def stand(v, c, wide, deep):
     """What a stall stands on, outside the edge of a floor"""
-    looks.plate(v, looks.rounded((deep, wide), .4, x=deep / 2 - .9), -.03, .5, boards, red_wood, trim=trim, width=.25)
-    c.box((deep / 2 - .9, 0, -.28), (deep, wide, .5), red)
+    looks.plate(v, looks.rounded((deep, wide), .4, x=deep / 2 - .9), -LIP, .5, boards, red_wood, trim=trim, width=.25)
+    c.box((deep / 2 - .9, 0, -LIP - .25), (deep, wide, .5), red)
     for s in (-1, 1):
         v.tube([(-.7, s * wide * .35, -3.4), (deep - 1.3, s * wide * .35, -.5)], .14, beam, n=6)
         v.ball((-.7, s * wide * .35, -3.4), .22, gold, n=8)
@@ -887,11 +888,17 @@ def balloon_stall():
     k.static("Carousel_Balloons", v, c)
 
 
+def round_floor(r, n, x, half, start=-1.0):
+    """A circle around x, with a straight piece as wide as 2 * half towards the edge it lies against: a circle alone leaves a gap on both sides"""
+    a = asin(half / r)
+    return [(start, half), (start, -half)] + [(x - r * cos(a + 2 * (pi - a) * i / n), -r * sin(a + 2 * (pi - a) * i / n)) for i in range(n + 1)]
+
+
 def big_top():
     """Tent, its middle 7 m behind the edge"""
     v, c, x, n = Mesh(), Mesh(), 7.0, 24
-    looks.plate(v, looks.circle(7.6, 40, x), -.03, .7, boards, red_wood, trim=trim)
-    c.lathe([(7.6, -.7), (7.6, -.03)], red, n=20, matrix=T((x, 0, 0)))
+    looks.plate(v, round_floor(7.6, 40, x, 5.6), -LIP, .7, boards, red_wood, trim=trim)
+    looks.plate(c, round_floor(7.6, 20, x, 5.6), -LIP, .7, red)
     awning(v, ((6.0, -.05), (6.0, 4.2)), n, STRIPES, (x, 0, 0))
     awning(v, ((6.9, 4.1), (5.0, 5.4), (2.8, 7.4), (1.1, 9.9), (.8, 10.0)), n, STRIPES, (x, 0, 0))
     awning(v, ((1.0, 9.8), (1.0, 11.0)), 12, STRIPES, (x, 0, 0))
@@ -923,8 +930,8 @@ def big_top():
 def helter_skelter():
     """A tower with a slide around it, its middle 5 m behind the edge"""
     v, c, x, n = Mesh(), Mesh(), 5.0, 24
-    looks.plate(v, looks.circle(5.4, 36, x), -.03, .7, boards, red_wood, trim=trim)
-    c.lathe([(5.4, -.7), (5.4, -.03)], red, n=20, matrix=T((x, 0, 0)))
+    looks.plate(v, round_floor(5.4, 36, x, 4.2), -LIP, .7, boards, red_wood, trim=trim)
+    looks.plate(c, round_floor(5.4, 20, x, 4.2), -LIP, .7, red)
     rows = 11
     profile = [(2.7 - .95 * i / rows, -.05 + 12 * i / rows) for i in range(rows + 1)]
     v.lathe(profile, [(yellow, red)[i % 2] for i in range(rows)] + [gold, gold], n=n, matrix=T((x, 0, 0)))
@@ -1146,7 +1153,7 @@ a = k.arena(deep=14)
 a.put("Carousel_Core", 0, 0)
 for turn in (0, 180):
     a.put("Carousel_WalkLevel", 0, 0, turn=turn)
-    a.put("Carousel_BoatBridge", *at(turn, RING + GAP), 0, turn=turn, tilt=-degrees(asin(.03 / (IN + .3 - RING - GAP))))  # level with the floor, just below the boardwalk
+    a.put("Carousel_BoatBridge", *at(turn, RING + GAP), 0, turn=turn, tilt=-degrees(asin(LIP / (IN + .3 - RING - GAP))))  # level with the floor, just below the boardwalk
 a.put("Carousel_WalkNorth", 0, 0, UP, turn=90)
 a.put("Carousel_WalkSouth", 0, 0, UP, turn=270)
 for turn in (90, 270):
@@ -1164,14 +1171,14 @@ for q in range(4):
         heading = turn + (heading if side < 0 else -heading)
         ahead = Vector((cos(radians(heading)), sin(radians(heading))))
         if flat:
-            a.put("Carousel_BridgeArc", *(spot - ahead * .8), -.03, turn=heading)
+            a.put("Carousel_BridgeArc", *(spot - ahead * .8), -LIP, turn=heading)
         else:
             a.put("Carousel_LandingSaucer", *spot, LOW, turn=heading)
             a.put("Carousel_RampArc", *(spot + ahead * (ARC_FROM - HIDDEN * cos(radians(ARC_SLOPE)))), LOW - HIDDEN * sin(radians(ARC_SLOPE)), turn=heading, tilt=ARC_SLOPE)
             a.put("Carousel_LandingLeft" if side < 0 else "Carousel_LandingRight", *spot, UP + LOW, turn=heading)
 HINGE_AT = 43.5
 a.put("Carousel_Striker", 0, HINGE_AT, UP, turn=90)
-a.put("Carousel_JackBox", JACK_X, -39.4, UP, turn=270)
+a.put("Carousel_JackBox", JACK_X, -39.4, UP - .1 + LIP, turn=270)
 a.put("Carousel_BigTop", *at(0, OUT + .3), turn=0)
 a.put("Carousel_HelterSkelter", *at(180, OUT + .3), turn=180)
 for shape, turn in (("FlossStall", 16.5), ("TicketBooth", -16.5), ("PopcornCart", 163.5), ("FlossStall", 196.5)):

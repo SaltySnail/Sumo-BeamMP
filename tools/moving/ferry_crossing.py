@@ -28,9 +28,9 @@ from kit import M, Mesh, R, T, Vector  # noqa: E402
 k = kit.Kit("FerryCrossing")
 SEA = -8.5  # m, the water. A car is out at -DEEP
 DEEP = 7.0
-DECK = 0.05  # m, piers and bridges lie this much higher than the islands and the quay
+DECK = 0.008  # m, piers and bridges lie this much higher than the islands and the quay
 AXIS, END = 26.0, 11.75  # the short ways run between two piers: their middle is at +-AXIS, +-AXIS, a pier ends END m from there
-FERRY, GAP = (9.0, 7.0), 0.35
+FERRY, GAP, SHUT = (9.0, 7.0), 0.35, 0.03  # SHUT: m between a ferry and its pier
 HINGE, REST = 19.0, 1.5  # m from the middle, m high: where a tentacle bends
 TERRACE = 2.0
 SHIP = (0, -57)
@@ -724,7 +724,7 @@ def north():
     danger(v, dice, -2.05, 2.05, 21.9, 33.2, 0.0)
     y0, y1 = 33.4, 41.75
     for m, mat in ((v, plank_dark), (c, plank)):
-        m.loft([[(x, y0, -0.4), (x, y0, 0.03), (x, y1, TERRACE + 0.05), (x, y1 + 0.8, TERRACE + 0.05), (x, y1 + 0.8, -0.4)] for x in (-4.6, 4.6)], mat)
+        m.loft([[(x, y0, -0.4), (x, y0, 0.0), (x, y1, TERRACE + 0.008), (x, y1 + 0.8, TERRACE + 0.008), (x, y1 + 0.8, -0.4)] for x in (-4.6, 4.6)], mat)
     lean = atan2(TERRACE, y1 - y0)
     for i in range(16):
         f = (i + 0.5) / 16
@@ -877,10 +877,13 @@ def islet():
 BRIDGE = (22.0, 6.0)
 
 
-def bridge():
-    """The long way round. Along x, its rail is on the +y side"""
+def bridge(name="Bridge", up=0.0, flat=2.4, longer=0.0):
+    """The long way round. Along x, its rail is on the +y side. up: m its -x end is higher, flat: m that both ends stay level, so they lie smoothly on what they meet"""
     v, c = Mesh(), Mesh()
-    long, wide = BRIDGE
+    long, wide = BRIDGE[0] + longer, BRIDGE[1]
+
+    def high(x):
+        return up * min(1, max(0, (long / 2 - flat - x) / (long - 2 * flat)))
     n = 27
     dice = random.Random(2)
     for i in range(n):
@@ -909,9 +912,13 @@ def bridge():
     lantern(v, 0, wide / 2 - 0.45, 1.75, 1.0)
     bit(v, (0, wide / 2 - 0.3, 1.78), (0.1, 0.5, 0.1), plank_dark, r=0.02)
     v.tube([(0, wide / 2 - 0.15, 1.2), (0, wide / 2 - 0.15, 1.85)], 0.1, bark, n=6)
-    c.box((0, 0, -0.35), (long, wide, 0.7), plank)
-    c.box((0, wide / 2 - 0.15, 0.55), (long - 2.2, 0.3, 1.3), plank)
-    static("Bridge", v, c)
+    bends = [-long / 2 + flat, long / 2 - flat] if up else []
+    for y, w, z0, z1, l in ((0, wide, -0.7, 0, long), (wide / 2 - 0.15, 0.3, -0.1, 1.2, long - 2.2)):
+        c.loft([[(x, y - w / 2, high(x) + z0), (x, y + w / 2, high(x) + z0), (x, y + w / 2, high(x) + z1), (x, y - w / 2, high(x) + z1)] for x in (-l / 2, *bends, l / 2)], plank)
+    if up:
+        for p in v.bm.verts:
+            p.co.z += high(p.co.x)
+    static(name, v, c)
 
 
 def pier(name, long, posts):
@@ -994,8 +1001,8 @@ HOOK = 14.6  # m, where the anchor hangs
 def crane(far):
     """A harbour crane with a tread wheel. Its foot is at the origin, the hook far m to +x"""
     v, c = Mesh(), Mesh()
-    L.plate(v, L.rounded((5, 5), 0.5, x=0, y=0), DECK + 0.05, 0.4, plank_grey, plank_dark, trim=trim, width=0.25)
-    c.box((0, 0, -0.3), (5, 5, 0.75), plank)
+    L.plate(v, L.rounded((5, 5), 0.5, x=0, y=0), DECK + 0.005, 0.4, plank_grey, plank_dark, trim=trim, width=0.25)
+    c.box((0, 0, DECK - 0.37), (5, 5, 0.75), plank)
     for x in (-2, 2):
         for y in (-2, 2):
             pile(v, x, y, -0.2)
@@ -1325,9 +1332,9 @@ def layout():
     # the long way round
     for s in (-1, 1):
         put("Bridge", 43 * s, -27.75, DECK, turn=-90 * s)
-        put("Bridge", 43 * s, 27.9, DECK, turn=-90 * s)
+        put("LongBridge", 43 * s, 28.4, DECK, turn=-90 * s)
         put("Bridge", 28.0 * s, -45, DECK, turn=180)
-        put("Bridge", 27.6 * s, 47, DECK + TERRACE / 2 + 0.01, tilt=-5.45 * s)
+        put("SlopeBridge" if s > 0 else "SlopeBridgeWest", 27.6 * s, 47, DECK if s > 0 else DECK + TERRACE)
         put("Lookout", 45 * s, -45, turn=40 + 90 * s)
         put("Lookout", 45 * s, 47, turn=-60 * s)
     for i, (x, y, t) in enumerate(((-47.5, 15.0, 130), (-33.0, -15.6, -60), (-24.2, 10.4, 20), (12.6, 40.6, 60), (-12.8, 41.0, 170), (45.6, 12.8, 40), (24.4, -15.0, -140), (49.8, 49.2, 60), (-50.0, -48.0, 200), (50.0, -47.8, -70))):
@@ -1369,7 +1376,7 @@ def layout():
         a.light(x, y, z, color, bright, radius)
 
     slam_beat = dict(wait=3.6, warn=1.4, out=1.5, hold=0.7, back=2.8)
-    travel = 2 * END - FERRY[0] - 2 * GAP
+    travel = 2 * END - FERRY[0] - 2 * SHUT
     half = travel / 2 / 2 ** 0.5
     parts = [
         dict(type="slide", model="sumo_cove_ferry", position=kit.world(AXIS + half, AXIS - half, DECK), heading=135, travel=travel, wait=2.6, move=5.6, phase=0, reach=6, deck=True),
@@ -1402,6 +1409,9 @@ def main():
     quay()
     islet()
     bridge()
+    bridge("SlopeBridge", TERRACE)
+    bridge("SlopeBridgeWest", -TERRACE)
+    bridge("LongBridge", longer=1.8)
     pier("Pier", 6.6, False)
     pier("BarrelPier", 4.38, True)
     static("BarrelCradle", *kit.cradle(LOG[0] - 0.03, GAP, plank, trim))

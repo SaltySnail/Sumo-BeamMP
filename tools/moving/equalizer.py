@@ -29,17 +29,18 @@ from looks import X, Y, cloud, noise, rbox, revolve, tint  # noqa: E402
 A = "Equalizer_"
 k = kit.Kit("Equalizer")
 WEST, MIDDLE, EAST = 0.0, 2.0, 4.0  # m, the floors
-BAR, GAP, BAR_DEEP = (10.8, 14.4), 0.3, 5.0  # m, a bar along x and y, the space around it and its height
+BAR, BAR_DEEP = (10.8, 14.4), 5.0  # m, a bar along x and y, and its height
+GAP, BETWEEN, HOLE = 0.05, 0.15, 0.3  # m between a bar and a floor, so little that no wheel feels it, between two bars, and between the reel and the floors
 PIT, STEP = 1.5, 0.5  # m below the lower floor of its pair: the second bar of a side, and the first, low enough to drive on while it waits
 WAIT, MOVE, LAG, ISLAND_LAG = 3.0, 3.5, 2.0, 4.0  # s; LAG: how much later the next bar to the east does the same
 ISLAND = 10.0  # m, half its size
-DECK = ISLAND + 2 * BAR[0] + 3 * GAP  # m, where the decks begin
+DECK = ISLAND + 2 * BAR[0] + 2 * GAP + BETWEEN  # m, where the decks begin
 DECK_W, DECK_Y = 10.0, 30.0  # m wide, and from -30 to 30
 ROAD, ROAD_W = 25.0, 7.0  # m, y of the monitors and ramps, and how wide the ramps are
 BOTTOM = -8.5  # m, how far the floors reach down: a car that falls between the bars never gets under them
 BANDS = ("bass", "low", "mid", "high")
 REEL_R, REEL = 5.0, 4.2  # m, the radius of the tape reel and half its length
-PAD = REEL + GAP  # m, where the halves of the south monitor begin
+PAD = REEL + HOLE  # m, where the halves of the south monitor begin
 CONE_R, CONE_UP = 2.6, 0.35  # m, the subwoofer and how far it stays above the deck
 CONE_X, CONE_Z = DECK + DECK_W + 0.5, EAST + CONE_UP + CONE_R  # its front at rest
 CONE_TRAVEL, SHAFT = 8.2, 9.0  # m; the shaft stays in the cabinet
@@ -56,7 +57,7 @@ def bars():
     found = []
     for i in range(4):
         n, east = i % 2, i > 1
-        x = (ISLAND if east else -DECK) + GAP + BAR[0] / 2 + n * (BAR[0] + GAP)
+        x = (ISLAND if east else -DECK) + GAP + BAR[0] / 2 + n * (BAR[0] + BETWEEN)
         found.append((x, (MIDDLE if east else WEST) - (PIT if n else STEP), EAST if east else MIDDLE, i * LAG + (ISLAND_LAG - LAG if east else 0)))
     return found
 
@@ -390,7 +391,7 @@ def reel():
         v.lathe([(1.0, 0.0), (1.0, 0.12)], chrome, n=24, matrix=T((s * REEL, 0, 0)) @ R(d(90 * s), 4, "Y"))
     kit.drum(c, REEL_R, -REEL, REEL, vinyl, n=40, rings=4)
     k.prop("sumo_eq_reel", "Equalizer tape reel", v, c, ground="asphalt_wet", friction=0.6, rolls=True)
-    k.static(A + "Cradle", *kit.cradle(REEL_R, GAP, rubber, neon["magenta"], length=5.0))
+    k.static(A + "Cradle", *kit.cradle(REEL_R, HOLE, rubber, neon["magenta"], length=5.0))
 
 
 RECORD = (-72, 0, -6)  # the middle of the record player's platter

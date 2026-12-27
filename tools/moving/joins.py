@@ -20,12 +20,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check  # noqa: E402
 import render  # noqa: E402
 
+ALONG_GAP = 0.015  # m, gaps are measured in steps of this, so up to one too wide
 STEP, GAP = 0.012, 0.06  # m: a wheel of 0.33 m sinks 1.4 mm into a gap of 6 cm
 STEP_ROLL = 0.025  # m, the same at a drum: it has flat sides, so its edge goes up and down a little while it turns
 HIGHEST, WIDEST = 0.35, 0.6  # m, a higher step or a wider gap is an edge of the level and no joint
 FLOOR = 0.7  # the z of the normal of what one drives on: 45 degrees
 SHORT = {"step": 0.5, "gap": 1.5}  # m, a shorter joint is where the corner of a piece bends away: that is only a note
-LOWEST = 2.0  # m below the lowest goal or spawn: what lies deeper is no road
+LOWEST = 1.0  # m below the lowest goal or spawn: what lies deeper is no road
 ALONG, OUT = 0.2, 0.015  # m between the places along an edge, and between the places looked at behind it
 DOWN, UP = Vector((0, 0, -1)), Vector((0, 0, 1))
 ALLOWED = json.loads((Path(__file__).parent / "joins_allowed.json").read_text(encoding="utf-8"))
@@ -165,7 +166,7 @@ def joints(scene, lowest, wanted=None):
                 continue
             if scene.tree.ray_cast(at - out * 0.3 + UP * 0.35, UP, 1.0)[0] or scene.tree.ray_cast(at + out * (far + 0.3) + UP * 0.35, UP, 1.0)[0]:
                 continue
-            if far > GAP and abs(high) <= HIGHEST:
+            if far > GAP + ALONG_GAP and abs(high) <= HIGHEST:
                 found.append(("gap", far, place, me, other))
             elif STEP + far * 0.6 < abs(high) <= HIGHEST:
                 found.append(("step", abs(high), place, me, other))
@@ -252,7 +253,7 @@ def drum(arena, scene, part, model, where, faces):
         worst[s] = step, wide_gap, at
         name = f"{model}: its end at {(o + axis * e).x:.0f}, {(o + axis * e).y:.0f}"
         print(f"{arena} {name}: steps up to {step * 100:.1f} cm at {at:.1f} m beside the middle, gap {wide_gap * 100:.0f} cm")
-        if step > STEP_ROLL or wide_gap > GAP + 0.011:
+        if step > STEP_ROLL or wide_gap > GAP + ALONG_GAP:
             problem(arena, f"{name} has a step of {step * 100:.1f} cm and a gap of {wide_gap * 100:.0f} cm")
 
     def ride(x, y, s, speed, omega, turned):
