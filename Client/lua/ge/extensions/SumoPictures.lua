@@ -11,6 +11,7 @@ local SUPERSAMPLING = 2
 local FOV = 40 -- vertical, in degrees
 local MAX_BYTES = 400 * 1024 -- the server refuses bigger ones
 local SERVER_TIMEOUT = 10 -- seconds to wait for the obstacles of an arena
+local PARTS_TIME = 4 -- seconds for the moving parts of an arena to spawn and swing to where they belong
 local CLEAR_DISTANCE = 150 -- meters around an arena without cars while its picture is taken
 local CLEAR_HEIGHT = 1000 -- meters the cars go up, the camera always looks down so it never sees them there
 local CLEAR_TIME = 30 -- seconds until the cars come back by themselves, every picture starts it again. Longer than one picture takes
@@ -183,6 +184,31 @@ local function hideGoalMarkers() -- the ones shown for editing, returns a functi
 	end
 end
 
+-- Most moving parts of an arena are vehicles to the game (see SumoMovers.lua), and those belong in the picture.
+local function movingPartsShown()
+	if not SumoMovers then return false end
+	for _, veh in ipairs(getAllVehicles()) do
+		if SumoMovers.isPart(veh:getID()) then return true end
+	end
+	return false
+end
+
+local function hideCars() -- every vehicle that is not a moving part, returns a function that shows them again
+	local hidden = {}
+	for _, veh in ipairs(getAllVehicles()) do
+		if not SumoMovers.isPart(veh:getID()) then
+			veh:setMeshAlpha(0, "", false)
+			table.insert(hidden, veh:getID())
+		end
+	end
+	return function()
+		for _, id in ipairs(hidden) do
+			local veh = getObjectByID(id)
+			if veh then veh:setMeshAlpha(1, "", false) end
+		end
+	end
+end
+
 -- The BeamMP launcher (2.8.1, ServerSend in GlobalHandler.cpp) aborts on messages from the game over 500 characters
 -- that contain "Zp", which base64 of a picture nearly always does. So Z is sent as -, SumoArenaPictures.save turns it back.
 function M.encodeForUpload(bytes)
@@ -227,9 +253,14 @@ end
 local function captureAndUpload(job, arena, camera) -- true, or false and what went wrong
 	local showGoalMarkers = hideGoalMarkers()
 	if MPVehicleGE and MPVehicleGE.hideNicknames then MPVehicleGE.hideNicknames(true) end
-	local bytes, reason = capture(job, camera, {objectTypeBlacklistMask = SOTVehicle}) -- no cars in the picture
+	-- No cars in the picture. Without moving parts that is all vehicles, otherwise only the cars.
+	local withParts = movingPartsShown()
+	local showCars = withParts and hideCars() or function() end
+	local ok, bytes, reason = pcall(capture, job, camera, {objectTypeBlacklistMask = not withParts and SOTVehicle or nil})
+	showCars()
 	showGoalMarkers()
 	if MPVehicleGE and MPVehicleGE.hideNicknames then MPVehicleGE.hideNicknames(false) end
+	if not ok then error(bytes, 0) end
 	if not bytes then return false, reason end
 	TriggerServerEvent("sumoSaveArenaPicture", jsonEncode({arena = arena, data = M.encodeForUpload(bytes)}))
 	return true
@@ -324,7 +355,8 @@ local function takeArenaPictures(names)
 				Sumo.removeSumoObstacles() -- of the previous arena, see automaticCamera
 				local camera = automaticCamera(state.arenaData[name])
 				Sumo.spawnSumoObstacles(receivedObstacles.data)
-				job.sleep(1.5) -- let the models and textures load, and the cars of the others move away
+				-- let the models and textures load, and the cars of the others move away
+				job.sleep(movingPartsShown() and PARTS_TIME or 1.5)
 				local ok, reason = captureAndUpload(job, name, camera)
 				-- a round that starts, or an admin that shows another arena, replaces the obstacles while we work
 				if Sumo.getSumoPictureContext().obstaclesArena ~= name then interrupted = true break end
