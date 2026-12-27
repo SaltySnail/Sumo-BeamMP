@@ -158,6 +158,8 @@ end
 -- a damped spring pulls it to a free spot around the car, on the side away from the arena's middle where it can,
 -- so on SpiralTree it watches from outside the spiral, not from above the tree. The spot eases around the car
 -- instead of jumping, so the picture moves smoothly. A teleport is the last resort.
+-- Spectating a car starts with the game's own camera on it, and the helicopter takes over from right where that
+-- camera is, so it never flies in from the last car across the map.
 -- (Vectors are read by their x, y and z only, the tests stand in plain tables for vec3.)
 sumoHeli = {
 	DISTANCE = 25, -- m above or below the car, also the radius around it. Less when there is no room
@@ -177,6 +179,11 @@ sumoHeli = {
 	TURN_RATE = math.pi / 2, -- rad/s, the most the spot turns around the car, so it eases around the outside instead of crossing over
 	ROT_SMOOTHER = 2.5, -- HeliCam's look-at smoothing while spectating. It aims ahead of the car, so the aim flips when the car reverses
 	DEFAULT_ROT_SMOOTHER = 5, -- HeliCam's own, put back after spectating
+	HANDOVER_TIME = 0.6, -- s, the game's camera shows the newly spectated car this long before the helicopter takes over
+	HANDOVER_NEAR = 30, -- m, the helicopter takes over only once the game's camera is this close to the car,
+	HANDOVER_WAIT = 2, -- s, or this much longer at most
+	pending = nil, -- vehicle id the game's camera shows, waiting for the helicopter
+	untilHandover = 0,
 	upsideDownCars = {}, -- by vehicle id, every car that is in a reverse gravity zone
 	target = nil, -- vehicle id of the spectated car
 	below = false, -- which side of the car the helicopter is on
@@ -195,16 +202,55 @@ sumoHeli = {
 	lastJump = 0
 }
 
-function sumoHeli.follow(vehID) -- the helicopter was just spawned above this car
+-- The helicopter was just spawned above this car. from: put it right there (where the game's camera was),
+-- without from it jumps to a free spot, HeliCam spawns it 20 m up, which can be above the roof.
+function sumoHeli.follow(vehID, from)
 	sumoHeli.target = vehID
-	sumoHeli.below = nil -- always place it, HeliCam spawns it 20 m up, which can be above the roof
-	sumoHeli.height = sumoHeli.DISTANCE
+	sumoHeli.below = from and sumoHeli.upsideDownCars[vehID] == true or nil -- nil: always place it
+	sumoHeli.height = from and math.huge or sumoHeli.DISTANCE -- still tell HeliCam the height
 	sumoHeli.blocked = 0
 	sumoHeli.lastJump = 0
 	sumoHeli.assist = 0
 	sumoHeli.offset, sumoHeli.vel, sumoHeli.carVel, sumoHeli.lastCam, sumoHeli.camVel = nil, nil, nil, nil, nil
 	if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.ROT_SMOOTHER) end
 	sumoHeli.update()
+	if sumoHeli.height == math.huge then sumoHeli.height = sumoHeli.DISTANCE end
+	if from then sumoHeli.place(from) end
+end
+
+-- Puts the helicopter so its camera is right at pos. HeliCam.teleport adds its altitude to the ground below the spot.
+function sumoHeli.place(pos)
+	local z = pos.z + 1 -- HeliCam's camera hangs 1 m under the helicopter
+	local ground = be:getSurfaceHeightBelow(vec3(pos.x, pos.y, z + 2))
+	HeliCam.setAltitude((type(ground) ~= "number" or ground < -1e10) and 0 or z - ground)
+	HeliCam.teleport(vec3(pos.x, pos.y, z))
+	HeliCam.setAltitude(sumoHeli.height)
+	sumoHeli.lastCam, sumoHeli.camVel = nil, nil
+end
+
+function sumoHeli.spectate(vehID) -- the game's camera goes to the car now, the helicopter follows in waitForHandover
+	sumoHeli.target = nil
+	sumoHeli.pending, sumoHeli.untilHandover = vehID, sumoHeli.HANDOVER_TIME
+	core_camera.setByName(0, "orbit")
+	core_camera.resetCamera(0)
+end
+
+function sumoHeli.waitForHandover(dt)
+	sumoHeli.untilHandover = sumoHeli.untilHandover - dt
+	local vehicle = getObjectByID(sumoHeli.pending)
+	if vehicle then
+		if sumoHeli.untilHandover > 0 then return end
+		local pos, cam = vehicle:getPosition(), core_camera.getPosition()
+		local dx, dy, dz = cam.x - pos.x, cam.y - pos.y, cam.z - pos.z
+		local near = dx * dx + dy * dy + dz * dz <= sumoHeli.HANDOVER_NEAR * sumoHeli.HANDOVER_NEAR
+		if not near and sumoHeli.untilHandover > -sumoHeli.HANDOVER_WAIT then return end
+	end
+	local vehID, from = sumoHeli.pending, vehicle and core_camera.getPosition()
+	sumoHeli.pending = nil
+	HeliCam.setAllInOne(vehID, 3, sumoHeli.DISTANCE, sumoHeli.DISTANCE, false)
+	sumoHeli.follow(vehID, from and vec3(from.x, from.y, from.z))
+	HeliCam.toggleUiRender(false) --somehow need to call this twice to not make the UI spawn
+	HeliCam.toggleUiRender(false)
 end
 
 function sumoHeli.stop()
@@ -213,7 +259,7 @@ function sumoHeli.stop()
 		HeliCam.setRadius(sumoHeli.DISTANCE)
 		if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.DEFAULT_ROT_SMOOTHER) end
 	end
-	sumoHeli.target = nil
+	sumoHeli.target, sumoHeli.pending = nil, nil
 	sumoHeli.below = false
 	sumoHeli.assist = 0
 end
@@ -372,6 +418,7 @@ function sumoHeli.steer(eye, cam, dt)
 end
 
 function sumoHeli.tick(dt)
+	if sumoHeli.pending then return sumoHeli.waitForHandover(dt) end
 	if not sumoHeli.target then return end
 	sumoHeli.untilUpdate = sumoHeli.untilUpdate - dt
 	local isUpdate = sumoHeli.untilUpdate <= 0
@@ -413,7 +460,7 @@ end
 local function spectatePlayer(playername)
 	--updateAlivePlayers()
 	local activeCam = core_camera.getActiveCamName(0)
-	if activeCam ~= "external" and activeCam ~= "helicam" then
+	if spectatingPlayer == "" and activeCam ~= "external" and activeCam ~= "helicam" then -- switching players shows the orbit camera for a moment
 		ogCamBeforeSpectating = core_camera.getActiveCamName(0)
 	end
 	if HeliCam then
@@ -426,10 +473,8 @@ local function spectatePlayer(playername)
 		if spectatingPlayer ~= "" then
 			HeliCam.despawnHeli()
 		end
-		HeliCam.setAllInOne(gameVehID, 3, sumoHeli.DISTANCE, sumoHeli.DISTANCE, false)
-		sumoHeli.follow(gameVehID)
-		HeliCam.toggleUiRender(false) --somehow need to call this twice to not make the UI spawn
-		HeliCam.toggleUiRender(false)
+		MPVehicleGE.focusCameraOnPlayer(playername)
+		sumoHeli.spectate(gameVehID)
 	else
 		MPVehicleGE.focusCameraOnPlayer(playername)
 		core_camera.setByName(0,"external")
