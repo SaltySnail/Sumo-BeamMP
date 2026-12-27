@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-27T20:23:45</created>
+    <modified>2026-12-27T20:23:45</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="coderain_faint-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="coderain_glass-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="coderain_trim-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="coderain_white-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="coderain_faint-material" name="coderain_faint">
+      <instance_effect url="#coderain_faint-effect"/>
+    </material>
+    <material id="coderain_glass-material" name="coderain_glass">
+      <instance_effect url="#coderain_glass-effect"/>
+    </material>
+    <material id="coderain_trim-material" name="coderain_trim">
+      <instance_effect url="#coderain_trim-effect"/>
+    </material>
+    <material id="coderain_white-material" name="coderain_white">
+      <instance_effect url="#coderain_white-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="CodeRain_Cube_L12-mesh" name="CodeRain_Cube_L12">
+      <mesh>
+        <source id="CodeRain_Cube_L12-mesh-positions">
+          <float_array id="CodeRain_Cube_L12-mesh-positions-array" count="24">-1.6 -1.6 -1.6 1.6 -1.6 -1.6 1.6 1.6 -1.6 -1.6 1.6 -1.6 -1.6 -1.6 1.6 1.6 -1.6 1.6 1.6 1.6 1.6 -1.6 1.6 1.6</float_array>
+          <technique_common>
+            <accessor source="#CodeRain_Cube_L12-mesh-positions-array" count="8" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="CodeRain_Cube_L12-mesh-normals">
+          <float_array id="CodeRain_Cube_L12-mesh-normals-array" count="18">0 -1 0 1 0 0 0 1 0 -1 0 0 0 0 -1 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#CodeRain_Cube_L12-mesh-normals-array" count="6" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="CodeRain_Cube_L12-mesh-map-0">
+          <float_array id="CodeRain_Cube_L12-mesh-map-0-array" count="8">0.8 -0.8 -0.8 0.8 -0.8 -0.8 0.8 0.8</float_array>
+          <technique_common>
+            <accessor source="#CodeRain_Cube_L12-mesh-map-0-array" count="4" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="CodeRain_Cube_L12-mesh-vertices">
+          <input semantic="POSITION" source="#CodeRain_Cube_L12-mesh-positions"/>
+        </vertices>
+        <triangles material="coderain_faint-material" count="12">
+          <input semantic="VERTEX" source="#CodeRain_Cube_L12-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#CodeRain_Cube_L12-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#CodeRain_Cube_L12-mesh-map-0" offset="2" set="0"/>
+          <p>1 0 0 4 0 1 0 0 2 2 1 0 5 1 1 1 1 2 3 2 2 6 2 3 2 2 0 0 3 2 7 3 3 3 3 0 2 4 3 0 4 2 3 4 1 5 5 0 7 5 1 4 5 2 1 0 0 5 0 3 4 0 1 2 1 0 6 1 3 5 1 1 3 2 2 7 2 1 6 2 3 0 3 2 4 3 1 7 3 3 2 4 3 1 4 0 0 4 2 5 5 0 6 5 3 7 5 1</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="CodeRain_Cube_L120-mesh" name="CodeRain_Cube_L120">
+      <mesh>
+        <source id="CodeRain_Cube_L120-mesh-positions">
+          <float_array id="CodeRain_Cube_L120-mesh-positions-array" count="504">-1.55 -1.55 -1.55 1.55 -1.55 -1.55 1.55 1.55 -1.55 -1.55 1.55 -1.55 -1.55 -1.55 1.55 1.55 -1.55 1.55 1.55 1.55 1.55 -1.55 1.55 1.55 -1.69 -1.536 -1.536 -1.69 -1.641 -1.52 -1.69 -1.689 -1.614 -1.69 -1.614 -1.689 -1.69 -1.52 -1.641 1.69 -1.536 -1.536 1.69 -1.641 -1.52 1.69 -1.689 -1.614 1.69 -1.614 -1.689 1.69 -1.52 -1.641 -1.69 -1.536 1.664 -1.69 -1.641 1.68 -1.69 -1.689 1.586 -1.69 -1.614 1.511 -1.69 -1.52 1.559 1.69 -1.536 1.664 1.69 -1.641 1.68 1.69 -1.689 1.586 1.69 -1.614 1.511 1.69 -1.52 1.559 -1.69 1.664 -1.536 -1.69 1.559 -1.52 -1.69 1.511 -1.614 -1.69 1.586 -1.689 -1.69 1.68 -1.641 1.69 1.664 -1.536 1.69 1.559 -1.52 1.69 1.511 -1.614 1.69 1.586 -1.689 1.69 1.68 -1.641 -1.69 1.664 1.664 -1.69 1.559 1.68 -1.69 1.511 1.586 -1.69 1.586 1.511 -1.69 1.68 1.559 1.69 1.664 1.664 1.69 1.559 1.68 1.69 1.511 1.586 1.69 1.586 1.511 1.69 1.68 1.559 -1.536 -1.69 -1.536 -1.52 -1.69 -1.641 -1.614 -1.69 -1.689 -1.689 -1.69 -1.614 -1.641 -1.69 -1.52 -1.536 1.69 -1.536 -1.52 1.69 -1.641 -1.614 1.69 -1.689 -1.689 1.69 -1.614 -1.641 1.69 -1.52 1.664 -1.69 -1.536 1.68 -1.69 -1.641 1.586 -1.69 -1.689 1.511 -1.69 -1.614 1.559 -1.69 -1.52 1.664 1.69 -1.536 1.68 1.69 -1.641 1.586 1.69 -1.689 1.511 1.69 -1.614 1.559 1.69 -1.52 -1.536 -1.69 1.664 -1.52 -1.69 1.559 -1.614 -1.69 1.511 -1.689 -1.69 1.586 -1.641 -1.69 1.68 -1.536 1.69 1.664 -1.52 1.69 1.559 -1.614 1.69 1.511 -1.689 1.69 1.586 -1.641 1.69 1.68 1.664 -1.69 1.664 1.68 -1.69 1.559 1.586 -1.69 1.511 1.511 -1.69 1.586 1.559 -1.69 1.68 1.664 1.69 1.664 1.68 1.69 1.559 1.586 1.69 1.511 1.511 1.69 1.586 1.559 1.69 1.68 -1.536 -1.536 -1.69 -1.641 -1.52 -1.69 -1.689 -1.614 -1.69 -1.614 -1.689 -1.69 -1.52 -1.641 -1.69 -1.536 -1.536 1.69 -1.641 -1.52 1.69 -1.689 -1.614 1.69 -1.614 -1.689 1.69 -1.52 -1.641 1.69 -1.536 1.664 -1.69 -1.641 1.68 -1.69 -1.689 1.586 -1.69 -1.614 1.511 -1.69 -1.52 1.559 -1.69 -1.536 1.664 1.69 -1.641 1.68 1.69 -1.689 1.586 1.69 -1.614 1.511 1.69 -1.52 1.559 1.69 1.664 -1.536 -1.69 1.559 -1.52 -1.69 1.511 -1.614 -1.69 1.586 -1.689 -1.69 1.68 -1.641 -1.69 1.664 -1.536 1.69 1.559 -1.52 1.69 1.511 -1.614 1.69 1.586 -1.689 1.69 1.68 -1.641 1.69 1.664 1.664 -1.69 1.559 1.68 -1.69 1.511 1.586 -1.69 1.586 1.511 -1.69 1.68 1.559 -1.69 1.664 1.664 1.69 1.559 1.68 1.69 1.511 1.586 1.69 1.586 1.511 1.69 1.68 1.559 1.69 -0.8 -1.6 -1.08 0.8 -1.6 -1.08 0.8 -1.56 -1.08 -0.8 -1.56 -1.08 -0.8 -1.6 -0.92 0.8 -1.6 -0.92 0.8 -1.56 -0.92 -0.8 -1.56 -0.92 -0.675 -1.6 -0.58 0.675 -1.6 -0.58 0.675 -1.56 -0.58 -0.675 -1.56 -0.58 -0.675 -1.6 -0.42 0.675 -1.6 -0.42 0.675 -1.56 -0.42 -0.675 -1.56 -0.42 -0.55 -1.6 -0.08 0.55 -1.6 -0.08 0.55 -1.56 -0.08 -0.55 -1.56 -0.08 -0.55 -1.6 0.08 0.55 -1.6 0.08 0.55 -1.56 0.08 -0.55 -1.56 0.08 -0.8 -1.6 0.42 0.8 -1.6 0.42 0.8 -1.56 0.42 -0.8 -1.56 0.42 -0.8 -1.6 0.58 0.8 -1.6 0.58 0.8 -1.56 0.58 -0.8 -1.56 0.58 -0.675 -1.6 0.92 0.675 -1.6 0.92 0.675 -1.56 0.92 -0.675 -1.56 0.92 -0.675 -1.6 1.08 0.675 -1.6 1.08 0.675 -1.56 1.08 -0.675 -1.56 1.08</float_array>
+          <technique_common>
+            <accessor source="#CodeRain_Cube_L120-mesh-positions-array" count="168" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="CodeRain_Cube_L120-mesh-normals">
+          <float_array id="CodeRain_Cube_L120-mesh-normals-array" count="63">0 -1 0 1 0 0 0 1 0 -1 0 0 0 0 -1 0 0 1 0 0.16 0.99 0 -0.89 0.45 0 -0.71 -0.71 0 0.45 -0.89 0 0.99 0.16 0.99 0 0.16 0.45 0 -0.89 -0.71 0 -0.71 -0.89 0 0.45 0.16 0 0.99 0.16 0.99 0 -0.89 0.45 0 -0.71 -0.71 0 0.45 -0.89 0 0.99 0.16 0</float_array>
+          <technique_common>
+            <accessor source="#CodeRain_Cube_L120-mesh-normals-array" count="21" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="CodeRain_Cube_L120-mesh-map-0">
+          <float_array id="CodeRain_Cube_L120-mesh-map-0-array" count="232">0.775 -0.775 -0.775 0.775 -0.775 -0.775 0.775 0.775 -0.845 -0.82 0.845 -0.768 -0.845 -0.768 -0.845 -0.807 0.845 -0.76 -0.845 -0.76 -0.845 -0.844 0.845 -0.807 0.845 -0.82 -0.807 -0.844 -0.844 -0.807 -0.82 -0.76 -0.76 -0.82 -0.845 0.793 0.845 0.84 -0.845 0.84 -0.845 0.756 0.845 0.793 -0.845 0.832 0.845 0.78 -0.845 0.78 -0.807 0.756 -0.844 0.793 -0.82 0.84 -0.76 0.78 0.845 0.832 0.793 -0.844 0.756 -0.807 0.78 -0.76 0.84 -0.82 0.793 0.756 0.756 0.793 0.78 0.84 0.84 0.78 -0.807 -0.845 -0.76 0.845 -0.76 -0.845 0.845 -0.844 -0.768 -0.845 -0.82 0.845 -0.82 -0.845 0.793 -0.845 0.84 0.845 0.84 -0.845 0.832 -0.845 0.78 0.845 0.78 -0.845 0.845 0.756 -0.768 0.845 -0.844 -0.845 -0.807 0.845 0.756 -0.845 0.793 0.845 0.832 0.845 0.4 -0.54 -0.4 -0.46 -0.4 -0.54 -0.78 -0.54 -0.8 -0.46 -0.8 -0.54 0.4 -0.46 -0.78 -0.46 0.4 -0.78 -0.4 -0.8 -0.4 -0.78 0.4 -0.8 0.338 -0.29 -0.338 -0.21 -0.338 -0.29 -0.78 -0.29 -0.8 -0.21 -0.8 -0.29 0.338 -0.21 -0.78 -0.21 0.338 -0.78 -0.338 -0.8 -0.338 -0.78 0.338 -0.8 0.275 -0.04 -0.275 0.04 -0.275 -0.04 -0.78 -0.04 -0.8 0.04 -0.8 -0.04 0.275 0.04 -0.78 0.04 0.275 -0.78 -0.275 -0.8 -0.275 -0.78 0.275 -0.8 0.4 0.21 -0.4 0.29 -0.4 0.21 -0.78 0.21 -0.8 0.29 -0.8 0.21 0.4 0.29 -0.78 0.29 0.338 0.46 -0.338 0.54 -0.338 0.46 -0.78 0.46 -0.8 0.54 -0.8 0.46 0.338 0.54 -0.78 0.54 -0.768 -0.768 -0.768 0.832 0.832 -0.768 0.832 0.832 -0.844 0.845 0.756 0.845</float_array>
+          <technique_common>
+            <accessor source="#CodeRain_Cube_L120-mesh-map-0-array" count="116" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="CodeRain_Cube_L120-mesh-vertices">
+          <input semantic="POSITION" source="#CodeRain_Cube_L120-mesh-positions"/>
+        </vertices>
+        <triangles material="coderain_glass-material" count="12">
+          <input semantic="VERTEX" source="#CodeRain_Cube_L120-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#CodeRain_Cube_L120-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#CodeRain_Cube_L120-mesh-map-0" offset="2" set="0"/>
+          <p>1 0 0 4 0 1 0 0 2 2 1 0 5 1 1 1 1 2 3 2 2 6 2 3 2 2 0 0 3 2 7 3 3 3 3 0 2 4 3 0 4 2 3 4 1 5 5 0 7 5 1 4 5 2 1 0 0 5 0 3 4 0 1 2 1 0 6 1 3 5 1 1 3 2 2 7 2 1 6 2 3 0 3 2 4 3 1 7 3 3 2 4 3 1 4 0 0 4 2 5 5 0 6 5 3 7 5 1</p>
+        </triangles>
+        <triangles material="coderain_trim-material" count="192">
+          <input semantic="VERTEX" source="#CodeRain_Cube_L120-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#CodeRain_Cube_L120-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#CodeRain_Cube_L120-mesh-map-0" offset="2" set="0"/>
+          <p>9 6 4 13 6 5 8 6 6 10 7 7 14 7 8 9 7 9 11 8 10 15 8 11 10 8 7 12 9 9 16 9 11 11 9 7 8 10 6 17 10 12 12 10 4 11 3 13 10 3 14 9 3 15 14 1 15 16 1 13 17 1 16 19 6 4 23 6 5 18 6 6 20 7 17 24 7 18 19 7 19 21 8 20 25 8 21 20 8 17 22 9 9 26 9 11 21 9 7 18 10 22 27 10 23 22 10 24 21 3 25 20 3 26 19 3 27 24 1 27 26 1 25 27 1 28 29 6 24 33 6 29 28 6 22 30 7 7 34 7 8 29 7 9 31 8 10 35 8 11 30 8 7 32 9 19 36 9 21 31 9 17 28 10 6 37 10 12 32 10 4 31 3 30 30 3 31 29 3 32 34 1 32 36 1 30 37 1 33 39 6 24 43 6 29 38 6 22 40 7 17 44 7 18 39 7 19 41 8 20 45 8 21 40 8 17 42 9 19 46 9 21 41 9 17 38 10 22 47 10 23 42 10 24 41 3 34 40 3 35 39 3 36 44 1 36 46 1 34 47 1 37 49 11 4 53 11 5 48 11 6 50 12 38 54 12 39 49 12 40 51 13 7 55 13 41 50 13 10 52 14 9 56 14 11 51 14 7 48 15 42 57 15 43 52 15 44 51 0 14 50 0 13 49 0 16 54 2 16 56 2 14 57 2 15 59 11 4 63 11 5 58 11 6 60 12 45 64 12 46 59 12 47 61 13 7 65 13 41 60 13 10 62 14 9 66 14 11 61 14 7 58 15 48 67 15 49 62 15 50 61 0 31 60 0 30 59 0 33 64 2 33 66 2 31 67 2 32 69 11 24 73 11 29 68 11 22 70 12 38 74 12 39 69 12 40 71 13 17 75 13 51 70 13 20 72 14 19 76 14 21 71 14 17 68 15 42 77 15 43 72 15 44 71 0 26 70 0 25 69 0 28 74 2 28 76 2 26 77 2 27 79 11 24 83 11 29 78 11 22 80 12 45 84 12 46 79 12 47 81 13 17 85 13 51 80 13 20 82 14 19 86 14 21 81 14 17 78 15 48 87 15 49 82 15 50 81 0 35 80 0 34 79 0 37 84 2 37 86 2 35 87 2 36 89 16 44 93 16 52 88 16 42 90 17 38 94 17 39 89 17 40 91 18 53 95 18 54 90 18 38 92 19 40 96 19 54 91 19 38 88 20 42 97 20 43 92 20 44 91 4 13 90 4 14 89 4 15 94 5 15 96 5 13 97 5 16 99 16 44 103 16 52 98 16 42 100 17 45 104 17 46 99 17 47 101 18 55 105 18 56 100 18 45 102 19 40 106 19 54 101 19 38 98 20 48 107 20 49 102 20 50 101 4 25 100 4 26 99 4 27 104 5 27 106 5 25 107 5 28 109 16 50 113 16 57 108 16 48 110 17 38 114 17 39 109 17 40 111 18 53 115 18 54 110 18 38 112 19 47 116 19 56 111 19 45 108 20 42 117 20 43 112 20 44 111 4 30 110 4 31 109 4 32 114 5 32 116 5 30 117 5 33 119 16 50 123 16 57 118 16 48 120 17 45 124 17 46 119 17 47 121 18 55 125 18 56 120 18 45 122 19 47 126 19 56 121 19 45 118 20 48 127 20 49 122 20 50 121 4 34 120 4 35 119 4 36 124 5 36 126 5 34 127 5 37 9 6 4 14 6 12 13 6 5 10 7 7 15 7 11 14 7 8 11 8 10 16 8 41 15 8 11 12 9 9 17 9 8 16 9 11 8 10 6 13 10 5 17 10 12 8 3 110 12 3 16 9 3 15 12 3 16 11 3 13 9 3 15 17 1 16 13 1 110 14 1 15 14 1 15 15 1 14 16 1 13 19 6 4 24 6 12 23 6 5 20 7 17 25 7 21 24 7 18 21 8 20 26 8 51 25 8 21 22 9 9 27 9 8 26 9 11 18 10 22 23 10 29 27 10 23 18 3 111 22 3 28 19 3 27 22 3 28 21 3 25 19 3 27 27 1 28 23 1 111 24 1 27 24 1 27 25 1 26 26 1 25 29 6 24 34 6 23 33 6 29 30 7 7 35 7 11 34 7 8 31 8 10 36 8 41 35 8 11 32 9 19 37 9 18 36 9 21 28 10 6 33 10 5 37 10 12 28 3 112 32 3 33 29 3 32 32 3 33 31 3 30 29 3 32 37 1 33 33 1 112 34 1 32 34 1 32 35 1 31 36 1 30 39 6 24 44 6 23 43 6 29 40 7 17 45 7 21 44 7 18 41 8 20 46 8 51 45 8 21 42 9 19 47 9 18 46 9 21 38 10 22 43 10 29 47 10 23 38 3 113 42 3 37 39 3 36 42 3 37 41 3 34 39 3 36 47 1 37 43 1 113 44 1 36 44 1 36 45 1 35 46 1 34 49 11 4 54 11 12 53 11 5 50 12 38 55 12 54 54 12 39 51 13 7 56 13 11 55 13 41 52 14 9 57 14 8 56 14 11 48 15 42 53 15 52 57 15 43 48 0 110 52 0 15 49 0 16 52 0 15 51 0 14 49 0 16 57 2 15 53 2 110 54 2 16 54 2 16 55 2 13 56 2 14 59 11 4 64 11 12 63 11 5 60 12 45 65 12 56 64 12 46 61 13 7 66 13 11 65 13 41 62 14 9 67 14 8 66 14 11 58 15 48 63 15 57 67 15 49 58 0 112 62 0 32 59 0 33 62 0 32 61 0 31 59 0 33 67 2 32 63 2 112 64 2 33 64 2 33 65 2 30 66 2 31 69 11 24 74 11 23 73 11 29 70 12 38 75 12 54 74 12 39 71 13 17 76 13 21 75 13 51 72 14 19 77 14 18 76 14 21 68 15 42 73 15 52 77 15 43 68 0 111 72 0 27 69 0 28 72 0 27 71 0 26 69 0 28 77 2 27 73 2 111 74 2 28 74 2 28 75 2 25 76 2 26 79 11 24 84 11 23 83 11 29 80 12 45 85 12 56 84 12 46 81 13 17 86 13 21 85 13 51 82 14 19 87 14 18 86 14 21 78 15 48 83 15 57 87 15 49 78 0 113 82 0 36 79 0 37 82 0 36 81 0 35 79 0 37 87 2 36 83 2 113 84 2 37 84 2 37 85 2 34 86 2 35 89 16 44 94 16 43 93 16 52 90 17 38 95 17 54 94 17 39 91 18 53 96 18 114 95 18 54 92 19 40 97 19 39 96 19 54 88 20 42 93 20 52 97 20 43 88 4 110 92 4 16 89 4 15 92 4 16 91 4 13 89 4 15 97 5 16 93 5 110 94 5 15 94 5 15 95 5 14 96 5 13 99 16 44 104 16 43 103 16 52 100 17 45 105 17 56 104 17 46 101 18 55 106 18 115 105 18 56 102 19 40 107 19 39 106 19 54 98 20 48 103 20 57 107 20 49 98 4 111 102 4 28 99 4 27 102 4 28 101 4 25 99 4 27 107 5 28 103 5 111 104 5 27 104 5 27 105 5 26 106 5 25 109 16 50 114 16 49 113 16 57 110 17 38 115 17 54 114 17 39 111 18 53 116 18 114 115 18 54 112 19 47 117 19 46 116 19 56 108 20 42 113 20 52 117 20 43 108 4 112 112 4 33 109 4 32 112 4 33 111 4 30 109 4 32 117 5 33 113 5 112 114 5 32 114 5 32 115 5 31 116 5 30 119 16 50 124 16 49 123 16 57 120 17 45 125 17 56 124 17 46 121 18 55 126 18 115 125 18 56 122 19 47 127 19 46 126 19 56 118 20 48 123 20 57 127 20 49 118 4 113 122 4 37 119 4 36 122 4 37 121 4 34 119 4 36 127 5 37 123 5 113 124 5 36 124 5 36 125 5 35 126 5 34</p>
+        </triangles>
+        <triangles material="coderain_white-material" count="60">
+          <input semantic="VERTEX" source="#CodeRain_Cube_L120-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#CodeRain_Cube_L120-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#CodeRain_Cube_L120-mesh-map-0" offset="2" set="0"/>
+          <p>129 0 58 132 0 59 128 0 60 130 1 61 133 1 62 129 1 63 131 2 60 134 2 64 130 2 58 128 3 63 135 3 65 131 3 61 130 4 66 128 4 67 131 4 68 133 5 69 135 5 68 132 5 67 137 0 70 140 0 71 136 0 72 138 1 73 141 1 74 137 1 75 139 2 72 142 2 76 138 2 70 136 3 75 143 3 77 139 3 73 138 4 78 136 4 79 139 4 80 141 5 81 143 5 80 140 5 79 145 0 82 148 0 83 144 0 84 146 1 85 149 1 86 145 1 87 147 2 84 150 2 88 146 2 82 144 3 87 151 3 89 147 3 85 146 4 90 144 4 91 147 4 92 149 5 93 151 5 92 148 5 91 153 0 94 156 0 95 152 0 96 154 1 97 157 1 98 153 1 99 155 2 96 158 2 100 154 2 94 152 3 99 159 3 101 155 3 97 154 4 66 152 4 67 155 4 68 157 5 69 159 5 68 156 5 67 161 0 102 164 0 103 160 0 104 162 1 105 165 1 106 161 1 107 163 2 104 166 2 108 162 2 102 160 3 107 167 3 109 163 3 105 162 4 78 160 4 79 163 4 80 165 5 81 167 5 80 164 5 79 129 0 58 133 0 64 132 0 59 130 1 61 134 1 65 133 1 62 131 2 60 135 2 59 134 2 64 128 3 63 132 3 62 135 3 65 130 4 66 129 4 69 128 4 67 133 5 69 134 5 66 135 5 68 137 0 70 141 0 76 140 0 71 138 1 73 142 1 77 141 1 74 139 2 72 143 2 71 142 2 76 136 3 75 140 3 74 143 3 77 138 4 78 137 4 81 136 4 79 141 5 81 142 5 78 143 5 80 145 0 82 149 0 88 148 0 83 146 1 85 150 1 89 149 1 86 147 2 84 151 2 83 150 2 88 144 3 87 148 3 86 151 3 89 146 4 90 145 4 93 144 4 91 149 5 93 150 5 90 151 5 92 153 0 94 157 0 100 156 0 95 154 1 97 158 1 101 157 1 98 155 2 96 159 2 95 158 2 100 152 3 99 156 3 98 159 3 101 154 4 66 153 4 69 152 4 67 157 5 69 158 5 66 159 5 68 161 0 102 165 0 108 164 0 103 162 1 105 166 1 109 165 1 106 163 2 104 167 2 103 166 2 108 160 3 107 164 3 106 167 3 109 162 4 78 161 4 81 160 4 79 165 5 81 166 5 78 167 5 80</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="CodeRain_Cube_L120" name="CodeRain_Cube_L120" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#CodeRain_Cube_L120-mesh" name="CodeRain_Cube_L120">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="coderain_glass-material" target="#coderain_glass-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="coderain_trim-material" target="#coderain_trim-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="coderain_white-material" target="#coderain_white-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+          <node id="CodeRain_Cube_L12" name="CodeRain_Cube_L12" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#CodeRain_Cube_L12-mesh" name="CodeRain_Cube_L12">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="coderain_faint-material" target="#coderain_faint-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

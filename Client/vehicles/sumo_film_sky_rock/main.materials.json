@@ -1,0 +1,109 @@
+{
+ "sumo_balloonhouse_patch": {
+  "name": "sumo_balloonhouse_patch",
+  "mapTo": "sumo_balloonhouse_patch",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     1.05,
+     0.9,
+     1
+    ],
+    "roughnessFactor": 0.85,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_balloonhouse_grass.png",
+    "normalMap": "/art/SumoMaterials/mv_balloonhouse_grass_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_soil": {
+  "name": "sumo_balloonhouse_soil",
+  "mapTo": "sumo_balloonhouse_soil",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.55,
+     0.38,
+     0.26,
+     1
+    ],
+    "roughnessFactor": 0.9,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_balloonhouse_rock.png",
+    "normalMap": "/art/SumoMaterials/mv_balloonhouse_rock_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_trimcyan": {
+  "name": "sumo_balloonhouse_trimcyan",
+  "mapTo": "sumo_balloonhouse_trimcyan",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1,
+     0.85,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.04,
+     0.38,
+     0.45
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_bark": {
+  "name": "sumo_balloonhouse_bark",
+  "mapTo": "sumo_balloonhouse_bark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.45,
+     0.3,
+     0.18,
+     1
+    ],
+    "roughnessFactor": 0.9,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_balloonhouse_rock.png",
+    "normalMap": "/art/SumoMaterials/mv_balloonhouse_rock_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

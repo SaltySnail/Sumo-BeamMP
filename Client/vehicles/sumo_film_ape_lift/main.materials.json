@@ -1,0 +1,184 @@
+{
+ "sumo_bigape_steel": {
+  "name": "sumo_bigape_steel",
+  "mapTo": "sumo_bigape_steel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.13,
+     0.14,
+     0.16,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.7,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_bigape_tile_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_bigape_ramp": {
+  "name": "sumo_bigape_ramp",
+  "mapTo": "sumo_bigape_ramp",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     0.58,
+     0.48,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_bigape_deco.png",
+    "normalMap": "/art/SumoMaterials/mv_bigape_tile_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_bigape_black": {
+  "name": "sumo_bigape_black",
+  "mapTo": "sumo_bigape_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.015,
+     0.015,
+     0.018,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_bigape_hazard": {
+  "name": "sumo_bigape_hazard",
+  "mapTo": "sumo_bigape_hazard",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.72,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.45,
+     0.3,
+     0.02
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_bigape_red": {
+  "name": "sumo_bigape_red",
+  "mapTo": "sumo_bigape_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.72,
+     0.06,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_bigape_gold": {
+  "name": "sumo_bigape_gold",
+  "mapTo": "sumo_bigape_gold",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.62,
+     0.25,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.85,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_bigape_tile_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_bigape_crimson": {
+  "name": "sumo_bigape_crimson",
+  "mapTo": "sumo_bigape_crimson",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.1,
+     0.08,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.08,
+     0.05
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

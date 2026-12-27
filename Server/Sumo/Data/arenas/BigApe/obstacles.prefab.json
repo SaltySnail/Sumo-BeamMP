@@ -1,0 +1,23 @@
+{"name": "outOfBoundTrigger", "class": "BeamNGTrigger", "__parent": "SimGroup_", "position": [-106.7, 230.6, 420.0], "luaFunction": "onSumoTrigger", "scale": [400, 400, 20], "triggerMode": "Overlaps", "triggerTestType": "Bounding box"}
+{"name": "SimGroup_", "class": "SimGroup", "groupPosition": "0 0 0"}
+{"class": "TSStatic", "__parent": "SimGroup_", "position": [-106.7, 230.6, 435.0], "collisionType": "Collision Mesh", "decalType": "Collision Mesh", "isRenderEnabled": false, "rotationMatrix": [1.0, 0.0, 0.0, -0.0, 1.0, 0, -0.0, -0.0, 1.0], "scale": [1.0, 1.0, 1.0], "shapeName": "/art/MovingPackAssets/BigApe_Floors.dae", "useInstanceRenderData": true}
+{"class": "TSStatic", "__parent": "SimGroup_", "position": [-106.7, 230.6, 435.0], "collisionType": "None", "decalType": "None", "isRenderEnabled": false, "rotationMatrix": [1.0, 0.0, 0.0, -0.0, 1.0, 0, -0.0, -0.0, 1.0], "scale": [1.0, 1.0, 1.0], "shapeName": "/art/MovingPackAssets/BigApe_Tower.dae", "useInstanceRenderData": true}
+{"class": "TSStatic", "__parent": "SimGroup_", "position": [-106.7, 230.6, 435.0], "collisionType": "None", "decalType": "None", "isRenderEnabled": false, "rotationMatrix": [1.0, 0.0, 0.0, -0.0, 1.0, 0, -0.0, -0.0, 1.0], "scale": [1.0, 1.0, 1.0], "shapeName": "/art/MovingPackAssets/BigApe_Ape.dae", "useInstanceRenderData": true}
+{"class": "TSStatic", "__parent": "SimGroup_", "position": [-106.7, 230.6, 435.0], "collisionType": "None", "decalType": "None", "isRenderEnabled": false, "rotationMatrix": [1.0, 0.0, 0.0, -0.0, 1.0, 0, -0.0, -0.0, 1.0], "scale": [1.0, 1.0, 1.0], "shapeName": "/art/MovingPackAssets/BigApe_City.dae", "useInstanceRenderData": true}
+{"class": "TSStatic", "__parent": "SimGroup_", "position": [-106.7, 230.6, 435.0], "collisionType": "None", "decalType": "None", "isRenderEnabled": false, "rotationMatrix": [1.0, 0.0, 0.0, -0.0, 1.0, 0, -0.0, -0.0, 1.0], "scale": [1.0, 1.0, 1.0], "shapeName": "/art/MovingPackAssets/BigApe_Airship.dae", "useInstanceRenderData": true}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-106.7, 261.6, 446.0], "brightness": 10, "castShadows": false, "color": [1.0, 0.72, 0.42, 1], "radius": 40}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-106.7, 199.6, 446.0], "brightness": 10, "castShadows": false, "color": [1.0, 0.72, 0.42, 1], "radius": 40}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-136.7, 228.6, 446.0], "brightness": 10, "castShadows": false, "color": [1.0, 0.72, 0.42, 1], "radius": 40}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-72.7, 222.6, 446.0], "brightness": 10, "castShadows": false, "color": [1.0, 0.72, 0.42, 1], "radius": 40}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-69.7503, 267.5497, 445.0], "brightness": 9, "castShadows": false, "color": [1.0, 0.72, 0.42, 1], "radius": 36}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-143.6497, 267.5497, 445.0], "brightness": 9, "castShadows": false, "color": [0.55, 0.65, 1.0, 1], "radius": 36}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-143.6497, 193.6503, 445.0], "brightness": 9, "castShadows": false, "color": [1.0, 0.72, 0.42, 1], "radius": 36}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-69.7503, 193.6503, 445.0], "brightness": 9, "castShadows": false, "color": [0.55, 0.65, 1.0, 1], "radius": 36}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-105.2, 242.6, 452.0], "brightness": 10, "castShadows": false, "color": [1.0, 0.22, 0.12, 1], "radius": 36}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-119.7, 250.8, 451.0], "brightness": 10, "castShadows": false, "color": [1.0, 0.72, 0.42, 1], "radius": 40}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-105.2, 218.6, 452.0], "brightness": 10, "castShadows": false, "color": [1.0, 0.22, 0.12, 1], "radius": 36}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-93.7, 210.4, 451.0], "brightness": 10, "castShadows": false, "color": [1.0, 0.72, 0.42, 1], "radius": 40}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-89.7, 230.6, 462.0], "brightness": 12, "castShadows": false, "color": [1.0, 0.95, 0.85, 1], "radius": 45}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-97.7, 244.6, 468.0], "brightness": 10, "castShadows": false, "color": [0.55, 0.65, 1.0, 1], "radius": 40}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-121.7, 230.6, 451.0], "brightness": 10, "castShadows": false, "color": [1.0, 0.6, 0.25, 1], "radius": 38}
+{"class": "PointLight", "__parent": "SimGroup_", "position": [-80.7, 230.6, 449.0], "brightness": 9, "castShadows": false, "color": [1.0, 0.6, 0.25, 1], "radius": 36}

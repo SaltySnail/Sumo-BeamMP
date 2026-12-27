@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-27T20:33:01</created>
+    <modified>2026-12-27T20:33:01</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="bigape_beam-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="bigape_beam-material" name="bigape_beam">
+      <instance_effect url="#bigape_beam-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="BigApe_Beam-mesh" name="BigApe_Beam">
+      <mesh>
+        <source id="BigApe_Beam-mesh-positions">
+          <float_array id="BigApe_Beam-mesh-positions-array" count="96">0.556 0 -0.225 0.514 0.23 -0.208 0.393 0.424 -0.159 0.213 0.554 -0.086 0 0.6 0 -0.213 0.554 0.086 -0.393 0.424 0.159 -0.514 0.23 0.208 -0.556 0 0.225 -0.514 -0.23 0.208 -0.393 -0.424 0.159 -0.213 -0.554 0.086 0 -0.6 0 0.213 -0.554 -0.086 0.393 -0.424 -0.159 0.514 -0.23 -0.208 23.941 0 49.647 23.687 1.378 49.749 22.964 2.546 50.041 21.881 3.326 50.479 20.603 3.6 50.995 19.326 3.326 51.511 18.243 2.546 51.949 17.52 1.378 52.241 17.265 0 52.344 17.52 -1.378 52.241 18.243 -2.546 51.949 19.326 -3.326 51.511 20.603 -3.6 50.995 21.881 -3.326 50.479 22.964 -2.546 50.041 23.687 -1.378 49.749</float_array>
+          <technique_common>
+            <accessor source="#BigApe_Beam-mesh-positions-array" count="32" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="BigApe_Beam-mesh-normals">
+          <float_array id="BigApe_Beam-mesh-normals-array" count="54">0.83 0.38 -0.4 0.91 0 -0.42 0.63 0.71 -0.32 0.33 0.92 -0.19 -0.02 1 -0.05 -0.37 0.92 0.09 -0.68 0.71 0.21 -0.88 0.38 0.3 -0.95 0 0.32 -0.88 -0.38 0.3 -0.68 -0.71 0.21 -0.37 -0.92 0.09 -0.02 -1 -0.05 0.33 -0.92 -0.19 0.63 -0.71 -0.32 0.83 -0.38 -0.4 -0.37 0 -0.93 0.37 0 0.93</float_array>
+          <technique_common>
+            <accessor source="#BigApe_Beam-mesh-normals-array" count="18" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="BigApe_Beam-mesh-map-0">
+          <float_array id="BigApe_Beam-mesh-map-0-array" count="124">0.115 -0.104 0 24.823 0 -0.112 1.273 25.021 0.689 24.875 0.106 -0.043 11.482 25.021 0.197 -0.08 10.302 25.498 10.94 25.239 -0.106 0.043 0 0 -0.197 0.08 9.663 25.756 0.115 0.104 1.273 25.974 0.212 0.08 0 26.172 0.689 26.12 -0.115 0.104 0 0.112 -1.273 25.974 -0.689 26.12 9.122 25.974 -0.212 -0.08 -0.689 24.875 -1.273 25.021 -0.115 -0.104 0.197 0.212 0.278 0 -0.278 0 8.76 0.689 9.663 -1.663 11.844 -0.689 0.212 -0.08 -0.212 0.08 0.257 -0.115 0 -0.3 0.197 -0.212 0.106 -0.277 -0.106 -0.277 -0.197 -0.212 -0.257 -0.115 -0.257 0.115 0 0.3 -0.197 0.212 -0.106 0.277 0.106 0.277 0.257 0.115 11.971 0 10.94 1.663 11.844 0.689 11.482 1.273 10.302 1.8 9.663 1.663 9.122 1.273 8.633 0 8.76 -0.689 9.122 -1.273 10.302 -1.8 10.94 -1.663 11.482 -1.273</float_array>
+          <technique_common>
+            <accessor source="#BigApe_Beam-mesh-map-0-array" count="62" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="BigApe_Beam-mesh-vertices">
+          <input semantic="POSITION" source="#BigApe_Beam-mesh-positions"/>
+        </vertices>
+        <triangles material="bigape_beam-material" count="60">
+          <input semantic="VERTEX" source="#BigApe_Beam-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#BigApe_Beam-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#BigApe_Beam-mesh-map-0" offset="2" set="0"/>
+          <p>1 0 0 16 1 1 0 1 2 1 0 0 18 2 3 17 0 4 3 3 5 18 2 6 2 2 7 3 3 5 20 4 8 19 3 9 5 5 10 20 4 8 4 4 11 6 6 12 21 5 13 5 5 10 7 7 14 22 6 15 6 6 16 7 7 14 24 8 17 23 7 18 9 9 19 24 8 17 8 8 20 9 9 19 26 10 21 25 9 22 11 11 10 26 10 23 10 10 12 12 12 11 27 11 13 11 11 10 12 12 11 29 13 9 28 12 8 14 14 7 29 13 9 13 13 5 14 14 24 31 15 25 30 14 26 0 1 2 31 15 25 15 15 27 2 16 28 0 16 29 8 16 30 23 17 31 27 17 32 31 17 33 1 0 0 17 0 4 16 1 1 1 0 0 2 2 34 18 2 3 3 3 5 19 3 9 18 2 6 3 3 5 4 4 11 20 4 8 5 5 10 21 5 13 20 4 8 6 6 12 22 6 23 21 5 13 7 7 14 23 7 18 22 6 15 7 7 14 8 8 20 24 8 17 9 9 19 25 9 22 24 8 17 9 9 19 10 10 35 26 10 21 11 11 10 27 11 13 26 10 23 12 12 11 28 12 8 27 11 13 12 12 11 13 13 5 29 13 9 14 14 7 30 14 6 29 13 9 14 14 24 15 15 27 31 15 25 0 1 2 16 1 1 31 15 25 0 16 29 15 16 36 12 16 37 15 16 36 14 16 38 12 16 37 14 16 38 13 16 39 12 16 37 12 16 37 11 16 40 10 16 41 10 16 41 9 16 42 8 16 30 8 16 30 7 16 43 4 16 44 7 16 43 6 16 45 4 16 44 6 16 45 5 16 46 4 16 44 4 16 44 3 16 47 2 16 28 2 16 28 1 16 48 0 16 29 12 16 37 10 16 41 0 16 29 10 16 41 8 16 30 0 16 29 4 16 44 2 16 28 8 16 30 31 17 33 16 17 49 19 17 50 16 17 49 17 17 51 19 17 50 17 17 51 18 17 52 19 17 50 19 17 50 20 17 53 21 17 54 21 17 54 22 17 55 23 17 31 23 17 31 24 17 56 25 17 57 25 17 57 26 17 58 27 17 32 27 17 32 28 17 59 29 17 60 29 17 60 30 17 61 27 17 32 30 17 61 31 17 33 27 17 32 19 17 50 21 17 54 23 17 31 23 17 31 25 17 57 27 17 32 31 17 33 19 17 50 23 17 31</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="BigApe_Beam" name="BigApe_Beam" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#BigApe_Beam-mesh" name="BigApe_Beam">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="bigape_beam-material" target="#bigape_beam-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

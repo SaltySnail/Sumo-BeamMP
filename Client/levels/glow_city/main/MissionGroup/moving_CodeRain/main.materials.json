@@ -1,0 +1,784 @@
+{
+ "coderain_north": {
+  "name": "coderain_north",
+  "mapTo": "coderain_north",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     1.0,
+     0.88,
+     1
+    ],
+    "roughnessFactor": 0.55,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_coderain_roof.png",
+    "normalMap": "/art/SumoMaterials/mv_coderain_roof_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_south": {
+  "name": "coderain_south",
+  "mapTo": "coderain_south",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.62,
+     0.86,
+     0.95,
+     1
+    ],
+    "roughnessFactor": 0.55,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_coderain_roof.png",
+    "normalMap": "/art/SumoMaterials/mv_coderain_roof_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_plates": {
+  "name": "coderain_plates",
+  "mapTo": "coderain_plates",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.3,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_coderain_circuit.png",
+    "emissiveMap": "/art/SumoMaterials/mv_coderain_circuit.png",
+    "emissiveFactor": [
+     0.35,
+     0.35,
+     0.35
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_street": {
+  "name": "coderain_street",
+  "mapTo": "coderain_street",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.9,
+     0.8,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_coderain_paving.png",
+    "normalMap": "/art/SumoMaterials/mv_coderain_paving_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_steel": {
+  "name": "coderain_steel",
+  "mapTo": "coderain_steel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3,
+     0.38,
+     0.34,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.4,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_coderain_roof_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_facade": {
+  "name": "coderain_facade",
+  "mapTo": "coderain_facade",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_coderain_windows.png",
+    "emissiveMap": "/art/SumoMaterials/mv_coderain_windows.png",
+    "emissiveFactor": [
+     0.55,
+     0.55,
+     0.55
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_dark": {
+  "name": "coderain_dark",
+  "mapTo": "coderain_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.035,
+     0.05,
+     0.042,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_gloss": {
+  "name": "coderain_gloss",
+  "mapTo": "coderain_gloss",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.01,
+     0.014,
+     0.012,
+     1
+    ],
+    "roughnessFactor": 0.08,
+    "metallicFactor": 0.3,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_chrome": {
+  "name": "coderain_chrome",
+  "mapTo": "coderain_chrome",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.85,
+     0.8,
+     1
+    ],
+    "roughnessFactor": 0.12,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_rubber": {
+  "name": "coderain_rubber",
+  "mapTo": "coderain_rubber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.06,
+     0.055,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_trim": {
+  "name": "coderain_trim",
+  "mapTo": "coderain_trim",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.08,
+     1.0,
+     0.3,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.85,
+     0.22
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_faint": {
+  "name": "coderain_faint",
+  "mapTo": "coderain_faint",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.4,
+     0.15,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.02,
+     0.22,
+     0.07
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_white": {
+  "name": "coderain_white",
+  "mapTo": "coderain_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     1.0,
+     0.85,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.6,
+     0.85,
+     0.7
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_amber": {
+  "name": "coderain_amber",
+  "mapTo": "coderain_amber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.6,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.9,
+     0.45,
+     0.02
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_alarm": {
+  "name": "coderain_alarm",
+  "mapTo": "coderain_alarm",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.05,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.04,
+     0.02
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_red": {
+  "name": "coderain_red",
+  "mapTo": "coderain_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.012,
+     0.015,
+     1
+    ],
+    "roughnessFactor": 0.12,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.32,
+     0.0,
+     0.003
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_blue": {
+  "name": "coderain_blue",
+  "mapTo": "coderain_blue",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.01,
+     0.09,
+     0.9,
+     1
+    ],
+    "roughnessFactor": 0.12,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.0,
+     0.04,
+     0.42
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_shell": {
+  "name": "coderain_shell",
+  "mapTo": "coderain_shell",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.92,
+     0.88,
+     1
+    ],
+    "roughnessFactor": 0.15,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.1,
+     0.13,
+     0.11
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_beam": {
+  "name": "coderain_beam",
+  "mapTo": "coderain_beam",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     1.0,
+     0.8,
+     0.13
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.55,
+     0.4
+    ],
+    "opacityFactor": 0.13
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "coderain_glass": {
+  "name": "coderain_glass",
+  "mapTo": "coderain_glass",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1,
+     0.6,
+     0.28,
+     0.35
+    ],
+    "roughnessFactor": 0.05,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.01,
+     0.12,
+     0.04
+    ],
+    "opacityFactor": 0.35
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "coderain_blur": {
+  "name": "coderain_blur",
+  "mapTo": "coderain_blur",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.35,
+     0.5,
+     0.42,
+     0.25
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "opacityFactor": 0.25
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "coderain_rainslow": {
+  "name": "coderain_rainslow",
+  "mapTo": "coderain_rainslow",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6,
+     1.0,
+     0.7,
+     0.9
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_coderain_code.png",
+    "emissiveMap": "/art/SumoMaterials/mv_coderain_code.png",
+    "emissiveFactor": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "animFlags": 1,
+    "scrollDir": [
+     0,
+     -1
+    ],
+    "scrollSpeed": 0.06,
+    "opacityFactor": 0.9
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "AddAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "coderain_rainmid": {
+  "name": "coderain_rainmid",
+  "mapTo": "coderain_rainmid",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6,
+     1.0,
+     0.7,
+     0.9
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_coderain_code.png",
+    "emissiveMap": "/art/SumoMaterials/mv_coderain_code.png",
+    "emissiveFactor": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "animFlags": 1,
+    "scrollDir": [
+     0,
+     -1
+    ],
+    "scrollSpeed": 0.1,
+    "opacityFactor": 0.9
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "AddAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "coderain_rainfast": {
+  "name": "coderain_rainfast",
+  "mapTo": "coderain_rainfast",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6,
+     1.0,
+     0.7,
+     0.9
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_coderain_code.png",
+    "emissiveMap": "/art/SumoMaterials/mv_coderain_code.png",
+    "emissiveFactor": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "animFlags": 1,
+    "scrollDir": [
+     0,
+     -1
+    ],
+    "scrollSpeed": 0.17,
+    "opacityFactor": 0.9
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "AddAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "coderain_spoon": {
+  "name": "coderain_spoon",
+  "mapTo": "coderain_spoon",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.9,
+     0.85,
+     1
+    ],
+    "roughnessFactor": 0.15,
+    "metallicFactor": 0.6,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.1,
+     0.18,
+     0.13
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "coderain_codewall": {
+  "name": "coderain_codewall",
+  "mapTo": "coderain_codewall",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_coderain_code.png",
+    "emissiveMap": "/art/SumoMaterials/mv_coderain_code.png",
+    "emissiveFactor": [
+     0.7,
+     0.7,
+     0.7
+    ],
+    "animFlags": 1,
+    "scrollDir": [
+     0,
+     -1
+    ],
+    "scrollSpeed": 0.08
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

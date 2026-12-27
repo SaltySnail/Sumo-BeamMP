@@ -1,0 +1,1 @@
+{"format": 2, "model": "sumo_film_idol_axe", "parts": {}, "vars": {}}

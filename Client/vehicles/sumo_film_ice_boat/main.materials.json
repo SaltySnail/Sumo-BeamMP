@@ -1,0 +1,134 @@
+{
+ "sumo_icebergahead_white": {
+  "name": "sumo_icebergahead_white",
+  "mapTo": "sumo_icebergahead_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.88,
+     0.87,
+     0.82,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_steel.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_steel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_icebergahead_varnish": {
+  "name": "sumo_icebergahead_varnish",
+  "mapTo": "sumo_icebergahead_varnish",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.55,
+     0.32,
+     0.16,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_planks.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_planks_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_icebergahead_lantern": {
+  "name": "sumo_icebergahead_lantern",
+  "mapTo": "sumo_icebergahead_lantern",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.85,
+     0.5,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.75,
+     0.35
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_icebergahead_rope": {
+  "name": "sumo_icebergahead_rope",
+  "mapTo": "sumo_icebergahead_rope",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.65,
+     0.45,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_planks.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_icebergahead_iron": {
+  "name": "sumo_icebergahead_iron",
+  "mapTo": "sumo_icebergahead_iron",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.12,
+     0.12,
+     0.13,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.6,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_steel.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_steel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

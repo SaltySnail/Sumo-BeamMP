@@ -1,0 +1,342 @@
+{
+ "parts": [
+  {
+   "type": "lift",
+   "model": "sumo_film_sky_lift",
+   "position": [
+    -95.7,
+    248.6,
+    435.0
+   ],
+   "reach": 9,
+   "joint": 0.03,
+   "travel": 2.7,
+   "wait": 4.0,
+   "move": 5.0,
+   "phase": 0.0
+  },
+  {
+   "type": "slide",
+   "model": "sumo_film_sky_ferry",
+   "position": [
+    -84.16,
+    218.6,
+    435.0
+   ],
+   "reach": 9,
+   "joint": 0.03,
+   "heading": 0,
+   "travel": 9.92,
+   "wait": 4.0,
+   "move": 8.0,
+   "phase": 6.0
+  },
+  {
+   "type": "swing",
+   "model": "sumo_film_sky_rock",
+   "position": [
+    -123.7,
+    219.6,
+    435.0
+   ],
+   "reach": 14,
+   "joint": 0.03,
+   "heading": 90,
+   "angle": 8.0,
+   "period": 10.0,
+   "phase": 2.5
+  },
+  {
+   "type": "turntable",
+   "model": "sumo_film_sky_cups",
+   "position": [
+    -130.7,
+    181.5,
+    433.5
+   ],
+   "startAngle": 0,
+   "speedStart": 0.55,
+   "speedEnd": 0.8,
+   "speedUpTime": 120,
+   "reach": 9
+  },
+  {
+   "type": "punch",
+   "model": "sumo_film_sky_horn",
+   "position": [
+    -109.2,
+    221.3,
+    436.45
+   ],
+   "heading": 270,
+   "travel": 7.0,
+   "windup": 0.5,
+   "wait": 3.0,
+   "warn": 1.2,
+   "out": 1.0,
+   "hold": 0.8,
+   "back": 1.9,
+   "phase": 0.0,
+   "warnSound": "honk",
+   "hitSound": "boing",
+   "reach": 10
+  },
+  {
+   "type": "swing",
+   "position": [
+    -103.7,
+    228.1,
+    456.0
+   ],
+   "heading": 0,
+   "angle": 2.5,
+   "period": 11.0,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_BunchBig.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -95.7,
+    248.6,
+    435.0
+   ],
+   "travel": 2.7,
+   "wait": 4.0,
+   "move": 5.0,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_BunchLift.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -84.16,
+    218.6,
+    435.0
+   ],
+   "heading": 0,
+   "travel": 9.92,
+   "wait": 4.0,
+   "move": 8.0,
+   "phase": 6.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_BunchFerry.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -123.7,
+    219.6,
+    435.0
+   ],
+   "heading": 90,
+   "angle": 8.0,
+   "period": 10.0,
+   "phase": 2.5,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_BunchRock.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -151.7,
+    216.6,
+    447.0
+   ],
+   "heading": 90,
+   "angle": 4.0,
+   "period": 9.0,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_BunchGarden.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -61.7,
+    216.6,
+    447.0
+   ],
+   "heading": 90,
+   "angle": 4.0,
+   "period": 9.0,
+   "phase": 4.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_BunchGarden.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -135.7,
+    250.6,
+    427.0
+   ],
+   "travel": 34,
+   "wait": 0.5,
+   "move": 16,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_Loose.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -74.7,
+    254.6,
+    429.0
+   ],
+   "travel": 34,
+   "wait": 0.5,
+   "move": 16,
+   "phase": 7.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_LooseTwo.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -112.7,
+    202.6,
+    425.0
+   ],
+   "travel": 34,
+   "wait": 0.5,
+   "move": 16,
+   "phase": 13.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_Loose.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -76.7,
+    200.6,
+    426.0
+   ],
+   "travel": 34,
+   "wait": 0.5,
+   "move": 16,
+   "phase": 3.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_LooseTwo.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -154.7,
+    252.6,
+    421.0
+   ],
+   "heading": 0,
+   "travel": 30,
+   "wait": 3,
+   "move": 28,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_Cloud.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -76.7,
+    240.6,
+    419.0
+   ],
+   "heading": 180,
+   "travel": 30,
+   "wait": 3,
+   "move": 28,
+   "phase": 9.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_Cloud.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -126.7,
+    200.6,
+    417.0
+   ],
+   "heading": 0,
+   "travel": 30,
+   "wait": 3,
+   "move": 28,
+   "phase": 17.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_Cloud.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -125.25,
+    280.4,
+    441.4
+   ],
+   "heading": 270,
+   "angle": 28,
+   "period": 2.4,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_Wing.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -127.15,
+    280.4,
+    441.4
+   ],
+   "heading": 90,
+   "angle": 28,
+   "period": 2.4,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_Wing.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -142.7,
+    290.6,
+    457.0
+   ],
+   "heading": 0,
+   "angle": 12,
+   "period": 5.0,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_Kite.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -112.1,
+    226.6,
+    445.9
+   ],
+   "startAngle": 0,
+   "speedStart": 0.3,
+   "speedEnd": 0.3,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_Vane.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -45.2,
+    188.6,
+    427.8
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": 2.0,
+   "speedEnd": 2.0,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BalloonHouse_Propeller.dae"
+  }
+ ]
+}

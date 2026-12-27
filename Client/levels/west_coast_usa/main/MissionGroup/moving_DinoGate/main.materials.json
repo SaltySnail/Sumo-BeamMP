@@ -1,0 +1,1212 @@
+{
+ "dinogate_tarmac": {
+  "name": "dinogate_tarmac",
+  "mapTo": "dinogate_tarmac",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.62,
+     0.62,
+     0.64,
+     1
+    ],
+    "roughnessFactor": 0.85,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_tarmac.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_tarmac_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_concrete": {
+  "name": "dinogate_concrete",
+  "mapTo": "dinogate_concrete",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.92,
+     0.86,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_tarmac.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_tarmac_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_grey": {
+  "name": "dinogate_grey",
+  "mapTo": "dinogate_grey",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5,
+     0.49,
+     0.47,
+     1
+    ],
+    "roughnessFactor": 0.85,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_tarmac.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_tarmac_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_mud": {
+  "name": "dinogate_mud",
+  "mapTo": "dinogate_mud",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.9,
+     0.85,
+     1
+    ],
+    "roughnessFactor": 0.95,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_mud.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_mud_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_earth": {
+  "name": "dinogate_earth",
+  "mapTo": "dinogate_earth",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.42,
+     0.33,
+     0.25,
+     1
+    ],
+    "roughnessFactor": 0.95,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_mud.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_mud_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_wood": {
+  "name": "dinogate_wood",
+  "mapTo": "dinogate_wood",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.9,
+     0.85,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_planks.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_planks_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_darkwood": {
+  "name": "dinogate_darkwood",
+  "mapTo": "dinogate_darkwood",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.45,
+     0.36,
+     0.28,
+     1
+    ],
+    "roughnessFactor": 0.85,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_planks.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_planks_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_bark": {
+  "name": "dinogate_bark",
+  "mapTo": "dinogate_bark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.36,
+     0.26,
+     0.18,
+     1
+    ],
+    "roughnessFactor": 0.95,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_mud.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_mud_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_trim": {
+  "name": "dinogate_trim",
+  "mapTo": "dinogate_trim",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.68,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.22,
+     0.14,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_black": {
+  "name": "dinogate_black",
+  "mapTo": "dinogate_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.03,
+     0.03,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_steel": {
+  "name": "dinogate_steel",
+  "mapTo": "dinogate_steel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.24,
+     0.25,
+     0.27,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.7,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_chrome": {
+  "name": "dinogate_chrome",
+  "mapTo": "dinogate_chrome",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.86,
+     0.88,
+     1
+    ],
+    "roughnessFactor": 0.15,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_rex": {
+  "name": "dinogate_rex",
+  "mapTo": "dinogate_rex",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.62,
+     0.5,
+     0.36,
+     1
+    ],
+    "roughnessFactor": 0.7,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_skin.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_mud_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_rexdark": {
+  "name": "dinogate_rexdark",
+  "mapTo": "dinogate_rexdark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.34,
+     0.27,
+     0.19,
+     1
+    ],
+    "roughnessFactor": 0.7,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_skin.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_mud_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_belly": {
+  "name": "dinogate_belly",
+  "mapTo": "dinogate_belly",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.82,
+     0.74,
+     0.6,
+     1
+    ],
+    "roughnessFactor": 0.7,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_skin.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_mud_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_neckskin": {
+  "name": "dinogate_neckskin",
+  "mapTo": "dinogate_neckskin",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5,
+     0.56,
+     0.5,
+     1
+    ],
+    "roughnessFactor": 0.7,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_skin.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_mud_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_teeth": {
+  "name": "dinogate_teeth",
+  "mapTo": "dinogate_teeth",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.93,
+     0.89,
+     0.76,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_mouth": {
+  "name": "dinogate_mouth",
+  "mapTo": "dinogate_mouth",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.35,
+     0.05,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_eye": {
+  "name": "dinogate_eye",
+  "mapTo": "dinogate_eye",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.7,
+     0.1,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.62,
+     0.06
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_calm": {
+  "name": "dinogate_calm",
+  "mapTo": "dinogate_calm",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.04,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.1,
+    "metallicFactor": 0.3,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_leaf": {
+  "name": "dinogate_leaf",
+  "mapTo": "dinogate_leaf",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.16,
+     0.4,
+     0.1,
+     1
+    ],
+    "roughnessFactor": 0.75,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_mud.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_leaflight": {
+  "name": "dinogate_leaflight",
+  "mapTo": "dinogate_leaflight",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.36,
+     0.6,
+     0.14,
+     1
+    ],
+    "roughnessFactor": 0.75,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_mud.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_jungle": {
+  "name": "dinogate_jungle",
+  "mapTo": "dinogate_jungle",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.07,
+     0.2,
+     0.07,
+     1
+    ],
+    "roughnessFactor": 0.95,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_mud.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_mud_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_rock": {
+  "name": "dinogate_rock",
+  "mapTo": "dinogate_rock",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5,
+     0.5,
+     0.52,
+     1
+    ],
+    "roughnessFactor": 0.95,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_mud.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_tarmac_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_water": {
+  "name": "dinogate_water",
+  "mapTo": "dinogate_water",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1,
+     0.24,
+     0.26,
+     1
+    ],
+    "roughnessFactor": 0.05,
+    "metallicFactor": 0.4,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_dinogate_mud_nm.png",
+    "emissiveFactor": [
+     0.0,
+     0.04,
+     0.05
+    ],
+    "animFlags": 1,
+    "scrollDir": [
+     0.6,
+     0.3
+    ],
+    "scrollSpeed": 0.03
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_puddle": {
+  "name": "dinogate_puddle",
+  "mapTo": "dinogate_puddle",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.12,
+     0.13,
+     0.12,
+     1
+    ],
+    "roughnessFactor": 0.05,
+    "metallicFactor": 0.5,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_dinogate_mud_nm.png",
+    "animFlags": 1,
+    "scrollDir": [
+     0.3,
+     0.6
+    ],
+    "scrollSpeed": 0.02
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_flame": {
+  "name": "dinogate_flame",
+  "mapTo": "dinogate_flame",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.45,
+     0.08,
+     1
+    ],
+    "roughnessFactor": 1.0,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.42,
+     0.05
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_core": {
+  "name": "dinogate_core",
+  "mapTo": "dinogate_core",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.85,
+     0.45,
+     1
+    ],
+    "roughnessFactor": 1.0,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.8,
+     0.35
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_lamp": {
+  "name": "dinogate_lamp",
+  "mapTo": "dinogate_lamp",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.82,
+     0.2,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.75,
+     0.12
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_redlamp": {
+  "name": "dinogate_redlamp",
+  "mapTo": "dinogate_redlamp",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.1,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.08,
+     0.03
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_window": {
+  "name": "dinogate_window",
+  "mapTo": "dinogate_window",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.75,
+     0.42,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.85,
+     0.55,
+     0.25
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_beam": {
+  "name": "dinogate_beam",
+  "mapTo": "dinogate_beam",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.9,
+     0.95,
+     1.0,
+     0.09
+    ],
+    "roughnessFactor": 1.0,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.38,
+     0.42
+    ],
+    "opacityFactor": 0.09
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "dinogate_letter": {
+  "name": "dinogate_letter",
+  "mapTo": "dinogate_letter",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.88,
+     0.6,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.95,
+     0.7,
+     0.35
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_cream": {
+  "name": "dinogate_cream",
+  "mapTo": "dinogate_cream",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.86,
+     0.8,
+     0.64,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_stripe": {
+  "name": "dinogate_stripe",
+  "mapTo": "dinogate_stripe",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.78,
+     0.07,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_orange": {
+  "name": "dinogate_orange",
+  "mapTo": "dinogate_orange",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.42,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_glass": {
+  "name": "dinogate_glass",
+  "mapTo": "dinogate_glass",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.07,
+     0.08,
+     1
+    ],
+    "roughnessFactor": 0.05,
+    "metallicFactor": 0.5,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_white": {
+  "name": "dinogate_white",
+  "mapTo": "dinogate_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.88,
+     0.88,
+     0.84,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_red": {
+  "name": "dinogate_red",
+  "mapTo": "dinogate_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.07,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_rope": {
+  "name": "dinogate_rope",
+  "mapTo": "dinogate_rope",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6,
+     0.5,
+     0.32,
+     1
+    ],
+    "roughnessFactor": 0.9,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_leather": {
+  "name": "dinogate_leather",
+  "mapTo": "dinogate_leather",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.32,
+     0.18,
+     0.09,
+     1
+    ],
+    "roughnessFactor": 0.7,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_olive": {
+  "name": "dinogate_olive",
+  "mapTo": "dinogate_olive",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.17,
+     0.24,
+     0.14,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.3,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_blur": {
+  "name": "dinogate_blur",
+  "mapTo": "dinogate_blur",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3,
+     0.32,
+     0.3,
+     0.25
+    ],
+    "roughnessFactor": 1.0,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "opacityFactor": 0.25
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "dinogate_goatfur": {
+  "name": "dinogate_goatfur",
+  "mapTo": "dinogate_goatfur",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.82,
+     0.74,
+     1
+    ],
+    "roughnessFactor": 0.95,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_mud.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_brass": {
+  "name": "dinogate_brass",
+  "mapTo": "dinogate_brass",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.62,
+     0.22,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "dinogate_ptero": {
+  "name": "dinogate_ptero",
+  "mapTo": "dinogate_ptero",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3,
+     0.22,
+     0.2,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_skin.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

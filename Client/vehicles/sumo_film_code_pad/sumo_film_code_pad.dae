@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-27T20:23:46</created>
+    <modified>2026-12-27T20:23:46</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="sumo_coderain_dark-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sumo_coderain_amber-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sumo_coderain_trim-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sumo_coderain_plates-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="sumo_coderain_dark-material" name="sumo_coderain_dark">
+      <instance_effect url="#sumo_coderain_dark-effect"/>
+    </material>
+    <material id="sumo_coderain_amber-material" name="sumo_coderain_amber">
+      <instance_effect url="#sumo_coderain_amber-effect"/>
+    </material>
+    <material id="sumo_coderain_trim-material" name="sumo_coderain_trim">
+      <instance_effect url="#sumo_coderain_trim-effect"/>
+    </material>
+    <material id="sumo_coderain_plates-material" name="sumo_coderain_plates">
+      <instance_effect url="#sumo_coderain_plates-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="sumo_film_code_pad_mesh-mesh" name="sumo_film_code_pad_mesh">
+      <mesh>
+        <source id="sumo_film_code_pad_mesh-mesh-positions">
+          <float_array id="sumo_film_code_pad_mesh-mesh-positions-array" count="216">-2.762 -2.5 -0.562 2.238 -2.5 -0.562 2.238 2.5 -0.562 -2.762 2.5 -0.562 -2.64 -2.5 -0.3 2.36 -2.5 -0.3 2.36 2.5 -0.3 -2.64 2.5 -0.3 -2.885 -2.5 -0.825 2.115 -2.5 -0.825 2.115 2.5 -0.825 -2.885 2.5 -0.825 -3.007 -2.5 -1.087 1.993 -2.5 -1.087 1.993 2.5 -1.087 -3.007 2.5 -1.087 -3.13 -2.5 -1.35 1.87 -2.5 -1.35 1.87 2.5 -1.35 -3.13 2.5 -1.35 -3.252 -2.5 -1.613 1.748 -2.5 -1.613 1.748 2.5 -1.613 -3.252 2.5 -1.613 -3.374 -2.5 -1.875 1.626 -2.5 -1.875 1.626 2.5 -1.875 -3.374 2.5 -1.875 -3.497 -2.5 -2.138 1.503 -2.5 -2.138 1.503 2.5 -2.138 -3.497 2.5 -2.138 -3.619 -2.5 -2.4 1.381 -2.5 -2.4 1.381 2.5 -2.4 -3.619 2.5 -2.4 -2.584 -2.5 -0.18 2.416 -2.5 -0.18 2.416 2.5 -0.18 -2.584 2.5 -0.18 -2.5 -2.5 0 2.5 -2.5 0 2.5 2.5 0 -2.5 2.5 0 -2.2 -2.2 0 2.2 -2.2 0 2.2 2.2 0 -2.2 2.2 0 0.572 0 -0.06 -1.028 -1.7 -0.06 0.072 -1.7 -0.06 1.672 0 -0.06 0.6 0 0.01 -1 -1.7 0.01 0.1 -1.7 0.01 1.7 0 0.01 0.072 1.7 -0.06 -1.028 1.7 -0.06 0.1 1.7 0.01 -1 1.7 0.01 -1.128 0 -0.06 -2.728 -1.7 -0.06 -1.628 -1.7 -0.06 -0.028 0 -0.06 -1.1 0 0.01 -2.7 -1.7 0.01 -1.6 -1.7 0.01 0 0 0.01 -1.628 1.7 -0.06 -2.728 1.7 -0.06 -1.6 1.7 0.01 -2.7 1.7 0.01</float_array>
+          <technique_common>
+            <accessor source="#sumo_film_code_pad_mesh-mesh-positions-array" count="72" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="sumo_film_code_pad_mesh-mesh-normals">
+          <float_array id="sumo_film_code_pad_mesh-mesh-normals-array" count="30">0 -1 0 0.91 0 -0.42 0 1 0 -0.91 0 0.42 0 0 -1 0 0 1 -0.7 0.66 0.28 0.7 -0.66 -0.28 0.7 0.66 -0.28 -0.7 -0.66 0.28</float_array>
+          <technique_common>
+            <accessor source="#sumo_film_code_pad_mesh-mesh-normals-array" count="10" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="sumo_film_code_pad_mesh-mesh-map-0">
+          <float_array id="sumo_film_code_pad_mesh-mesh-map-0-array" count="132">1.25 -0.281 -1.25 -0.15 -1.25 -0.281 1.25 -0.15 1.25 1.25 -1.25 -1.25 -1.25 1.25 1.25 -1.25 1.25 -0.412 -1.25 -0.412 1.25 -0.544 -1.25 -0.544 1.25 -0.675 -1.25 -0.675 1.25 -0.806 -1.25 -0.806 1.25 -0.938 -1.25 -0.938 1.25 -1.069 -1.25 -1.069 1.25 -1.2 -1.25 -1.2 0.625 0.625 -0.625 -0.625 -0.625 0.625 0.625 -0.075 -0.625 -0.045 -0.625 -0.075 0.625 -0.045 -0.625 0 0.625 0 0.625 -0.625 -0.55 -0.55 0.55 -0.55 0.55 0.55 -0.55 0.55 0.025 -0.425 0.15 0 0.425 0 0 -0.015 -0.425 0.002 0 0.002 0.025 -0.015 -0.25 0.002 -0.25 -0.015 -0.425 -0.015 0.425 -0.015 0.15 0.002 0.425 0.002 0.025 0.425 0.025 0.002 0.15 -0.015 -0.4 -0.425 -0.275 0 0 0 -0.4 -0.015 -0.675 0.002 -0.675 -0.015 -0.275 0.002 -0.4 0.425 -0.4 0.002 -0.275 -0.015 -0.25 -0.425 -0.25 0.425 -0.675 -0.425 -0.675 0.425</float_array>
+          <technique_common>
+            <accessor source="#sumo_film_code_pad_mesh-mesh-map-0-array" count="66" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="sumo_film_code_pad_mesh-mesh-vertices">
+          <input semantic="POSITION" source="#sumo_film_code_pad_mesh-mesh-positions"/>
+        </vertices>
+        <triangles material="sumo_coderain_dark-material" count="58">
+          <input semantic="VERTEX" source="#sumo_film_code_pad_mesh-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#sumo_film_code_pad_mesh-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#sumo_film_code_pad_mesh-mesh-map-0" offset="2" set="0"/>
+          <p>1 0 0 4 0 1 0 0 2 2 1 0 5 1 1 1 1 2 2 2 0 7 2 1 6 2 3 0 3 2 7 3 3 3 3 0 2 4 4 0 4 5 3 4 6 5 5 7 7 5 6 4 5 5 13 0 10 8 0 9 12 0 11 14 1 10 9 1 9 13 1 11 14 2 10 11 2 9 10 2 8 12 3 11 11 3 8 15 3 10 14 4 4 12 4 5 15 4 6 9 5 7 11 5 6 8 5 5 21 0 14 16 0 13 20 0 15 22 1 14 17 1 13 21 1 15 22 2 14 19 2 13 18 2 12 20 3 15 19 3 12 23 3 14 22 4 4 20 4 5 23 4 6 17 5 7 19 5 6 16 5 5 29 0 18 24 0 17 28 0 19 30 1 18 25 1 17 29 1 19 30 2 18 27 2 17 26 2 16 28 3 19 27 3 16 31 3 18 30 4 4 28 4 5 31 4 6 25 5 7 27 5 6 24 5 5 6 4 22 4 4 23 7 4 24 5 0 25 36 0 26 4 0 27 6 1 25 37 1 26 5 1 27 6 2 25 39 2 26 38 2 28 4 3 27 39 3 28 7 3 25 1 0 0 5 0 3 4 0 1 2 1 0 6 1 3 5 1 1 2 2 0 3 2 2 7 2 1 0 3 2 4 3 1 7 3 3 2 4 4 1 4 7 0 4 5 5 5 7 6 5 4 7 5 6 13 0 10 9 0 8 8 0 9 14 1 10 10 1 8 9 1 9 14 2 10 15 2 11 11 2 9 12 3 11 8 3 9 11 3 8 14 4 4 13 4 7 12 4 5 9 5 7 10 5 4 11 5 6 21 0 14 17 0 12 16 0 13 22 1 14 18 1 12 17 1 13 22 2 14 23 2 15 19 2 13 20 3 15 16 3 13 19 3 12 22 4 4 21 4 7 20 4 5 17 5 7 18 5 4 19 5 6 29 0 18 25 0 16 24 0 17 30 1 18 26 1 16 25 1 17 30 2 18 31 2 19 27 2 17 28 3 19 24 3 17 27 3 16 30 4 4 29 4 7 28 4 5 25 5 7 26 5 4 27 5 6 6 4 22 5 4 31 4 4 23 5 0 25 37 0 28 36 0 26 6 1 25 38 1 28 37 1 26 6 2 25 7 2 27 39 2 26 4 3 27 36 3 26 39 3 28</p>
+        </triangles>
+        <triangles material="sumo_coderain_amber-material" count="96">
+          <input semantic="VERTEX" source="#sumo_film_code_pad_mesh-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#sumo_film_code_pad_mesh-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#sumo_film_code_pad_mesh-mesh-map-0" offset="2" set="0"/>
+          <p>9 0 8 0 0 2 8 0 9 10 1 8 1 1 2 9 1 9 10 2 8 3 2 2 2 2 0 8 3 9 3 3 0 11 3 8 10 4 4 8 4 5 11 4 6 1 5 7 3 5 6 0 5 5 17 0 12 12 0 11 16 0 13 18 1 12 13 1 11 17 1 13 18 2 12 15 2 11 14 2 10 16 3 13 15 3 10 19 3 12 18 4 4 16 4 5 19 4 6 13 5 7 15 5 6 12 5 5 25 0 16 20 0 15 24 0 17 26 1 16 21 1 15 25 1 17 26 2 16 23 2 15 22 2 14 24 3 17 23 3 14 27 3 16 26 4 4 24 4 5 27 4 6 21 5 7 23 5 6 20 5 5 33 0 20 28 0 19 32 0 21 34 1 20 29 1 19 33 1 21 34 2 20 31 2 19 30 2 18 32 3 21 31 3 18 35 3 20 34 4 4 32 4 5 35 4 6 29 5 7 31 5 6 28 5 5 50 4 36 48 4 37 51 4 38 48 6 39 53 6 40 52 6 41 50 0 42 53 0 43 49 0 44 51 7 39 54 7 40 50 7 45 51 2 46 52 2 47 55 2 48 52 5 37 54 5 36 55 5 38 48 4 37 56 4 49 51 4 38 51 8 39 58 8 48 55 8 41 56 2 42 59 2 43 58 2 50 48 9 39 59 9 48 57 9 46 51 0 46 52 0 47 48 0 51 58 5 49 52 5 37 55 5 38 62 4 52 60 4 53 63 4 54 60 6 39 65 6 40 64 6 41 62 0 55 65 0 56 61 0 57 63 7 39 66 7 40 62 7 45 63 2 39 64 2 58 67 2 41 64 5 53 66 5 52 67 5 54 60 4 53 68 4 59 63 4 54 63 8 39 70 8 48 67 8 41 68 2 55 71 2 56 70 2 60 60 9 39 71 9 48 69 9 46 63 0 39 64 0 58 60 0 61 70 5 59 64 5 53 67 5 54 9 0 8 1 0 0 0 0 2 10 1 8 2 1 0 1 1 2 10 2 8 11 2 9 3 2 2 8 3 9 0 3 2 3 3 0 10 4 4 9 4 7 8 4 5 1 5 7 2 5 4 3 5 6 17 0 12 13 0 10 12 0 11 18 1 12 14 1 10 13 1 11 18 2 12 19 2 13 15 2 11 16 3 13 12 3 11 15 3 10 18 4 4 17 4 7 16 4 5 13 5 7 14 5 4 15 5 6 25 0 16 21 0 14 20 0 15 26 1 16 22 1 14 21 1 15 26 2 16 27 2 17 23 2 15 24 3 17 20 3 15 23 3 14 26 4 4 25 4 7 24 4 5 21 5 7 22 5 4 23 5 6 33 0 20 29 0 18 28 0 19 34 1 20 30 1 18 29 1 19 34 2 20 35 2 21 31 2 19 32 3 21 28 3 19 31 3 18 34 4 4 33 4 7 32 4 5 29 5 7 30 5 4 31 5 6 50 4 36 49 4 62 48 4 37 48 6 39 49 6 45 53 6 40 50 0 42 54 0 50 53 0 43 51 7 39 55 7 41 54 7 40 51 2 46 48 2 51 52 2 47 52 5 37 53 5 62 54 5 36 48 4 37 57 4 63 56 4 49 51 8 39 56 8 46 58 8 48 56 2 42 57 2 44 59 2 43 48 9 39 52 9 41 59 9 48 51 0 46 55 0 48 52 0 47 58 5 49 59 5 63 52 5 37 62 4 52 61 4 64 60 4 53 60 6 39 61 6 45 65 6 40 62 0 55 66 0 60 65 0 56 63 7 39 67 7 41 66 7 40 63 2 39 60 2 61 64 2 58 64 5 53 65 5 64 66 5 52 60 4 53 69 4 65 68 4 59 63 8 39 68 8 46 70 8 48 68 2 55 69 2 57 71 2 56 60 9 39 64 9 41 71 9 48 63 0 39 67 0 41 64 0 58 70 5 59 71 5 65 64 5 53</p>
+        </triangles>
+        <triangles material="sumo_coderain_trim-material" count="16">
+          <input semantic="VERTEX" source="#sumo_film_code_pad_mesh-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#sumo_film_code_pad_mesh-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#sumo_film_code_pad_mesh-mesh-map-0" offset="2" set="0"/>
+          <p>37 0 28 40 0 29 36 0 26 38 1 28 41 1 29 37 1 26 38 2 28 43 2 29 42 2 30 36 3 26 43 3 30 39 3 28 41 5 31 44 5 32 40 5 23 42 5 22 45 5 33 41 5 31 43 5 24 46 5 34 42 5 22 40 5 23 47 5 35 43 5 24 37 0 28 41 0 30 40 0 29 38 1 28 42 1 30 41 1 29 38 2 28 39 2 26 43 2 29 36 3 26 40 3 29 43 3 30 41 5 31 45 5 33 44 5 32 42 5 22 46 5 34 45 5 33 43 5 24 47 5 35 46 5 34 40 5 23 44 5 32 47 5 35</p>
+        </triangles>
+        <triangles material="sumo_coderain_plates-material" count="2">
+          <input semantic="VERTEX" source="#sumo_film_code_pad_mesh-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#sumo_film_code_pad_mesh-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#sumo_film_code_pad_mesh-mesh-map-0" offset="2" set="0"/>
+          <p>45 5 33 47 5 35 44 5 32 45 5 33 46 5 34 47 5 35</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="sumo_film_code_pad_mesh" name="sumo_film_code_pad_mesh" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <instance_geometry url="#sumo_film_code_pad_mesh-mesh" name="sumo_film_code_pad_mesh">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="sumo_coderain_dark-material" target="#sumo_coderain_dark-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+              <instance_material symbol="sumo_coderain_amber-material" target="#sumo_coderain_amber-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+              <instance_material symbol="sumo_coderain_trim-material" target="#sumo_coderain_trim-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+              <instance_material symbol="sumo_coderain_plates-material" target="#sumo_coderain_plates-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

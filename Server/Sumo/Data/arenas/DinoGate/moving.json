@@ -1,0 +1,378 @@
+{
+ "parts": [
+  {
+   "type": "slide",
+   "model": "sumo_film_dino_leaf",
+   "travel": 4.5,
+   "wait": 3.0,
+   "move": 4.0,
+   "phase": 0,
+   "reach": 8.0,
+   "position": [
+    -104.2,
+    230.6,
+    435.4
+   ],
+   "heading": 0
+  },
+  {
+   "type": "slide",
+   "model": "sumo_film_dino_leaf",
+   "travel": 4.5,
+   "wait": 3.0,
+   "move": 4.0,
+   "phase": 0,
+   "reach": 8.0,
+   "position": [
+    -109.2,
+    230.6,
+    435.4
+   ],
+   "heading": 180
+  },
+  {
+   "type": "snap",
+   "model": "sumo_film_dino_rex",
+   "position": [
+    -84.7,
+    232.1,
+    443.5
+   ],
+   "heading": 0,
+   "from": -55,
+   "to": 0,
+   "windup": 5,
+   "wait": 3.2,
+   "warn": 1.6,
+   "out": 2.2,
+   "hold": 0.9,
+   "back": 2.4,
+   "phase": 0,
+   "warnSound": "roar",
+   "hitSound": "bite",
+   "reach": 16,
+   "crush": {
+    "from": [
+     -86.7,
+     218.0,
+     434.5
+    ],
+    "to": [
+     -82.7,
+     223.6,
+     437.0
+    ]
+   }
+  },
+  {
+   "type": "lift",
+   "model": "sumo_film_dino_lift",
+   "position": [
+    -140.66,
+    280.64,
+    435.0
+   ],
+   "travel": 7.0,
+   "wait": 4.0,
+   "move": 7.5,
+   "phase": 0,
+   "reach": 7,
+   "joint": 0.03,
+   "deck": true
+  },
+  {
+   "type": "swing",
+   "model": "sumo_film_dino_jeep",
+   "position": [
+    -136.7,
+    230.6,
+    449.0
+   ],
+   "heading": 90,
+   "angle": 36,
+   "period": 5.6,
+   "phase": 0,
+   "reach": 16
+  },
+  {
+   "type": "snap",
+   "position": [
+    -99.1,
+    227.75,
+    446.6
+   ],
+   "heading": 0,
+   "from": 0,
+   "to": 80,
+   "windup": 6,
+   "phase": 0,
+   "warnSound": "alarm",
+   "hitSound": "whoosh",
+   "wait": 8.4,
+   "warn": 1.6,
+   "out": 0.6,
+   "back": 0.6,
+   "hold": 2.8,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Siren.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -118.2,
+    230.6,
+    458.3
+   ],
+   "heading": 0,
+   "angle": 9,
+   "period": 0.93,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Flames.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -113.6,
+    233.6,
+    444.6
+   ],
+   "startAngle": 0,
+   "speedStart": -1.5,
+   "speedEnd": -1.5,
+   "speedUpTime": 10,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Beacon.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -121.2,
+    229.0,
+    457.2
+   ],
+   "heading": 90,
+   "angle": 34,
+   "period": 8.0,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Searchlight.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -95.2,
+    230.6,
+    458.3
+   ],
+   "heading": 180,
+   "angle": 9,
+   "period": 1.27,
+   "phase": 0.6,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Flames.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -99.8,
+    227.6,
+    444.6
+   ],
+   "startAngle": 0,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 10,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Beacon.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -92.2,
+    232.2,
+    457.2
+   ],
+   "heading": 90,
+   "angle": 34,
+   "period": 10.0,
+   "phase": 4.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Searchlight.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    236.6,
+    462.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.22,
+   "speedEnd": 0.22,
+   "speedUpTime": 10,
+   "offset": [
+    34.0,
+    0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Ptero.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    236.6,
+    467.0
+   ],
+   "startAngle": 120,
+   "speedStart": -0.17,
+   "speedEnd": -0.17,
+   "speedUpTime": 10,
+   "offset": [
+    -42.0,
+    0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Ptero.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    236.6,
+    470.0
+   ],
+   "startAngle": 240,
+   "speedStart": 0.26,
+   "speedEnd": 0.26,
+   "speedUpTime": 10,
+   "offset": [
+    28.0,
+    0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Ptero.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    236.6,
+    469.0
+   ],
+   "startAngle": 60,
+   "speedStart": 0.11,
+   "speedEnd": 0.11,
+   "speedUpTime": 10,
+   "offset": [
+    52,
+    0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Heli.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -84.7,
+    242.3,
+    443.8
+   ],
+   "heading": 0,
+   "angle": 7,
+   "period": 4.6,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_RexTail.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -75.7,
+    234.6,
+    431.5
+   ],
+   "travel": 3.0,
+   "wait": 3.0,
+   "move": 4.0,
+   "phase": 1.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Goat.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -136.7,
+    288.6,
+    457.4
+   ],
+   "heading": 0,
+   "angle": 9,
+   "period": 6.5,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_NeckHead.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -136.7,
+    307.9,
+    433.4
+   ],
+   "heading": 0,
+   "angle": 6,
+   "period": 7.5,
+   "phase": 1.5,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_NeckTail.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -150.7,
+    190.6,
+    433.0
+   ],
+   "heading": 30,
+   "angle": 3,
+   "period": 5.2,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Palm.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -60.7,
+    186.6,
+    433.0
+   ],
+   "heading": 120,
+   "angle": 3,
+   "period": 6.1,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Palm.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -62.7,
+    274.6,
+    433.0
+   ],
+   "heading": 210,
+   "angle": 3,
+   "period": 5.7,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/DinoGate_Palm.dae"
+  }
+ ]
+}

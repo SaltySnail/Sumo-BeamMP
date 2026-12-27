@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-27T20:33:08</created>
+    <modified>2026-12-27T20:33:08</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="balloonhouse_wood-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="balloonhouse_red-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="balloonhouse_yellow-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="balloonhouse_wood-material" name="balloonhouse_wood">
+      <instance_effect url="#balloonhouse_wood-effect"/>
+    </material>
+    <material id="balloonhouse_red-material" name="balloonhouse_red">
+      <instance_effect url="#balloonhouse_red-effect"/>
+    </material>
+    <material id="balloonhouse_yellow-material" name="balloonhouse_yellow">
+      <instance_effect url="#balloonhouse_yellow-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="Colmesh-1-mesh" name="Colmesh-1">
+      <mesh>
+        <source id="Colmesh-1-mesh-positions">
+          <float_array id="Colmesh-1-mesh-positions-array" count="24">-8.65 -17.95 0.005 -7.75 -17.95 0.005 -7.75 -17.25 0.005 -8.65 -17.25 0.005 -8.65 -17.95 1.755 -7.75 -17.95 1.755 -7.75 -17.25 1.755 -8.65 -17.25 1.755</float_array>
+          <technique_common>
+            <accessor source="#Colmesh-1-mesh-positions-array" count="8" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="Colmesh-1-mesh-normals">
+          <float_array id="Colmesh-1-mesh-normals-array" count="18">0 -1 0 1 0 0 0 1 0 -1 0 0 0 0 -1 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#Colmesh-1-mesh-normals-array" count="6" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="Colmesh-1-mesh-map-0">
+          <float_array id="Colmesh-1-mesh-map-0-array" count="24">-3.875 0.003 -4.325 0.877 -4.325 0.003 -8.625 0.003 -8.975 0.877 -8.975 0.003 -3.875 0.877 -8.625 0.877 -3.875 -8.625 -4.325 -8.975 -4.325 -8.625 -3.875 -8.975</float_array>
+          <technique_common>
+            <accessor source="#Colmesh-1-mesh-map-0-array" count="12" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="Colmesh-1-mesh-vertices">
+          <input semantic="POSITION" source="#Colmesh-1-mesh-positions"/>
+        </vertices>
+        <triangles material="balloonhouse_wood-material" count="12">
+          <input semantic="VERTEX" source="#Colmesh-1-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#Colmesh-1-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#Colmesh-1-mesh-map-0" offset="2" set="0"/>
+          <p>1 0 0 4 0 1 0 0 2 2 1 3 5 1 4 1 1 5 3 2 2 6 2 6 2 2 0 0 3 5 7 3 7 3 3 3 2 4 8 0 4 9 3 4 10 5 5 11 7 5 10 4 5 9 1 0 0 5 0 6 4 0 1 2 1 3 6 1 7 5 1 4 3 2 2 7 2 1 6 2 6 0 3 5 4 3 4 7 3 7 2 4 8 1 4 11 0 4 9 5 5 11 6 5 8 7 5 10</p>
+        </triangles>
+      </mesh>
+    </geometry>
+    <geometry id="BalloonHouse_Mailbox-mesh" name="BalloonHouse_Mailbox">
+      <mesh>
+        <source id="BalloonHouse_Mailbox-mesh-positions">
+          <float_array id="BalloonHouse_Mailbox-mesh-positions-array" count="150">-8.286 -17.726 0 -8.114 -17.726 0 -8.074 -17.686 0 -8.074 -17.514 0 -8.114 -17.474 0 -8.286 -17.474 0 -8.326 -17.514 0 -8.326 -17.686 0 -8.31 -17.75 0.04 -8.09 -17.75 0.04 -8.05 -17.71 0.04 -8.05 -17.49 0.04 -8.09 -17.45 0.04 -8.31 -17.45 0.04 -8.35 -17.49 0.04 -8.35 -17.71 0.04 -8.31 -17.75 1.16 -8.09 -17.75 1.16 -8.05 -17.71 1.16 -8.05 -17.49 1.16 -8.09 -17.45 1.16 -8.31 -17.45 1.16 -8.35 -17.49 1.16 -8.35 -17.71 1.16 -8.286 -17.726 1.2 -8.114 -17.726 1.2 -8.074 -17.686 1.2 -8.074 -17.514 1.2 -8.114 -17.474 1.2 -8.286 -17.474 1.2 -8.326 -17.514 1.2 -8.326 -17.686 1.2 -7.75 -17.95 1.2 -7.75 -17.25 1.2 -7.75 -17.25 1.55 -7.75 -17.6 1.75 -7.75 -17.95 1.55 -8.65 -17.95 1.2 -8.65 -17.25 1.2 -8.65 -17.25 1.55 -8.65 -17.6 1.75 -8.65 -17.95 1.55 -7.925 -17.45 1.45 -7.875 -17.45 1.45 -7.875 -17.15 1.45 -7.925 -17.15 1.45 -7.925 -17.45 1.85 -7.875 -17.45 1.85 -7.875 -17.15 1.85 -7.925 -17.15 1.85</float_array>
+          <technique_common>
+            <accessor source="#BalloonHouse_Mailbox-mesh-positions-array" count="50" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="BalloonHouse_Mailbox-mesh-normals">
+          <float_array id="BalloonHouse_Mailbox-mesh-normals-array" count="132">0.25 -0.76 -0.6 -0.22 -0.88 -0.42 -0.25 -0.76 -0.6 0.88 -0.22 -0.42 0.22 -0.88 -0.42 0.76 0.25 -0.6 0.76 -0.25 -0.6 0.25 0.76 -0.6 0.88 0.22 -0.42 -0.25 0.76 -0.6 0.22 0.88 -0.42 -0.76 0.25 -0.6 -0.22 0.88 -0.42 -0.76 -0.25 -0.6 -0.88 0.22 -0.42 -0.88 -0.22 -0.42 -0.22 -0.88 0.42 0.71 -0.71 0 0.88 -0.22 0.42 0.71 0.71 0 0.22 0.88 0.42 -0.71 0.71 0 -0.88 0.22 0.42 -0.71 -0.71 0 0.22 -0.88 0.42 -0.25 -0.76 0.6 0.25 -0.76 0.6 0.88 0.22 0.42 0.76 -0.25 0.6 0.25 0.76 0.6 0.76 0.25 0.6 -0.22 0.88 0.42 -0.25 0.76 0.6 -0.88 -0.22 0.42 -0.76 0.25 0.6 -0.76 -0.25 0.6 0 0 -1 0 0 1 0 1 0 0 0.5 0.87 0 -0.5 0.87 0 -1 0 1 0 0 -1 0 0</float_array>
+          <technique_common>
+            <accessor source="#BalloonHouse_Mailbox-mesh-normals-array" count="44" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="BalloonHouse_Mailbox-mesh-map-0">
+          <float_array id="BalloonHouse_Mailbox-mesh-map-0-array" count="126">-4.057 0 -4.155 0.02 -4.143 0 -4.057 -8.863 -4.025 -8.855 -4.045 -8.875 -8.757 0 -8.855 0.02 -8.843 0 -4.057 -8.737 -4.025 -8.745 -4.037 -8.757 -4.045 0.02 -4.163 -8.757 -4.155 -8.725 -4.143 -8.737 -8.745 0.02 -4.143 -8.863 -4.175 -8.855 -4.163 -8.843 -4.155 0.58 -4.025 0.02 -4.045 0.58 -8.855 0.58 -4.025 0.58 -4.175 0.02 -8.745 0.58 -4.175 0.58 -4.143 0.6 -8.843 0.6 -4.057 0.6 -4.175 -8.745 -8.757 0.6 -4.325 -8.625 -3.875 -8.975 -4.325 -8.975 -4.325 0.775 -3.875 0.6 -4.325 0.6 -4.325 -8.8 -3.875 -8.625 -3.875 -8.8 -3.875 0.775 -8.625 0.6 -8.625 0.775 -8.8 0.875 -8.975 0.6 -3.938 0.725 -3.962 0.925 -3.962 0.725 -8.575 0.725 -8.725 0.925 -8.725 0.725 -3.938 0.925 -8.575 0.925 -3.938 -8.575 -3.962 -8.725 -3.962 -8.575 -3.938 -8.725 -4.037 -8.843 -4.045 -8.725 -4.155 -8.875 -8.975 0.775</float_array>
+          <technique_common>
+            <accessor source="#BalloonHouse_Mailbox-mesh-map-0-array" count="63" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="BalloonHouse_Mailbox-mesh-vertices">
+          <input semantic="POSITION" source="#BalloonHouse_Mailbox-mesh-positions"/>
+        </vertices>
+        <triangles material="balloonhouse_wood-material" count="60">
+          <input semantic="VERTEX" source="#BalloonHouse_Mailbox-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#BalloonHouse_Mailbox-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#BalloonHouse_Mailbox-mesh-map-0" offset="2" set="0"/>
+          <p>1 0 0 8 1 1 0 2 2 1 0 3 10 3 4 9 4 5 3 5 6 10 3 7 2 6 8 4 7 9 11 8 10 3 5 11 5 9 2 12 10 12 4 7 0 6 11 13 13 12 14 5 9 15 7 13 8 14 14 16 6 11 6 0 2 17 15 15 18 7 13 19 9 4 12 16 16 20 8 1 1 10 17 21 17 17 22 9 17 12 11 8 16 18 18 23 10 3 7 12 19 12 19 19 24 11 19 21 13 12 1 20 20 22 12 10 12 14 21 25 21 21 20 13 21 1 15 15 7 22 22 26 14 14 16 8 23 1 23 23 27 15 23 25 17 24 22 24 25 28 16 16 20 18 18 4 25 26 3 17 24 5 19 27 26 26 28 29 18 18 23 19 27 10 28 29 9 27 30 11 21 31 20 28 29 30 20 20 22 22 22 31 29 32 15 21 31 14 23 33 23 30 34 32 22 22 26 23 33 18 24 25 17 31 35 19 1 36 3 0 36 17 4 36 9 25 37 3 27 37 11 29 37 15 1 0 0 9 4 12 8 1 1 1 0 3 2 6 59 10 3 4 3 5 6 11 8 16 10 3 7 4 7 9 12 10 60 11 8 10 5 9 2 13 12 1 12 10 12 6 11 13 14 14 31 13 12 14 7 13 8 15 15 7 14 14 16 0 2 17 8 1 61 15 15 18 9 4 12 17 24 22 16 16 20 10 17 21 18 17 24 17 17 22 11 8 16 19 27 26 18 18 23 12 19 12 20 19 22 19 19 24 13 12 1 21 31 20 20 20 22 14 21 25 22 21 27 21 21 20 15 15 7 23 33 23 22 22 26 8 23 1 16 23 20 23 23 27 17 24 22 25 26 30 24 25 28 18 18 4 26 28 59 25 26 3 19 27 26 27 30 32 26 28 29 19 27 10 20 20 60 28 29 9 21 31 20 29 32 28 28 29 30 22 22 31 30 34 13 29 32 15 23 33 23 31 35 29 30 34 32 23 33 18 16 16 61 24 25 17 0 36 17 7 36 19 6 36 13 6 36 13 5 36 15 0 36 17 5 36 15 4 36 9 0 36 17 4 36 9 3 36 11 2 36 59 2 36 59 1 36 3 4 36 9 31 37 19 24 37 17 25 37 3 25 37 3 26 37 59 27 37 11 27 37 11 28 37 9 29 37 15 29 37 15 30 37 13 31 37 19 31 37 19 25 37 3 29 37 15</p>
+        </triangles>
+        <triangles material="balloonhouse_red-material" count="16">
+          <input semantic="VERTEX" source="#BalloonHouse_Mailbox-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#BalloonHouse_Mailbox-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#BalloonHouse_Mailbox-mesh-map-0" offset="2" set="0"/>
+          <p>38 36 33 32 36 34 37 36 35 39 38 36 33 38 37 38 38 38 40 39 39 34 39 40 39 39 33 41 40 35 35 40 41 40 40 39 37 41 38 36 41 42 41 41 36 33 42 43 34 42 44 35 42 45 40 43 45 38 43 43 37 43 46 38 36 33 33 36 40 32 36 34 39 38 36 34 38 42 33 38 37 40 39 39 35 39 41 34 39 40 41 40 35 36 40 34 35 40 41 37 41 38 32 41 37 36 41 42 36 42 62 32 42 46 35 42 45 32 42 46 33 42 43 35 42 45 37 43 46 41 43 62 40 43 45 40 43 45 39 43 44 38 43 43</p>
+        </triangles>
+        <triangles material="balloonhouse_yellow-material" count="12">
+          <input semantic="VERTEX" source="#BalloonHouse_Mailbox-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#BalloonHouse_Mailbox-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#BalloonHouse_Mailbox-mesh-map-0" offset="2" set="0"/>
+          <p>43 41 47 46 41 48 42 41 49 44 42 50 47 42 51 43 42 52 45 38 49 48 38 53 44 38 47 42 43 52 49 43 54 45 43 50 44 36 55 42 36 56 45 36 57 47 37 58 49 37 57 46 37 56 43 41 47 47 41 53 46 41 48 44 42 50 48 42 54 47 42 51 45 38 49 49 38 48 48 38 53 42 43 52 46 43 51 49 43 54 44 36 55 43 36 58 42 36 56 47 37 58 48 37 55 49 37 57</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="BalloonHouse_Mailbox" name="BalloonHouse_Mailbox" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#BalloonHouse_Mailbox-mesh" name="BalloonHouse_Mailbox">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="balloonhouse_wood-material" target="#balloonhouse_wood-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="balloonhouse_red-material" target="#balloonhouse_red-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="balloonhouse_yellow-material" target="#balloonhouse_yellow-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+          <node id="Colmesh-1" name="Colmesh-1" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#Colmesh-1-mesh" name="Colmesh-1">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="balloonhouse_wood-material" target="#balloonhouse_wood-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>
