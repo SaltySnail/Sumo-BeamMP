@@ -35,11 +35,12 @@ RAMP_W, RAMP_AT = 7.0, 9.1  # m: the ramps to the street, and how far from the m
 END = 19.0  # m, where the street ends
 DOCK_W, DOCK_AT = 10.0, 21.0  # m, the docks: their width, and how far from the middle they reach
 PAD, PAD_AT, PAD_DEEP, PITCH = 5.0, 17.15, 2.4, 65  # m, m from the middle, m, degrees
-PILL_R, PILL = 4.5, GAP / 2 - 0.3  # m, radius and half the length
+PILL_R, PILL = 4.7, GAP / 2 - 0.3  # m, radius and half the length
 TRAIN, TRAIN_AT = (14.0, 3.0, 2.85), 30.0  # m, its size and where it waits: its nose then is 4 m beyond the end of the street, the rest in the tunnel. A slide goes at most 60 m
 TUNNEL_W, TUNNEL_TO = 2.6, 44.5  # m, half its width, and how far from the middle it goes
 WAIT, MOVE = 4.8, 12.0  # s, the train: at most 7.9 m/s
 LOWEST = -33.0
+CRADLE = 11.5  # m, how long the cradles of the pills are: 8 degrees at most, for low gravity
 BEACON = (26.6, 4.4, 0.25)  # x, y, z of the warning light at the eastern tunnel mouth, the other one lies opposite
 
 
@@ -180,7 +181,7 @@ alarm = k.material("alarm", (1.0, 0.05, 0.03), glow=(1.0, 0.04, 0.02), rough=0.4
 red = k.material("red", (0.85, 0.012, 0.015), glow=(0.32, 0.0, 0.003), rough=0.12)
 blue = k.material("blue", (0.01, 0.09, 0.9), glow=(0.0, 0.04, 0.42), rough=0.12)
 shell = k.material("shell", (0.85, 0.92, 0.88), glow=(0.1, 0.13, 0.11), rough=0.15)
-beam = k.material("beam", (0.7, 1.0, 0.8), glow=(0.35, 0.55, 0.4), opacity=0.13)
+BEAMS = [k.material("beam" + "abcd"[i], (0.7, 1.0, 0.8), glow=(0.35, 0.55, 0.4), opacity=o) for i, o in enumerate((0.1, 0.06, 0.03, 0.012))]
 glass = k.material("glass", (0.1, 0.6, 0.28), glow=(0.01, 0.12, 0.04), rough=0.05, opacity=0.35)
 blur = k.material("blur", (0.35, 0.5, 0.42), opacity=0.25)
 RAIN = [k.material("rain" + name, (0.6, 1.0, 0.7), texture=CODE, glowmap=CODE, glow=(1.0, 1.0, 1.0), opacity=0.9, scroll=(0, -1, speed))
@@ -396,7 +397,7 @@ def floors():
             mark(v, rect(2.5 + 3.2 * i, 2.75 + 3.2 * i, -2.4, 2.4), faint, f)
     k.static(A + "Floors", v, c)
     for name, mat in (("Red", red), ("Blue", blue), ("White", shell)):  # in the color of the end of the pill they lead onto
-        k.static(A + "Cradle" + name, *kit.cradle(PILL_R, GAP / 2 - PILL, mat, trim))
+        k.static(A + "Cradle" + name, *kit.cradle(PILL_R, GAP / 2 - PILL, mat, trim, length=CRADLE))
 
 
 # ---------------------------------------------------------------- the buildings under them
@@ -460,6 +461,9 @@ def light_rails():
             v.box((x, 0, STREET - 0.12), (0.16, 2.0, 0.06), faint)
     for s in (-1, 1):  # the brackets of the warning lights
         v.box((s * (BEACON[0] + 0.35), s * BEACON[1], BEACON[2] - 0.32), (0.75, 0.5, 0.14), steel)
+        # the housing the departure signal rises out of
+        rbox(v, (s * (BEACON[0] + 0.1), -s * BEACON[1], BEACON[2] + 0.3), (0.8, 0.8, 0.8), dark, r=0.05)
+        v.box((s * (BEACON[0] + 0.1), -s * BEACON[1], BEACON[2] + 0.72), (0.6, 0.6, 0.04), amber)
     k.static(A + "LightRails", v)
 
 
@@ -551,6 +555,14 @@ def rain():
     k.static(A + "Deep", deep)  # all of it below -4: the vote picture doesn't have to show it whole
 
 
+def cone(m, r0, r1, long, matrix, n=14):
+    """A beam of light along +z of matrix: open rings that fade out, so no lid shows at its end"""
+    for i, mat in enumerate(BEAMS):
+        z0, z1 = long * i / len(BEAMS), long * (i + 1) / len(BEAMS)
+        verts = [((r0 + (r1 - r0) * z / long) * cos(2 * pi * j / n), (r0 + (r1 - r0) * z / long) * sin(2 * pi * j / n), z) for z in (z0, z1) for j in range(n)]
+        m.add(verts, [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)], mat, matrix=matrix)
+
+
 def neon(m, points, mat, radius=0.16, closed=True):
     m.tube(list(points) + ([points[0], points[1]] if closed else []), radius, mat, n=6)
 
@@ -577,7 +589,7 @@ def billboard(m, x, y, top, width, height, facing, L=10.0):
 
 
 def signs():
-    """The glasses (north), the rabbit (south) and the handle of the spoon (west)"""
+    """The glasses (north), the keyhole (south) and the handle of the spoon (west)"""
     v = Mesh()
     f = billboard(v, NORTH_TOWER[0], NORTH_TOWER[1] - 2, NORTH_TOWER[2], 44, 18, 270, 9.0) @ M.Diagonal((1.22, 1, 1.22, 1))
     for s in (-1, 1):  # round dark glasses
@@ -593,17 +605,21 @@ def signs():
     k.static(A + "Glasses", v)
     v = Mesh()
     f = billboard(v, SOUTH_TOWER[0], SOUTH_TOWER[1] + 2, SOUTH_TOWER[2], 30, 16, 90)
-    body = ellipse(-1.5, -2.0, 5.2, 3.4, 30, -0.3)
-    head = ellipse(4.0, 1.6, 2.2, 1.9, 22, -0.3)
-    ears = [ellipse(3.1 + q, 6.0 + q * 0.3, 0.75, 3.0, 16, -0.3) for q in (0, 1.4)]
-    for shape, y in ((body, -0.12), (head, -0.16), (ears[0], -0.2), (ears[1], -0.24)):
-        v.loft([[(p.x, y + dy, p.z) for p in shape] for dy in (0.0, 0.25)], white, matrix=f)  # a white rabbit, sitting, side on
-    v.ball(f @ Vector((-6.7, -0.2, -1.4)), 1.1, white, n=10)
-    v.ball(f @ Vector((5.0, -0.5, 2.0)), 0.3, alarm, n=8)  # its eye
-    neon(v, [f @ Vector((p.x, -0.45, p.z)) for p in ellipse(-1.5, -0.5, 10.5, 6.6, 36)], trim, 0.2)
-    arrow = [(-9.5, -6.2), (8.5, -6.2), (8.5, -6.9), (10.5, -5.8), (8.5, -4.7), (8.5, -5.4), (-9.5, -5.4)]
-    neon(v, [f @ Vector((x, -0.45, z)) for x, z in arrow], trim, 0.16)  # follow it
-    k.static(A + "Rabbit", v)
+    # a keyhole of our own with an invented glyph in it, in neon
+    hole = [Vector((3.2 * cos(d_(q)), -0.3, 2.2 + 3.2 * sin(d_(q)))) for q in range(-60, 241, 15)] + [Vector((-3.0, -0.3, -6.0)), Vector((3.0, -0.3, -6.0))]
+    v.loft([[(3.0 * cos(d_(q)), y, 2.2 + 3.0 * sin(d_(q))) for q in range(0, 360, 15)] for y in (0.15, -0.12)], gloss, matrix=f)
+    v.loft([[(x, y, z) for x, z in ((-1.5, 0.0), (-2.8, -5.8), (2.8, -5.8), (1.5, 0.0))] for y in (0.15, -0.16)], gloss, matrix=f)
+    neon(v, [f @ p for p in hole], trim, 0.24)
+    for stroke in (((0, 4.2), (0, -4.6)), ((-1.5, 3.0), (0, 1.8), (1.5, 3.0)), ((-1.4, -1.4), (1.3, -1.4), (1.3, -3.1)), ((-1.2, 0.4), (-1.2, -0.6))):
+        v.tube([f @ Vector((x, -0.45, z)) for x, z in stroke], 0.2, white, n=6)
+    v.ball(f @ Vector((0.9, -0.45, 0.2)), 0.3, white, n=8)
+    gen = np.random.default_rng(5)
+    for side in (-1, 1):  # columns of dashes beside it, like code
+        for col in range(4):
+            x = side * (6.0 + 1.8 * col)
+            for row in range(int(gen.integers(3, 7))):
+                v.box((x, -0.25, 5.8 - 1.1 * row - 0.5 * col), (0.9, 0.1, 0.24), white if row == 0 else trim, matrix=f)
+    k.static(A + "Keyhole", v)
     v = Mesh()
     # the spoon's handle: a long blade on the west tower, its bowl is a decor part that bends at the neck
     x, y, top = SPOON
@@ -634,10 +650,10 @@ def roof_stuff():
     """Solid things at the outer edges of the roofs, set right on the edge so no car wedges behind them"""
     v, c = Mesh(), Mesh()
     o, z = middle("W"), WEST
-    booth(v, c, T((o.x - HALF + 0.66, o.y + 5.0, z)))
-    for name, s in (("E", 1), ("NE", 1), ("SW", -1)):  # water tanks on solid bases
+    booth(v, c, T((o.x - HALF + 0.66, o.y, z)))  # between the two spawns, not behind one
+    for name in ("E", "NE", "SW"):  # water tanks on solid bases, between the two spawns of the roof
         o, z, at = middle(name), ROOFS[name][1], ROOFS[name][0]
-        p = o + polar(at, HALF - 1.6) + polar(at + 90, 5.5 * s)
+        p = o + polar(at, HALF - 1.6)
         f = T((p.x, p.y, z))
         rbox(v, (0, 0, 0.5), (3.2, 3.2, 1.0), steel, r=0.1, matrix=f)
         v.lathe([(1.5, 1.0), (1.5, 4.4), (1.25, 4.9), (0.2, 5.3)], [dark, dark, dark, steel, steel], n=20, matrix=f)
@@ -670,7 +686,7 @@ def heli():
     v.ball((1.45, 0.5, 0.0), 0.12, trim, n=6)
     v.ball((-1.45, 0.5, 0.0), 0.12, alarm, n=6)
     v.ball((0, -8.1, 2.45), 0.12, white, n=6)
-    v.lathe([(0.3, 0.0), (4.5, -18.0)], beam, n=14, matrix=T((0, 3.2, -1.2)) @ R(d_(30), 4, "Y"))  # the searchlight, down and inwards
+    cone(v, 0.3, 4.5, 18.0, T((0, 3.2, -1.2)) @ R(d_(210), 4, "Y"))  # the searchlight, down and inwards
     far.box((0, 0, 0), (2.6, 7, 2.6), gloss)
     far.lathe([(6.0, 1.95), (6.0, 2.0)], blur, n=12)
     k.decor(A + "Heli", v, far=far)
@@ -716,12 +732,23 @@ def dish():
     k.decor(A + "Dish", v)
 
 
+def signal():
+    """The departure signal: hidden in its housing, it rises and shines 3 s before the metro leaves that tunnel, until it has passed"""
+    v = Mesh()
+    v.tube([(0, 0, 0.0), (0, 0, 0.5)], 0.06, steel, n=6)
+    rbox(v, (0, 0, 0.42), (0.36, 0.36, 0.3), alarm, r=0.05)
+    v.ball((0, 0, 0.62), 0.12, white, n=8)
+    for s in (-1, 1):
+        cone(v, 0.12, 1.0, 3.5, T((0, 0, 0.42)) @ R(d_(90 * s), 4, "Y"))
+    k.decor(A + "Signal", v)
+
+
 def beacon():
     """A rotating warning light at a tunnel mouth: the metro is coming. Two beams turn with it"""
     v = Mesh()
     v.lathe([(0.32, -0.25), (0.32, 0.05), (0.26, 0.4), (0.05, 0.5)], [steel, amber, amber, amber, amber], n=14)
     for s in (-1, 1):
-        v.lathe([(0.15, 0.0), (1.4, 5.0)], beam, n=10, matrix=T((0, 0, 0.2)) @ R(d_(90 * s), 4, "Y"))
+        cone(v, 0.15, 1.4, 5.0, T((0, 0, 0.2)) @ R(d_(90 * s), 4, "Y"))
     k.decor(A + "Beacon", v)
 
 
@@ -814,7 +841,7 @@ def train():
         v.box((s * lx, 0, 2.42), (0.08, 1.7, 0.3), amber)
         for w in (-0.95, 0.95):
             v.lathe([(0.3, 0), (0.3, 0.08), (0.2, 0.12)], [chrome, white, white, white], n=16, matrix=T((s * (lx - 0.02), w, 1.02)) @ R(d(90 * s), 4, "Y"))
-            v.lathe([(0.25, 0.1), (1.5, 9.0)], beam, n=12, matrix=T((s * lx, w * 1.0, 1.02)) @ R(d(92 * s), 4, "Y"))  # its light, so one sees it come
+            cone(v, 0.25, 1.5, 9.0, T((s * lx, w * 1.0, 1.02)) @ R(d(92 * s), 4, "Y"))  # its light, so one sees it come
         rbox(v, (s * (lx - 0.12), 0, 0.5), (0.3, 2.95, 0.55), rubber, r=0.1)  # the pad in front
         for q in range(5):
             v.prism([(-1.35 + 0.6 * q, 0.3), (-1.1 + 0.6 * q, 0.3), (-0.85 + 0.6 * q, 0.7), (-1.1 + 0.6 * q, 0.7)], 0.05, amber, matrix=T((s * (lx + 0.02), 0, 0)) @ R(d(90), 4, "Z"))
@@ -854,7 +881,7 @@ def arena():
     a.put(A + "Blocks", 0, 0)
     a.put(A + "LightRails", 0, 0, solid=False)
     a.put(A + "RoofStuff", 0, 0)
-    for name in ("City", "Deep", "Glasses", "Rabbit", "Handle", "Mast"):
+    for name in ("City", "Deep", "Glasses", "Keyhole", "Handle", "Mast"):
         a.put(A + name, 0, 0, solid=False)
     for name, x, y, turn, scale in CURTAINS:
         a.put(name, x, y, GROUND, turn=turn, scale=scale, solid=False)
@@ -877,7 +904,7 @@ def arena():
                 p = o + polar(at + 90, 5.5 * s) + polar(at, 5.0)
             a.spawn(*p, degrees(atan2(-p.y, -p.x)), z)
         a.light(*(o + polar(at, 2)), z + 11, (0.55, 1.0, 0.68), 10, 42)
-    for name, away, z in (("W", -1, WEST), ("E", 1, EAST), ("NW", -3, NORTH), ("NE", 1, NORTH), ("SW", -3, SOUTH), ("SE", 1, SOUTH)):
+    for name, away, z in (("W", -1, WEST), ("E", 1, EAST), ("NW", 3, NORTH), ("NE", 1, NORTH), ("SW", 3, SOUTH), ("SE", 1, SOUTH)):
         a.goal(*(middle(name) + polar(ROOFS[name][0], away)), z)
     a.goal(0, 0, STREET)
     a.goal(13, -3.6, STREET)
@@ -889,8 +916,8 @@ def arena():
 
 def parts():
     out = [dict(type="roll", model="sumo_film_code_" + name, position=kit.world(0, s * RING * sin(d(60)), z + kit.drum_rise(PILL_R) - PILL_R), heading=0,
-                startAngle=0, speedStart=0.1 * s, speedEnd=0.15 * s, speedUpTime=120, reach=9) for name, s, z in (("red", 1, NORTH), ("blue", -1, SOUTH))]
-    out.append(dict(type="slide", model="sumo_film_code_metro", position=kit.world(-TRAIN_AT, 0, STREET + 0.2), heading=0, travel=2 * TRAIN_AT, wait=WAIT, move=MOVE, phase=0, reach=9))
+                startAngle=0, speedStart=0.1 * s, speedEnd=0.12 * s, speedUpTime=120, reach=9) for name, s, z in (("red", 1, NORTH), ("blue", -1, SOUTH))]
+    out.append(dict(type="slide", model="sumo_film_code_metro", position=kit.world(-TRAIN_AT, 0, STREET + 0.15), heading=0, travel=2 * TRAIN_AT, wait=WAIT, move=MOVE, phase=0, reach=9))
     for angle, phase in ((60, 0), (240, 3.9)):
         out.append(dict(type="punch", model="sumo_film_code_pad", position=kit.world(*polar(angle, PAD_AT), STREET), heading=angle, pitch=PITCH, travel=2.0, windup=0.12,
                         wait=3.6, warn=1.3, out=0.4, hold=0.5, back=2.0, phase=phase, warnSound="zap", hitSound="boing", reach=5, joint=kit.JOINT))
@@ -902,6 +929,12 @@ def parts():
         out.append(kit.decor(A + "Dish", type="turntable", position=kit.world(x, y, EAST_TOWER[2] + MAST), startAngle=120 * i, speedStart=0.18 - 0.4 * i, speedEnd=0.18 - 0.4 * i, speedUpTime=10))
     for s in (-1, 1):
         out.append(kit.decor(A + "Beacon", type="turntable", position=kit.world(s * BEACON[0], s * BEACON[1], BEACON[2]), startAngle=0, speedStart=1.5, speedEnd=1.5, speedUpTime=2))
+    cycle = 2 * (WAIT + MOVE)
+    for s, leaves in ((-1, WAIT), (1, cycle / 2 + WAIT)):  # leaves: when the metro leaves the tunnel on that side
+        wait, move = 11.0, cycle / 2 - 11.0
+        shown = wait + move * 2 / 3  # from then on (in its own time) the signal stands out of its housing
+        out.append(kit.decor(A + "Signal", type="lift", position=kit.world(s * (BEACON[0] + 0.1), -s * BEACON[1], BEACON[2] - 0.12), travel=1.2,
+                             wait=wait, move=move, phase=round((shown - (leaves - 3.0)) % cycle, 3)))
     return out
 
 
@@ -917,6 +950,7 @@ spoon_bowl()
 cube()
 dish()
 beacon()
+signal()
 pill("red", red)
 pill("blue", blue)
 train()

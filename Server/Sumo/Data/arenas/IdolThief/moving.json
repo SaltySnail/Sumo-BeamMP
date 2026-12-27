@@ -93,6 +93,20 @@
    "position": [
     -106.7,
     230.6,
+    435.0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Omen.dae"
+  },
+  {
+   "type": "turntable",
+   "startAngle": 190,
+   "speedStart": 0.15,
+   "speedEnd": 0.24,
+   "speedUpTime": 120,
+   "position": [
+    -106.7,
+    230.6,
     439.65
    ],
    "offset": [
@@ -109,7 +123,7 @@
    "position": [
     -106.7,
     230.6,
-    443.7
+    442.55
    ],
    "startAngle": 0,
    "speedStart": 0.35,
