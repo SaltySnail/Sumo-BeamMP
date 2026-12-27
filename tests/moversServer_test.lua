@@ -23,6 +23,13 @@ end
 refused(function() return "text" end, "not a table")
 refused(function(d) d.parts = nil end, "no parts")
 refused(function(d) d.parts[1].model = "covet" end, "a real car")
+refused(function(d) d.parts[1].reach = -1 end, "a reach below 0")
+SumoMovers.newRound(assert(SumoMovers.check({parts = {
+	{type = "turntable", model = "sumo_x", reach = 32.5, position = {0, 0, 0}, startAngle = 0, speedStart = 0.1, speedEnd = 0.1, speedUpTime = 1},
+	{type = "swing", model = "sumo_x", position = {500, 0, 12}, heading = 0, angle = 40, period = 6, phase = 0}}})))
+assert(SumoMovers.canPush({x = 34, y = 0, z = 0}) and not SumoMovers.canPush({x = 40, y = 0, z = 0}) and not SumoMovers.canPush({x = 30, y = 0, z = 6}))
+assert(SumoMovers.canPush({x = 505, y = 0, z = 0.5}), "a hammer hangs above the cars")
+SumoMovers.newRound(nil)
 refused(function(d) d.parts[1] = {type = "swing", position = {1, 2, 3}, heading = 0, angle = 40, period = 6, phase = 0} end, "a swing has no normal model")
 assert(SumoMovers.check({parts = {{type = "swing", model = "sumo_x", position = {1, 2, 3}, heading = 0, angle = 40, period = 6, phase = 0}}}))
 refused(function(d) d.parts = {} end, "empty")

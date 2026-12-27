@@ -42,7 +42,8 @@ function SumoMovers.check(decoded)
 		if part.model ~= nil and not (type(part.model) == "string" and part.model:match("^sumo_[%w_]+$")) or not part.model and OWN_MODEL[part.type] then
 			return nil, "part " .. i .. " has no valid model"
 		end
-		local clean = {type = part.type, model = part.model, position = {p[1], p[2], p[3]}}
+		if part.reach ~= nil and not (type(part.reach) == "number" and part.reach > 0 and part.reach <= 100) then return nil, "part " .. i .. " has no valid reach" end
+		local clean = {type = part.type, model = part.model, reach = part.reach, position = {p[1], p[2], p[3]}}
 		for name, limits in pairs(fields) do
 			if not isNumber(part[name], limits[1], limits[2]) then
 				return nil, string.format("%s of part %d has to be a number from %g to %g", name, i, limits[1], limits[2])
@@ -60,7 +61,7 @@ function SumoMovers.message(parts, running)
 	return {parts = parts, start = running and SumoMovers.start or nil}
 end
 
-local ARM_REACH, ARM_HEIGHT = 18 + 4, 4 -- m, the arm's length plus a car
+local REACH, CAR, HEIGHT = 18, 4, 4 -- m: how far a part gets from its position unless it has its own "reach", a car, and how far above or below
 local PUSHERS = {arm = true, slide = true, swing = true, turntable = true}
 
 function SumoMovers.newRound(parts) -- of the arena that will be played, or nil
@@ -71,7 +72,8 @@ end
 function SumoMovers.canPush(position)
 	for _, part in ipairs(SumoMovers.roundParts or {}) do
 		local x, y, z = position.x - part.position[1], position.y - part.position[2], position.z - part.position[3]
-		if PUSHERS[part.type] and x * x + y * y < (ARM_REACH + (part.type == "slide" and part.travel or 0)) ^ 2 and math.abs(z) < ARM_HEIGHT then return true end
+		if PUSHERS[part.type] and x * x + y * y < ((part.reach or REACH) + CAR + (part.type == "slide" and part.travel or 0)) ^ 2
+			and math.abs(z) < (part.type == "swing" and (part.reach or REACH) or HEIGHT) then return true end
 	end
 	return false
 end

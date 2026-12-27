@@ -19,6 +19,7 @@ The model's origin is put at `position`. Checked by `Server/Sumo/SumoMovers.lua`
 | `turntable` | `startAngle`, `speedStart`, `speedEnd` (negative is clockwise), `speedUpTime` | turns, always solid |
 | `swing` | `heading`, `angle` (deg to each side), `period`, `phase` (s) | tilts around a horizontal axis through `position` that points to `heading` |
 
+`reach` (m, 18 if left out) says how far a part gets from its position: the referee leaves wrecks within it alone.
 `heading`: 0 is +x, counterclockwise. The model's +x points there. A swing turns around the model's x axis, so a hammer hangs
 down from the origin (negative z) and swings along the model's y; a seesaw lies around the origin.
 A lift or slide takes `2 * (wait + move)` s per cycle, its top speed is `travel / 2 * pi / move`.
