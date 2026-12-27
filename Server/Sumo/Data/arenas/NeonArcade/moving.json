@@ -52,12 +52,12 @@
    "model": "sumo_na_claw",
    "position": [
     -90.7,
-    240.6,
-    446.4
+    235.1,
+    448.6
    ],
    "heading": 0,
-   "from": 55,
-   "to": -40,
+   "from": 45,
+   "to": -35,
    "windup": 6,
    "phase": 0,
    "warnSound": "alarm",
@@ -67,7 +67,7 @@
    "warn": 1.2,
    "out": 2.4,
    "hold": 0.8,
-   "back": 5.0
+   "back": 8.5
   },
   {
    "type": "lift",

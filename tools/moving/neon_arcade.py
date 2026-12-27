@@ -18,7 +18,8 @@ Five moving parts:
     top pusher     (slide)      a plate as wide as half the shelf at its back: shoves whatever stands in front of it over the edge
                                 onto the middle pusher. Its back hangs over the void, so nothing ever gets behind it
     middle pusher  (slide)      out of phase with the top one, comes out from under the top shelf and shoves cars down to the front
-                                shelf. 14 m of it always stick out: a stage that rocks to and fro, where cars land that the top one shoved
+                                shelf. 14 m of it always stick out: a stage that rocks to and fro, where cars land that the top one shoved.
+                                A wedge leads down to it from the top shelf, and it is slippery
     prize wheel    (turntable)  flush in the front shelf, carries cars round and over the void
     claw           (snap)       hangs from the gantry, winds up with an alarm and sweeps over the hazard stripes on the middle shelf:
                                 knocks cars forward over the edge, never against a wall
@@ -26,6 +27,7 @@ Five moving parts:
 What only looks: the reels of the marquee and the coin on top of it, beacons, coins that spin in the chutes, a mirror ball,
 flying cars and drones.
 """
+import math
 import sys
 from math import asin, cos, degrees, pi, radians, sin
 from pathlib import Path
@@ -56,13 +58,15 @@ TOP_PUSH, MID_PUSH = (22.5, 16.0), (0.5, 23.0)  # y of the front face when out, 
 TUNNEL = PUSH_W + 0.06  # half the width of the tunnel under the top shelf that the middle pusher comes out of
 TUNNEL_BACK = MID_PUSH[0] + MID_PUSH[1] + TRAVEL + 0.35
 SLAB = MID + DOCK + H + DOCK  # the underside of the top shelf over the tunnel
+CHUTE = (19.42, 0.01)  # y of the lower end of the wedge from the top shelf to the middle pusher, m it is above that
 WHEEL, WHEEL_R, SLIT = (0.0, -24.0), 8.5, 0.06
 LIFT_AT, LIFT = (-15.5, -3.5 - DOCK), (7.0, 7.0)  # middle of the coin lift, its size
 NOTCH = (LIFT_AT[0] - LIFT[0] / 2 - DOCK, LIFT_AT[0] + LIFT[0] / 2 + DOCK, LIFT_AT[1] - LIFT[1] / 2 - DOCK)  # the hole it rests in
-CLAW, CLAW_L = (16.0, 10.0), 9.0  # where the claw strikes, m from its axle to the tips of its fingers
-PIVOT = MID + 0.4 + CLAW_L
+CLAW, CLAW_L = (16.0, 4.5), 11.0  # where the claw strikes, m from its axle to the tips of its fingers
+PIVOT = MID + 0.6 + CLAW_L
+CLAW_ZONE = (0.4, 8.4)  # y where its front is lower than 1.2 m: there it hits the side of a car, not its roof
 WALL, WALL_BACK, WALL_FRONT, WALL_LOW, WALL_HIGH = 42.5, 49.0, -27.5, -4.0, 18.0  # the glass cabinet: so far out that no car can hang between it and a floor
-GANTRY = 13.4  # z of the beam the claw hangs from
+GANTRY = PIVOT + 2.0  # z of the beam the claw hangs from
 MARQUEE = (0.0, 51.0, 18.0, 32.0)  # x, y, from z to z
 REELS = ((-10.0, 1.3), (0.0, -1.1), (10.0, 1.45))  # x of the reels in the marquee, how fast they turn
 
@@ -175,6 +179,23 @@ def fascia(v, x0, x1, y, z0, z1):
     bulbs_along(v, (x0 + 0.5, y - 0.07, z0 + (z1 - z0) * 0.8), (x1 - 0.5, y - 0.07, z0 + (z1 - z0) * 0.8), 1.1, [m["amber"], m["white"], m["magenta"], m["white"]], r=0.09)
 
 
+def chute(v, s):
+    """The wedge from the edge of the top shelf down to the top of the middle pusher, which slides to and fro right under it: without it
+    a car hangs on that edge with its belly. Its underside stays 5 cm clear, only the lip at its end comes down to the plate"""
+    plate, (y0, up) = MID + DOCK + H, CHUTE
+    line = [(TOP_FRONT + 0.35, TOP + neon.LAP), (TOP_FRONT, TOP + neon.LAP), (y0, plate + up), (y0, plate + up - 0.002), (y0 + 0.17, plate + 0.05), (TOP_FRONT + 0.03, plate + 0.05), (TOP_FRONT + 0.03, TOP - 0.1), (TOP_FRONT + 0.35, TOP - 0.1)]
+    n, w, t = len(line), PUSH_W - 0.03, 0.35
+    xs = [-w, -w + t, w - t, w]
+    verts = [(x, y, z) for x in xs for y, z in line]
+    faces = [(i * n + a, i * n + (a + 1) % n, (i + 1) * n + (a + 1) % n, (i + 1) * n + a) for i in range(3) for a in range(n)] + [tuple(range(n)), tuple(range(3 * n, 4 * n))[::-1]]
+    mats = [m[("cyan" if i != 1 else "tile") if a < 2 else "dark"] for i in range(3) for a in range(n)] + [m["cyan"]] * 2
+    v.add(verts, faces, mats, uv=6.0)
+    s.add(verts, faces, m["tile"])
+    for x in (-7, 0, 7):
+        at = T((x, (TOP_FRONT + y0) / 2 + 0.25, (TOP + plate + up) / 2 + neon.LAP + 0.07)) @ R(math.atan2(TOP + neon.LAP - plate - up, TOP_FRONT - y0), 4, "X")
+        looks.plate(v, [(-0.9, 0.5), (0, -0.4), (0.9, 0.5), (0.9, 0.1), (0, -0.8), (-0.9, 0.1)][::-1], 0.012, 0.05, m["white"], matrix=at)
+
+
 def floor():
     v, s = Mesh(), Mesh()
     neon.deck(k, v, s, front_outline(), FRONT, 2.4, "asphalt")
@@ -199,6 +220,7 @@ def floor():
     for x in (NOTCH[0] - 0.3, NOTCH[1] + 0.3):  # rails of the lift
         v.box((x, -0.04, 0.7), (0.3, 0.08, 2.4), m["amber"])
     v.box(((NOTCH[0] - 0.45 - CORE) / 2, -0.03, 0.9), (CORE + NOTCH[0] - 0.6, 0.04, 0.5), m["circuit_cyan"])
+    chute(v, s)
     # ramps: the long way up, and arrows on the way
     for q in (-1, 1):
         neon.road(k, v, s, (q * RAMP_X, LOW_LANE, FRONT), (q * RAMP_X, LANDING[0], MID), 9)
@@ -213,7 +235,7 @@ def floor():
     # where the parts reach: hazard stripes, and the claw's ring
     neon.danger(k, v, -PUSH_W, PUSH_W, TOP_FRONT + 0.4, TOP_PUSH[0] + TRAVEL, TOP)
     neon.danger(k, v, -PUSH_W, PUSH_W, 0.4, MID_PUSH[0] + TRAVEL, MID)
-    neon.danger(k, v, CLAW[0] - 3.0, CLAW[0] + 3.0, CLAW[1] - 6, CLAW[1] + 6, MID)
+    neon.danger(k, v, CLAW[0] - 3.0, CLAW[0] + 3.0, *CLAW_ZONE, MID)
     looks.annulus(v, 1.5, 1.85, MID - 0.03, MID + 0.012, m["red"], n=36, matrix=T((*CLAW, 0)))
     looks.annulus(v, 0.4, 0.6, MID - 0.03, MID + 0.012, m["red"], n=20, matrix=T((*CLAW, 0)))
     write(v, "PUSH ZONE", 1.0, 0, TOP_PUSH[0] + TRAVEL / 2, TOP, 0, "red")
@@ -234,7 +256,7 @@ def floor():
 
 # ---------------------------------------------------------------- the pushers, the wheel, the claw, the lift
 
-def pusher(model, title, depth, rods):
+def pusher(model, title, depth, rods, ground="asphalt", friction=0.9):
     """The top at the origin, its front face to -y (turned to +x at the end). rods: pistons at its back that go into the back wall"""
     v, c = Mesh(), Mesh()
     w, y = 2 * PUSH_W, depth / 2
@@ -261,28 +283,29 @@ def pusher(model, title, depth, rods):
         v.box((0, y + 0.13, -0.6), (w - 2, 0.04, 0.16), m["cyan"])
     for mesh in (v, c):  # a slide goes to +x of its model
         mesh.bm.transform(R(d(90), 4, "Z"))
-    k.prop(model, title, v, c, ground="asphalt", friction=0.9)
+    k.prop(model, title, v, c, ground=ground, friction=friction)
 
 
 def wheel():
     """Flush with the front shelf: its solid rim goes on under their edge, see flush() in turntables.py"""
     v, c = Mesh(), Mesh()
     r, n = WHEEL_R, 72
-    v.lathe([(6.4, -1.6), (r - 0.4, -1.4), (r, -0.9), (r, -0.32), (r, 0), (r - 0.45, 0)], [m[q] for q in ("dark", "steel", "dark", "amber", "amber", "dark", "ride")], n=n, uv=5.0)
+    lap, under = r + SLIT + 0.07, r + SLIT + 0.16
+    v.lathe([(6.4, -1.6), (r - 1.2, -1.3), (under, -0.05), (lap, 0.008), (r - 0.45, 0.005), (r - 1.1, 0)], [m[q] for q in ("dark", "steel", "amber", "amber", "ride", "dark", "ride")], n=n, uv=5.0)
     for i in range(12):  # the fields of the wheel, lines of light between them
         a0 = 30 * i
-        paint(v, looks.sector(2.2, r - 0.6, a0 + 0.9, a0 + 29.1), 0, ("rose", "teal", "orange", "steel")[i % 4], up=-0.004)
-        paint(v, looks.sector(2.2, r - 0.6, a0 - 0.5, a0 + 0.5, 1.0), 0, "amber", up=-0.004)
+        paint(v, looks.sector(2.2, r - 0.6, a0 + 0.9, a0 + 29.1), 0, ("rose", "teal", "orange", "steel")[i % 4], up=0.002)
+        paint(v, looks.sector(2.2, r - 0.6, a0 - 0.5, a0 + 0.5, 1.0), 0, "amber", up=0.002)
         a = d(a0 + 15)
         looks.letters(v, ("x2", "x5", "x10", "x1", "x3", "x50", "x2", "x5", "x20", "x1", "x3", "x100")[i], 0.9, 0.01, m["white"],
-                      T((6.0 * cos(a), 6.0 * sin(a), 0.007)) @ R(a - pi / 2, 4, "Z") @ FLAT)
+                      T((6.0 * cos(a), 6.0 * sin(a), 0.012)) @ R(a - pi / 2, 4, "Z") @ FLAT)
     v.lathe([(2.0, -0.04), (2.0, 0.012)], [m["gold"], m["coin"], m["coin"]], n=36, disc=2.0)  # a coin painted in the middle
     for i in range(24):  # lamps under its rim
         a = 2 * pi * i / 24
-        v.ball(((r - 0.2) * cos(a), (r - 0.2) * sin(a), -1.25), 0.16, m["amber" if i % 2 else "white"], n=6)
+        v.ball(((r - 0.2) * cos(a), (r - 0.2) * sin(a), -0.5), 0.16, m["amber" if i % 2 else "white"], n=6)
     v.lathe([(1.0, -6.0), (1.6, -3.0), (3.0, -1.7)], [m[q] for q in ("steel", "dark", "dark", "dark")], n=16)
     looks.annulus(v, 1.55, 1.7, -4.4, -4.1, m["cyan"], n=16)
-    rings = [(2.8, 0, 8), (5.6, 0, 16), (7.4, 0, 28), (r + SLIT + 0.07, 0.008, 36), (r + SLIT + 0.16, -0.05, 36), (r - 1.2, -1.3, 12)]
+    rings = [(2.8, 0, 8), (5.6, 0, 16), (7.4, 0, 28), (lap, 0.008, 48), (under, -0.05, 48), (r - 1.2, -1.3, 12)]
     verts, faces, starts = [], [], []
     for radius, z, count in rings:
         starts.append(len(verts))
@@ -311,7 +334,7 @@ def claw():
     for q in (-1, 1):  # two rods and a cable between them
         v.tube([(q * 0.45, 0, -0.8), (q * 0.45, 0, low + 2.4)], 0.13, m["chrome"], n=8)
     v.tube([(0, 0, -0.8), (0, 0, low + 2.4)], 0.06, m["rubber"], n=5)
-    for i in range(5):
+    for i in range(6):
         v.tube([(-0.45, 0, -1.6 - 1.15 * i), (0.45, 0, -2.1 - 1.15 * i)], 0.05, m["steel"], n=4)
     # the head: a dome with a ring of light and three fingers, closed
     v.lathe([(0.4, low + 3.2), (0.9, low + 2.9), (1.45, low + 2.3), (1.55, low + 1.8), (1.2, low + 1.5)], [m[q] for q in ("armor", "armor", "dark", "dark", "dark", "armor")], n=24)
@@ -326,7 +349,7 @@ def claw():
     for q in (-1, 1):
         v.box((q * 1.58, 0, low + 1.75), (0.05, 1.2, 0.4), m["hazard"], uv=1.0)
     block(c, (0, 0, low + 1.45), (3.0, 3.0, 2.9), (2, 2, 1), m["armor"])
-    block(c, (0, 0, (low + 2.9 - 0.2) / 2), (0.9, 0.5, -(low + 2.9) - 0.2), (1, 1, 3), m["armor"])
+    block(c, (0, 0, (low + 2.9 - 0.2) / 2), (0.9, 0.5, -(low + 2.9) - 0.2), (1, 1, 4), m["armor"])
     k.prop("sumo_na_claw", "Prize claw", v, c, ground="metal", friction=0.4)
 
 
@@ -570,11 +593,8 @@ def lamp(v, s, x, y, turn, z, color):
 
 def dressing():
     v, s = Mesh(), Mesh()
-    # giant coins that hang over the corners of the shelves, as if the next push would make them fall
-    for q in (-1, 1):
-        for x, y, z, tilt in ((q * 33.0, FRONT_EDGE - 0.4, FRONT, 0.0), (q * 33.0, BACK + 0.4, TOP, 0.0)):
-            coin(v, (0, 0, 0.255), 2.3, 0.55, T((x, y, z)), n=36)
-            s.lathe([(2.3, z - 0.02), (2.3, z + 0.53)], m["gold"], n=12, matrix=T((x, y, 0)))
+    for q in (-1, 1):  # giant coins on the back corners of the cabinet
+        coin(v, (0, 0, 0), 2.6, 0.55, T((q * WALL, WALL_BACK, WALL_HIGH + 3.0)) @ R(d(45 * q), 4, "Z") @ R(d(90), 4, "X"), n=32)
     for q in (-1, 1):
         ticket_machine(v, s, q * (LANE[1] + 0.75), -19.0, 90 + 90 * q, FRONT)
         ticket_machine(v, s, q * (LANE[1] + 0.75), 34.0, 90 + 90 * q, TOP)
@@ -648,7 +668,7 @@ def arena():
                             (-15, -12, 0, FRONT), (15, -12, 180, FRONT), (-17, -20, 0, FRONT), (17, -20, 180, FRONT), (-6, -6.5, 180, FRONT), (6, -6.5, 0, FRONT),
                             (-16, 19, -90, MID), (-16, 8, 180, MID), (-16, 26, 90, TOP), (16, 26, 90, TOP)):
         a.spawn(x, y, facing, z)
-    for x, y, z in ((-16, 32, TOP), (16, 27, TOP), (RAMP_X, 34, TOP), (-RAMP_X, 34, TOP), (CLAW[0], 18.5, MID), (RAMP_X, 9, MID), (-RAMP_X, 9, MID), (-16, 14, MID),
+    for x, y, z in ((-16, 32, TOP), (12, 26, TOP), (RAMP_X, 34, TOP), (-RAMP_X, 34, TOP), (CLAW[0], 18.5, MID), (RAMP_X, 9, MID), (-RAMP_X, 9, MID), (-12, 7, MID),
                     (-14, -9.5, FRONT), (14, -9.5, FRONT), (-RAMP_X, -19.5, FRONT), (RAMP_X, -19.5, FRONT)):
         a.goal(x, y, z)
     soft = {name: tuple(0.45 + 0.55 * q for q in COLORS[name]) for name in COLORS}
@@ -668,7 +688,7 @@ dressing()
 below()
 city()
 pusher("sumo_na_toppusher", "Top pusher", TOP_PUSH[1], True)
-pusher("sumo_na_midpusher", "Middle pusher", MID_PUSH[1], False)
+pusher("sumo_na_midpusher", "Middle pusher", MID_PUSH[1], False, "asphalt_wet", 0.5)  # slippery: who sits up there is easily shoved off
 wheel()
 claw()
 lift()
@@ -683,7 +703,7 @@ drone()
 
 wait, move = 2.5, 4.5
 print(f"pushers: {TRAVEL / 2 * pi / move:.2f} m/s, {TRAVEL / 2 * (pi / move) ** 2:.2f} m/s2, every {2 * (wait + move):g} s")
-SWING, BACK_SWING, WINDUP = (55, -40), 5.0, 6
+SWING, BACK_SWING, WINDUP = (45, -35), 8.5, 6
 beat = dict(wait=4.0, warn=1.2, out=2.4, hold=0.8, back=BACK_SWING)
 print(f"claw: {radians(SWING[0] - SWING[1] + WINDUP) / 2 * pi / beat['out'] * CLAW_L:.1f} m/s, back {radians(SWING[0] - SWING[1]) / 2 * pi / BACK_SWING * CLAW_L:.1f} m/s")
 lift_move = 3.0
