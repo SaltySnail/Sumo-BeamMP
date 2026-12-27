@@ -3336,11 +3336,11 @@ end
 extensions.load("core_quickAccess") -- ensure this is loaded as it is normally only loaded when switching to a mode (like freeroam)
 core_quickAccess.toggle = function(level) -- overwrite in-game function to disable radial menu while sumo round is in progress 
   if core_quickAccess.isEnabled() then
-    setEnabled(false)
+    core_quickAccess.setEnabled(false)
   elseif gamestate and gamestate.gameRunning then
 			return 
   else
-    setEnabled(true, level)
+    core_quickAccess.setEnabled(true, level)
   end
 end
 

@@ -1,7 +1,6 @@
--- Local client reload for the test server: deploy.ps1 copies the changed client zips straight into the mod folder
--- of every game on the server's own PC, then writes Data/clientReload.json. This file sees that the file changed
--- and tells every client to reload Sumo (lua/ge/extensions/SumoClientReload.lua), so nobody has to rejoin.
--- A client whose zips were not replaced (on another PC) reloads the same code, which does no harm.
+-- New client mod after a deploy on the local test server: deploy.ps1 writes Data/clientReload.json when client zips
+-- changed. This file sees that the file changed and tells the clients (lua/ge/extensions/SumoClientReload.lua):
+-- games connected through this PC rejoin by themselves, the others show a message.
 -- BeamMP loads every top-level .lua file of the plugin into one state.
 
 SumoClientReload = {}

@@ -90,6 +90,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $keptServerFiles = 0
 $packagedClientZips = @{}
 $changedServerCode = @()
+$newServerCode = @()
 $changedClientZips = @()
 $serverLogPath = Join-Path $ServerRoot 'Server.log'
 $serverLogLinesBefore = @(Get-Content -LiteralPath $serverLogPath -ErrorAction SilentlyContinue).Count
@@ -121,7 +122,11 @@ try {
                 if ([Linq.Enumerable]::SequenceEqual([IO.File]::ReadAllBytes($resourcePath), $buffer.ToArray())) { continue }
             }
         }
-        if ($relativePath -like 'Server\*' -and -not ($relativePath -like 'Server\*\Data\*')) { $changedServerCode += $relativePath }
+        if ($relativePath -like 'Server\*' -and -not ($relativePath -like 'Server\*\Data\*')) {
+            $changedServerCode += $relativePath
+            # BeamMP's hot reload only watches the files it had at start: a new one needs a restart
+            if (-not (Test-Path -LiteralPath $resourcePath -PathType Leaf)) { $newServerCode += $relativePath }
+        }
         if ($relativePath -ilike 'Client\*.zip') { $changedClientZips += $relativePath }
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $resourcePath) | Out-Null
         $source = $entry.Open()
@@ -183,7 +188,10 @@ if (Test-Path -LiteralPath $hostStateFile) {
 $serverRunning = @(Get-Process -Name 'BeamMP-Server' -ErrorAction SilentlyContinue).Count -gt 0
 if (-not $Restart -and $serverRunning) {
     $noRestart = $true
-    if ($changedServerCode.Count -gt 0) {
+    if ($newServerCode.Count -gt 0) {
+        Write-Host "New server file(s), which BeamMP only loads at start: $($newServerCode -join ', ')"
+        $noRestart = $false
+    } elseif ($changedServerCode.Count -gt 0) {
         if (Wait-LogLine $serverLogPath $serverLogLinesBefore 'Sumo Loaded' 20) {
             Write-Host "The server reloaded the changed server code by itself ($($changedServerCode.Count) file(s))."
         } else {
@@ -198,30 +206,12 @@ if (-not $Restart -and $serverRunning) {
             Add-Content -LiteralPath (Join-Path $ServerRoot 'server-commands.txt') -Value 'reloadmods'
             if (Wait-LogLine $consoleLog $consoleLinesBefore 'Mods reloaded' 20) {
                 Write-Host "Reloaded the client mods ($($changedClientZips.Count) changed zip(s))."
-                # Games on this PC get the new zips straight away: each is put next to the mounted one as .new, and
-                # SumoClientReload (server and client) swaps it in and reloads Sumo there without rejoining.
-                # Players elsewhere get them when they rejoin.
-                $zipNames = @($changedClientZips | ForEach-Object { Split-Path -Leaf $_ } |
-                    Where-Object { Test-Path -LiteralPath (Join-Path $clientResources $_) })
-                $beamngRoot = Join-Path $env:LOCALAPPDATA 'BeamNG\BeamNG.drive'
-                $modFolders = @(Join-Path $beamngRoot 'current\mods\multiplayer') +
-                    @(Get-ChildItem -LiteralPath $beamngRoot -Directory -ErrorAction SilentlyContinue |
-                        ForEach-Object { Join-Path $_.FullName 'current\mods\multiplayer' }) |
-                    Where-Object { Test-Path -LiteralPath (Join-Path $_ 'SumoGamemode.zip') }
-                foreach ($folder in $modFolders) {
-                    foreach ($zip in $zipNames) {
-                        if (Test-Path -LiteralPath (Join-Path $folder $zip)) {
-                            Copy-Item -LiteralPath (Join-Path $clientResources $zip) -Destination (Join-Path $folder "$zip.new") -Force
-                        }
-                    }
-                }
-                if ($modFolders.Count -gt 0 -and $zipNames.Count -gt 0) {
-                    $request = @{ zips = $zipNames; build = (Get-Date).ToString('HH:mm:ss') } | ConvertTo-Json -Compress
-                    [IO.File]::WriteAllText((Join-Path $resourcesPath 'Server\Sumo\Data\clientReload.json'), $request)
-                    Write-Host "Copied them to $($modFolders.Count) game(s) on this PC, which reload Sumo by themselves; players elsewhere rejoin."
-                } else {
-                    Write-Host 'Rejoin to get them.'
-                }
+                # SumoClientReload (server and client): games connected through this PC rejoin by themselves and so
+                # get the new zips; players elsewhere are told to rejoin.
+                $zipNames = @($changedClientZips | ForEach-Object { Split-Path -Leaf $_ })
+                $request = @{ zips = $zipNames; build = (Get-Date).ToString('HH:mm:ss') } | ConvertTo-Json -Compress
+                [IO.File]::WriteAllText((Join-Path $resourcesPath 'Server\Sumo\Data\clientReload.json'), $request)
+                Write-Host 'Games on this PC rejoin by themselves to get them; players elsewhere are asked to rejoin.'
             } else {
                 Write-Warning 'The server did not confirm reloadmods within 20 s.'
                 $noRestart = $false
