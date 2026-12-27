@@ -4,26 +4,26 @@
    "type": "snap",
    "model": "sumo_film_ape_fist",
    "position": [
-    -107.7,
+    -106.3,
     236.6,
     456.5
    ],
    "heading": 0,
-   "from": 101.0,
+   "from": 94.0,
    "to": -62.172,
-   "windup": 4,
+   "windup": 12,
    "phase": 3.0,
    "warnSound": "roar",
    "hitSound": "stomp",
    "reach": 19,
    "crush": {
     "from": [
-     -109.9,
+     -108.5,
      241.2622,
      440.9
     ],
     "to": [
-     -105.5,
+     -104.1,
      245.6622,
      443.2
     ]
@@ -38,26 +38,26 @@
    "type": "snap",
    "model": "sumo_film_ape_fist",
    "position": [
-    -107.7,
+    -106.3,
     224.6,
     456.5
    ],
    "heading": 180,
-   "from": 101.0,
+   "from": 94.0,
    "to": -62.172,
-   "windup": 4,
+   "windup": 12,
    "phase": 12.0,
    "warnSound": "roar",
    "hitSound": "stomp",
    "reach": 19,
    "crush": {
     "from": [
-     -109.9,
+     -108.5,
      215.5378,
      440.9
     ],
     "to": [
-     -105.5,
+     -104.1,
      219.9378,
      443.2
     ]
@@ -72,7 +72,7 @@
    "type": "swing",
    "model": "sumo_film_ape_plane",
    "position": [
-    -135.7,
+    -137.7,
     230.6,
     477.2
    ],
@@ -228,7 +228,7 @@
   {
    "type": "turntable",
    "position": [
-    -109.3,
+    -109.6,
     230.6,
     492.2
    ],
@@ -242,7 +242,7 @@
   {
    "type": "turntable",
    "position": [
-    -109.3,
+    -109.6,
     230.6,
     457.0
    ],
@@ -298,7 +298,7 @@
    "heading": 90,
    "angle": 5,
    "period": 9.0,
-   "phase": 5.65,
+   "phase": 1.15,
    "decor": true,
    "shape": "/art/MovingPackAssets/BigApe_Head.dae"
   },
@@ -312,7 +312,7 @@
    "heading": 90,
    "angle": 7,
    "period": 9.0,
-   "phase": 1.15,
+   "phase": 5.65,
    "decor": true,
    "shape": "/art/MovingPackAssets/BigApe_Jaw.dae"
   },
