@@ -24,7 +24,8 @@ STEP, GAP = 0.012, 0.06  # m: a wheel of 0.33 m sinks 1.4 mm into a gap of 6 cm
 STEP_ROLL = 0.025  # m, the same at a drum: it has flat sides, so its edge goes up and down a little while it turns
 HIGHEST, WIDEST = 0.35, 0.6  # m, a higher step or a wider gap is an edge of the level and no joint
 FLOOR = 0.7  # the z of the normal of what one drives on: 45 degrees
-SHORT = 0.5  # m, a shorter joint is where the corner of a piece bends away
+SHORT = {"step": 0.5, "gap": 1.5}  # m, a shorter joint is where the corner of a piece bends away: that is only a note
+LOWEST = 2.0  # m below the lowest goal or spawn: what lies deeper is no road
 ALONG, OUT = 0.2, 0.015  # m between the places along an edge, and between the places looked at behind it
 DOWN, UP = Vector((0, 0, -1)), Vector((0, 0, 1))
 ALLOWED = json.loads((Path(__file__).parent / "joins_allowed.json").read_text(encoding="utf-8"))
@@ -110,7 +111,7 @@ class Scene:
 
 # ---------------------------------------------------------------- joints
 
-def joints(scene, wanted=None):
+def joints(scene, lowest, wanted=None):
     """(kind, size, place, whose, whose) of every place along an edge where a wheel feels something. wanted: only those of these pieces"""
     found, sides, normals = [], defaultdict(list), {}
     key = lambda p: (round(p.x, 3), round(p.y, 3), round(p.z, 3))  # noqa: E731
@@ -130,6 +131,8 @@ def joints(scene, wanted=None):
             continue  # the surface just goes on
         f, p, q, r = same[0]
         way = Vector((q.x - p.x, q.y - p.y, 0))
+        if max(p.z, q.z) < lowest:
+            continue
         if way.length < 0.02:
             continue
         out = Vector((way.y, -way.x, 0)).normalized()
@@ -181,9 +184,9 @@ def report(arena, scene, found, when=""):
         else:
             groups.append((pair, size, [place]))
     for (kind, a, b), size, places in groups:
-        if len(places) * ALONG < SHORT:
-            continue
-        reason = next((r["why"] for r in ALLOWED.get(arena, []) if r["kind"] == kind and sorted(r["between"]) == [a, b] and size <= r["upto"]), None)
+        reason = next((r["why"] for r in ALLOWED.get(arena, []) if (sorted(r["between"]) == [a, b] if "between" in r else r["piece"] in (a, b)) and size <= r["upto"]), None)
+        if len(places) * ALONG < SHORT[kind]:
+            reason = "a corner that bends away"
         text = f"{kind} of {size * 100:.1f} cm between {a} and {b} at {places[0].x:.1f}, {places[0].y:.1f}, {places[0].z:.2f}, about {len(places) * ALONG:.1f} m long{when}"
         if reason:
             print(f"meant {arena}: {text}: {reason}")
@@ -195,7 +198,7 @@ def report(arena, scene, found, when=""):
 
 TRACK, BASE, WHEEL = 1.5, 2.6, 0.33  # m, a small car: between its wheels, between its axles, the radius of a wheel
 SPEED, PUSH, STEER = 6.0, 3.5, radians(28)  # m/s and m/s2 at most, and how far it turns against the drum
-GRIP, NEED = 0.55, 0.8  # what holds it on the slope of the drum, m beside the middle from where it has to get off again
+GRIP, HOLDS, NEED = 0.55, 0.485, 0.8  # HOLDS is the sine of that slope. what holds it on the slope of the drum, m beside the middle from where it has to get off again
 BLOCK = 0.09  # m, a step up that stops a car that starts from rest
 
 
@@ -204,9 +207,10 @@ def drum(arena, scene, part, model, where, faces):
     axis = Vector((cos(radians(part["heading"])), sin(radians(part["heading"])), 0))
     side = Vector((-axis.y, axis.x, 0))
     tree = BVHTree.FromPolygons(where, faces)
-    radius = max(hypot(p.y, p.z) for p in where)
-    wide = [p.x for p in where if hypot(p.y, p.z) > radius * 0.85]
+    most = max(hypot(p.y, p.z) for p in where)
+    wide = [p.x for p in where if hypot(p.y, p.z) > most * 0.85]
     ends = (min(wide), max(wide))
+    radius = max(hypot(p.y, p.z) for p in where if min(abs(p.x - e) for e in ends) < 0.01)  # at its ends, there can be lobes between
 
     def looks(x, y, turned):
         """The height of the floor at x along the axis and y beside it, and whether that is the drum"""
@@ -228,7 +232,7 @@ def drum(arena, scene, part, model, where, faces):
         return best
 
     # over both ends, from side to side and at several angles
-    use = radius * sin(radians(38))
+    use = (radius * HOLDS + TRACK / 2) * 0.98
     worst = {}
     for e, s in ((ends[0], -1), (ends[1], 1)):
         step, wide_gap, at = 0, 0, 0
@@ -275,13 +279,14 @@ def drum(arena, scene, part, model, where, faces):
                 return "stuck", t
             before = heights
             slope = y / sqrt(max(0.01, radius * radius - y * y)) * carried
-            down = 9.8 * max(0, abs(slope) - GRIP) * (1 if y > 0 else -1)  # what grip does not hold
+            if abs(slope) > GRIP:
+                return "slid off", t  # nothing holds it there
             belt = -omega * radius * carried  # the top of a drum that turns around +x goes to -y
             want = max(-STEER, min(STEER, atan2(-y * 1.2 - belt, max(speed, 1.0))))
             yaw += max(-1.2 * dt, min(1.2 * dt, want - yaw)) * min(1, speed / 1.5)
             speed = min(SPEED, speed + PUSH * dt)
             x += s * speed * cos(yaw) * dt
-            y += (speed * sin(yaw) + belt + down * 0.3) * dt
+            y += (speed * sin(yaw) + belt) * dt
             if s * (x - (ends[1] if s > 0 else ends[0])) > BASE / 2 + 0.6:
                 return "off", t
         return "stuck", t
@@ -295,7 +300,7 @@ def drum(arena, scene, part, model, where, faces):
             starts = [(middle + rest * k, 0.0, "stopped") for k in ((0, 0.6, 1) if ends[1] - ends[0] < 12 else (0.4, 0.75, 1))]
             starts.append(((ends[0] if s > 0 else ends[1]) - s * (BASE / 2 + 1), 5.0, "across"))
             for x, speed, how in starts:
-                for y in [0.4 * i for i in range(-4, 5)]:
+                for y in [0.4 * i for i in range(-6, 7) if abs(0.4 * i) < radius * HOLDS]:
                     result, _ = ride(x, y, s, speed, omega, 0.1 + y)
                     tried += 1
                     out[result, how].append((round(y, 1), s))
@@ -341,11 +346,13 @@ def run(arena, seen=False):
     moving = folder / "moving.json"
     parts = [p for p in json.loads(moving.read_text(encoding="utf-8"))["parts"] if not p.get("decor")] if moving.exists() else []
     scene = Scene(still)
+    entry = json.loads((render.DATA / "arenas.json").read_text(encoding="utf-8")).get(arena, {})
+    lowest = min([g["z"] - check.CENTER.z for g in entry.get("goals", []) + entry.get("spawnLocations", [])], default=-1e9) - LOWEST
     if seen:
-        found = [f for f in joints(scene) if f[0] == "gap"]
+        found = [f for f in joints(scene, lowest) if f[0] == "gap"]
         report(arena, scene, found, ", what one sees")
         return
-    report(arena, scene, joints(scene))
+    report(arena, scene, joints(scene, lowest))
     for part in parts:
         model, where, faces = body(part)
         if part["type"] == "roll":
@@ -354,7 +361,7 @@ def run(arena, seen=False):
         for t in resting(part):
             m = render.part_matrix(part, t)
             both = Scene([*still, (model, [m @ p for p in where], faces)])
-            report(arena, both, joints(both, {len(still)}), f", {t:.1f} s after GO")
+            report(arena, both, joints(both, lowest, {len(still)}), f", {t:.1f} s after GO")
 
 
 if __name__ == "__main__":

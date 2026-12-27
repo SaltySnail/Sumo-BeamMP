@@ -36,7 +36,9 @@ PLATTER, PLATTER_AXES = (0.0, 26.0), (23.5, 14.5)
 CAKE, CAKE_R, CAKE_TOP = (-41.5, 34.5), 9.0, 2.4
 PANCAKE, PANCAKE_R = (40.5, -33.0), 9.5
 TOAST = (-42.9, -32.0)
+PIN_ENDS = {"CradleBoard": -20.0, "CradleToast": TOAST[0] + 7.6}  # x where the floors begin that the rolling pin lies between
 PIN, PIN_R, PIN_LONG = (-27.55, -31.0), 3.2, 14.4
+PIN_UP = kit.drum_rise(PIN_R)  # m its top is above the floors
 HINGE = (0.0, -41.4, 4.0)  # of the cleaver
 CHOP = (3.4, 14.4)  # m from the hinge: where its blade begins and ends
 FORK = (44.6, -19.6)  # the points of the fork at rest, they stab towards -x
@@ -510,10 +512,12 @@ def pin():
     rings = [[(PIN_R * cos(2 * pi * (i / n + 0.35 * j / steps)), PIN_R * sin(2 * pi * (i / n + 0.35 * j / steps)), -half + 0.9 + (PIN_LONG - 1.8) * j / steps) for i in range(n)] for j in range(steps + 1)]
     v.loft(rings, [wood_light if i % 10 < 8 else (wood_red if i % 20 < 10 else groove) for i in range(n)], around=5, repeat=4, matrix=lie)
     for s in (-1, 1):
-        v.lathe([(0.75, 0), (0.62, 0.35), (0.95, 1.1), (1.0, 1.7), (0.75, 2.5), (0.35, 2.75)], [brass, wood_red, wood_red, wood_red, wood_red, brass, wood_red], n=16, matrix=T((s * half, 0, 0)) @ R(radians(90 * s), 4, "Y"))
-        c.lathe([(0.8, -0.2), (0.95, 2.6)], wood, n=6, matrix=T((s * half, 0, 0)) @ R(radians(90 * s), 4, "Y"))
-    c.lathe([(PIN_R, -half + PIN_LONG * i / 6) for i in range(7)], wood, n=14, matrix=lie)
-    prop("sumo_dinner_pin", "Rolling pin", v, c, **GRIP)
+        v.lathe([(0.4, 0), (0.32, 0.35), (0.48, 1.1), (0.5, 1.7), (0.4, 2.5), (0.2, 2.75)], [brass, wood_red, wood_red, wood_red, wood_red, brass, wood_red], n=16, matrix=T((s * half, 0, 0)) @ R(radians(90 * s), 4, "Y"))
+        c.lathe([(0.42, -0.2), (0.5, 2.6)], wood, n=6, matrix=T((s * half, 0, 0)) @ R(radians(90 * s), 4, "Y"))
+    kit.drum(c, PIN_R, -half, half, wood, n=32, rings=5)
+    prop("sumo_dinner_pin", "Rolling pin", v, c, rolls=True, **GRIP)
+    for name, edge in PIN_ENDS.items():
+        static(name, *kit.cradle(PIN_R, abs(edge - PIN[0]) - half, wood_light, wood_red))
 
 
 def cleaver():
@@ -1006,7 +1010,7 @@ def toast():
     # cradles for the handles of the rolling pin
     for px in (PIN[0] - PIN_LONG / 2 - 1.7, PIN[0] + PIN_LONG / 2 + 1.7):
         x, y = px - TOAST[0], PIN[1] - TOAST[1]
-        v.lathe([(1.5, CLOTH), (1.5, CLOTH + 0.3), (0.55, CLOTH + 0.8), (0.5, -5.9), (1.0, -4.7), (0.9, -4.6)], wood_red, n=16, matrix=T((x, y, 0)))
+        v.lathe([(1.5, CLOTH), (1.5, CLOTH + 0.3), (0.55, CLOTH + 0.8), (0.5, -5.9 + PIN_UP), (1.0, -4.7 + PIN_UP), (0.9, -4.6 + PIN_UP)], wood_red, n=16, matrix=T((x, y, 0)))
     static("Toast", v, c)
 
 
@@ -1273,6 +1277,8 @@ def layout():
     for name in ("Table", "Board", "Waffle", "Marble", "Platter", "Pancakes", "Bridge"):
         put(name, 0, 0)
     put("Toast", *TOAST)
+    for name, edge in PIN_ENDS.items():
+        put(name, edge, PIN[1], turn=0 if edge > PIN[0] else 180)
     put("Cake", *CAKE)
     for name, x, y, turn, _ in RAMPS:
         put(name, x, y, turn=turn)
@@ -1302,7 +1308,7 @@ def layout():
         dict(type="turntable", model="sumo_dinner_susan", position=kit.world(0, 0), startAngle=0, speedStart=0.2, speedEnd=0.36, speedUpTime=120, reach=13, deck=True,
              things=[[0, 0, 3.1], *([round(7.4 * cos(radians(a)), 2), round(7.4 * sin(radians(a)), 2), 1.8] for a in (20, 140, 260))]),
         dict(type="turntable", model="sumo_dinner_pizza", position=kit.world(*PIZZA), startAngle=0, speedStart=-0.24, speedEnd=-0.42, speedUpTime=120, reach=10.4),
-        dict(type="roll", model="sumo_dinner_pin", position=kit.world(*PIN, -PIN_R), heading=0, startAngle=0, speedStart=0.28, speedEnd=0.5, speedUpTime=120, reach=10),
+        dict(type="roll", model="sumo_dinner_pin", position=kit.world(*PIN, kit.drum_rise(PIN_R) - PIN_R), heading=0, startAngle=0, speedStart=0.25, speedEnd=0.4, speedUpTime=120, reach=10),
         dict(type="snap", model="sumo_dinner_cleaver", position=kit.world(*HINGE), heading=0, **{"from": 44, "to": 0}, windup=6, phase=0, wait=3.0, warn=1.2, out=1.8, hold=0.8, back=2.2, warnSound="creak",
              hitSound="bite", reach=15, crush={"from": kit.world(-0.9, y + CHOP[0], -0.5), "to": kit.world(0.9, y + CHOP[1], 1.8)}),
         dict(type="punch", model="sumo_dinner_fork", position=kit.world(*FORK, 0.95), heading=180, travel=FORK_OUT, windup=0.5, wait=3.0, warn=1.2, out=1.35, hold=0.4, back=2.6, phase=3.5, warnSound="bell",

@@ -33,6 +33,7 @@ END, PIT, WALL, OUT, HEAD = 28, 6, 16, 25, 5.0  # the lanes: |x| < 28, |y| from 
 BORE, AXIS, LONG, TRAVEL = 1.95, 2.0, 6.9, 6.0  # radius and height of a cylinder, how long a piston with its rod is, how far it comes out
 VALVE = (-32.0, 20.5)
 CAM_X, CAM_R, LOBE, CAM_L = 14, 5.0, 0.5, 11.2
+CAM_Z = kit.drum_rise(CAM_R) - CAM_R  # m, the height of its axle
 FAN = (46, 0)
 FILTER, BATTERY = (-40, -44), (33, 49)
 RAMP_X = 23.5
@@ -731,7 +732,7 @@ def bearings():
     """What the camshaft turns in, on the walls of the pit"""
     v = Mesh()
     for s in (-1, 1):
-        turn = T((CAM_X, s * PIT, 0.05 - CAM_R)) @ R(d(90 * s), 4, "X")
+        turn = T((CAM_X, s * PIT, CAM_Z)) @ R(d(90 * s), 4, "X")
         v.lathe([(2.6, -0.2), (2.6, 0.13)], brass, n=28, matrix=turn)
         for a in range(0, 360, 45):
             bolt(v, (3.3 * cos(d(a)), 3.3 * sin(d(a)), 0), 0.25, chrome, matrix=turn)
@@ -740,6 +741,7 @@ def bearings():
             decal(v, looks.rounded((1.2, 3.4), 0.3, 2, CAM_X + x * 0.62, s * 7.9), hazard, up=0.03)
         decal(v, looks.rounded((5.6, 1.0), 0.3, 2, CAM_X, s * 7.4), yellow, up=0.03)
     k.static(A + "Bearings", v)
+    k.static(A + "CamCradle", *kit.cradle(CAM_R, PIT - CAM_L / 2, alu, hazard, length=3.9))
 
 
 # ---------------------------------------------------------------- the moving parts
@@ -772,6 +774,7 @@ def piston():
 def camshaft():
     """Along x, with two lobes that are out on opposite sides"""
     stations = [(-CAM_L / 2, 0, 0), (-3.9, 1, 0), (-2.2, 1, 0), (-0.8, 0, 0), (0.8, 0, 180), (2.2, 1, 180), (3.9, 1, 180), (CAM_L / 2, 0, 180)]
+    solid = [s for s in stations if s[0] != 0.8]  # the two in the middle are round, one will do
 
     def ring(x, high, at_, n):
         out = []
@@ -782,7 +785,7 @@ def camshaft():
             out.append((x, r * sin(a), r * cos(a)))
         return out
     v, c = Mesh(), Mesh()
-    c.loft([ring(*s, 14) for s in stations], steel)
+    c.loft([[(p[0], p[1] * 1.0031, p[2] * 1.0031) for p in ring(*s, 28)] for s in solid], steel)
     n = 42
     x = [s[0] for s in stations]
     for i, (a, b) in enumerate(zip(stations, stations[1:])):
@@ -796,7 +799,7 @@ def camshaft():
             v.loft(inner, crackle)
     for s in (-1, 1):
         v.lathe([(3.4, CAM_L / 2 - 0.02), (3.4, CAM_L / 2 + 0.05), (2.2, CAM_L / 2 + 0.06)], crackle, n=24, matrix=UP_X if s > 0 else UP_X @ R(pi, 4, "X"))
-    k.prop("sumo_engine_cam", "Engine camshaft", v, c, ground="asphalt", friction=0.9)
+    k.prop("sumo_engine_cam", "Engine camshaft", v, c, ground="asphalt_wet", friction=0.6, rolls=True)
 
 
 def fan():
@@ -862,6 +865,8 @@ def arena():
     for name in ("Underside", "Hoses", "Bearings"):
         a.put(A + name, 0, 0, solid=False)
     a.put(A + "Ignition", 0, 0)
+    for s in (-1, 1):
+        a.put(A + "CamCradle", CAM_X, s * PIT, turn=90 * s)
     a.put(A + "Blower", -54, 0)
     a.put(A + "Radiator", 64, 0)
     a.put(A + "Battery", *BATTERY)
@@ -923,7 +928,7 @@ for n, (s, x) in enumerate(((1, -7), (-1, 7), (1, 7), (-1, -7))):  # every 2 s t
 for name, z, r in PULLEYS:  # the belt runs over both, so the smaller one turns faster
     parts.append(kit.decor(A + "Pulley" + name, type="roll", position=kit.world(-54, 0, z), heading=0, startAngle=0, speedStart=1.1 * 3.2 / r, speedEnd=1.1 * 3.2 / r, speedUpTime=60))
 parts += [
-    dict(type="roll", model="sumo_engine_cam", position=kit.world(CAM_X, 0, 0.05 - CAM_R), heading=90, startAngle=0, speedStart=0.28, speedEnd=0.42, speedUpTime=120, reach=8),
+    dict(type="roll", model="sumo_engine_cam", position=kit.world(CAM_X, 0, CAM_Z), heading=90, startAngle=0, speedStart=0.28, speedEnd=0.42, speedUpTime=120, reach=8),
     dict(type="turntable", model="sumo_engine_fan", position=kit.world(*FAN, 0), startAngle=0, speedStart=0.48, speedEnd=0.85, speedUpTime=120, reach=11),
     dict(type="lift", model="sumo_engine_valve", position=kit.world(*VALVE, 0), travel=HEAD, wait=2.5, move=5.0, phase=0, reach=4),
 ]

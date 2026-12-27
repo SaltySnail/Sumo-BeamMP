@@ -442,6 +442,7 @@ def slam():
 
 
 LOG = (2.75, 2 * END - 2 * 4.4 - 2 * GAP)
+LOG_Z = kit.drum_rise(LOG[0] - 0.03) - (LOG[0] - 0.03)  # m from the deck to its axle
 
 
 def log():
@@ -454,9 +455,9 @@ def log():
         z = -long / 2 + each * i
         n = 32
         staves = [mat if j % 8 else (white if mat == hull_red else teal) for j in range(n)]
-        rings = [[(q * cos(2 * pi * j / n), q * sin(2 * pi * j / n), z + each * h) for j in range(n)] for h, q in ((0.01, r - 0.22), (0.2, r - 0.06), (0.5, r), (0.8, r - 0.06), (0.99, r - 0.22))]
+        rings = [[(q * cos(2 * pi * j / n), q * sin(2 * pi * j / n), z + each * h) for j in range(n)] for h, q in ((0.01, r - 0.06), (0.2, r - 0.04), (0.5, r - 0.02), (0.8, r - 0.04), (0.99, r - 0.06))]
         v.loft(rings, staves, matrix=lie, uv=4)
-        for h, q in ((0.07, r - 0.13), (0.27, r - 0.01), (0.73, r - 0.01), (0.93, r - 0.13)):
+        for h, q in ((0.07, r - 0.05), (0.27, r - 0.04), (0.73, r - 0.04), (0.93, r - 0.05)):
             v.lathe([(q, z + each * h - 0.11), (q + 0.035, z + each * h - 0.08), (q + 0.035, z + each * h + 0.08), (q, z + each * h + 0.11)], iron, n=32, matrix=lie)
             for j in range(8):
                 a = 2 * pi * (j + 0.5) / 8
@@ -466,8 +467,8 @@ def log():
         L.revolve(v, [(r - 0.75, -0.03), (r - 0.45, -0.03), (r - 0.45, 0.03), (r - 0.75, 0.03)], trim, n=32, matrix=T((s * (long / 2 - 0.04), 0, 0)) @ lie)
         for j in range(4):
             L.rbox(v, (s * (long / 2 - 0.05), 0, 0), (0.1, 0.34, 2 * r - 1.6), plank_dark, matrix=R(pi * j / 4, 4, "X"), r=0.03)
-    c.lathe([(r - 0.05, -long / 2 + long * i / 6) for i in range(7)], plank, n=16, matrix=lie)
-    prop("sumo_cove_barrels", "Rolling rum barrels", v, c, ground="asphalt", friction=0.95, reach=12)
+    kit.drum(c, r - 0.03, -long / 2, long / 2, plank, n=32, rings=6)
+    prop("sumo_cove_barrels", "Rolling rum barrels", v, c, ground="asphalt_wet", friction=0.6, reach=12, rolls=True)
 
 
 def ram():
@@ -948,11 +949,11 @@ def pier(name, long, posts):
         v.lathe([(0.34, 3.7), (0.38, 4.05), (0.04, 4.9)], flame, n=7, matrix=T((x, y, 0)))
         c.box((x, y, 1.6), (1.15, 1.15, 3.6), bark)
     if posts:
-        bit(v, (-0.75, 0, DECK - LOG[0] - 0.07 + 0.0), (0.8, 7.6, 1.0), plank_dark, r=0.1)
+        bit(v, (-0.75, 0, LOG_Z - 0.12), (0.8, 7.6, 1.0), plank_dark, r=0.1)
         for y in (-1.5, 1.5):
             pile(v, -0.75, y, -2.9, 0.4)
-        v.lathe([(0.32, -0.9), (0.32, 0.42)], iron, n=12, matrix=T((0, 0, -LOG[0])) @ R(radians(90), 4, "Y"))
-        v.lathe([(0.7, -0.3), (0.7, -0.05)], iron, n=12, matrix=T((-0.05, 0, -LOG[0])) @ R(radians(90), 4, "Y"))
+        v.lathe([(0.32, -0.9), (0.32, 0.42)], iron, n=12, matrix=T((0, 0, LOG_Z)) @ R(radians(90), 4, "Y"))
+        v.lathe([(0.7, -0.3), (0.7, -0.05)], iron, n=12, matrix=T((-0.05, 0, LOG_Z)) @ R(radians(90), 4, "Y"))
         for i in range(3):
             arrow(v, -long + 0.9 + 1.2 * i, 0, 0.0, 0, red if i % 2 else white, 0.9)
     c.box((-long / 2, 0, -0.35), (long, wide, 0.7), plank)
@@ -1317,6 +1318,7 @@ def layout():
             if name == "se":
                 e = END - 4.4
                 put("BarrelPier", x + way * e * c, y + way * e * s, DECK, turn=t if way < 0 else t + 180)
+                put("BarrelCradle", x + way * e * c, y + way * e * s, DECK, turn=t if way > 0 else t + 180)
     put("AnchorBridge", -AXIS, AXIS, DECK, turn=45)
     foot = (-39.6, 38.4)
     put("Crane", *foot, turn=degrees(atan2(AXIS - foot[1], -AXIS - foot[0])))
@@ -1376,7 +1378,7 @@ def layout():
              crush={"from": kit.world(-1.1, 21, -0.5), "to": kit.world(1.1, 32.4, 2.2)}, **slam_beat),
         dict(type="snap", model="sumo_cove_tentacle", position=kit.world(-HINGE, 0, REST), heading=90, **{"from": 52, "to": 0}, windup=7, phase=5, warnSound="growl", hitSound="bite", reach=15,
              crush={"from": kit.world(-32.4, -1.1, -0.5), "to": kit.world(-21, 1.1, 2.2)}, **slam_beat),
-        dict(type="roll", model="sumo_cove_barrels", position=kit.world(AXIS, -AXIS, DECK - LOG[0]), heading=45, startAngle=0, speedStart=0.3, speedEnd=0.55, speedUpTime=120, reach=8),
+        dict(type="roll", model="sumo_cove_barrels", position=kit.world(AXIS, -AXIS, DECK + LOG_Z), heading=45, startAngle=0, speedStart=0.25, speedEnd=0.4, speedUpTime=120, reach=8),
         dict(type="punch", model="sumo_cove_ram", position=kit.world(0, SHIP[1] + 5.95, DECK + 1.85), heading=90, travel=9.6, windup=0.5, wait=2.6, warn=1.2, out=1.45, hold=0.4, back=3.0, phase=2.5,
              warnSound="creak", hitSound="punch", reach=3),
         dict(type="swing", model="sumo_cove_anchor", position=kit.world(-AXIS, AXIS, HOOK), heading=45, angle=48, period=7.2, phase=0, reach=14),
@@ -1402,6 +1404,7 @@ def main():
     bridge()
     pier("Pier", 6.6, False)
     pier("BarrelPier", 4.38, True)
+    static("BarrelCradle", *kit.cradle(LOG[0] - 0.03, GAP, plank, trim))
     anchor_bridge()
     crane(hypot(-AXIS + 39.6, AXIS - 38.4))
     ship()

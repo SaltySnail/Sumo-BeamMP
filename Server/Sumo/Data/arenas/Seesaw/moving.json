@@ -34,12 +34,12 @@
    "position": [
     -106.7,
     197.4,
-    432.3
+    433.2346
    ],
    "heading": 0,
    "startAngle": 0,
-   "speedStart": 0.3,
-   "speedEnd": 0.55,
+   "speedStart": 0.25,
+   "speedEnd": 0.4,
    "speedUpTime": 120,
    "reach": 12
   },

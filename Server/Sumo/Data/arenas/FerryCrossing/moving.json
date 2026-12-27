@@ -106,12 +106,12 @@
    "position": [
     -80.7,
     204.6,
-    432.3
+    433.2846
    ],
    "heading": 45,
    "startAngle": 0,
-   "speedStart": 0.3,
-   "speedEnd": 0.55,
+   "speedStart": 0.25,
+   "speedEnd": 0.4,
    "speedUpTime": 120,
    "reach": 8
   },

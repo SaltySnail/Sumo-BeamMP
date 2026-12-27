@@ -21,7 +21,8 @@ import render  # noqa: E402  its part_matrix and materials
 
 ROOT, CENTER = render.ROOT, render.CENTER
 LOW, HIGH = Vector((-246, 78, 400)) - CENTER, Vector((30, 400, 526)) - CENTER  # the free space in the hall
-GAP, FLOOR, ROOM = 0.15, 0.6, 2.2  # m a part stays away from everything, m a goal or spawn is above a floor at most, m free above it
+GAP, FLOOR, ROOM = 0.15, 0.6, 2.2  # a drum may come closer, see SLIT. m a part stays away from everything, m a goal or spawn is above a floor at most, m free above it
+SLIT = 0.03  # m, the same for a drum: it turns on the spot, and what leads onto it has to reach close to its end
 problems = 0
 
 
@@ -359,7 +360,7 @@ def check(arena):
             if i % 4 == 0:
                 swept.append((n, BVHTree.FromPolygons(now, faces)))
         print(f"{arena} part {n} {part['type']} {model}: {len(nodes)} nodes, closest to something fixed {min(nearest[0], 1):.2f} m, up to {fastest:.1f} m/s, cycle {length:.1f} s")
-        if nearest[0] < GAP:
+        if nearest[0] < (SLIT if part["type"] == "roll" else GAP):
             problem(arena, f"part {n} {model} is {nearest[0]:.2f} m from something fixed at {nearest[1]}, {nearest[2]:.2f} s in its cycle")
 
     for i in range(240):  # parts that touch each other

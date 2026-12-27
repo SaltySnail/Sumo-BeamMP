@@ -347,7 +347,7 @@ def crayon():
     n = 36
     v.lathe([(r - 0.16, -h), (r, -h + 0.16), (r, -h + 2.3)], w_orange, n=n, matrix=LIE, uv=5)
     v.lathe([(r, h - 2.3), (r, h - 0.16), (r - 0.2, h)], w_orange, n=n, matrix=LIE, uv=5)
-    v.lathe([(1.45, h - 0.1), (1.4, h + 0.5), (0.62, h + 3.4), (0.3, h + 3.6)], w_orange, n=20, matrix=LIE, uv=5)
+    v.lathe([(1.45, h - 0.1), (1.4, h + 0.15), (0.6, h + 0.25), (0.5, h + 2.6), (0.25, h + 2.8)], w_orange, n=20, matrix=LIE, uv=5)
     # the paper around it: dark ends with a wave, and the middle with a name
     v.lathe([(r + 0.0, -h + 2.2), (r + 0.045, -h + 2.25), (r + 0.045, h - 2.25), (r, h - 2.2)], c_gold, n=n, matrix=LIE, uv=4)
     for s in (-1, 1):
@@ -375,9 +375,11 @@ def crayon():
             sheet(stars, L.star(0.9, 0.4), T((x, 0, 0)), 0.025, red, low=-0.04)
         join(v, stars, bend)
         stars.bm.free()
-    c.lathe([(r, -h + long * i / 9) for i in range(10)] + [(1.45, h + 0.02), (0.5, h + 3.5)], w_orange, n=10, matrix=LIE)
+    kit.drum(c, r + 0.02, -h, h, w_orange, n=30, rings=6)
+    c.lathe([(0.6, h - 0.1), (0.5, h + 2.7)], w_orange, n=6, matrix=LIE)  # its tip
     lighter(v, 3)
-    k.prop("sumo_toy_crayon", "Toy crayon", v, c, ground="asphalt", friction=0.95, reach=19)
+    k.prop("sumo_toy_crayon", "Toy crayon", v, c, ground="asphalt_wet", friction=0.6, reach=19, rolls=True)
+    static("Cradle", *kit.cradle(r + 0.02, GAP, w_blue, c_gold, length=4.6))
 
 
 def bellows():
@@ -1251,6 +1253,8 @@ def layout():
         put(name, 0, 0, solid=False)
     for name in ("Blocks", "Castle", "Puzzle", "Game", "Drum", "Sorter", "RampSticks", "RampBricks", "BellowsBridge", "GloveBridge", "JackBox"):
         put(name, 0, 0)
+    for s in (-1, 1):
+        put("Cradle", s * IN, -ROW, turn=90 - 90 * s)
     put("Teddy", 0, 66, RUG)
     put("RingTower", -61, 2, RUG, turn=20)
     put("Lamp", 60, 54, RUG, scale=0.88)
@@ -1288,7 +1292,7 @@ def layout():
     parts = [
         dict(type="swing", model="sumo_toy_ruler", position=kit.world(0, 0, 0), heading=90, angle=6, period=10, phase=2.5, reach=19),
         dict(type="swing", model="sumo_toy_xylophone", position=kit.world(0, ROW, NORTH), heading=0, angle=15, period=9, phase=0, reach=13),
-        dict(type="roll", model="sumo_toy_crayon", position=kit.world(0, -ROW, -CRAYON), heading=0, startAngle=0, speedStart=0.3, speedEnd=0.55, speedUpTime=120, reach=12),
+        dict(type="roll", model="sumo_toy_crayon", position=kit.world(0, -ROW, kit.drum_rise(CRAYON + 0.02) - CRAYON - 0.02), heading=0, startAngle=0, speedStart=0.25, speedEnd=0.4, speedUpTime=120, reach=12),
         dict(type="snap", model="sumo_toy_bellows", position=kit.world(BELLOWS[0], BELLOWS[1], 0), heading=-90, **{"from": 0, "to": 30}, windup=4, wait=3.2, warn=1.1, out=0.75, hold=0.8, back=2.4, phase=0,
              warnSound="creak", hitSound="boing", reach=9),
         dict(type="punch", model="sumo_toy_glove", position=kit.world(*GLOVE), heading=180, travel=11.2, windup=0.4, wait=2.6, warn=1.1, out=1.8, hold=0.4, back=2.8, phase=3,
