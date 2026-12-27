@@ -2252,6 +2252,20 @@ function spawnSumoRandomVehicle()
 		if isSittingOut() then return end -- keeps a car they got since
 	elseif not hasCar and not joinNextRound then return end -- skip spectators
 	if not playerName then print("No playername!?!?") return end	
+	-- every car in this game with who BeamMP says it belongs to, to find cars that stay behind
+	local function logCars(when)
+		local list = {}
+		for _, veh in ipairs(getAllVehicles()) do
+			local id = veh:getID()
+			local mp = MPVehicleGE.getVehicleByGameID(id)
+			list[#list + 1] = string.format("%d %s %s%s", id, tostring(veh:getJBeamFilename()),
+				mp and (mp.isLocal and "own" or tostring(mp.ownerName)) or "unlisted",
+				SumoMovers and SumoMovers.partOf(id) and " part" or "")
+		end
+		log('I', 'Sumo', "cars " .. when .. ": " .. table.concat(list, ", "))
+	end
+	logCars("before the new car")
+	if extensions.core_jobsystem then extensions.core_jobsystem.create(function(job) job.sleep(3) logCars("3 s after the new car") end, 1) end
 	career_career.closeAllMenus()
 	local ogCamNameRVeh = core_camera.getActiveCamName(0)
 	core_camera.setByName(0, "free")
