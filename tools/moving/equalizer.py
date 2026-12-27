@@ -29,17 +29,18 @@ from looks import X, Y, cloud, noise, rbox, revolve, tint  # noqa: E402
 A = "Equalizer_"
 k = kit.Kit("Equalizer")
 WEST, MIDDLE, EAST = 0.0, 2.0, 4.0  # m, the floors
-BAR, GAP, BAR_DEEP = (10.8, 14.4), 0.3, 5.0  # m, a bar along x and y, the space around it and its height
+BAR, BAR_DEEP = (10.8, 14.4), 5.0  # m, a bar along x and y, and its height
+GAP, BETWEEN, HOLE = 0.05, 0.15, 0.3  # m between a bar and a floor, so little that no wheel feels it, between two bars, and between the reel and the floors
 PIT, STEP = 1.5, 0.5  # m below the lower floor of its pair: the second bar of a side, and the first, low enough to drive on while it waits
 WAIT, MOVE, LAG, ISLAND_LAG = 3.0, 3.5, 2.0, 4.0  # s; LAG: how much later the next bar to the east does the same
 ISLAND = 10.0  # m, half its size
-DECK = ISLAND + 2 * BAR[0] + 3 * GAP  # m, where the decks begin
+DECK = ISLAND + 2 * BAR[0] + 2 * GAP + BETWEEN  # m, where the decks begin
 DECK_W, DECK_Y = 10.0, 30.0  # m wide, and from -30 to 30
 ROAD, ROAD_W = 25.0, 7.0  # m, y of the monitors and ramps, and how wide the ramps are
 BOTTOM = -8.5  # m, how far the floors reach down: a car that falls between the bars never gets under them
 BANDS = ("bass", "low", "mid", "high")
 REEL_R, REEL = 5.0, 4.2  # m, the radius of the tape reel and half its length
-PAD = REEL + GAP  # m, where the halves of the south monitor begin
+PAD = REEL + HOLE  # m, where the halves of the south monitor begin
 CONE_R, CONE_UP = 2.6, 0.35  # m, the subwoofer and how far it stays above the deck
 CONE_X, CONE_Z = DECK + DECK_W + 0.5, EAST + CONE_UP + CONE_R  # its front at rest
 CONE_TRAVEL, SHAFT = 8.2, 9.0  # m; the shaft stays in the cabinet
@@ -56,7 +57,7 @@ def bars():
     found = []
     for i in range(4):
         n, east = i % 2, i > 1
-        x = (ISLAND if east else -DECK) + GAP + BAR[0] / 2 + n * (BAR[0] + GAP)
+        x = (ISLAND if east else -DECK) + GAP + BAR[0] / 2 + n * (BAR[0] + BETWEEN)
         found.append((x, (MIDDLE if east else WEST) - (PIT if n else STEP), EAST if east else MIDDLE, i * LAG + (ISLAND_LAG - LAG if east else 0)))
     return found
 
@@ -388,8 +389,9 @@ def reel():
         for q in range(3):
             v.box((s * REEL, 0, 2.6), (0.1, 1.6, 3.4), label, matrix=R(q * 2 * pi / 3, 4, "X"))
         v.lathe([(1.0, 0.0), (1.0, 0.12)], chrome, n=24, matrix=T((s * REEL, 0, 0)) @ R(d(90 * s), 4, "Y"))
-    c.lathe([(REEL_R / 2, -REEL)] + [(REEL_R, -REEL + 2 * REEL * i / 4) for i in range(5)] + [(REEL_R / 2, REEL)], vinyl, n=18, matrix=UP_X)
-    k.prop("sumo_eq_reel", "Equalizer tape reel", v, c, ground="asphalt_wet", friction=0.6)
+    kit.drum(c, REEL_R, -REEL, REEL, vinyl, n=40, rings=4)
+    k.prop("sumo_eq_reel", "Equalizer tape reel", v, c, ground="asphalt_wet", friction=0.6, rolls=True)
+    k.static(A + "Cradle", *kit.cradle(REEL_R, HOLE, rubber, neon["magenta"], length=5.0))
 
 
 RECORD = (-72, 0, -6)  # the middle of the record player's platter
@@ -477,11 +479,18 @@ def bar(i):
 
 # ---------------------------------------------------------------- the arena
 
+def ramp(x):
+    """The height of the ramps at x"""
+    return MIDDLE + (abs(x) - ISLAND) / (DECK - ISLAND) * ((WEST if x < 0 else EAST) - MIDDLE)
+
+
 def arena():
     a = k.arena(deep=16)
     a.put(A + "Stage", 0, 0)
     a.put(A + "Tower", 0, 0)
     a.put(A + "ArmPost", 0, 0)
+    for s in (-1, 1):
+        a.put(A + "Cradle", s * PAD, -ROAD, MIDDLE, turn=90 - 90 * s)
     for name in ("RecordPlayer", "Speakers", "Meters", "Cassette"):
         a.put(A + name, 0, 0, solid=False)
     deck = DECK + DECK_W / 2
@@ -492,15 +501,18 @@ def arena():
                 a.spawn(x, s * y, -90 * s, up)
             a.light(x, 20 * s, up + 13, green if x < 0 else red, 10, 40)
             a.light(x * 0.55, ROAD * s, 15, white_, 9, 40)
-        for x in (-7.6, 7.6):
-            a.spawn(x, ROAD * s, 180 if x < 0 else 0, MIDDLE)
+        for side in (-1, 1):  # north on the monitor, south on the ramps: there the cradles of the reel fill it
+            if s > 0:
+                a.spawn(side * 7.6, ROAD, 180 if side < 0 else 0, MIDDLE)
+            else:
+                a.spawn(side * 16, -ROAD, 90 - 90 * side, ramp(side * 16) + 0.1)
         a.light(0, 15 * s, MIDDLE + 13, amber, 10, 40)
         a.light(-21.4 * s, 0, 15, white_, 11, 40)  # above the bars
         a.light(21.4, 14 * s, -8, red, 9, 36)  # on their sides
         a.light(-21.4, 14 * s, -8, green, 9, 36)
     a.light(-60, 0, 10, cyan, 10, 45)
     a.light(0, -40, 12, NEON["magenta"], 10, 40)  # the cassette and the reel
-    for x, y, up in ((-3.5, 3.5, MIDDLE), (3.5, -3.5, MIDDLE), (0, ROAD, MIDDLE), (PAD + 2.8, -ROAD, MIDDLE), (-PAD - 2.8, -ROAD, MIDDLE), (-deck, 0, WEST), (deck, 0, EAST),
+    for x, y, up in ((-3.5, 3.5, MIDDLE), (3.5, -3.5, MIDDLE), (0, ROAD, MIDDLE), (22, -ROAD, ramp(22)), (-22, -ROAD, ramp(-22)), (-deck, 0, WEST), (deck, 0, EAST),
                      (-deck, 24, WEST), (deck, -24, EAST), (0, 0, MIDDLE)):
         a.goal(x, y, up)
     return a
@@ -536,7 +548,7 @@ parts += [
     dict(type="snap", model="sumo_eq_tonearm", position=kit.world(ARM_X, 0, ARM_Z), heading=90, **{"from": -58, "to": 0}, windup=5,
          wait=2.8, warn=1.3, out=1.7, hold=0.6, back=2.6, phase=0, warnSound="creak", hitSound="gong", reach=11,
          crush={"from": kit.world(ARM_X + ARM - 1.6, -1.4, -0.5), "to": kit.world(ARM_X + ARM + 1.6, 1.4, 2.4)}),
-    dict(type="roll", model="sumo_eq_reel", position=kit.world(0, -ROAD, MIDDLE - REEL_R), heading=0, startAngle=0, speedStart=0.24, speedEnd=0.42, speedUpTime=120, reach=8)]
+    dict(type="roll", model="sumo_eq_reel", position=kit.world(0, -ROAD, MIDDLE + kit.drum_rise(REEL_R) - REEL_R), heading=0, startAngle=0, speedStart=0.24, speedEnd=0.42, speedUpTime=120, reach=8)]
 for s, speed in ((-1, 0.9), (1, 1.1)):
     parts.append(kit.decor(A + "Hub", type="roll", position=kit.world(s * HUB, CASSETTE[1] + 1.75, CASSETTE[2] - 1.6), heading=90, startAngle=0, speedStart=speed, speedEnd=speed, speedUpTime=60))
 parts.append(kit.decor(A + "Platter", type="turntable", position=kit.world(*RECORD), startAngle=0, speedStart=1.2, speedEnd=1.2, speedUpTime=60))

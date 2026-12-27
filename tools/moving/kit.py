@@ -15,7 +15,7 @@ import json
 import os
 import sys
 import time
-from math import radians
+from math import cos, pi, radians, sqrt
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +36,7 @@ TEXTURES = ROOT / "Client/art/SumoMaterials"
 DATA = ROOT / "Server/Sumo/Data"
 VEHICLES = ROOT / "Client/vehicles"
 MAX_NODES = 170
+MAX_ROLL = 200  # a drum needs many sides to be round
 for o in list(bpy.data.objects):  # Blender starts with a cube, a lamp and a camera, those would end up in the first model
     bpy.data.objects.remove(o, do_unlink=True)
 CENTER = (base.CX, base.CY, base.CZ)
@@ -69,6 +70,63 @@ def floor_cells(m, size, deep, mat, cell=2.4, x=0.0, y=0.0, top=0.0):
         faces.append((v(*a, 0), v(*b, 0), v(*b, 1), v(*a, 1)))
     faces.append(tuple(v(*a, 0) for a in reversed(rim)))
     m.add(verts, faces, mat)
+
+
+# ---------------------------------------------------------------- drums that cars drive along, and what they lie between
+# A drum curves down beside its middle. A flat floor at its end is a step up there, and a car never gets off. So a drum lies higher than
+# the floor, and at both ends a cradle has its curve and flattens out towards the floor.
+
+HOLDS, HALF_CAR, SLIT = 0.485, 0.75, 0.05  # sin of the steepest place a car stays on, m from its middle to its wheels, m between drum and cradle
+
+
+def drum_use(radius):
+    """m beside its middle where a wheel can be of a car that still holds on to a drum"""
+    return radius * HOLDS + HALF_CAR
+
+
+def drum_rise(radius):
+    """m that the top of a drum has to be above the floor: position it at floor + drum_rise(radius) - radius"""
+    return radius - sqrt(radius * radius - drum_use(radius) ** 2)
+
+
+def drum(m, radius, x0, x1, mat, n=28, rings=5, matrix=None):
+    """Collision of a drum along x: enough sides to be round, half of what is left of them outside and half inside of the radius"""
+    m.lathe([(radius * (1.5 - cos(pi / n) / 2), x0 + (x1 - x0) * i / (rings - 1)) for i in range(rings)], mat, n=n,
+            matrix=(matrix or M()) @ R(pi / 2, 4, "Y"))
+
+
+def cradle(radius, gap, floor, trim, length=4.5, wide=24, steps=12, up=0.008):
+    """What leads from a floor onto a drum, as (visual, collision) for static(). Its origin is the edge of the floor right in front of the
+    end of the drum, +x points away from the drum. gap: m from the edge of the floor to the end of the drum. It lies up m above the floor,
+    so it doesn't flicker and no wheel feels it"""
+    use, rise, over = drum_use(radius), drum_rise(radius), gap - SLIT
+    xs = [-over, 0.0] + [length * i / steps for i in range(1, steps + 1)]
+    ys = [-use + 2 * use * j / wide for j in range(wide + 1)]
+
+    def z(x, y):
+        t = min(1, max(0, x / length))
+        return max(0.0, rise - radius + sqrt(radius * radius - y * y)) * (1 - t * t * (3 - 2 * t)) + up
+    verts = [(x, y, z(x, y)) for x in xs for y in ys] + [(x, y, z(x, y) - 0.25 if x < 0 else -0.25) for x in xs for y in ys]
+    row, half = wide + 1, len(xs) * (wide + 1)
+    faces, mats = [], []
+    for i in range(len(xs) - 1):
+        for j in range(wide):
+            a = i * row + j
+            faces += [(a, a + row, a + row + 1, a + 1), (half + a, half + a + 1, half + a + row + 1, half + a + row)]
+            mats += [trim if j in (0, wide - 1) or i == 0 else floor, trim]
+        for j, turn in ((0, 1), (wide, -1)):
+            a = i * row + j
+            faces.append((a, half + a, half + a + row, a + row)[::turn])
+            mats.append(trim)
+    for i, turn in ((0, -1), (len(xs) - 1, 1)):
+        for j in range(wide):
+            a = i * row + j
+            faces.append((a, half + a, half + a + 1, a + 1)[::turn])
+            mats.append(trim)
+    v, c = Mesh(), Mesh()
+    v.add(verts, faces, mats, uv=3.0)
+    c.add(verts, faces, floor)
+    return v, c
 
 
 class Kit:
@@ -127,10 +185,11 @@ class Kit:
         themselves. Put it in the parts with decor(name, type=..., ...) below"""
         self.static(name, visual, None, sharp, far)
 
-    def prop(self, model, title, visual, collision, ground="metal", friction=0.5, reach=None, sharp=38):
+    def prop(self, model, title, visual, collision, ground="metal", friction=0.5, reach=None, sharp=38, rolls=False):
         """collision: a coarse Mesh of closed shapes, every corner becomes a node (at most 170) and every triangle something to hit.
         Edges that cars touch should be 2.5 m at most: Mesh.loft and lathe with more rings, or several boxes.
-        ground: asphalt_wet and friction 0.6 to drive on (more grip snags tyres on what turns), metal or rubber to be hit by. reach: m from the origin to the anchors, bigger than the model"""
+        ground: asphalt_wet and friction 0.6 to drive on (more grip snags tyres on what turns), metal or rubber to be hit by. reach: m from the origin to the anchors, bigger than the model.
+        rolls: for a part of type roll, see drum() for its collision: no side of it may catch tyres"""
         assert model.startswith("sumo_") and not model[-1].isdigit(), model
         self._known(visual)
         solid = collision.to_object("c", radians(180))  # without split edges
@@ -143,11 +202,11 @@ class Kit:
             corners = [ids[tuple(round(c, 3) for c in solid.data.vertices[i].co)] for i in p.vertices]
             if len(set(corners)) == 3:
                 triangles.append(corners)
-        assert len(nodes) <= MAX_NODES, f"{model}: {len(nodes)} nodes"
+        assert len(nodes) <= (MAX_ROLL if rolls else MAX_NODES), f"{model}: {len(nodes)} nodes"
         size = max(max(abs(p[0]), abs(p[1])) for p in nodes.values())
         low, high = min(p[2] for p in nodes.values()), max(p[2] for p in nodes.values())
         reach = reach or size + 5
-        props.write(model, title, nodes, triangles, reach, min(low, 0) - max(6, size / 3), max(high, 0) + max(9, size / 2), ground, friction, [])
+        props.write(model, title, nodes, triangles, reach, min(low, 0) - max(6, size / 3), max(high, 0) + max(9, size / 2), ground, friction, [], rolls)
         bpy.data.objects.remove(solid, do_unlink=True)
         used = list(visual.materials)
         folder = VEHICLES / model

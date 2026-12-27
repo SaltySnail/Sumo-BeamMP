@@ -57,12 +57,12 @@
    "position": [
     -134.25,
     199.6,
-    431.8
+    432.7772
    ],
    "heading": 0,
    "startAngle": 0,
-   "speedStart": 0.28,
-   "speedEnd": 0.5,
+   "speedStart": 0.25,
+   "speedEnd": 0.4,
    "speedUpTime": 120,
    "reach": 10
   },

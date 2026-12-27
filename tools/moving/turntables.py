@@ -36,7 +36,9 @@ PLATTER, PLATTER_AXES = (0.0, 26.0), (23.5, 14.5)
 CAKE, CAKE_R, CAKE_TOP = (-41.5, 34.5), 9.0, 2.4
 PANCAKE, PANCAKE_R = (40.5, -33.0), 9.5
 TOAST = (-42.9, -32.0)
+PIN_ENDS = {"CradleBoard": -20.0, "CradleToast": TOAST[0] + 7.6}  # x where the floors begin that the rolling pin lies between
 PIN, PIN_R, PIN_LONG = (-27.55, -31.0), 3.2, 14.4
+PIN_UP = kit.drum_rise(PIN_R)  # m its top is above the floors
 HINGE = (0.0, -41.4, 4.0)  # of the cleaver
 CHOP = (3.4, 14.4)  # m from the hinge: where its blade begins and ends
 FORK = (44.6, -19.6)  # the points of the fork at rest, they stab towards -x
@@ -365,9 +367,9 @@ def ellipse(a, b, x, y, n=64):
 
 
 SUSAN_EDGE, PIZZA_EDGE = (0, 0, SUSAN + GAP), (*PIZZA, PIZZA_R + GAP)
-BOARD_LINE = fillet([(-20, -39), (20, -39), (20, -36.6), (31.6, -36.6), (31.6, -28.4), (20, -28.4), (20, -21.5), (10.5, -11.4), (-10.5, -11.4), (-20, -21.5)],
+BOARD_LINE = fillet([(-20, -39), (20, -39), (20, -36.6), (33.2, -36.6), (33.2, -28.4), (20, -28.4), (20, -21.5), (10.5, -11.4), (-10.5, -11.4), (-20, -21.5)],
                     [3, 3, 1.2, 0.5, 0.5, 1.2, 3, 2.5, 2.5, 3])
-BOARD = bite(bite(BOARD_LINE, *SUSAN_EDGE), PANCAKE[0], PANCAKE[1], PANCAKE_R + 0.15)
+BOARD = bite(bite(BOARD_LINE, *SUSAN_EDGE), PANCAKE[0], PANCAKE[1], PANCAKE_R + 0.04)
 WAFFLE_LINE = bite(circle(WAFFLE_R, 60, *WAFFLE), *SUSAN_EDGE)
 MARBLE_LINE = bite(bite(circle(MARBLE_R, 72, *MARBLE), *SUSAN_EDGE), *PIZZA_EDGE)
 PLATTER_LINE = bite(bite(ellipse(*PLATTER_AXES, *PLATTER), *SUSAN_EDGE), *PIZZA_EDGE)
@@ -510,10 +512,12 @@ def pin():
     rings = [[(PIN_R * cos(2 * pi * (i / n + 0.35 * j / steps)), PIN_R * sin(2 * pi * (i / n + 0.35 * j / steps)), -half + 0.9 + (PIN_LONG - 1.8) * j / steps) for i in range(n)] for j in range(steps + 1)]
     v.loft(rings, [wood_light if i % 10 < 8 else (wood_red if i % 20 < 10 else groove) for i in range(n)], around=5, repeat=4, matrix=lie)
     for s in (-1, 1):
-        v.lathe([(0.75, 0), (0.62, 0.35), (0.95, 1.1), (1.0, 1.7), (0.75, 2.5), (0.35, 2.75)], [brass, wood_red, wood_red, wood_red, wood_red, brass, wood_red], n=16, matrix=T((s * half, 0, 0)) @ R(radians(90 * s), 4, "Y"))
-        c.lathe([(0.8, -0.2), (0.95, 2.6)], wood, n=6, matrix=T((s * half, 0, 0)) @ R(radians(90 * s), 4, "Y"))
-    c.lathe([(PIN_R, -half + PIN_LONG * i / 6) for i in range(7)], wood, n=14, matrix=lie)
-    prop("sumo_dinner_pin", "Rolling pin", v, c, **GRIP)
+        v.lathe([(0.4, 0), (0.32, 0.35), (0.48, 1.1), (0.5, 1.7), (0.4, 2.5), (0.2, 2.75)], [brass, wood_red, wood_red, wood_red, wood_red, brass, wood_red], n=16, matrix=T((s * half, 0, 0)) @ R(radians(90 * s), 4, "Y"))
+        c.lathe([(0.42, -0.2), (0.5, 2.6)], wood, n=6, matrix=T((s * half, 0, 0)) @ R(radians(90 * s), 4, "Y"))
+    kit.drum(c, PIN_R, -half, half, wood, n=32, rings=5)
+    prop("sumo_dinner_pin", "Rolling pin", v, c, rolls=True, **GRIP)
+    for name, edge in PIN_ENDS.items():
+        static(name, *kit.cradle(PIN_R, abs(edge - PIN[0]) - half, wood_light, wood_red, up=0.005))
 
 
 def cleaver():
@@ -1006,7 +1010,7 @@ def toast():
     # cradles for the handles of the rolling pin
     for px in (PIN[0] - PIN_LONG / 2 - 1.7, PIN[0] + PIN_LONG / 2 + 1.7):
         x, y = px - TOAST[0], PIN[1] - TOAST[1]
-        v.lathe([(1.5, CLOTH), (1.5, CLOTH + 0.3), (0.55, CLOTH + 0.8), (0.5, -5.9), (1.0, -4.7), (0.9, -4.6)], wood_red, n=16, matrix=T((x, y, 0)))
+        v.lathe([(1.5, CLOTH), (1.5, CLOTH + 0.3), (0.55, CLOTH + 0.8), (0.5, -5.9 + PIN_UP), (1.0, -4.7 + PIN_UP), (0.9, -4.6 + PIN_UP)], wood_red, n=16, matrix=T((x, y, 0)))
     static("Toast", v, c)
 
 
@@ -1065,11 +1069,15 @@ def cake():
 def ramp(name, long):
     """A wafer with cream between its layers, up to the cake"""
     v, c = Mesh(), Mesh()
-    up = CAKE_TOP + 0.02
+    up = CAKE_TOP
     slope = atan2(up, long)
-    c.prism([(0, -0.9), (long, up - 0.9), (long, up), (0, 0)], 5.6, wafer)
+
+    def layer(z0, z1):  # both ends go on over the round floors they meet, else there is a gap beside the middle
+        line = [(-0.9, 0), (0, 0), (long, up), (long + 0.9, up)]
+        return [(x, z + z0) for x, z in line] + [(x, z + z1) for x, z in line[::-1]]
+    c.prism(layer(-0.9, 0), 5.6, wafer)
     for z0, z1, mat_, wide in ((-0.9, -0.64, wafer, 5.6), (-0.64, -0.52, cream, 5.44), (-0.52, -0.32, wafer, 5.6), (-0.32, -0.2, icing, 5.44), (-0.2, 0, wafer, 5.6)):
-        v.prism([(0, z0), (long, up + z0), (long, up + z1), (0, z1)], wide, mat_, uv=3)
+        v.prism(layer(z0, z1), wide, mat_, uv=3)
     at = R(-slope, 4, "Y")
     for s in (-1, 1):
         L.rbox(v, (long / 2 / cos(slope), s * 2.6, 0.02), (long / cos(slope) - 0.5, 0.28, 0.07), chocolate, r=0.03, matrix=at)
@@ -1084,26 +1092,26 @@ def ramp(name, long):
     static(name, v, c)
 
 
-def table_knife(v, mat=silver, handle=teal, thick=0.2, wide=4.4):
+def table_knife(v, mat=silver, handle=teal, thick=0.2, wide=4.4, rise=0.05):
     """Lies along x: the handle from 0 to 8.6, the point at 25"""
     w = wide / 2
     outline = [(8.4, -w * 0.62), (9.6, -w * 0.95), (22.4, -w), (24.0, -w * 0.8), (24.8, -w * 0.3), (25.0, w * 0.4), (24.6, w * 0.85), (23.6, w), (9.6, w * 0.95), (8.4, w * 0.62)]
     v.loft([[(*p, 0) for p in outline], [(*p, thick * 0.4) for p in outline], [(*p, thick) for p in L.inset(outline, 0.22)]], mat)
     grip = fillet([(-0.6, -w * 0.8), (8.8, -w * 0.62), (8.8, w * 0.62), (-0.6, w * 0.8)], [1.2, 0.3, 0.3, 1.2], 25)
-    v.loft([[(*p, 0) for p in grip], [(*p, thick * 0.6) for p in grip], [(*p, thick + 0.05) for p in L.inset(grip, 0.2)]], handle)
-    L.rbox(v, (8.8, 0, thick / 2), (0.6, wide * 0.72, thick + 0.16), brass, r=0.06)
+    v.loft([[(*p, 0) for p in grip], [(*p, thick * 0.6) for p in grip], [(*p, thick + rise) for p in L.inset(grip, 0.2)]], handle)
+    L.rbox(v, (8.8, 0, thick / 2), (0.6, wide * 0.72, thick + 3 * rise), brass, r=0.06)
     for x in (1.6, 4.2, 6.8):
-        v.lathe([(0.34, 0), (0.34, thick + 0.08), (0.26, thick + 0.1)], brass, n=10, matrix=T((x, 0, 0)))
+        v.lathe([(0.34, 0), (0.34, thick + 1.6 * rise), (0.26, thick + 2 * rise)], brass, n=10, matrix=T((x, 0, 0)))
 
 
 def knife():
     v, c = Mesh(), Mesh()
-    table_knife(v)
-    spot(v, blob(21.4, 0.4, 2.2, 1.1, 40), butter, 0.2, high=0.05)
+    table_knife(v, thick=0.3, rise=0.005)
+    spot(v, blob(21.4, 0.4, 2.2, 1.1, 40), butter, 0.3, high=0.05)
     for i in range(3):
-        L.rbox(v, (12.5 + 2.6 * i, 0, 0.2), (1.5, 0.16, 0.03), shine, r=0.01, matrix=M())
+        L.rbox(v, (12.5 + 2.6 * i, 0, 0.3), (1.5, 0.16, 0.03), shine, r=0.01, matrix=M())
     low = [(-0.6, -1.7), (8.6, -1.5), (9.6, -2.15), (22.4, -2.2), (25.0, -0.8), (25.0, 1.0), (23.6, 2.2), (9.6, 2.15), (8.6, 1.5), (-0.6, 1.7)]
-    c.loft([[(*p, 0) for p in low], [(*p, 0.05) for p in low], [(*p, 0.2) for p in L.inset(low, 0.25)]], silver)
+    c.loft([[(*p, 0) for p in low], [(*p, 0.15) for p in low], [(*p, 0.3) for p in L.inset(low, 0.25)]], silver)
     static("Knife", v, c)
 
 
@@ -1273,11 +1281,13 @@ def layout():
     for name in ("Table", "Board", "Waffle", "Marble", "Platter", "Pancakes", "Bridge"):
         put(name, 0, 0)
     put("Toast", *TOAST)
+    for name, edge in PIN_ENDS.items():
+        put(name, edge, PIN[1], turn=0 if edge > PIN[0] else 180)
     put("Cake", *CAKE)
     for name, x, y, turn, _ in RAMPS:
-        put(name, x, y, turn=turn)
+        put(name, x, y, 0.008, turn=turn)
     (x0, y0), (x1, y1) = KNIFE
-    put("Knife", x0, y0, 0.02, turn=degrees(atan2(y1 - y0, x1 - x0)))
+    put("Knife", x0, y0, 0.01 - 0.3, turn=degrees(atan2(y1 - y0, x1 - x0)))
     dressing(put)
 
     for x, y, z in ((-12.5, -30.0, 0), (9.5, -31.0, 0), (PANCAKE[0], -34.0, 0), (36.0, -7.5, 0), (37.5, 9.0, 0), (9.0, 30.0, 0), (-11.5, 25.0, 0),
@@ -1302,7 +1312,7 @@ def layout():
         dict(type="turntable", model="sumo_dinner_susan", position=kit.world(0, 0), startAngle=0, speedStart=0.2, speedEnd=0.36, speedUpTime=120, reach=13, deck=True,
              things=[[0, 0, 3.1], *([round(7.4 * cos(radians(a)), 2), round(7.4 * sin(radians(a)), 2), 1.8] for a in (20, 140, 260))]),
         dict(type="turntable", model="sumo_dinner_pizza", position=kit.world(*PIZZA), startAngle=0, speedStart=-0.24, speedEnd=-0.42, speedUpTime=120, reach=10.4),
-        dict(type="roll", model="sumo_dinner_pin", position=kit.world(*PIN, -PIN_R), heading=0, startAngle=0, speedStart=0.28, speedEnd=0.5, speedUpTime=120, reach=10),
+        dict(type="roll", model="sumo_dinner_pin", position=kit.world(*PIN, kit.drum_rise(PIN_R) - PIN_R), heading=0, startAngle=0, speedStart=0.25, speedEnd=0.4, speedUpTime=120, reach=10),
         dict(type="snap", model="sumo_dinner_cleaver", position=kit.world(*HINGE), heading=0, **{"from": 44, "to": 0}, windup=6, phase=0, wait=3.0, warn=1.2, out=1.8, hold=0.8, back=2.2, warnSound="creak",
              hitSound="bite", reach=15, crush={"from": kit.world(-0.9, y + CHOP[0], -0.5), "to": kit.world(0.9, y + CHOP[1], 1.8)}),
         dict(type="punch", model="sumo_dinner_fork", position=kit.world(*FORK, 0.95), heading=180, travel=FORK_OUT, windup=0.5, wait=3.0, warn=1.2, out=1.35, hold=0.4, back=2.6, phase=3.5, warnSound="bell",

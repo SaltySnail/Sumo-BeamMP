@@ -4,7 +4,7 @@
    "type": "lift",
    "model": "sumo_eq_bass",
    "position": [
-    -133.5,
+    -133.1,
     230.6,
     434.5
    ],
@@ -18,7 +18,7 @@
    "type": "lift",
    "model": "sumo_eq_low",
    "position": [
-    -122.4,
+    -122.15,
     230.6,
     433.5
    ],
@@ -32,7 +32,7 @@
    "type": "lift",
    "model": "sumo_eq_mid",
    "position": [
-    -91.0,
+    -91.25,
     230.6,
     436.5
    ],
@@ -46,7 +46,7 @@
    "type": "lift",
    "model": "sumo_eq_high",
    "position": [
-    -79.9,
+    -80.3,
     230.6,
     435.5
    ],
@@ -60,7 +60,7 @@
    "type": "punch",
    "model": "sumo_eq_woofer",
    "position": [
-    -63.7,
+    -64.35,
     230.6,
     441.95
    ],
@@ -81,7 +81,7 @@
    "type": "snap",
    "model": "sumo_eq_tonearm",
    "position": [
-    -153.7,
+    -153.05,
     230.6,
     438.2
    ],
@@ -100,12 +100,12 @@
    "reach": 11,
    "crush": {
     "from": [
-     -145.8,
+     -145.15,
      229.2,
      434.5
     ],
     "to": [
-     -142.6,
+     -141.95,
      232.0,
      437.4
     ]
@@ -117,7 +117,7 @@
    "position": [
     -106.7,
     205.6,
-    432.0
+    433.1374
    ],
    "heading": 0,
    "startAngle": 0,

@@ -37,7 +37,8 @@ EAST = [(12, -35), (16, -39), (50, -40), (57, -34), (57, -12), (53.5, -9), (53.5
         (30, 53), (30, 34), (18, 34), (12, 29)]
 NORTH = [(-16, 41), (-12, 37), (12, 37), (16, 41), (16, 54), (12, 58), (-12, 58), (-16, 54)]
 MAGNET, PRESS, DRUM_Y, BRIDGE_Y, ROUTE_Y = (-36, 0), (0, 50), 23, -28, 47
-DRUM_R, DRUM_Z, DRUM_L = 4.6, -4.7, 23.4
+DRUM_R, DRUM_L = 4.6, 23.4
+DRUM_Z = kit.drum_rise(DRUM_R) - DRUM_R
 PIVOT, ROPE = 18.0, 15.7  # height of the axis of the balls, and how far below it their middle is
 
 
@@ -1305,12 +1306,12 @@ def magnet():
 
 
 def shredder():
-    """A drum along x with six blunt ribs, to drive along its top"""
+    """A drum along x with six low ribs, to drive along its top"""
     v, c = Mesh(), Mesh()
     half = DRUM_L / 2
-    r_ = lambda a: DRUM_R + 0.1 * cos(6 * a)  # noqa: E731
+    r_ = lambda a: DRUM_R + 0.025 * cos(6 * a)  # noqa: E731
     ring = lambda x, n, e=0.0: [(x, (r_(2 * pi * i / n) + e) * sin(2 * pi * i / n), (r_(2 * pi * i / n) + e) * cos(2 * pi * i / n)) for i in range(n)]  # noqa: E731
-    c.loft([ring(-half + DRUM_L * i / 9, 12) for i in range(10)], iron)
+    kit.drum(c, DRUM_R, -half, half, iron, n=32, rings=6)
     n = 48
 
     def names(i, odd):  # per side of the drum
@@ -1334,7 +1335,8 @@ def shredder():
         v.lathe([(4.1, half - 0.1), (4.1, half + 0.05)], [hazard, hazard, hazard], n=30, matrix=turn, uv=2)
         v.lathe([(2.4, half - 0.1), (2.4, half + 0.1)], iron, n=24, matrix=turn)
         v.lathe([(1.1, half), (1.1, half + 0.45)], chrome, n=18, matrix=turn)
-    prop("sumo_scrap_shredder", "Scrapyard shredder drum", v, c, ground="asphalt", friction=0.9)
+    prop("sumo_scrap_shredder", "Scrapyard shredder drum", v, c, ground="asphalt_wet", friction=0.6, rolls=True)
+    static(A + "DrumCradle", *kit.cradle(DRUM_R, GAP - half, teal, hazard))
 
 
 # ---------------------------------------------------------------- the arena
@@ -1343,6 +1345,8 @@ def arena():
     a = k.arena(deep=9.5)
     for name in ("West", "East", "North"):
         a.put(A + name, 0, 0)
+    for s in (-1, 1):
+        a.put(A + "DrumCradle", s * GAP, DRUM_Y, turn=90 - 90 * s)
     a.put(A + "Bridge", 0, BRIDGE_Y)
     a.put(A + "Bus", -23, ROUTE_Y)
     a.put(A + "Trailer", 23, ROUTE_Y)
