@@ -2647,6 +2647,7 @@ end
 
 -- The weather and time of day of an arena, for the clients' SumoEnvironment.lua: only known fields within their limits,
 -- nil when nothing is left. time: 0 is noon, 0.5 midnight. fog: the level's fogDensity. theme: one of SumoEnvironment's.
+-- lights: "on", "off" or "auto" (at night).
 function cleanSumoArenaEnvironment(values)
 	if type(values) ~= "table" then return nil end
 	local clean = {}
@@ -2657,6 +2658,7 @@ function cleanSumoArenaEnvironment(values)
 		if value and value == value then clean[key] = math.max(limit[1], math.min(limit[2], value)) end
 	end
 	if type(values.snow) == "boolean" then clean.snow = values.snow end
+	if values.lights == "on" or values.lights == "off" or values.lights == "auto" then clean.lights = values.lights end
 	if next(clean) == nil then return nil end
 	return clean
 end

@@ -197,8 +197,8 @@ assert(env.time == E.THEMES.day.time and env.fog == E.THEMES.day.fog and levelIn
 levelInfo.order = {}
 assert(E.applyForPicture("Graveyard") == true, "a night arena is lit for its picture")
 assert(env.time == 0.25 and env.fog <= 0.002 and env.clouds == E.THEMES.spooky.clouds, "at dusk with thin fog")
-assert(levelInfo.fields.nightLightsNightStart == "0.2" and levelInfo.fields.nightLightsNightEnd == "0.8", "the lights burn at dusk")
-assert(env.time > tonumber(levelInfo.fields.nightLightsNightStart), "dusk is inside the night window")
+assert(levelInfo.fields.nightLightsNightStart == E.LIGHT_WINDOWS.on.start and levelInfo.fields.nightLightsNightEnd == E.LIGHT_WINDOWS.on["end"], "the lights burn at dusk")
+assert(E.forPicture(E.forArena("Graveyard", {environment = {lights = "off"}})).lights == "off", "lights that are off stay off in the picture")
 assert(levelInfo.order[1] ~= "time" and levelInfo.order[#levelInfo.order] == "time", "the window is widened before the time switches the lights")
 assert(E.forPicture(E.forArena("StarCarrier", {environment = {snow = true}})).snow == true, "snow stays in the picture")
 assert(E.forPicture(E.forArena("VolcanoClimb")).time == E.THEMES.sunset.time, "a sunset stays a sunset")
@@ -217,6 +217,51 @@ assert(env.time == real.time and env.fog == real.fog and env.clouds == real.clou
 assert(levelInfo.fields.nightLightsNightStart == "0.3", "and the night window")
 E.restore()
 E.setArenaData(nil)
+
+-- the arena lights: on, off or at night ("auto"), with the night window of the level
+local function inWindow(time) -- like the game's isNightTime, with the window that is set
+	local start, stop = tonumber(levelInfo.fields.nightLightsNightStart), tonumber(levelInfo.fields.nightLightsNightEnd)
+	if not start and not stop then return nil end -- the level's own, by the sun
+	start, stop = start or 0.25, stop or 0.75
+	time = time % 1
+	if start == stop then return false end
+	if start < stop then return time > start and time < stop end
+	return time > start or time < stop
+end
+for _, time in ipairs({0, 0.08, 0.12, 0.25, 0.5, 0.75, 0.9, 0.99}) do
+	levelInfo.fields = {nightLightsNightStart = E.LIGHT_WINDOWS.on.start, nightLightsNightEnd = E.LIGHT_WINDOWS.on["end"]}
+	assert(inWindow(time) == true, "on burns at " .. time)
+	levelInfo.fields = {nightLightsNightStart = E.LIGHT_WINDOWS.off.start, nightLightsNightEnd = E.LIGHT_WINDOWS.off["end"]}
+	assert(inWindow(time) == false, "off is dark at " .. time)
+end
+resetGame()
+levelInfo.fields = {}
+assert(E.forArena("Christmas").lights == "on" and E.forArena("SnowGlobe").lights == "on", "the Christmas lights burn")
+assert(E.forArena("Grid").lights == "auto" and E.forArena("Graveyard").lights == "auto", "other arenas light up at night")
+assert(E.forArena("Grid", {environment = {lights = "on"}}).lights == "on", "an arena can switch its lights on")
+assert(E.forArena("Christmas", {environment = {lights = "off"}}).lights == "off", "or off")
+assert(E.forArena("Christmas", {environment = {lights = "bright"}}).lights == "on", "unknown values are ignored")
+levelInfo.order = {}
+E.applyArena("Christmas")
+assert(inWindow(env.time) == true, "Christmas lights burn during the day")
+assert(levelInfo.order[1] ~= "time" and levelInfo.order[#levelInfo.order] == "time", "the window is set before the time switches the lights")
+E.applyArena("Grid", {environment = {lights = "off"}})
+assert(inWindow(0.5) == false, "lights off")
+E.applyArena("Graveyard")
+assert(levelInfo.fields.nightLightsNightStart == "" and levelInfo.fields.nightLightsNightEnd == "", "auto gives the level its own window back")
+E.applyArena("Christmas")
+E.restore()
+assert(inWindow(0) == nil, "the round ends: the level's own window")
+levelInfo.fields = {nightLightsNightStart = "0.3", nightLightsNightEnd = "0.7"}
+E.applyArena("Christmas")
+E.applyArena("Grid", {environment = {lights = "off"}})
+E.restore()
+assert(levelInfo.fields.nightLightsNightStart == "0.3" and levelInfo.fields.nightLightsNightEnd == "0.7", "a level with its own window keeps it")
+json.lit = {theme = "day", lights = "on"}
+E.preview("lit")
+assert(inWindow(env.time) == true, "the preview shows the lights")
+E.stopPreview()
+E.restore()
 
 -- Sumo.lua applies it when obstacles spawn and restores it when they are removed
 local anything = {}
