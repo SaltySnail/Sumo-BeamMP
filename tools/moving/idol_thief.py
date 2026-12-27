@@ -131,7 +131,6 @@ rope_ = k.material("rope", (0.62, 0.48, 0.26), rough=0.9)
 gold = k.material("gold", (1.0, 0.66, 0.12), rough=0.22, metal=0.85, glow=(0.34, 0.19, 0.02))
 steel = k.material("steel", (0.6, 0.62, 0.64), rough=0.25, metal=0.8, glow=(0.05, 0.05, 0.055))
 bone = k.material("bone", (0.88, 0.82, 0.66), rough=0.6)
-vein = k.material("vein", (1.25, 1.12, 0.9), texture=ROCK, rough=0.6)
 black = k.material("black", (0.012, 0.01, 0.009), rough=0.9)
 ochre = k.material("ochre", (1.0, 0.55, 0.08), rough=0.5, glow=(0.5, 0.24, 0.03))
 jade = k.material("jade", (0.05, 0.75, 0.5), rough=0.3, glow=(0.02, 0.4, 0.26))
@@ -576,18 +575,10 @@ def on_ball(way, r):
 
 def boulder():
     v, far = Mesh(), Mesh()
-    patches, wander = bumps(8, 0.5), bumps(6, 0.6)
-    veins = [Vector(rng.normal(size=3)).normalized() for _ in range(3)]
-
-    def skin(n):
-        """Pale veins along three wobbly great circles and a dark crack along a fourth, so one sees it roll; moss in patches"""
-        n = n.normalized()
-        if any(abs(n.dot(w) + 0.06 * wander(n * (i + 1))) < 0.03 for i, w in enumerate(veins)):
-            return vein
-        if abs(n.dot(Vector((0.3, 0.9, 0.3)).normalized()) + 0.08 * wander(n.zxy)) < 0.035:
-            return black
-        return moss if patches(n) > 0.55 else rocky if patches(-n) > 0.6 else granite
-    lump(v, (0, 0, 0), (BALL,) * 3, granite, detail=5, rough=0.02, mats=skin)
+    lump(v, (0, 0, 0), (BALL,) * 3, granite, detail=4, rough=0.02)
+    for i in range(22):  # moss and darker rock, balls that just come through the skin: round patches, so one sees it roll
+        size = rng.uniform(1.2, 2.4)
+        lump(v, on_ball(rng.normal(size=3), BALL + 0.1 - size), (size,) * 3, (moss, worn, moss, rocky)[i % 4], detail=2, rough=0.03)
     for i in range(26):  # stones that stick out of it
         lump(v, on_ball(rng.normal(size=3), BALL * 0.99), rng.uniform(0.35, 0.75, 3), rocky if i % 2 else granite, detail=1, rough=0.12)
     far.ball((0, 0, 0), BALL, granite, n=20)
@@ -599,7 +590,7 @@ def boulder():
 
     def ball(z):
         return sqrt(max(0.1, (BALL - 0.06) ** 2 - (z - BALL - lift) ** 2))
-    c.lathe([(2.7, -0.4), (3.05, 0.2), (3.3, 1.5), (ball(3.0), 3.0), (ball(4.7), 4.7), (ball(6.4), 6.4), (ball(8.0), 8.0), (ball(8.9), 8.9)], granite, n=12, matrix=base)
+    c.lathe([(2.7, -0.4), (3.05, 0.2), (3.3, 1.5), (ball(3.0), 3.0), (ball(4.7), 4.7), (ball(6.4), 6.4), (ball(8.0), 8.0), (ball(8.9), 8.9)], granite, n=16, matrix=base)
     v.lathe([(3.0, 0.06), (3.05, 0.5), (2.9, 1.0), (2.4, 1.15)], worn, n=30, matrix=base, uv=4.0,
             wave=lambda ring, a, r, z: (r + 0.12 * sin(5 * a) + 0.08 * sin(11 * a + 2), z * (1 + 0.15 * sin(7 * a + 1))))
     for i in range(34):
@@ -929,7 +920,9 @@ def arena():
         a.light(*at(t + 45, 27), -5, (1.0, 0.35, 0.12), 9, 36)
     for s in (-1, 1):
         for t in (ALTAR + 90 * s - 13, ALTAR + 90 * s + 13):
-            a.spawn(*at(t, 14.8), t + 180, UP)
+            x, y = at(t, 14.8)
+            bx, by = at(90 * round(t / 90), 25)  # the nearest bridge
+            a.spawn(x, y, degrees(atan2(by - y, bx - x)), UP)
         x, y = at(ALTAR + 90 - 90 * s, 13.6)  # in the way of a serpent
         side = SHAFT_Y * s
         a.goal(x - side * sin(d(ALTAR)), y + side * cos(d(ALTAR)), UP)

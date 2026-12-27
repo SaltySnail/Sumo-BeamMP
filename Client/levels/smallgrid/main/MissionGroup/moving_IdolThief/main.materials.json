@@ -465,31 +465,6 @@
   "version": 1.5,
   "groundType": "ASPHALT"
  },
- "idolthief_vein": {
-  "name": "idolthief_vein",
-  "mapTo": "idolthief_vein",
-  "class": "Material",
-  "Stages": [
-   {
-    "baseColorFactor": [
-     1.25,
-     1.12,
-     0.9,
-     1
-    ],
-    "roughnessFactor": 0.6,
-    "metallicFactor": 0.0,
-    "useAnisotropic": true,
-    "baseColorMap": "/art/SumoMaterials/mv_idolthief_rock.png"
-   },
-   {},
-   {},
-   {}
-  ],
-  "translucentBlendOp": "None",
-  "version": 1.5,
-  "groundType": "ASPHALT"
- },
  "idolthief_black": {
   "name": "idolthief_black",
   "mapTo": "idolthief_black",
