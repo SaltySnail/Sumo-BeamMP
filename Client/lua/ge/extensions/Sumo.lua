@@ -2676,7 +2676,7 @@ local unpackObstaclesFor = nil -- arena whose obstacles get unpacked as soon as 
 local function sendSumoAdminLocalState() -- what only this client knows: arena data, the edited obstacles, new goals and spawns
 	local arenas = {}
 	for name, data in pairs(mapData.arenaData or {}) do
-		table.insert(arenas, {name = name, goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0, safezoneTime = tonumber(data.safezoneTime) or 30,
+		table.insert(arenas, {name = name, title = SumoArenaNames and SumoArenaNames.get(name, data) or name, ownTitle = type(data.name) == "string" and data.name or "", goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0, safezoneTime = tonumber(data.safezoneTime) or 30,
 			environment = data.environment, defaultTheme = SumoEnvironment and SumoEnvironment.ARENA_THEMES[name] or "day", motion = data.motion or "always"})
 	end
 	table.sort(arenas, function(a, b) return a.name:lower() < b.name:lower() end)
@@ -3040,6 +3040,7 @@ local function setSumoMenuSettings()
 		gameEnding = gamestate.gameEnding == true,
 		stage = sumoStage.name or "idle",
 		arena = currentArena or "",
+		arenaName = SumoArenaNames and currentArena and currentArena ~= "" and SumoArenaNames.get(currentArena, (mapData.arenaData or {})[currentArena]) or currentArena or "",
 		status = status,
 		target = spectatingPlayer or "",
 		alive = alive,
@@ -3167,7 +3168,8 @@ pushSumoStageUi = function()
 				aliveCount = #alivePlayers,
 				total = total,
 				joinNextRound = joinNextRound,
-				pickToJoin = sumoPickToJoin
+				pickToJoin = sumoPickToJoin,
+				arena = SumoArenaNames and currentArena and currentArena ~= "" and SumoArenaNames.get(currentArena, (mapData.arenaData or {})[currentArena]) or currentArena or ""
 			}
 		end
 	end

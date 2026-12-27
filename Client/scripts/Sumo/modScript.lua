@@ -6,6 +6,8 @@ load('SumoEnvironment') -- used by Sumo
 setExtensionUnloadMode('SumoEnvironment', 'manual')
 load('SumoMovers') -- used by Sumo
 setExtensionUnloadMode('SumoMovers', 'manual')
+load('SumoArenaNames') -- the names of the arenas as players see them, used by Sumo
+setExtensionUnloadMode('SumoArenaNames', 'manual')
 load('Sumo')
 setExtensionUnloadMode('Sumo', 'manual')
 load('SumoPictures')

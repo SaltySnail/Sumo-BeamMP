@@ -119,7 +119,7 @@ angular.module('beamng.stuff')
           <div class="sm-facts" ng-if="s.gameRunning">
             <div class="sm-fact">
               <div class="sm-fact-label">Arena</div>
-              <div class="sm-fact-value">{{ s.arena || '-' }}</div>
+              <div class="sm-fact-value">{{ s.arenaName || s.arena || '-' }}</div>
             </div>
             <div class="sm-fact">
               <div class="sm-fact-label">{{ s.countdown ? 'Starts in' : 'Time left' }}</div>
@@ -320,7 +320,7 @@ angular.module('beamng.stuff')
 
       scope.promptText = function () {
         const s = scope.s;
-        if (s.gameRunning) return `A round is running on ${s.arena || 'this arena'} right now. Sign up and you'll spawn automatically when the next one starts.`;
+        if (s.gameRunning) return `A round is running on ${s.arenaName || s.arena || 'this arena'} right now. Sign up and you'll spawn automatically when the next one starts.`;
         return "Sign up and you'll spawn automatically when the next round starts. You can change this any time with ctrl+s.";
       };
 

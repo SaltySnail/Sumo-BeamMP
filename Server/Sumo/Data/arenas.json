@@ -1,5 +1,6 @@
 {
     "CastleIslands": {
+        "name": "Castle Islands",
         "goals": [
             {
                 "rx": -3.1410315036774,
@@ -102,6 +103,7 @@
         ]
     },
     "GlassTunnel": {
+        "name": "Glass Tunnel",
         "goals": [
             {
                 "rx": -3.1360700130463,
@@ -260,6 +262,7 @@
         ]
     },
     "Grid": {
+        "name": "Concrete Grid",
         "goals": [
             {
                 "rx": 0,
@@ -418,6 +421,7 @@
         ]
     },
     "GridSlanted": {
+        "name": "Slanted Grid",
         "goals": [
             {
                 "rx": 0,
@@ -568,6 +572,7 @@
         ]
     },
     "Halfpipes": {
+        "name": "Halfpipes",
         "goals": [
             {
                 "rx": -3.1415927410126,
@@ -782,6 +787,7 @@
         ]
     },
     "Magneto": {
+        "name": "Magnet Towers",
         "goals": [
             {
                 "rx": 3.1219439506531,
@@ -916,6 +922,7 @@
         ]
     },
     "Platforms": {
+        "name": "Platforms",
         "goals": [
             {
                 "rx": -3.1393647193909,
@@ -1098,6 +1105,7 @@
         ]
     },
     "Star": {
+        "name": "Target Star",
         "goals": [
             {
                 "rx": -3.1410315036774,
@@ -1240,6 +1248,7 @@
         ]
     },
     "Targets": {
+        "name": "Targets",
         "goals": [
             {
                 "rx": -0.0054327673278749,
@@ -1390,6 +1399,7 @@
         ]
     },
     "ThanksGiving": {
+        "name": "Thanksgiving Feast",
         "goals": [
             {
                 "rx": -3.1415927410126,
@@ -1532,6 +1542,7 @@
         ]
     },
     "Christmas": {
+        "name": "Christmas Islands",
         "goals": [
             {
                 "rx": -3.1377086639404,
@@ -1698,6 +1709,7 @@
         ]
     },
     "WoodBlocks": {
+        "name": "Toy Blocks",
         "goals": [
             {
                 "rx": -0.003056881017983,
@@ -1848,6 +1860,7 @@
         ]
     },
     "GingerbreadVillage": {
+        "name": "Gingerbread Village",
         "goals": [
             {
                 "x": -60.7,
@@ -2014,6 +2027,7 @@
         ]
     },
     "SnowGlobe": {
+        "name": "Snow Globe",
         "goals": [
             {
                 "x": -92.7,
@@ -2180,6 +2194,7 @@
         ]
     },
     "ToyExpress": {
+        "name": "Toy Express",
         "goals": [
             {
                 "x": -139.7,
@@ -2346,6 +2361,7 @@
         ]
     },
     "IceRink": {
+        "name": "Ice Rink",
         "goals": [
             {
                 "x": -128.7,
@@ -2504,6 +2520,7 @@
         ]
     },
     "YuleLog": {
+        "name": "Yule Log",
         "goals": [
             {
                 "x": -118.7,
@@ -2654,6 +2671,7 @@
         ]
     },
     "NorthPole": {
+        "name": "North Pole",
         "goals": [
             {
                 "x": -66.7,
@@ -2820,6 +2838,7 @@
         ]
     },
     "SpiralTree": {
+        "name": "Spiral Tree",
         "safezoneTime": 60,
         "goals": [
             {
@@ -2995,6 +3014,7 @@
         ]
     },
     "ChristmasWreath": {
+        "name": "Christmas Wreath",
         "goals": [
             {
                 "x": -40.0066,
@@ -3161,6 +3181,7 @@
         ]
     },
     "ChristmasPeak": {
+        "name": "Christmas Peak",
         "goals": [
             {
                 "x": -106.7,
@@ -3311,6 +3332,7 @@
         ]
     },
     "ChristmasSleighs": {
+        "name": "Sleigh Ride",
         "goals": [
             {
                 "x": -139.7,
@@ -3485,6 +3507,7 @@
         ]
     },
     "ChristmasCrater": {
+        "name": "Snowy Crater",
         "goals": [
             {
                 "x": -106.7,
@@ -3659,6 +3682,7 @@
         ]
     },
     "ChristmasSnowflake": {
+        "name": "Snowflake",
         "goals": [
             {
                 "x": -106.7,
@@ -3841,6 +3865,7 @@
         ]
     },
     "ChristmasTree": {
+        "name": "Christmas Tree",
         "goals": [
             {
                 "x": -154.7,
@@ -4031,6 +4056,7 @@
         ]
     },
     "ChristmasCanyon": {
+        "name": "Candy Cane Canyon",
         "goals": [
             {
                 "x": -106.7,
@@ -4181,6 +4207,7 @@
         ]
     },
     "LanternTemple": {
+        "name": "Lantern Temple",
         "goals": [
             {
                 "x": -141.7,
@@ -4355,6 +4382,7 @@
         ]
     },
     "DragonRing": {
+        "name": "Dragon Ring",
         "goals": [
             {
                 "x": -106.7,
@@ -4529,6 +4557,7 @@
         ]
     },
     "MoonBase": {
+        "name": "Moon Base",
         "goals": [
             {
                 "x": -46.5,
@@ -4696,6 +4725,7 @@
         "safezoneTime": 45
     },
     "AsteroidBelt": {
+        "name": "Asteroid Belt",
         "goals": [
             {
                 "x": -181.7,
@@ -4911,6 +4941,7 @@
         "safezoneTime": 75
     },
     "MirrorCity": {
+        "name": "Mirror City",
         "goals": [
             {
                 "x": -64.7,
@@ -5126,6 +5157,7 @@
         "safezoneTime": 60
     },
     "Hourglass": {
+        "name": "Hourglass",
         "goals": [
             {
                 "x": -88.2224,
@@ -5293,6 +5325,7 @@
         "safezoneTime": 30
     },
     "VolcanoClimb": {
+        "name": "Volcano Climb",
         "goals": [
             {
                 "x": -66.7306,
@@ -5508,6 +5541,7 @@
         "safezoneTime": 90
     },
     "PirateCove": {
+        "name": "Pirate Cove",
         "goals": [
             {
                 "x": -93.7,
@@ -5723,6 +5757,7 @@
         "safezoneTime": 75
     },
     "JackOLantern": {
+        "name": "Jack-o'-Lantern",
         "goals": [
             {
                 "x": -40.7,
@@ -5898,6 +5933,7 @@
         "safezoneTime": 30
     },
     "WitchCauldron": {
+        "name": "Witch's Cauldron",
         "goals": [
             {
                 "x": -106.7,
@@ -6081,6 +6117,7 @@
         "safezoneTime": 45
     },
     "Graveyard": {
+        "name": "Graveyard",
         "goals": [
             {
                 "x": -149.7,
@@ -6248,6 +6285,7 @@
         "safezoneTime": 30
     },
     "SpiderWeb": {
+        "name": "Spider Web",
         "goals": [
             {
                 "x": -66.7,
@@ -6423,6 +6461,7 @@
         "safezoneTime": 60
     },
     "HauntedBallroom": {
+        "name": "Haunted Ballroom",
         "goals": [
             {
                 "x": -71.7,
@@ -6598,6 +6637,7 @@
         "safezoneTime": 45
     },
     "BoneSerpent": {
+        "name": "Bone Serpent",
         "goals": [
             {
                 "x": -102.2,
@@ -6765,6 +6805,7 @@
         "safezoneTime": 75
     },
     "MadLab": {
+        "name": "Mad Lab",
         "goals": [
             {
                 "x": -57.7,
@@ -6932,6 +6973,7 @@
         "safezoneTime": 45
     },
     "CreepyCarnival": {
+        "name": "Creepy Carnival",
         "goals": [
             {
                 "x": -106.7,
@@ -7123,6 +7165,7 @@
         "safezoneTime": 45
     },
     "StarCarrier": {
+        "name": "Star Carrier",
         "goals": [
             {
                 "x": -59.7,
@@ -7298,6 +7341,7 @@
         "safezoneTime": 45
     },
     "ShuttleLaunch": {
+        "name": "Shuttle Launch",
         "goals": [
             {
                 "x": -26.7,
@@ -7529,6 +7573,7 @@
         "safezoneTime": 60
     },
     "RingStation": {
+        "name": "Ring Station",
         "goals": [
             {
                 "x": -39.7,
@@ -7712,6 +7757,7 @@
         "safezoneTime": 60
     },
     "Shipyard": {
+        "name": "Space Shipyard",
         "goals": [
             {
                 "x": -106.7,
@@ -7911,6 +7957,7 @@
         "safezoneTime": 75
     },
     "EggBasket": {
+        "name": "Egg Basket",
         "goals": [
             {
                 "x": -73.7,
@@ -8086,6 +8133,7 @@
         "safezoneTime": 30
     },
     "CrackedEgg": {
+        "name": "Cracked Egg",
         "goals": [
             {
                 "x": -106.7,
@@ -8261,6 +8309,7 @@
         "safezoneTime": 45
     },
     "BunnyBurrow": {
+        "name": "Bunny Burrow",
         "goals": [
             {
                 "x": -101.2363,
@@ -8444,6 +8493,7 @@
         "safezoneTime": 45
     },
     "ChocolateFactory": {
+        "name": "Chocolate Factory",
         "goals": [
             {
                 "x": -106.7,
@@ -8619,6 +8669,7 @@
         "safezoneTime": 60
     },
     "EventHorizon": {
+        "name": "Black Hole",
         "goals": [
             {
                 "x": -40.8821,
@@ -8794,6 +8845,7 @@
         "safezoneTime": 45
     },
     "RuneCircle": {
+        "name": "Rune Circle",
         "goals": [
             {
                 "x": -64.7,
@@ -8993,6 +9045,7 @@
         "safezoneTime": 45
     },
     "CloudTemple": {
+        "name": "Cloud Temple",
         "goals": [
             {
                 "x": -106.7,
@@ -9216,6 +9269,7 @@
         "safezoneTime": 60
     },
     "MoonlitFountain": {
+        "name": "Moonlit Fountain",
         "goals": [
             {
                 "x": -54.7,
@@ -9391,6 +9445,7 @@
         "safezoneTime": 45
     },
     "Carousel": {
+        "name": "Merry-Go-Round",
         "goals": [
             {
                 "x": -80.537,
@@ -9609,6 +9664,7 @@
         }
     },
     "PistonAlley": {
+        "name": "V8 Engine",
         "goals": [
             {
                 "x": -145.7,
@@ -9851,6 +9907,7 @@
         }
     },
     "Equalizer": {
+        "name": "Hi-Fi Stage",
         "goals": [
             {
                 "x": -110.2,
@@ -10061,6 +10118,7 @@
         }
     },
     "FerryCrossing": {
+        "name": "Kraken Bay",
         "goals": [
             {
                 "x": -134.2,
@@ -10295,6 +10353,7 @@
         }
     },
     "Turntables": {
+        "name": "Dinner Table",
         "goals": [
             {
                 "x": -119.2,
@@ -10521,6 +10580,7 @@
         }
     },
     "WreckingYard": {
+        "name": "Scrapyard",
         "goals": [
             {
                 "x": -142.7,
@@ -10771,6 +10831,7 @@
         }
     },
     "Seesaw": {
+        "name": "Playroom",
         "goals": [
             {
                 "x": -136.2,
@@ -10989,6 +11050,7 @@
         }
     },
     "Clockwork": {
+        "name": "Pocket Watch",
         "goals": [
             {
                 "x": -62.2,
@@ -11175,6 +11237,7 @@
         }
     },
     "MoverTestbed": {
+        "name": "Moving Parts Test",
         "goals": [
             {
                 "x": -183.7,
@@ -11350,6 +11413,7 @@
         "safezoneTime": 60
     },
     "ClownBite": {
+        "name": "Biting Clown",
         "goals": [
             {
                 "x": -106.7,

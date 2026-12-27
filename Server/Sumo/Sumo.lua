@@ -405,6 +405,11 @@ local function isValidArenaName(name)
 	return type(name) == "string" and name ~= "" and name:match("^[%w_%-]+$") ~= nil
 end
 
+-- The name of an arena as players see it, see SumoArenaNames.lua. The key is used everywhere else.
+function sumoArenaTitle(arenaName)
+	return SumoArenaNames.get(arenaName, arenaData[arenaName])
+end
+
 local function sumoObstaclesPath(arenaName)
 	return SUMO_SERVER_DATA_PATH .. "arenas/" .. arenaName .. "/obstacles.prefab.json"
 end
@@ -588,6 +593,7 @@ function onInit()
 	MP.RegisterEvent("sumoSaveObstacles", "sumoSaveObstacles")
 	MP.RegisterEvent("sumoSaveArenaEnvironment", "sumoSaveArenaEnvironment")
 	MP.RegisterEvent("sumoSaveArenaMotion", "sumoSaveArenaMotion")
+	MP.RegisterEvent("sumoSaveArenaName", "sumoSaveArenaName")
 	MP.RegisterEvent("sumoSaveArenaPicture", "sumoSaveArenaPicture")
 	MP.RegisterEvent("requestSumoArenaPicture", "requestSumoArenaPicture")
 	MP.RegisterEvent("requestSumoPictureObstacles", "requestSumoPictureObstacles")
@@ -832,6 +838,7 @@ function startSumoVehicleSelect()
 		duration = vehicleSelectionTime,
 		class = class,
 		arena = arena,
+		arenaName = sumoArenaTitle(arena),
 		options = options,
 		picks = {},
 		players = getSumoPlayerNames(),
@@ -900,7 +907,9 @@ function startSumoArenaVote()
 		table.insert(options, table.remove(candidates, rand(1, #candidates)))
 	end
 	local timeLeft = AUTO_START_WAIT_TIME - autoStartTimer
-	setSumoStage("arenaVote", {timeLeft = timeLeft, duration = timeLeft, options = options, votes = {}})
+	local optionNames = {}
+	for i, name in ipairs(options) do optionNames[i] = sumoArenaTitle(name) end
+	setSumoStage("arenaVote", {timeLeft = timeLeft, duration = timeLeft, options = options, optionNames = optionNames, votes = {}})
 	return true
 end
 
@@ -930,9 +939,9 @@ local function resolveSumoArenaVote()
 	requestedArena = stage.options[winners[rand(1, #winners)]] -- ties (and no votes at all) are decided randomly
 	onSumoArenaChange()
 	if best > 0 then
-		sendSumoNews(requestedArena .. " won the vote")
+		sendSumoNews(sumoArenaTitle(requestedArena) .. " won the vote")
 	else
-		sendSumoNews("Nobody voted, playing on " .. requestedArena)
+		sendSumoNews("Nobody voted, playing on " .. sumoArenaTitle(requestedArena))
 	end
 end
 
@@ -1526,9 +1535,9 @@ function sumo(player, argument)
 		requestedArena = arenaName
 		if stage.name == "arenaVote" then setSumoStage("idle") end -- nothing left to vote on
 		onSumoArenaChange()
-		replySumo(player.playerID, "Requested arena: " .. requestedArena)
+		replySumo(player.playerID, "Requested arena: " .. sumoArenaTitle(requestedArena) .. " (" .. requestedArena .. ")")
 		if disabledArenas[requestedArena] then
-			replySumo(player.playerID, requestedArena .. " is disabled, it is played now but random picks and votes skip it.")
+			replySumo(player.playerID, sumoArenaTitle(requestedArena) .. " is disabled, it is played now but random picks and votes skip it.")
 		end
 	elseif argument == "stop" and stage.name == "vehicleSelect" then
 		classPreselected = false
@@ -2620,6 +2629,7 @@ function sumoSaveArena(playerID, data)
 	data.safezoneTime = jsonTable[arenaName] and jsonTable[arenaName].safezoneTime -- set separately, see setSumoSafezoneTime
 	data.environment = jsonTable[arenaName] and jsonTable[arenaName].environment -- set separately, see sumoSaveArenaEnvironment
 	data.motion = jsonTable[arenaName] and jsonTable[arenaName].motion -- set separately, see sumoSaveArenaMotion
+	data.name = jsonTable[arenaName] and jsonTable[arenaName].name -- the name players see, set separately, see sumoSaveArenaName
 	jsonTable[arenaName] = data
 	file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
 	if not file then
@@ -2766,6 +2776,42 @@ function sumoSaveArenaMotion(playerID, data)
 	replySumo(playerID, "The moving parts of " .. arenaName .. " " .. words[motion] .. (playing and " from the next round on." or " now."))
 end
 
+-- From the arena editor of the admin menu: {arena, name}, the name players see. An empty name removes the field, then
+-- the key split into words is shown. The key itself (folder, scores, picture) never changes.
+function sumoSaveArenaName(playerID, data)
+	if not canEditSumoArenas(playerID) then return end
+	local decoded = type(data) == "string" and decodeJson(data)
+	if type(decoded) ~= "table" or type(decoded.arena) ~= "string" then return end
+	local arenaName, name = decoded.arena, SumoArenaNames.clean(decoded.name)
+	local contents = readDataFile("arenas.json")
+	local arenas = contents and decodeJson(contents)
+	if not arenas then
+		replySumo(playerID, "Couldn't read arenas.json on the server, nothing saved.", "error")
+		return
+	end
+	if type(arenas[arenaName]) ~= "table" then
+		replySumo(playerID, "There is no arena called " .. arenaName .. ", save its goals and spawns first.", "error")
+		return
+	end
+	arenas[arenaName].name = name
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
+	if not file then
+		replySumo(playerID, "Couldn't write arenas.json on the server.", "error")
+		return
+	end
+	file:write(Util.JsonPrettify(Util.JsonEncode(arenas)))
+	file:close()
+	broadcastSumoArenas()
+	if stage.name == "arenaVote" then -- the names on the vote cards
+		local optionNames = {}
+		for i, option in ipairs(stage.options or {}) do optionNames[i] = sumoArenaTitle(option) end
+		updateSumoStage({optionNames = optionNames})
+	end
+	requestSumoAdminState(playerID)
+	print(MP.GetPlayerName(playerID) .. " named arena " .. arenaName .. " " .. SumoArenaNames.get(arenaName, arenas[arenaName]))
+	replySumo(playerID, arenaName .. " is called " .. SumoArenaNames.get(arenaName, arenas[arenaName]) .. (name and "" or " again, its own name was removed") .. ".")
+end
+
 function setSumoSafezoneTime(playerID, arenaName, value)
 	if not canEditSumoArenas(playerID) then return end
 	local seconds = cleanSafezoneTime(value)
@@ -2836,7 +2882,7 @@ function sumoSaveObstacles(playerID, data)
 	file:close()
 	local editorName = MP.GetPlayerName(playerID)
 	print(editorName .. " saved " .. objectCount .. " obstacles for arena " .. data.arena)
-	sendSumoNews(editorName .. " updated the obstacles of " .. data.arena)
+	sendSumoNews(editorName .. " updated the obstacles of " .. sumoArenaTitle(data.arena))
 	sendSumoObstacles(-1, data.arena, "updateSumoObstacles", editorName) -- live update everyone currently showing this arena
 	warnIfSumoArenaIncomplete(playerID, data.arena)
 	retakeSumoArenaPicture(playerID, data.arena)
@@ -2864,6 +2910,7 @@ function requestSumoAdminState(playerID)
 	MP.TriggerClientEvent(playerID, "setSumoAdminState", Util.JsonEncode({
 		arena = arena,
 		arenas = arenaNames,
+		arenaTitles = SumoArenaNames.all(arenaData), -- arena -> name as players see it
 		fixedArena = isSumoArena(fixedArena) and fixedArena or "",
 		gameRunning = gameState and gameState.gameRunning == true,
 		roundMinutes = roundLength / 60,
