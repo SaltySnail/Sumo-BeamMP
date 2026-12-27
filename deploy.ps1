@@ -5,7 +5,9 @@ param(
     [switch]$SkipBuild,
     # Replace all the server's data files (arenas, scores, car stats, vehicle classes; see Test-ServerOwnedPath)
     # with the ones from the package, discarding everything changed live on the server.
-    [switch]$OverwriteData
+    [switch]$OverwriteData,
+    # Restart the server even when a reload would do (see the end of this script).
+    [switch]$Restart
 )
 
 # Files the server changes while running. They are only copied when the server doesn't have them yet,
@@ -87,6 +89,7 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $keptServerFiles = 0
 $packagedClientZips = @{}
+$changedServerCode = @()
 $archive = [System.IO.Compression.ZipFile]::OpenRead($destinationPath)
 try {
     foreach ($entry in $archive.Entries) {
@@ -105,6 +108,15 @@ try {
         if (-not $OverwriteData -and (Test-ServerOwnedPath $relativePath) -and (Test-Path -LiteralPath $resourcePath -PathType Leaf)) {
             $keptServerFiles++
             continue
+        }
+        # Server code that changes needs a restart; client zips and server data alone can be reloaded.
+        if ($relativePath -like 'Server\*' -and -not ($relativePath -like 'Server\*\Data\*')) {
+            $existing = if (Test-Path -LiteralPath $resourcePath -PathType Leaf) { [IO.File]::ReadAllBytes($resourcePath) } else { $null }
+            $reader = $entry.Open(); $buffer = [IO.MemoryStream]::new()
+            try { $reader.CopyTo($buffer) } finally { $reader.Dispose() }
+            if ($null -eq $existing -or -not [Linq.Enumerable]::SequenceEqual([byte[]]$existing, $buffer.ToArray())) {
+                $changedServerCode += $relativePath
+            }
         }
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $resourcePath) | Out-Null
         $source = $entry.Open()
@@ -137,6 +149,37 @@ foreach ($name in @('SumoGamemode.zip', 'SumoAssets_*.zip')) {
 }
 if ($keptServerFiles -gt 0) {
     Write-Host "Kept $keptServerFiles server data file(s) (arenas, scores, car stats, vehicle classes) already on the server; pass -OverwriteData to replace them."
+}
+
+# Started with tools/serverHost/BeamMP-Server-Host.ps1 instead of the watchdog, the server takes console
+# commands from server-commands.txt. Then new client zips only need `reloadmods`: no restart, nobody kicked.
+# Players get the new mod when they rejoin.
+$hostStateFile = Join-Path $ServerRoot 'server-host.json'
+$serverHost = $null
+if (Test-Path -LiteralPath $hostStateFile) {
+    try {
+        $serverHost = Get-Content -LiteralPath $hostStateFile -Raw | ConvertFrom-Json
+        if (-not (Get-Process -Id $serverHost.hostPid -ErrorAction SilentlyContinue) -or
+            -not (Get-Process -Id $serverHost.serverPid -ErrorAction SilentlyContinue)) { $serverHost = $null }
+    } catch { $serverHost = $null }
+}
+if ($serverHost -and -not $Restart -and $changedServerCode.Count -eq 0) {
+    $serverLog = Join-Path $ServerRoot 'Server.log'
+    $logLinesBefore = @(Get-Content -LiteralPath $serverLog -ErrorAction SilentlyContinue).Count
+    Add-Content -LiteralPath (Join-Path $ServerRoot 'server-commands.txt') -Value 'reloadmods'
+    $deadline = (Get-Date).AddSeconds(20)
+    $reloaded = $false
+    while (-not $reloaded -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Milliseconds 500
+        $reloaded = @(Get-Content -LiteralPath $serverLog -ErrorAction SilentlyContinue | Select-Object -Skip $logLinesBefore) -match 'Mods reloaded|Loaded \d+ Mods' | Select-Object -First 1
+    }
+    if ($reloaded) {
+        Write-Host "Reloaded the client mods without restarting the server (PID $($serverHost.serverPid)). Rejoin to get them."
+        return
+    }
+    Write-Warning 'The server did not confirm reloadmods within 20 s; restarting it instead.'
+} elseif ($serverHost -and $changedServerCode.Count -gt 0) {
+    Write-Host "Server code changed ($($changedServerCode.Count) file(s), e.g. $($changedServerCode[0])): restarting the server."
 }
 
 function Get-TargetServerProcesses {
