@@ -38,7 +38,7 @@ function SumoMemeBoost.check(playerID, data, class)
 		s = clamp(shove, 0, SumoMemeBoost.MAX_SHOVE), r = clamp(radius, 0, SumoMemeBoost.MAX_RADIUS)}
 end
 
-function sumoMemeBoost(playerID, data)
+function sumoMemeBoost(playerID, data) -- registered in Sumo.lua, like every event
 	local time = now()
 	if lastSent[playerID] and time - lastSent[playerID] < SumoMemeBoost.MIN_GAP then return end
 	local class = sumoPlayerCarClass and sumoPlayerCarClass(playerID) or nil
@@ -50,5 +50,3 @@ function sumoMemeBoost(playerID, data)
 		if id ~= playerID then MP.TriggerClientEvent(id, "sumoMemeBoost", message) end
 	end
 end
-
-MP.RegisterEvent("sumoMemeBoost", "sumoMemeBoost")

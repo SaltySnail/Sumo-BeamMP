@@ -241,6 +241,20 @@ frame(0.05)
 massReplies()
 assert(victim.vel.x > 0, "the landing shoves")
 
+van.vel, victim.vel = vec3(0, 0, 0), vec3(0, 0, 0)
+frame(1)
+M.onFired(12, json.encode({kind = "slam", hop = 5, slam = 7, shove = 10, radius = 8}))
+frame(0.2)
+van.vel.z = -0.1
+frame(0.02) -- one frame: the slam
+van.vel.z = -0.1 -- the game still gives the speed from before the slam
+frame(0.05)
+massReplies()
+assert(victim.vel.x == 0, "a late speed right after the slam is not a landing")
+frame(0.4)
+massReplies()
+assert(victim.vel.x > 0, "a car that comes down on something right away does land")
+
 local faller = newCar(14, 400, 0, 0)
 local bystander = newCar(15, 404, 0, 0)
 order = {14, 15}

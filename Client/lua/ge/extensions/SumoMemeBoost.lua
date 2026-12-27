@@ -28,12 +28,13 @@ local LABEL_TIME = 1.6 -- s
 local RING_TIME = 0.5 -- s for a shockwave ring to reach its radius
 local SLAM_TIMEOUT = 3 -- s, a slam that hasn't landed by then (fell off the arena) shoves nothing
 local LANDED_SPEED = -1.5 -- m/s, a falling car slower than this has landed
+local FALL_WAIT = 0.3 -- s after the slam: a car that still isn't falling by then came down on something right away
 local MASS_WAIT = 1 -- s to wait for a car's mass before the shove is dropped
 local NET_EVENT = "sumoMemeBoost"
 
 local clock = 0
 local lastFired = {} -- [vehID] = clock
-local slams = {} -- [vehID] = {phase = "up"/"down", time, slam, shove, radius}
+local slams = {} -- [vehID] = {phase = "up"/"down", time, slam, shove, radius, downAt, fell}
 local masses = {} -- [vehID] = kg
 local pending = {} -- [vehID] = list of {from, shove, radius, since}, shoves waiting for the mass
 local labels = {} -- {key, vehID, pos, time}
@@ -214,8 +215,10 @@ local function updateSlams(dt)
 			local vz = veh:getVelocity().z
 			if slam.phase == "up" and vz < 0 and slam.time > 0.1 then
 				addVelocity(veh, 0, 0, -slam.slam)
-				slam.phase = "down"
-			elseif slam.phase == "down" and vz > LANDED_SPEED then
+				slam.phase, slam.downAt = "down", slam.time
+			elseif slam.phase == "down" and vz <= LANDED_SPEED then
+				slam.fell = true -- the speed can lag a frame behind the slam, that isn't a landing yet
+			elseif slam.phase == "down" and (slam.fell or slam.time - slam.downAt > FALL_WAIT) then
 				slams[vehID] = nil
 				announce("slam", vehID, veh:getPosition(), slam.shove, slam.radius)
 			end

@@ -1,17 +1,17 @@
 -- Tests for Server/Sumo/SumoMemeBoost.lua (passes Meme Pack boosts on) and the Meme Pack limits of the referee.
 -- Run from the repository root: nvim -l tests/memeBoostServer_test.lua
 local json = assert(vim and vim.json, "run with nvim -l")
-local time, sent, registered = 10, {}, {}
+local time, sent = 10, {}
 Util = {JsonDecode = json.decode, JsonEncode = json.encode}
 MP = {
 	CreateTimer = function() return {GetCurrent = function() return time end} end,
 	GetPlayers = function() return {[0] = "a", [1] = "b", [5] = "c"} end,
 	TriggerClientEvent = function(id, name, data) table.insert(sent, {id = id, name = name, data = json.decode(data)}) end,
-	RegisterEvent = function(event, fn) registered[event] = fn end,
 }
 dofile("Server/Sumo/SumoMemeBoost.lua")
 local B = SumoMemeBoost
-assert(registered.sumoMemeBoost == "sumoMemeBoost" and type(sumoMemeBoost) == "function", "listens to the clients")
+local main = assert(io.open("Server/Sumo/Sumo.lua")):read("*a")
+assert(main:find('\n%s*MP%.RegisterEvent%("sumoMemeBoost", "sumoMemeBoost"%)') and type(sumoMemeBoost) == "function", "listens to the clients")
 
 local function message(extra)
 	local m = {k = "honk", v = "1-0", x = 1, y = 2, z = 3, s = 8, r = 9}
