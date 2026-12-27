@@ -1,0 +1,8 @@
+{"cars": [
+  {"part": 1, "position": [-156.7, 270.6, 435.5], "heading": 90, "expect": "knocked", "amount": 2},
+  {"part": 2, "position": [-106.7, 270.6, 435.5], "heading": 90, "expect": "lifted", "amount": 2.1},
+  {"part": 3, "position": [-171.7, 190.6, 435.5], "heading": 0, "expect": "carried", "amount": 6.0},
+  {"part": 4, "position": [-45.2, 270.6, 435.5], "heading": 90, "expect": "turned", "amount": 45},
+  {"part": 5, "position": [-106.7, 190.6, 435.5], "heading": 0, "expect": "knocked", "amount": 2},
+  {"part": 6, "position": [-46.7, 194.9672, 436.0362], "heading": 90, "expect": "tilted", "amount": 0.5}
+]}
