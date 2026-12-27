@@ -230,15 +230,41 @@ def tilting_floor(m, wfun, deep, mat, cell=2.5, seam=kit.SEAM):
     w0 = wfun(seam)
     nx, ny = max(1, round(w0 / cell)), max(1, round((END - seam) / cell))
     us, ys = [i / nx - 0.5 for i in range(nx + 1)], [seam + (END - seam) * j / ny for j in range(ny + 1)]
-    low = [-min(deep, 0.01 + (y - seam) / tan(d(LEAN))) for y in ys]
-    verts = [(u * wfun(y), y, 0.0) for y in ys for u in us] + [(u * wfun(y), y, z) for y, z in zip(ys, low) for u in (us[0], us[-1])]
+    # below only three rows of corners: the underside and the sides may have long triangles, the deck may not
+    rows = [0, 1, ny]
+    verts = [(u * wfun(y), y, 0.0) for y in ys for u in us] + [(u * wfun(ys[j]), ys[j], -min(deep, 0.01 + (ys[j] - seam) / tan(d(LEAN)))) for j in rows for u in (us[0], us[-1])]
     row, below = nx + 1, (nx + 1) * (ny + 1)
     faces = [(j * row + i, j * row + i + 1, (j + 1) * row + i + 1, (j + 1) * row + i) for j in range(ny) for i in range(nx)]
+    for a in (below, below + 2):
+        faces.append((a, a + 2, a + 3, a + 1))
+    half = (ny + 1) // 2
+    for side, turn in ((0, 1), (1, -1)):  # west, and east the other way round
+        def t(j):
+            return j * row + side * nx
+        l0, l1, l2 = (below + 2 * q + side for q in range(3))
+        fan = [(t(0), t(1), l1, l0), (t(half), l2, l1)]
+        fan += [(t(j), t(j + 1), l1 if j < half else l2) for j in range(1, ny)]
+        faces += [f[::turn] for f in fan]
+    faces.append((below, below + 1, *range(nx, -1, -1)))
+    faces.append((below + 5, below + 4, *(ny * row + i for i in range(nx + 1))))
+    m.add(verts, faces, mat)
+
+
+def cell_box(m, box, z0, z1, mat, cell=3.0):
+    """Collision of a box on a deck, its top and bottom in cells: no triangle there is longer than a car (4.5 m)"""
+    x0, x1, y0, y1 = box
+    nx, ny = max(1, round((x1 - x0) / cell)), max(1, round((y1 - y0) / cell))
+    row, half = nx + 1, (nx + 1) * (ny + 1)
+    verts = [(x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, z) for z in (z0, z1) for j in range(ny + 1) for i in range(row)]
+    faces = []
     for j in range(ny):
-        a, b = below + 2 * j, below + 2 * j + 2
-        faces += [(a, b, b + 1, a + 1), (j * row, (j + 1) * row, b, a), (j * row + nx, a + 1, b + 1, (j + 1) * row + nx)]
-    faces.append((below, below + 1, *[i for i in range(nx, -1, -1)]))
-    faces.append((below + 2 * ny + 1, below + 2 * ny, *[ny * row + i for i in range(nx + 1)]))
+        for i in range(nx):
+            a = j * row + i
+            faces += [(a, a + row, a + row + 1, a + 1), (half + a, half + a + 1, half + a + row + 1, half + a + row)]
+    rim = [(i, 0) for i in range(nx)] + [(nx, j) for j in range(ny)] + [(i, ny) for i in range(nx, 0, -1)] + [(0, j) for j in range(ny, 0, -1)]
+    for (i, j), (i2, j2) in zip(rim, rim[1:] + rim[:1]):
+        a, b = j * row + i, j2 * row + i2
+        faces.append((a, b, half + b, half + a))
     m.add(verts, faces, mat)
 
 
@@ -399,8 +425,7 @@ def end_part(stern):
     fy, house = 8.6, (-3.2, 3.2, 5.0, 14.0)
     funnel(v, None, 0, fy, 2.6, None, stays=False)
     x0, x1, y0, y1 = house
-    ring = [(x0, y0), (0, y0), (x1, y0), (x1, y0 + 3), (x1, y1 - 3), (x1, y1), (0, y1), (x0, y1), (x0, y1 - 3), (x0, y0 + 3)]
-    c.loft([[(x, y, z) for x, y in ring] for z in (-0.1, 2.7)], white)
+    cell_box(c, house, -0.1, 2.7, white)
     c.lathe([(F_R, 2.6), (F_R, 2.6 + F_H)], buff, n=5, matrix=T((0, fy, 0)))
     cabin(v, house, 0, 2.6, doors=(("W", 7.0), ("E", 11.0), ("S", 0.0)))
     for s in (-1, 1):
@@ -477,7 +502,7 @@ def end_part(stern):
         stern_rail = [(end_width(y, True) / 2 - 0.3, y) for y in np.linspace(21.0, END - 0.3, 6)]
         points = [(x, y, 0) for x, y in stern_rail] + [(-x, y, 0) for x, y in stern_rail[::-1]]
         rail(v, points, 1.1, white, white, every=1.4, radius=0.05, rails=(0.45, 0.95))
-        c.box((0, END - 0.45, 0.6), (2 * stern_rail[5][0] - 0.4, 0.3, 1.2), white)  # the rail at the very end is solid
+        cell_box(c, (0.2 - stern_rail[5][0], stern_rail[5][0] - 0.2, END - 0.6, END - 0.3), 0.0, 1.2, white)  # the rail at the very end is solid
         v.tube([(0, 27.6, 0.0), (0, 30.0, 6.0)], 0.1, white, n=6)  # the flagstaff over the stern
         v.box((0, 30.6, 5.0), (0.03, 1.4, 1.0), red)
         k.prop("sumo_film_ice_stern", "Iceberg Ahead stern", v, c, ground="ice", friction=0.6)
@@ -926,7 +951,7 @@ def foam_ring(m, outline, seed, wide=2.0, lift=0.0):
 
 
 PANS = []  # x, y, turn, scale
-FAR_BERGS = ((-98, 92, 0, 0.9), (84, 112, 80, 1.25), (102, -38, 160, 0.7), (-104, -52, 200, 0.8), (30, -128, 250, 1.0), (-20, 140, 310, 1.1))
+FAR_BERGS = ((-98, 92, 0, 0.9), (84, 112, 80, 1.0), (102, -38, 160, 0.7), (-104, -52, 200, 0.8), (30, -128, 250, 1.0), (-20, 140, 310, 1.0))  # tables: as high as wide would widen the vote picture
 
 
 def sea_disc():
@@ -975,7 +1000,9 @@ def sea_disc():
     k.static(A + "Pan", v, sharp=14)
     v = Mesh()
     for i in range(5):
-        crystal(v, 6 * rs.normal() * (i > 0), 6 * rs.normal() * (i > 0), 10 - 1.6 * i, -1, 17 * (1 - 0.18 * i), 500 + i, n=8)
+        crystal(v, 6 * rs.normal() * (i > 0), 6 * rs.normal() * (i > 0), 10 - 1.6 * i, -1, 6.5 * (1 - 0.15 * i), 500 + i, n=8, lean=0.1)
+    top = max(p.co.z for p in v.bm.verts)
+    assert top * 1.0 < -4 - SEA, f"far bergs {top:.1f} m high: render.py would frame them in the vote picture"  # low and flat, sizes at most 1
     foam_ring(v, looks.circle(11.5, 14), 42, wide=2.5, lift=-SEA)
     k.static(A + "FarBerg", v, sharp=14)
 
