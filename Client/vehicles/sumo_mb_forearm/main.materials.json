@@ -1,4 +1,30 @@
 {
+ "sumo_mechbay_dark": {
+  "name": "sumo_mechbay_dark",
+  "mapTo": "sumo_mechbay_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.07,
+     0.08,
+     0.11,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
  "sumo_mechbay_amber": {
   "name": "sumo_mechbay_amber",
   "mapTo": "sumo_mechbay_amber",
@@ -54,58 +80,6 @@
   "version": 1.5,
   "groundType": "ASPHALT"
  },
- "sumo_mechbay_orange": {
-  "name": "sumo_mechbay_orange",
-  "mapTo": "sumo_mechbay_orange",
-  "class": "Material",
-  "Stages": [
-   {
-    "baseColorFactor": [
-     0.85,
-     0.26,
-     0.03,
-     1
-    ],
-    "roughnessFactor": 0.38,
-    "metallicFactor": 0.35,
-    "useAnisotropic": true,
-    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
-    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
-   },
-   {},
-   {},
-   {}
-  ],
-  "translucentBlendOp": "None",
-  "version": 1.5,
-  "groundType": "ASPHALT"
- },
- "sumo_mechbay_dark": {
-  "name": "sumo_mechbay_dark",
-  "mapTo": "sumo_mechbay_dark",
-  "class": "Material",
-  "Stages": [
-   {
-    "baseColorFactor": [
-     0.07,
-     0.08,
-     0.11,
-     1
-    ],
-    "roughnessFactor": 0.38,
-    "metallicFactor": 0.35,
-    "useAnisotropic": true,
-    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
-    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
-   },
-   {},
-   {},
-   {}
-  ],
-  "translucentBlendOp": "None",
-  "version": 1.5,
-  "groundType": "ASPHALT"
- },
  "sumo_mechbay_shell": {
   "name": "sumo_mechbay_shell",
   "mapTo": "sumo_mechbay_shell",
@@ -120,6 +94,32 @@
     ],
     "roughnessFactor": 0.45,
     "metallicFactor": 0.1,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_mechbay_orange": {
+  "name": "sumo_mechbay_orange",
+  "mapTo": "sumo_mechbay_orange",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.26,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
     "useAnisotropic": true,
     "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
     "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
@@ -149,6 +149,30 @@
     "useAnisotropic": true,
     "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
     "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_mechbay_chrome": {
+  "name": "sumo_mechbay_chrome",
+  "mapTo": "sumo_mechbay_chrome",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.83,
+     0.9,
+     1
+    ],
+    "roughnessFactor": 0.12,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true
    },
    {},
    {},

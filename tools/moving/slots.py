@@ -20,12 +20,14 @@ NEAR, FAR = 0.35, 2.8  # m: over a smaller slot a wheel rolls or only dips in, a
 HEIGHTS = (-0.35, 0.15, 0.6, 1.0)  # m above the floor at which the nose or the side of a car leans on something
 LONG = 1.0  # m, a shorter one is only a corner or a post
 ALONG = 0.25
+ABOVE = 3.0  # m above the highest goal or spawn no car gets
 
 
 def slots(arena):
     scene = joins.Scene(joins.pieces(arena, False))
     entry = json.loads((render.DATA / "arenas.json").read_text(encoding="utf-8")).get(arena, {})
-    lowest = min([g["z"] - check.CENTER.z for g in entry.get("goals", []) + entry.get("spawnLocations", [])], default=-1e9) - joins.LOWEST
+    heights = [g["z"] - check.CENTER.z for g in entry.get("goals", []) + entry.get("spawnLocations", [])] or [-1e9, 1e9]
+    lowest, highest = min(heights) - joins.LOWEST, max(heights) + ABOVE
     sides, found = defaultdict(list), []
     key = lambda p: (round(p.x, 3), round(p.y, 3), round(p.z, 3))  # noqa: E731
     for f, face in enumerate(scene.faces):
@@ -37,7 +39,7 @@ def slots(arena):
     for same in sides.values():
         f, p, q, r = same[0]
         way = Vector((q.x - p.x, q.y - p.y, 0))
-        if len({s[0] for s in same}) > 1 or max(p.z, q.z) < lowest or way.length < 0.05:
+        if len({s[0] for s in same}) > 1 or max(p.z, q.z) < lowest or min(p.z, q.z) > highest or way.length < 0.05:
             continue
         out = Vector((way.y, -way.x, 0)).normalized()
         if out.dot(r - p) > 0:
