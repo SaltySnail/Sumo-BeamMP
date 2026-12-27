@@ -66,14 +66,26 @@ striped poles, and textures. Everything made is overwritten, so change the scrip
 ```
 blender -b --factory-startup --python tools/moving/<arena>.py                          make it
 blender -b --factory-startup --python tools/moving/check.py -- <arena>                 collisions, room, and whether every goal can be reached
+blender -b --factory-startup --python tools/moving/joins.py -- <arena> --approve       steps and gaps where pieces join, and drums
 blender -b --factory-startup --python tools/moving/render.py -- <arena>:250:5 --out <folder> --size 1280x720    look at it
 blender -b --factory-startup --python tools/moving/render.py -- <arena>:250:5          the picture players vote with
 nvim -l tests/movingArenas_test.lua                                                   the files
+python tests/movingJoins_test.py                                                      drums, and whether joins.py passed on these files
 ```
+
+`joins.py` has to pass before a commit: `--approve` writes what passes to `joins_passed.json`, and the test fails for an arena that changed
+since. A joint that is meant to be like that goes in `joins_allowed.json` with the reason. How to join pieces smoothly is in the skill
+`arena-smooth-joins` (`~/.claude/skills/arena-smooth-joins/SKILL.md`), in short:
+
+- No step above 1 cm and no gap above 6 cm where cars drive from one piece onto another, over the full width. A piece that overlaps
+  another lies 0.8 cm higher (0.5 to 1 cm): less flickers, more is felt.
+- What cars drive onto when it rests (lift, slide, swing) stops 3 to 5.5 cm from the floor. Its end is no deeper than it can swing in there.
+- A drum that cars drive along lies `kit.drum_rise(radius)` above the floor, with `kit.cradle(...)` on the floor at both ends, collision
+  from `kit.drum(...)` and `rolls=True` on `prop`. It may have 200 nodes (`MAX_ROLL`), at 0.4 rad/s or slower.
 
 - Collision apart from the looks: few, large, simple closed shapes for fixed things. A prop has at most 170 nodes, not more than 2.5 m
   apart where cars touch it. What cars can reach and see must be solid, and what is solid must be seen.
-- Closed shapes, turned outwards (Mesh does that). No two faces in the same plane: they flicker. Leave 2 cm or let things sink in.
+- Closed shapes, turned outwards (Mesh does that). No two faces in the same plane: they flicker. Leave 2 cm or let things sink in, 0.8 cm where cars drive.
 - The nodes of a prop's surfaces that tyres stand on (up to 60 degrees steep) don't collide, the triangles do: a tyre sinks into them a
   little and a node that collides catches it and pops it. `build_parts.write` does that, `tests/moverCollision_test.lua` checks it and
   that every prop faces outwards.
@@ -88,7 +100,7 @@ nvim -l tests/movingArenas_test.lua                                             
 
 - Middle at (-106.7, 230.6, 435), use `k.arena()`: its coordinates start there. Stay inside x -139..136, y -152..169, z -35..91 of it (the
   dojo hall), and with everything that is driven on inside -58..58 (check.py looks no further).
-- 0.3 m between a moving part and anything else, so it never touches. Cars are about 2 x 4.5 m, 1.5 m high.
+- 0.3 m between a moving part and anything else, so it never touches, except where cars drive onto it: see the joints above. Cars are about 2 x 4.5 m, 1.5 m high.
 - Except where cars drive onto a floor that turns: wheels get stuck in such a gap and catch on every lip. There the solid rim goes on 15 cm
   under the edge of the platforms (parts don't collide with fixed things) and comes up 1.5 cm where they end, with 6 cm between what one
   sees: `flush` in turntables.py, `ring_floor` in carousel.py. What leads onto it ends level, a ramp gets a flat piece first. check.py

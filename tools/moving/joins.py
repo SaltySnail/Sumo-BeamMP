@@ -1,9 +1,10 @@
 """Checks that the pieces of an arena join smoothly, with the solid meshes that cars touch. Run from the repo root:
-blender -b --factory-startup --python tools/moving/joins.py -- <arena> ... [--seen]
+blender -b --factory-startup --python tools/moving/joins.py -- <arena> ... [--approve] [--seen]
 Joints: walks along every edge of every surface one can drive on, over its full width, and looks what a wheel meets right behind it.
 Drums (parts of type roll): drives a car with four wheels on and off at both ends, from beside the middle too, at the lowest and the
 highest speed of the drum, also after it stopped on it.
 Prints PROBLEM lines and exits with 1. --seen looks at the visible models instead: only gaps, for what looks like it doesn't fit.
+--approve writes the arenas that pass to joins_passed.json, tests/movingJoins_test.py wants every arena with moving parts in there.
 Joints that are meant to be like that are in joins_allowed.json, with the reason.
 """
 import json
@@ -18,6 +19,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check  # noqa: E402
+import joins_stamp  # noqa: E402
 import render  # noqa: E402
 
 ALONG_GAP = 0.015  # m, gaps are measured in steps of this, so up to one too wide
@@ -367,8 +369,11 @@ def run(arena, seen=False):
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:]
-    for name in [a for a in args if a != "--seen"]:
+    for name in [a for a in args if a not in ("--seen", "--approve")]:
+        before = problems
         run(name, "--seen" in args)
+        if "--approve" in args and "--seen" not in args:
+            joins_stamp.approve(name, problems == before)
     print("JOINS", "failed" if problems else "ok", problems)
     sys.stdout.flush()
     os._exit(1 if problems else 0)
