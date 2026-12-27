@@ -10,6 +10,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -108,6 +109,13 @@ class CheckCatchesProblems(unittest.TestCase):
         self.prefab.write_text(json.dumps({"shapeName": "/art/PackA/gone.dae"}))
         problems = build_packs.build(self.out, self.plan(), log=quiet)
         self.assertTrue(any("art/packa/gone.dae" in p for p in problems), problems)
+
+    def test_file_in_two_zips(self):
+        build_packs.build(self.out, self.plan(), log=quiet)
+        with zipfile.ZipFile(self.out / "Core.zip", "a") as z:
+            z.writestr("art/PackA/a.dae", "copy")
+        problems = build_packs.check(self.out, self.plan(), log=quiet)
+        self.assertTrue(any("in both" in p for p in problems), problems)
 
     def test_unchanged_pack_is_not_rebuilt_and_old_packs_go(self):
         build_packs.build(self.out, self.plan(), log=quiet)

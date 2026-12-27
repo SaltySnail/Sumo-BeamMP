@@ -270,6 +270,8 @@ def check(out_dir, plan=None, log=print):
         size = path.stat().st_size
         with zipfile.ZipFile(path) as z:
             for n in z.namelist():
+                if n.lower() in entries:
+                    problems.append(f"{n} is in both {entries[n.lower()]} and {name}")
                 entries.setdefault(n.lower(), name)
         note = ""
         if size >= limit:
