@@ -23,6 +23,8 @@ ROOT, CENTER = render.ROOT, render.CENTER
 LOW, HIGH = Vector((-246, 78, 400)) - CENTER, Vector((30, 400, 526)) - CENTER  # the free space in the hall
 GAP, FLOOR, ROOM = 0.15, 0.6, 2.2  # a drum may come closer, see SLIT. m a part stays away from everything, m a goal or spawn is above a floor at most, m free above it
 SLIT, CLOSE = 0.015, ("roll", "lift", "swing", "slide")  # m, the same for parts that a car drives onto: wheels may not feel the gap
+# A plate that slides under the end of a slope: that end lies this close above it, more is a step for wheels. Parts and fixed things don't collide
+LIPS = {("NeonArcade", "sumo_na_midpusher"): 0.008}
 problems = 0
 
 
@@ -352,6 +354,8 @@ def check(arena):
                 nearest = min(nearest, (0, None, t), key=lambda e: e[0])
             for p in now:
                 hit = solid.find_nearest(p, 1.0)
+                if hit[0] is not None and hit[0].z > p.z and hit[3] >= LIPS.get((arena, model), 1e9):
+                    continue
                 if hit[0] is not None and hit[3] < nearest[0] and hit[0].z > flush:
                     nearest = (hit[3], tuple(round(c, 1) for c in p), t)
             if before:

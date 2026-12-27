@@ -1,0 +1,141 @@
+{
+ "sumo_neonrooftops_dark": {
+  "name": "sumo_neonrooftops_dark",
+  "mapTo": "sumo_neonrooftops_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.07,
+     0.08,
+     0.11,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_neonrooftops_amber": {
+  "name": "sumo_neonrooftops_amber",
+  "mapTo": "sumo_neonrooftops_amber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.55,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.55,
+     0.04
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_neonrooftops_ride": {
+  "name": "sumo_neonrooftops_ride",
+  "mapTo": "sumo_neonrooftops_ride",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.62,
+     0.5,
+     0.34,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_tile.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_tile_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_neonrooftops_white": {
+  "name": "sumo_neonrooftops_white",
+  "mapTo": "sumo_neonrooftops_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.95,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.95,
+     0.95,
+     1.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_neonrooftops_green": {
+  "name": "sumo_neonrooftops_green",
+  "mapTo": "sumo_neonrooftops_green",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.12,
+     1.0,
+     0.3,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.12,
+     1.0,
+     0.3
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

@@ -38,7 +38,7 @@
    "crush": {
     "from": [
      -143.7,
-     211.0,
+     210.45,
      434.5
     ],
     "to": [
@@ -49,16 +49,17 @@
    }
   },
   {
-   "type": "swing",
+   "type": "slide",
    "model": "sumo_mb_forearm",
    "position": [
-    -75.7,
+    -78.2,
     234.85,
     435.0
    ],
    "heading": 0,
-   "angle": 5,
-   "period": 9,
+   "travel": 5.0,
+   "wait": 1.5,
+   "move": 3.6,
    "phase": 0,
    "reach": 11
   },
@@ -87,11 +88,11 @@
    "heading": 180,
    "travel": 11.7,
    "windup": 0.5,
-   "wait": 2.8,
+   "wait": 1.8,
    "warn": 1.2,
    "out": 1.75,
    "hold": 0.4,
-   "back": 2.2,
+   "back": 4.0,
    "phase": 1.5,
    "warnSound": "steam",
    "hitSound": "punch",
@@ -236,7 +237,7 @@
   {
    "type": "turntable",
    "position": [
-    -82.5,
+    -87.2,
     234.85,
     438.0
    ],
@@ -369,13 +370,13 @@
    "type": "slide",
    "position": [
     -106.7,
-    202.6,
+    226.6,
     435.0
    ],
    "heading": 90,
-   "travel": 36,
-   "wait": 3,
-   "move": 16,
+   "travel": 58,
+   "wait": 5,
+   "move": 22,
    "phase": 0,
    "decor": true,
    "shape": "/art/MovingPackAssets/MechBay_Crane.dae"

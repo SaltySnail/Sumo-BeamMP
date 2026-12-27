@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-27T23:20:08</created>
+    <modified>2026-12-27T23:20:08</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="neonrooftops_holo_cyan-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="neonrooftops_white-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="neonrooftops_holo_cyan-material" name="neonrooftops_holo_cyan">
+      <instance_effect url="#neonrooftops_holo_cyan-effect"/>
+    </material>
+    <material id="neonrooftops_white-material" name="neonrooftops_white">
+      <instance_effect url="#neonrooftops_white-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="NeonRooftops_Beam-mesh" name="NeonRooftops_Beam">
+      <mesh>
+        <source id="NeonRooftops_Beam-mesh-positions">
+          <float_array id="NeonRooftops_Beam-mesh-positions-array" count="144">0.53 0 -0.282 0.459 0.3 -0.244 0.265 0.52 -0.141 0 0.6 0 -0.265 0.52 0.141 -0.459 0.3 0.244 -0.53 0 0.282 -0.459 -0.3 0.244 -0.265 -0.52 0.141 0 -0.6 0 0.265 -0.52 -0.141 0.459 -0.3 -0.244 10.746 0 14.672 10.439 1.3 14.836 9.598 2.252 15.283 8.45 2.6 15.893 7.303 2.252 16.503 6.462 1.3 16.95 6.155 0 17.114 6.462 -1.3 16.95 7.303 -2.252 16.503 8.45 -2.6 15.893 9.598 -2.252 15.283 10.439 -1.3 14.836 0.7 0 -0.6 0.606 0.35 -0.6 0.35 0.606 -0.6 0 0.7 -0.6 -0.35 0.606 -0.6 -0.606 0.35 -0.6 -0.7 0 -0.6 -0.606 -0.35 -0.6 -0.35 -0.606 -0.6 0 -0.7 -0.6 0.35 -0.606 -0.6 0.606 -0.35 -0.6 0.7 0 0.2 0.606 0.35 0.2 0.35 0.606 0.2 0 0.7 0.2 -0.35 0.606 0.2 -0.606 0.35 0.2 -0.7 0 0.2 -0.606 -0.35 0.2 -0.35 -0.606 0.2 0 -0.7 0.2 0.35 -0.606 0.2 0.606 -0.35 0.2</float_array>
+          <technique_common>
+            <accessor source="#NeonRooftops_Beam-mesh-positions-array" count="48" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="NeonRooftops_Beam-mesh-normals">
+          <float_array id="NeonRooftops_Beam-mesh-normals-array" count="84">0.83 0 -0.56 0.71 0.5 -0.5 0.39 0.86 -0.33 -0.05 0.99 -0.1 -0.49 0.86 0.14 -0.81 0.5 0.31 -0.93 0 0.37 -0.81 -0.5 0.31 -0.49 -0.86 0.14 -0.05 -0.99 -0.1 0.39 -0.86 -0.33 0.71 -0.5 -0.5 -0.47 0 -0.88 0.47 0 0.88 0.87 0.5 0 1 0 0 0.5 0.87 0 0 1 0 -0.5 0.87 0 -0.87 0.5 0 -1 0 0 -0.87 -0.5 0 -0.5 -0.87 0 0 -1 0 0.5 -0.87 0 0.87 -0.5 0 0 0 -1 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#NeonRooftops_Beam-mesh-normals-array" count="28" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="NeonRooftops_Beam-mesh-map-0">
+          <float_array id="NeonRooftops_Beam-mesh-map-0-array" count="134">0 -0.141 0.65 7.418 0 7.336 0.229 -0.122 4.799 7.641 5.219 7.418 0 0 0.132 -0.07 -0.132 0.07 4.225 7.947 -0.229 0.122 3.651 8.252 0.15 0.122 0 8.557 0.65 8.475 -0.15 0.122 0 0.141 3.231 8.475 -0.65 7.418 -0.15 -0.122 0.132 -0.26 -0.132 -0.26 -0.132 0.26 3.231 -0.65 4.225 -1.3 5.219 -0.65 0.175 -0.3 0 0.1 0 -0.3 0.303 -0.3 0.175 0.1 -0.175 -0.3 0.303 0.1 -0.303 -0.3 -0.175 0.1 -0.303 0.1 -0.175 -0.303 -0.175 0.303 0.35 0 0 0.35 -0.303 -0.175 0.303 -0.175 0.15 -0.122 -0.65 8.475 0.265 0 0.229 -0.15 -0.229 -0.15 -0.265 0 -0.229 0.15 0 0.3 0.132 0.26 0.229 0.15 5.373 0 5.219 0.65 4.799 1.126 4.225 1.3 3.651 1.126 3.231 0.65 3.077 0 3.651 -1.126 4.799 -1.126 0.175 -0.303 0 -0.35 -0.35 0 -0.303 0.175 0.175 0.303 0.303 0.175</float_array>
+          <technique_common>
+            <accessor source="#NeonRooftops_Beam-mesh-map-0-array" count="67" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="NeonRooftops_Beam-mesh-vertices">
+          <input semantic="POSITION" source="#NeonRooftops_Beam-mesh-positions"/>
+        </vertices>
+        <triangles material="neonrooftops_holo_cyan-material" count="44">
+          <input semantic="VERTEX" source="#NeonRooftops_Beam-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#NeonRooftops_Beam-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#NeonRooftops_Beam-mesh-map-0" offset="2" set="0"/>
+          <p>0 0 0 13 1 1 12 0 2 1 1 3 14 2 4 13 1 5 3 3 6 14 2 4 2 2 7 4 4 8 15 3 9 3 3 6 5 5 10 16 4 11 4 4 8 5 5 12 18 6 13 17 5 14 7 7 15 18 6 13 6 6 16 8 8 8 19 7 17 7 7 10 9 9 6 20 8 11 8 8 8 10 10 7 21 9 9 9 9 6 10 10 7 23 11 5 22 10 4 0 0 0 23 11 18 11 11 19 10 12 20 8 12 21 4 12 22 19 13 23 21 13 24 23 13 25 0 0 0 1 1 42 13 1 1 1 1 3 2 2 7 14 2 4 3 3 6 15 3 9 14 2 4 4 4 8 16 4 11 15 3 9 5 5 10 17 5 17 16 4 11 5 5 12 6 6 16 18 6 13 7 7 15 19 7 43 18 6 13 8 8 8 20 8 11 19 7 17 9 9 6 21 9 9 20 8 11 10 10 7 22 10 4 21 9 9 10 10 7 11 11 3 23 11 5 0 0 0 12 0 2 23 11 18 0 12 44 11 12 45 10 12 20 10 12 20 9 12 28 8 12 21 8 12 21 7 12 46 4 12 22 7 12 46 6 12 47 4 12 22 6 12 47 5 12 48 4 12 22 4 12 22 3 12 49 2 12 50 2 12 50 1 12 51 4 12 22 1 12 51 0 12 44 4 12 22 0 12 44 10 12 20 4 12 22 23 13 25 12 13 52 13 13 53 13 13 53 14 13 54 15 13 55 15 13 55 16 13 56 17 13 57 17 13 57 18 13 58 19 13 23 19 13 23 20 13 59 21 13 24 21 13 24 22 13 60 23 13 25 23 13 25 13 13 53 19 13 23 13 13 53 15 13 55 19 13 23 15 13 55 17 13 57 19 13 23</p>
+        </triangles>
+        <triangles material="neonrooftops_white-material" count="44">
+          <input semantic="VERTEX" source="#NeonRooftops_Beam-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#NeonRooftops_Beam-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#NeonRooftops_Beam-mesh-map-0" offset="2" set="0"/>
+          <p>25 14 26 36 15 27 24 15 28 26 16 29 37 14 30 25 14 26 27 17 28 38 16 30 26 16 26 28 18 31 39 17 27 27 17 28 29 19 26 40 18 32 28 18 29 30 20 28 41 19 30 29 19 26 31 21 31 42 20 27 30 20 28 32 22 33 43 21 34 31 21 31 33 23 28 44 22 34 32 22 31 34 24 26 45 23 27 33 23 28 35 25 31 46 24 35 34 24 33 24 15 28 47 25 34 35 25 31 32 26 36 28 26 37 24 26 38 39 27 39 43 27 40 47 27 41 25 14 26 37 14 30 36 15 27 26 16 29 38 16 32 37 14 30 27 17 28 39 17 27 38 16 30 28 18 31 40 18 34 39 17 27 29 19 26 41 19 30 40 18 32 30 20 28 42 20 27 41 19 30 31 21 31 43 21 34 42 20 27 32 22 33 44 22 35 43 21 34 33 23 28 45 23 27 44 22 34 34 24 26 46 24 30 45 23 27 35 25 31 47 25 34 46 24 35 24 15 28 36 15 27 47 25 34 24 26 38 35 26 41 34 26 61 34 26 61 33 26 62 24 26 38 33 26 62 32 26 36 24 26 38 32 26 36 31 26 40 30 26 63 30 26 63 29 26 64 28 26 37 28 26 37 27 26 39 24 26 38 27 26 39 26 26 65 24 26 38 26 26 65 25 26 66 24 26 38 32 26 36 30 26 63 28 26 37 47 27 41 36 27 38 39 27 39 36 27 38 37 27 66 39 27 39 37 27 66 38 27 65 39 27 39 39 27 39 40 27 37 41 27 64 41 27 64 42 27 63 39 27 39 42 27 63 43 27 40 39 27 39 43 27 40 44 27 36 45 27 62 45 27 62 46 27 61 47 27 41 43 27 40 45 27 62 47 27 41</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="NeonRooftops_Beam" name="NeonRooftops_Beam" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#NeonRooftops_Beam-mesh" name="NeonRooftops_Beam">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="neonrooftops_holo_cyan-material" target="#neonrooftops_holo_cyan-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="neonrooftops_white-material" target="#neonrooftops_white-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>
