@@ -57,6 +57,106 @@
    "reach": 10
   },
   {
+   "type": "punch",
+   "model": "sumo_eq_woofer",
+   "position": [
+    -63.7,
+    230.6,
+    441.95
+   ],
+   "heading": 180,
+   "travel": 8.2,
+   "windup": 0.4,
+   "phase": 0.65,
+   "warnSound": "rumble",
+   "hitSound": "bass",
+   "reach": 4,
+   "wait": 1.8,
+   "warn": 1.2,
+   "out": 1.3,
+   "hold": 0.5,
+   "back": 1.7
+  },
+  {
+   "type": "snap",
+   "model": "sumo_eq_tonearm",
+   "position": [
+    -153.7,
+    230.6,
+    438.2
+   ],
+   "heading": 90,
+   "from": -58,
+   "to": 0,
+   "windup": 5,
+   "wait": 2.8,
+   "warn": 1.3,
+   "out": 1.7,
+   "hold": 0.6,
+   "back": 2.6,
+   "phase": 0,
+   "warnSound": "creak",
+   "hitSound": "gong",
+   "reach": 11,
+   "crush": {
+    "from": [
+     -145.8,
+     229.2,
+     434.5
+    ],
+    "to": [
+     -142.6,
+     232.0,
+     437.4
+    ]
+   }
+  },
+  {
+   "type": "roll",
+   "model": "sumo_eq_reel",
+   "position": [
+    -106.7,
+    205.6,
+    432.0
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": 0.24,
+   "speedEnd": 0.42,
+   "speedUpTime": 120,
+   "reach": 8
+  },
+  {
+   "type": "roll",
+   "position": [
+    -113.7,
+    182.35,
+    431.4
+   ],
+   "heading": 90,
+   "startAngle": 0,
+   "speedStart": 0.9,
+   "speedEnd": 0.9,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Equalizer_Hub.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -99.7,
+    182.35,
+    431.4
+   ],
+   "heading": 90,
+   "startAngle": 0,
+   "speedStart": 1.1,
+   "speedEnd": 1.1,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/Equalizer_Hub.dae"
+  },
+  {
    "type": "turntable",
    "position": [
     -178.7,
