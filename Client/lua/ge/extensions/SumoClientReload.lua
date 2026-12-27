@@ -37,6 +37,7 @@ local function rejoin(job, info, isBot)
 end
 
 function M.sumoReloadClient(data) -- JSON from the server: {"zips": [...], "build": "..."}
+	log('I', SELF, "reload request from the server: " .. tostring(data))
 	local current = MPCoreNetwork and MPCoreNetwork.getCurrentServer and MPCoreNetwork.getCurrentServer()
 	local ok, request = pcall(jsonDecode, data or "")
 	-- the server knows whether we connect from its own PC, whichever of its addresses we used
@@ -52,6 +53,13 @@ function M.sumoReloadClient(data) -- JSON from the server: {"zips": [...], "buil
 		extensions.isExtensionLoaded("autoJoin"))
 end
 
-if AddEventHandler then AddEventHandler("sumoReloadClient", M.sumoReloadClient) end
+-- Registered when loaded and again after every join, so the handler is there in every session
+local function register(why)
+	if not AddEventHandler then return end
+	AddEventHandler("sumoReloadClient", function(data) M.sumoReloadClient(data) end)
+	log('I', SELF, "listening for reload requests (" .. why .. ")")
+end
+register("loaded")
+function M.onBeamMPPostJoin() register("joined") end
 
 return M
