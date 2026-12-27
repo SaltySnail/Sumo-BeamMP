@@ -24,7 +24,7 @@ from kit import M, Mesh, R, T, Vector, at, around  # noqa: E402
 from looks import X, Y, rbox  # noqa: E402
 
 UP = 1.3  # height of the north and south boardwalk
-RING_IN, RING, GAP = 7.5, 18.5, 0.36
+RING_IN, RING, GAP = 7.18, 18.8, 0.06  # the solid rim of the floor goes on under what is around it, see ring_floor
 IN, OUT, SAUCER_AT, SAUCER = 28.0, 43.0, 37.0, 7.0
 HALF_EW, HALF_NS = 24.0, 22.0  # degrees to each side
 k = kit.Kit("Carousel")
@@ -265,7 +265,7 @@ OUTWARD = R(radians(-90), 4, "Z")  # what faces -y then faces -x, towards the mi
 
 def ring_floor():
     v, c = Mesh(), Mesh()
-    top = [(RING_IN, -.9), (17.2, -.9), (RING - .06, -.55), (RING, -.3), (RING, 0), (17.9, 0), (14.9, 0), (14.45, 0), (7.95, 0), (RING_IN, 0)]
+    top = [(RING_IN, -.9), (17.2, -.9), (RING - .06, -.55), (RING, -.3), (RING, 0), (18.2, 0), (14.9, 0), (14.45, 0), (7.63, 0), (RING_IN, 0)]
     side = {0: dark, 1: gold, 2: red, 3: trim, 4: trim, 6: trim, 8: trim, 9: gold}
 
     def pick(a, i):
@@ -280,10 +280,11 @@ def ring_floor():
     dots(v, [(p[0] * 1.004, p[1] * 1.004, -.16) for p in edge[:-1]], .1, bulb)
     for i, a, p in around(12, 16.4):  # which way it turns
         arrow(v, *p, degrees(a) + 90, gold_wood, size=.75)
-    radii, counts = [RING_IN, 11.2, 14.9, RING], [14, 21, 28, 36]
-    rows = [[(r * cos(2 * pi * i / n), r * sin(2 * pi * i / n), 0) for i in range(n)] for r, n in zip(radii, counts)]
-    rows.append([(17.4 * cos(2 * pi * i / 18), 17.4 * sin(2 * pi * i / 18), -.9) for i in range(18)])
-    rows.append([(8.2 * cos(2 * pi * i / 9), 8.2 * sin(2 * pi * i / 9), -.9) for i in range(9)])
+    # radius, height and corners. Moving parts don't collide with fixed things, so both rims go on under the ramps and the middle: no gap
+    # for a wheel. They come up 1.5 cm where those end, so there is no lip either way
+    out, into = RING + GAP, RING_IN - GAP
+    rings = [(into - .02, .015, 16), (11.0, 0, 18), (14.9, 0, 26), (out + .07, .015, 36), (out + .16, -.05, 36), (17.4, -.9, 12), (8.2, -.9, 8), (into - .17, -.05, 16)]
+    rows = [[(r * cos(2 * pi * i / n), r * sin(2 * pi * i / n), z) for i in range(n)] for r, z, n in rings]
     verts, start, faces = [p for r in rows for p in r], [], []
     for r in rows:
         start.append((start[-1] + before) if start else 0)
@@ -299,7 +300,7 @@ def ring_floor():
                 faces.append((start[a] + i % na, start[b] + j % nb, start[b] + (j + 1) % nb))
                 j += 1
     c.add(verts, faces, red)
-    k.prop("sumo_fair_floor", "Merry-go-round floor", v, c, ground="asphalt", friction=0.9)
+    k.prop("sumo_fair_floor", "Merry-go-round floor", v, c, ground="asphalt_wet", friction=0.6)  # with more grip it snags tyres
 
 
 CANOPY = 9.0
@@ -386,11 +387,11 @@ def sweeper():
 
 def core():
     v, c = Mesh(), Mesh()
-    v.lathe([(6.4, -1.3), (7.12, -.9), (7.12, 0), (7.0, .08)], [gold, panel, gold, dark, tiles], n=48)
-    looks.annulus(v, 6.55, 7.12, 0, .1, trim, n=48)
-    looks.annulus(v, 4.18, 6.45, .02, .1, tiles, n=48)
+    v.lathe([(6.4, -1.3), (7.12, -.9), (7.12, -.02), (7.05, .01)], [gold, panel, gold, dark, tiles], n=48)
+    looks.annulus(v, 6.55, 7.1, -.06, .03, trim, n=48)
+    looks.annulus(v, 4.18, 6.45, -.06, .03, tiles, n=48)
     v.lathe([(4.2, .05), (4.2, 1.75)], [blue, blue, blue], n=32)
-    c.lathe([(7.12, -1.2), (7.12, .1)], red, n=32)
+    c.lathe([(7.12, -1.2), (7.12, 0), (6.7, .03)], red, n=32)
     c.lathe([(4.2, 0), (4.2, 1.72), (5.0, 1.85), (5.0, 7.0), (3.6, 8.0)], red, n=16)
     v.lathe([(4.2, 1.7), (5.0, 1.8), (5.05, 2.1), (4.6, 2.2), (4.6, 6.6), (5.05, 6.8), (5.25, 7.1), (4.9, 7.5), (3.9, 7.8), (3.9, CANOPY - .2)],
             [gold, red, gold, blue_wood, gold, red, gold, blue, cream, gold, gold], n=36)
@@ -1079,9 +1080,11 @@ boardwalk("Carousel_WalkSouth", HALF_NS, tiles, marks_south)
 saucer("Carousel_SaucerBlue", blue_wood, teal)
 saucer("Carousel_SaucerPink", pink_wood, pink)
 boat_bridge()
-STRAIGHT = IN + .05 - RING - GAP
-SLOPE = degrees(asin(UP / STRAIGHT))
-k.static("Carousel_RampIn", *span("", STRAIGHT, 7.2, boards, hollow=RING + GAP, stripes=(2.2, 4.4, 6.6)))
+APRON, HIDDEN = 1.6, .3  # m of level floor between the merry-go-round and a ramp, m the ramp begins under it
+STRAIGHT = IN + .05 - RING - GAP - APRON
+SLOPE = degrees(atan2(UP, STRAIGHT))
+k.static("Carousel_Apron", *span("", APRON, 7.2, boards, hollow=RING + GAP))
+k.static("Carousel_RampIn", *span("", hypot(UP, STRAIGHT) + HIDDEN, 7.2, boards, stripes=(2.2, 4.4, 6.6)))
 
 
 def link(half):
@@ -1113,11 +1116,12 @@ a = k.arena(deep=14)
 a.put("Carousel_Core", 0, 0)
 for turn in (0, 180):
     a.put("Carousel_WalkLevel", 0, 0, turn=turn)
-    a.put("Carousel_BoatBridge", *at(turn, RING + GAP), -.03, turn=turn)
+    a.put("Carousel_BoatBridge", *at(turn, RING + GAP), 0, turn=turn, tilt=-degrees(asin(.03 / (IN + .3 - RING - GAP))))  # level with the floor, just below the boardwalk
 a.put("Carousel_WalkNorth", 0, 0, UP, turn=90)
 a.put("Carousel_WalkSouth", 0, 0, UP, turn=270)
 for turn in (90, 270):
-    a.put("Carousel_RampIn", *at(turn, RING + GAP), 0, turn=turn, tilt=SLOPE)
+    a.put("Carousel_Apron", *at(turn, RING + GAP), 0, turn=turn)
+    a.put("Carousel_RampIn", *at(turn, RING + GAP + APRON - HIDDEN * cos(radians(SLOPE))), -HIDDEN * sin(radians(SLOPE)), turn=turn, tilt=SLOPE)
 for q in range(4):
     turn = 45 + 90 * q
     a.put(("Carousel_SaucerBlue", "Carousel_SaucerPink")[q % 2], *at(turn, SAUCER_AT), turn=turn)

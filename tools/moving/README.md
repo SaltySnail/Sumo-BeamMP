@@ -27,6 +27,7 @@ Its top speed is `(travel + windup) / 2 * pi / out`. Punches and snaps can have 
 `Client/art/sound/movers` (made by `make_sounds.py`), and `crush`: `{"from": [x, y, z], "to": [x, y, z]}`, a box in the world. Whose car
 has its middle in there at the moment the part has closed is out.
 A slide can have a `pitch` (deg up) too. `deck: true` on a part that cars drive on at the height of its origin while something stands on it.
+`things: [[x, y, radius], ...]` on a turntable: what stands on it, so a car that lies on top is reset beside it.
 A swing or snap of a positive angle moves +y of the model up.
 
 When they move is set per arena in the arena editor (admin menu, the weather section): `"motion"` in its entry of arenas.json.
@@ -70,7 +71,7 @@ blender -b --factory-startup --python tools/moving/render.py -- <arena>:250:5   
 nvim -l tests/movingArenas_test.lua                                                   the files
 ```
 
-- Collision apart from the looks: few, large, simple closed shapes for fixed things. A prop has at most 130 nodes, not more than 2.5 m
+- Collision apart from the looks: few, large, simple closed shapes for fixed things. A prop has at most 170 nodes, not more than 2.5 m
   apart where cars touch it. What cars can reach and see must be solid, and what is solid must be seen.
 - Closed shapes, turned outwards (Mesh does that). No two faces in the same plane: they flicker. Leave 2 cm or let things sink in.
 - The nodes of a prop's surfaces that tyres stand on (up to 60 degrees steep) don't collide, the triangles do: a tyre sinks into them a
@@ -88,6 +89,10 @@ nvim -l tests/movingArenas_test.lua                                             
 - Middle at (-106.7, 230.6, 435), use `k.arena()`: its coordinates start there. Stay inside x -139..136, y -152..169, z -35..91 of it (the
   dojo hall), and with everything that is driven on inside -58..58 (check.py looks no further).
 - 0.3 m between a moving part and anything else, so it never touches. Cars are about 2 x 4.5 m, 1.5 m high.
+- Except where cars drive onto a floor that turns: wheels get stuck in such a gap and catch on every lip. There the solid rim goes on 15 cm
+  under the edge of the platforms (parts don't collide with fixed things) and comes up 1.5 cm where they end, with 6 cm between what one
+  sees: `flush` in turntables.py, `ring_floor` in carousel.py. What leads onto it ends level, a ramp gets a flat piece first. check.py
+  drives over the edge in every direction. Use `asphalt_wet` and friction 0.6 on what turns, more grip snags tyres.
 - A part never crushes a car against something solid, unless it is a jaw with `crush` that warns clearly: a pusher pushes towards an open
   edge, a lift or tilting platform is so deep that no car gets under it, a hammer passes 0.4 m above the floor with nothing beside it.
 - Platforms that carry cars: at most 2.5 m/s2, so a parked car stays on them, and lifts at most 1.6 m/s. Things that sweep over a

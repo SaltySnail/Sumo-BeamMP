@@ -100,7 +100,7 @@
     "staticCollision": false,
     "nodeWeight": 40,
     "nodeMaterial": "|NM_METAL",
-    "frictionCoef": 0.9,
+    "frictionCoef": 0.6,
     "group": "mover"
    },
    [
@@ -2815,7 +2815,7 @@
     "id3:"
    ],
    {
-    "groundModel": "asphalt",
+    "groundModel": "asphalt_wet",
     "dragCoef": 0,
     "liftCoef": 0
    },

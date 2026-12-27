@@ -35,7 +35,7 @@ meshes.OUT = ROOT / "Client/art/MovingPackAssets"
 TEXTURES = ROOT / "Client/art/SumoMaterials"
 DATA = ROOT / "Server/Sumo/Data"
 VEHICLES = ROOT / "Client/vehicles"
-MAX_NODES = 130
+MAX_NODES = 170
 for o in list(bpy.data.objects):  # Blender starts with a cube, a lamp and a camera, those would end up in the first model
     bpy.data.objects.remove(o, do_unlink=True)
 CENTER = (base.CX, base.CY, base.CZ)
@@ -128,9 +128,9 @@ class Kit:
         self.static(name, visual, None, sharp, far)
 
     def prop(self, model, title, visual, collision, ground="metal", friction=0.5, reach=None, sharp=38):
-        """collision: a coarse Mesh of closed shapes, every corner becomes a node (at most 130) and every triangle something to hit.
+        """collision: a coarse Mesh of closed shapes, every corner becomes a node (at most 170) and every triangle something to hit.
         Edges that cars touch should be 2.5 m at most: Mesh.loft and lathe with more rings, or several boxes.
-        ground: asphalt and friction 0.9 to drive on, metal or rubber to be hit by. reach: m from the origin to the anchors, bigger than the model"""
+        ground: asphalt_wet and friction 0.6 to drive on (more grip snags tyres on what turns), metal or rubber to be hit by. reach: m from the origin to the anchors, bigger than the model"""
         assert model.startswith("sumo_") and not model[-1].isdigit(), model
         self._known(visual)
         solid = collision.to_object("c", radians(180))  # without split edges
@@ -201,7 +201,8 @@ class Kit:
         try:
             raw = path.read_text(encoding="utf-8")
             arenas = json.loads(raw)
-            arenas[self.name] = entry
+            known = arenas.get(self.name, {}).get("name")  # what players see, written by hand
+            arenas[self.name] = {"name": known, **entry} if known else entry
             indent = next((len(l) - len(l.lstrip()) for l in raw.splitlines()[1:] if l.strip()), None) if "\n" in raw.strip() else None
             path.write_text(json.dumps(arenas, indent=indent, separators=None if indent else (",", ":")), encoding="utf-8")
         finally:

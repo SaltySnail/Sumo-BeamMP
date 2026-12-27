@@ -62,6 +62,57 @@ def cycle(part):
     return sum(part[k] for k in ("wait", "warn", "out", "hold", "back")) if "out" in part else 2 * (part["wait"] + part["move"])
 
 
+FLAT, STEP_HIGH = 0.3, 0.04  # m a platform next to a turning floor is higher or lower at most, m a wheel gets over without a bump
+CORNER = 8  # degrees along the edge of a turning floor in which the corner of a platform bends away from it
+
+
+def rim(arena, name, part, where, faces, solid):
+    """Drives over the edge of a turning floor in every direction: a gap or a lip there catches wheels. Its solid rim has to go on under
+    the edge of the platforms, that is why a turntable may touch fixed things up to the height of its floor"""
+    o, down = render.part_matrix(part, 0).translation, Vector((0, 0, -1))
+    flat = [f for f in faces if all(abs(where[i].z) < 0.1 for i in f)]
+    if not flat:
+        return
+    edges = [max(Vector(where[i][:2]).length for f in flat for i in f)]
+    inner = min(Vector(where[i][:2]).length for f in flat for i in f)
+    if inner > 5:  # a ring, with something in the middle
+        edges.append(inner)
+    turns = [BVHTree.FromPolygons([render.part_matrix(part, t) @ p for p in where], faces) for t in (0, 0.31)]
+    for edge in edges:
+        bad = []  # per half degree: the highest step, the widest gap
+        for half in range(720):
+            a = half * pi / 360 + 0.001
+            way, step, wide = Vector((np.cos(a), np.sin(a), 0)), 0, 0
+            for tree in turns:
+                before, gap = None, 0
+                for i in range(56):
+                    p = o + way * (edge - 0.7 + 0.025 * i) + Vector((0, 0, 1))
+                    hits = [h[0].z - o.z for h in (tree.ray_cast(p, down, 1 + FLAT), solid.ray_cast(p, down, 1 + FLAT)) if h[0] is not None]
+                    if not hits:
+                        gap += 0.025
+                        continue
+                    if before is not None:
+                        step, wide = max(step, abs(max(hits) - before)), max(wide, gap)
+                    before, gap = max(hits), 0
+            bad.append((step, wide))
+        wrong = [step > STEP_HIGH or wide > 0 for step, wide in bad]
+        first = next((i for i in range(720) if not wrong[i]), 0)
+        runs, run = [], []
+        for i in [(first + j) % 720 for j in range(721)]:
+            if wrong[i]:
+                run.append(i)
+            elif run:
+                runs.append(run)
+                run = []
+        if all(wrong):
+            runs = [list(range(720))]
+        smooth = [bad[i] for i in range(720) if not wrong[i]]
+        print(f"{arena} {name}: its edge at {edge:.1f} m has steps of {max([b[0] for b in smooth], default=0) * 100:.1f} cm at most, platforms bend away from it in {[len(q) / 2 for q in runs]} degrees")
+        for q in runs:
+            if len(q) / 2 > CORNER:
+                problem(arena, f"{name}: a gap or lip at its edge from {q[0] / 2:.0f} to {q[-1] / 2:.0f} degrees, up to {max(bad[i][1] for i in q) * 100:.0f} cm wide and {max(bad[i][0] for i in q) * 100:.0f} cm high: wheels catch on it")
+
+
 DECOR_ROOM, DECOR_HIGH = 3.0, 3.0  # m around and above a goal or spawn where a decor part may never be
 
 SPEED, STEP = 8.0, 0.2  # m/s, s. A car moves one square of 1.6 m per step
@@ -289,15 +340,18 @@ def check(arena):
         length = cycle(part)
         steps = min(400, max(60, ceil(length / 0.05)))
         nearest, fastest, before = (1e9, None, 0), 0, None
+        flush = part["position"][2] - CENTER.z + 0.05 if part["type"] == "turntable" else -1e9  # up to here a turning floor may touch, see rim
+        if part["type"] == "turntable":
+            rim(arena, f"part {n} {model}", part, where, faces, solid)
         for i in range(steps + 1):
             t = length * i / steps
             m = render.part_matrix(part, t)
             now = [m @ p for p in where]
-            if solid.overlap(BVHTree.FromPolygons(now, faces)):
+            if any(max(points[k].z for k in triangles[s]) > flush for s, _ in solid.overlap(BVHTree.FromPolygons(now, faces))):
                 nearest = min(nearest, (0, None, t), key=lambda e: e[0])
             for p in now:
                 hit = solid.find_nearest(p, 1.0)
-                if hit[0] is not None and hit[3] < nearest[0]:
+                if hit[0] is not None and hit[3] < nearest[0] and hit[0].z > flush:
                     nearest = (hit[3], tuple(round(c, 1) for c in p), t)
             if before:
                 fastest = max(fastest, max((a - b).length for a, b in zip(now, before)) / (length / steps))

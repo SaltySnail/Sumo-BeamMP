@@ -14,6 +14,7 @@ local SAMPLES = 20
 local MODELS = {arm = "sumo_arm", lift = "sumo_lift"} -- of parts without their own "model"
 local FLOOR_DISTANCE = 4 -- m, how far above a floor a car can still be reset onto it
 local CLEARANCE, REPEAT_TIME = 0.15, 0.5 -- m between a car that is reset and the floor, s in which a second request is the same reset
+local IN_PLACE = 1 -- m, the game putting a car this close to where it is, is a reset on the spot
 local HEARD = 70 -- m, how far away the sounds of a part can be heard
 local BITE_EARLY, BITE_LATE = 0.25, 0.3 -- s around the moment a crusher has closed in which a car between it is crushed
 local CAR_ROOM = 3 -- m between the arm and the middle of a car before the arm becomes solid
@@ -40,6 +41,24 @@ local function hideFromBeamMP()
 		return send(data, ...)
 	end
 	MPGameNetwork.sumoMoversWrapped = true
+end
+
+-- The game's own reset looks for the ground with a ray that goes through vehicles, so through our parts: a car on a platform ended
+-- up below it. In a round Sumo.lua asks M.recover, but every other reset (outside a round, a rewind, recoverInPlace) comes by here.
+local function catchResets()
+	if not spawn or spawn.sumoMoversWrapped then return end
+	local safeTeleport, safeReset = spawn.safeTeleport, spawn.safeReset
+	spawn.safeTeleport = function(veh, pos, rot, ...)
+		if SumoMovers and SumoMovers.catchTeleport(veh, pos, rot) then return end
+		return safeTeleport(veh, pos, rot, ...)
+	end
+	if safeReset then
+		spawn.safeReset = function(veh, ...)
+			if SumoMovers and SumoMovers.catchTeleport(veh, veh:getOriginalPosition(), quat(0, 0, 1, 0) * veh:getOriginalRotation()) then return end
+			return safeReset(veh, ...)
+		end
+	end
+	spawn.sumoMoversWrapped = true
 end
 
 function M.isHiding() return hiding end
@@ -166,6 +185,7 @@ function M.show(movers)
 	shown, blind = nil, false
 	if type(movers) ~= "table" or type(movers.parts) ~= "table" then return end
 	hideFromBeamMP()
+	catchResets()
 	start = tonumber(movers.start)
 	shown, blind = movers, start ~= nil and not offset -- they would stand at their start and need ages to catch up
 	for _, part in ipairs(movers.parts) do
@@ -245,9 +265,9 @@ function M.wantsSolid(id, state, low, high)
 	tell(id, "sumoMover.setSolid()")
 end
 
--- The floor of a platform that moves under this place: its height and which way is up, nil when there is none
+-- The floor of a platform that moves under this place: its height, which way is up, the part and its state, nil when there is none
 local function platformUnder(p)
-	local height, normal
+	local height, normal, floorPart, floorState
 	local now = serverTime()
 	for id, box in pairs(boxes) do
 		local part, low, high = spawned[id], box[1], box[2]
@@ -261,11 +281,31 @@ local function platformUnder(p)
 			if part.type == "roll" then above = z - math.sqrt(math.max(0, high[3] ^ 2 - y * y)) end -- on top of a drum
 			if on and above > -1.5 and above < FLOOR_DISTANCE and (not height or p.z - above > height) then
 				local heading = math.rad(part.heading or 0)
+				floorPart, floorState = part, state
 				height, normal = p.z - above, vec3(math.sin(tilt) * math.sin(heading), -math.sin(tilt) * math.cos(heading), math.cos(tilt))
 			end
 		end
 	end
-	return height, normal
+	return height, normal, floorPart, floorState
+end
+
+-- Things that stand on a turntable, "things": {{x, y, radius}, ...} seen from the model. A car that lies on top of one is put beside
+-- it, not into it. Returns the place, and the direction along the thing when the car had to move
+local function besideThings(p, part, state, room)
+	local along
+	if part.type ~= "turntable" then return p end
+	for _, thing in ipairs(part.things or {}) do
+		local x = part.position[1] + thing[1] * math.cos(state) - thing[2] * math.sin(state)
+		local y = part.position[2] + thing[1] * math.sin(state) + thing[2] * math.cos(state)
+		local dx, dy, clear = p.x - x, p.y - y, thing[3] + room
+		local distance = math.sqrt(dx * dx + dy * dy)
+		if distance < clear then
+			if distance < 0.01 then dx, dy, distance = 1, 0, 1 end
+			dx, dy = dx / distance, dy / distance
+			p, along = vec3(x + dx * clear, y + dy * clear, p.z), vec3(-dy, dx, 0)
+		end
+	end
+	return p, along
 end
 
 local function staticFloorUnder(p)
@@ -273,31 +313,54 @@ local function staticFloorUnder(p)
 	if distance < FLOOR_DISTANCE + 1 then return p.z + 1 - distance end
 end
 
--- The player resets a car in an arena with moving parts. The game would look for a place free of other vehicles, and a part is a
--- vehicle: it moves the car metres away, often over an edge. So put it upright where it is. False when there is no floor under it.
-function M.recover(vehID)
-	local vehicle = getObjectByID(vehID)
-	if not next(spawned) or not vehicle then return false end
-	local time = socket.gettime()
-	if recoveredAt[vehID] and time - recoveredAt[vehID] < REPEAT_TIME then return true end
-	local center, half = SumoUpsideDown.centerOf(vehicle)
-	local forward, up = vec3(vehicle:getDirectionVector()), vec3(vehicle:getDirectionVectorUp())
-	if forward.x ^ 2 + forward.y ^ 2 < 0.01 then forward = up end -- it stands on its nose or tail
+-- Puts a car upright on the floor under this place, forward is where it looks. False when there is no floor
+local function placeOnFloor(vehID, center, half, forward)
 	forward = vec3(forward.x, forward.y, 0):normalized()
-	local height, normal = platformUnder(center)
+	local height, normal, part, state = platformUnder(center)
 	local static = staticFloorUnder(center)
 	if static and (not height or static > height) then
-		height, normal = static, vec3(0, 0, 1)
+		height, normal, part = static, vec3(0, 0, 1), nil
 		for _, side in ipairs({half.y, -half.y}) do -- on a slope or a step
 			local floor = staticFloorUnder(center + forward * side)
 			if floor and floor > height and floor - static < 1 then height = floor end
 		end
 	end
 	if not height then return false end
-	recoveredAt[vehID] = time
+	if part then
+		local along
+		center, along = besideThings(center, part, state, half.x + CLEARANCE)
+		if along then forward = forward:dot(along) < 0 and along * -1 or along end
+	end
 	forward = (forward - normal * forward:dot(normal)):normalized()
+	recoveredAt[vehID] = socket.gettime()
 	SumoUpsideDown.put(vehID, vec3(center.x, center.y, height) + normal * (half.z + CLEARANCE), forward, normal)
 	return true
+end
+
+-- The player resets a car in an arena with moving parts. The game would look for a place free of other vehicles, and a part is a
+-- vehicle: it moves the car metres away, often over an edge. So put it upright where it is. False when there is no floor under it.
+function M.recover(vehID)
+	local vehicle = getObjectByID(vehID)
+	if not next(spawned) or not vehicle then return false end
+	if recoveredAt[vehID] and socket.gettime() - recoveredAt[vehID] < REPEAT_TIME then return true end
+	local center, half = SumoUpsideDown.centerOf(vehicle)
+	local forward = vec3(vehicle:getDirectionVector())
+	if forward.x ^ 2 + forward.y ^ 2 < 0.01 then forward = vec3(vehicle:getDirectionVectorUp()) end -- it stands on its nose or tail
+	return placeOnFloor(vehID, center, half, forward)
+end
+
+-- The game is about to put a car somewhere (see catchResets). True when we did it: a reset on the spot, or a place on a moving platform
+function M.catchTeleport(vehicle, pos, rot)
+	if not next(spawned) or not vehicle or not pos or M.isPart(vehicle:getID()) then return false end
+	local vehID, at = vehicle:getID(), vehicle:getPosition()
+	if (at.x - pos.x) ^ 2 + (at.y - pos.y) ^ 2 + (at.z - pos.z) ^ 2 < IN_PLACE ^ 2 then return M.recover(vehID) end
+	local place = vec3(pos.x, pos.y, pos.z)
+	local height, static = platformUnder(place), staticFloorUnder(place)
+	if not height or static and static > height then return false end -- on a fixed floor the game does it well
+	local _, half = SumoUpsideDown.centerOf(vehicle)
+	local forward = rot and rot * vec3(0, 1, 0) or vec3(vehicle:getDirectionVector())
+	if forward.x ^ 2 + forward.y ^ 2 < 0.01 then forward = vec3(0, 1, 0) end
+	return placeOnFloor(vehID, place, half, forward)
 end
 
 local function play(sound, p) -- louder when it is close to the camera
