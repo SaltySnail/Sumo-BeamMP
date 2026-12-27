@@ -14,6 +14,7 @@ assert.strictEqual(formatTime(-3), '0:00')
 assert.strictEqual(formatTime(3600), '60:00')
 
 // a round, from countdown to clean-up
+assert.deepStrictEqual(pick(round({ time: -40 })), { label: 'Loading cars', value: 'at most 0:40' })
 assert.deepStrictEqual(pick(round({ time: -8 })), { label: 'Game starts in', value: '0:08' })
 assert.deepStrictEqual(pick(round({ time: -4 })), { label: 'Game starts in', value: '0:04' })
 for (const time of [-3, -2, -1]) assert.strictEqual(pick(round({ time })), null, 'the big 3-2-1 has the screen')

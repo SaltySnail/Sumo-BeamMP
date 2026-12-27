@@ -6,6 +6,7 @@
 local CAR1, CAR2 = "vehicles/a/one.pc", "vehicles/b/two.pc"
 
 local files, players, cars, events, chat -- the fake server
+local guests = {} -- player ID -> the IP address of a guest
 local realOpen, realPrint = io.open, print
 
 -- "JSON" is a key into this table, so the tests don't need a JSON library
@@ -22,6 +23,8 @@ MP = {
 	GetPlayerName = function(id) return players[id] end,
 	IsPlayerConnected = function(id) return players[id] ~= nil end,
 	GetPlayerVehicles = function(id) return cars[id] end,
+	IsPlayerGuest = function(id) return guests[id] ~= nil end,
+	GetPlayerIdentifiers = function(id) return {ip = guests[id] or "127.0.0.1"} end,
 	SendChatMessage = function(_, text) table.insert(chat, text) end,
 	TriggerClientEvent = function(id, name, data) table.insert(events, {id = id, name = name, data = data}) end,
 }
@@ -58,7 +61,7 @@ local function start(settings, connected, withCar) -- a fresh server
 	local goal = {x = 0, y = 0, z = 0}
 	json.arenas = {Alpha = {goals = {goal, goal, goal}}, Beta = {goals = {goal, goal, goal}}}
 	files = {["settings.json"] = "settings", ["allowedConfigs.json"] = "configs", ["arenas.json"] = "arenas", [CAR1] = "car", [CAR2] = "car"}
-	players, cars, events, chat = {}, {}, {}, {}
+	players, cars, events, chat, guests = {}, {}, {}, {}, {}
 	for id, name in ipairs(connected) do players[id] = name end
 	for _, id in ipairs(withCar or {}) do cars[id] = {} end
 	io.open = function(path)
@@ -390,6 +393,134 @@ test("clients hear when picking a car becomes the way to join", function()
 end)
 
 local failed = 0
+test("the countdown skips ahead once every game has loaded the cars", function()
+	startPicked({"ann", "bob", "cas"})
+	tick(3)
+	for id = 1, 3 do spawnCar(id) end
+	tick(2)
+	sumoRoundReady(1, "nil")
+	sumoRoundReady(2, "nil")
+	tick(1)
+	equal(clock(), -39, "one game is still loading")
+	sumoRoundReady(3, "nil")
+	tick(1)
+	equal(clock(), -5, "clock")
+	for id = 1, 3 do equal(#sent("teleportToSumoArena", id), 1, "teleports of " .. id) end
+	tick(5)
+	equal(clock(), 0, "the round starts")
+	equal(spawnCar(1), 1, "no new cars after that")
+end)
+
+test("a game that never reports only costs the old countdown", function()
+	startPicked({"ann", "bob"})
+	tick(3)
+	spawnCar(1)
+	spawnCar(2)
+	sumoRoundReady(1, "nil")
+	tick(42)
+	equal(clock(), 0, "the round starts")
+end)
+
+test("a report before the cars are there, or from someone outside the round, does not count", function()
+	start(PICK(), {"ann", "bob", "cas"})
+	sumo({playerID = 1}, "start")
+	sumoChooseVehicle(1, "1")
+	sumoChooseVehicle(2, "1")
+	while stageName() ~= "round" do tick(1) end
+	tick(3)
+	spawnCar(1)
+	for id = 1, 3 do sumoRoundReady(id, "nil") end
+	sumoRoundReady(nil, "nil")
+	spawnCar(2)
+	tick(1)
+	equal(clock(), -41, "clock")
+	sumoRoundReady(3, "nil")
+	tick(1)
+	equal(clock(), -40, "clock")
+end)
+
+test("nobody waits for the report of a player that left, and the reports are gone in the next round", function()
+	startPicked({"ann", "bob", "cas"})
+	tick(3)
+	for id = 1, 3 do spawnCar(id) end
+	sumoRoundReady(1, "nil")
+	sumoRoundReady(2, "nil")
+	tick(1)
+	equal(clock(), -41, "clock")
+	onPlayerDisconnect(3)
+	players[3], cars[3] = nil, nil
+	tick(1)
+	equal(clock(), -5, "clock without cas")
+	sumo({playerID = 1}, "stop")
+	tick(12)
+	sumo({playerID = 1}, "start")
+	sumoChooseVehicle(1, "1")
+	sumoChooseVehicle(2, "1")
+	while stageName() ~= "round" do tick(1) end
+	tick(3)
+	spawnCar(1)
+	spawnCar(2)
+	tick(1)
+	equal(clock(), -41, "clock in the next round")
+end)
+
+test("the car selection does not wait for a bot, but does for other guests", function()
+	for _, ip in ipairs({"127.0.0.1", "80.1.2.3"}) do
+		start(PICK(), {"ann", "bob", "guest1"}, {3})
+		guests[3] = ip
+		sumo({playerID = 1}, "start")
+		sumoChooseVehicle(1, "1")
+		tick(4)
+		equal(stageName(), "vehicleSelect", "bob has not picked")
+		sumoChooseVehicle(2, "1")
+		tick(3)
+		equal(stageName(), ip == "127.0.0.1" and "round" or "vehicleSelect", "stage with a guest from " .. ip)
+	end
+end)
+
+test("the car selection does not wait for who sat out the last round, unless the round needs them", function()
+	start(PICK(), {"ann", "bob", "cas"})
+	local function begin() sumo({playerID = 1}, "start") sumoChooseVehicle(1, "1") end
+	begin()
+	sumoChooseVehicle(2, "1")
+	while stageName() ~= "round" do tick(1) end
+	sumo({playerID = 1}, "stop")
+	tick(12)
+	begin()
+	tick(4)
+	equal(stageName(), "vehicleSelect", "ann alone is not enough")
+	sumoChooseVehicle(2, "1")
+	tick(3)
+	equal(stageName(), "round", "stage without a pick of cas")
+end)
+
+test("the arena vote takes 15 seconds, or 3 after everyone but the bots voted", function()
+	local voting = PICK({autoStart = true, arenaVoting = true, arenaVoteOptions = 2})
+	local function begin()
+		start(voting, {"ann", "bob", "guest1"}, {3})
+		json.arenas.Gamma = json.arenas.Beta
+		loadSumoArenas()
+		guests[3] = "127.0.0.1"
+		tick(1)
+		equal(stageName(), "arenaVote", "stage")
+	end
+	begin()
+	tick(13)
+	equal(stageName(), "arenaVote", "after 14 seconds")
+	tick(1)
+	equal(stageName(), "vehicleSelect", "after 15 seconds")
+	begin()
+	sumoVoteArena(1, "1")
+	tick(4)
+	equal(stageName(), "arenaVote", "bob has not voted")
+	sumoVoteArena(2, "1")
+	equal(last("updateSumoStage").timeLeft, 3, "time left")
+	tick(2)
+	equal(stageName(), "arenaVote", "time to change your mind")
+	tick(1)
+	equal(stageName(), "vehicleSelect", "stage")
+end)
+
 for _, t in ipairs(tests) do
 	local ok, err = xpcall(t.run, debug.traceback)
 	print, io.open = realPrint, realOpen

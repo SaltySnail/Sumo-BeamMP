@@ -520,6 +520,59 @@ function receiveSumoGameState(data)
 	local data = jsonDecode(data)
 	print("receiveSumoGameState called: " .. dump(data))
 	gamestate = data
+	M.roundLoad.start()
+end
+
+-- Tells the server when this game has the cars of everyone in the round, so the countdown doesn't have to last long enough
+-- for the slowest PC. The arena and its moving parts are there by then: they load at once, before any car.
+M.roundLoad = {oldCars = {}, seen = 0, told = true}
+
+function M.roundLoad.start() -- the cars of the last round are still there, those don't count
+	local load = M.roundLoad
+	load.oldCars, load.seen, load.told = {}, 0, false
+	for _, vehicle in pairs(MPVehicleGE.getVehicles() or {}) do load.oldCars[vehicle.gameVehicleID] = true end
+end
+
+function M.roundLoad.isComplete()
+	local cars = {}
+	for _, vehicle in pairs(MPVehicleGE.getVehicles() or {}) do
+		local id = vehicle.gameVehicleID
+		if vehicle.isSpawned and not vehicle.isDeleted and id and id ~= -1 and not M.roundLoad.oldCars[id] and be:getObjectByID(id) then
+			cars[vehicle.ownerName] = true
+		end
+	end
+	if not cars[MPConfig.getNickname()] then return false end
+	for name in pairs(gamestate.players) do
+		if not cars[name] then return false end
+	end
+	return true
+end
+
+function M.roundLoad.prepare() -- cars of others that BeamMP still holds back, gravity, wind and collisions
+	MPVehicleGE.applyQueuedEvents()
+	--TODO: find a better spot for the gravity and collision stuff
+	be:queueAllObjectLua("obj:setGravity(-9.81)")
+	gravityZones.applyAll()
+	core_environment.setWindSpeed(0)
+	be:setDynamicCollisionEnabled(true)
+end
+
+function M.roundLoad.useOrbitCamera()
+	for vehID, _ in pairs(MPVehicleGE.getOwnMap()) do
+		core_camera.setVehicleCameraByNameWithId(vehID, 'orbit', true, {})
+	end
+end
+
+function M.roundLoad.check(time) -- every second of the countdown, after our new car was asked for
+	local load = M.roundLoad
+	if load.told or not gamestate.players or not gamestate.players[MPConfig.getNickname()] then return end
+	if time <= gamestate.randomVehicleStartWaitTime + 2 or time >= -6 then return end
+	M.roundLoad.prepare()
+	load.seen = load.isComplete() and load.seen + 1 or 0
+	if load.seen < 2 then return end -- a second to settle
+	load.told = true
+	load.useOrbitCamera() -- the clock skips the moments at which this is done otherwise
+	if TriggerServerEvent then TriggerServerEvent("sumoRoundReady", "nil") end
 end
 
 function mergeSumoTable(table,gamestateTable)
@@ -1386,18 +1439,12 @@ function updateSumoGameState(data)
 	end
 	if gamestate.gameRunning and gamestate.randomVehicles and time and time == gamestate.randomVehicleStartWaitTime + 10 then 
 		-- reloadUI() --ensures all apps are on the screen (sometimes the gauge cluster wasn't)		
-		for vehID, _ in pairs(MPVehicleGE.getOwnMap()) do
-			core_camera.setVehicleCameraByNameWithId(vehID, 'orbit', true, {}) 
-		end
+		M.roundLoad.useOrbitCamera()
 	end
 	if gamestate.gameRunning and gamestate.randomVehicles and time and time >= gamestate.randomVehicleStartWaitTime + 12 and time <= gamestate.randomVehicleStartWaitTime + 22 then 
-		MPVehicleGE.applyQueuedEvents()
-		--TODO: find a better spot for the gravity and collision stuff
-		be:queueAllObjectLua("obj:setGravity(-9.81)")
-		gravityZones.applyAll()
-		core_environment.setWindSpeed(0)
-		be:setDynamicCollisionEnabled(true)
+		M.roundLoad.prepare()
 	end
+	if gamestate.gameRunning and gamestate.randomVehicles then M.roundLoad.check(time) end
 	if gamestate.gameRunning and not gamestate.randomVehicles and time and time == -8 then 
 		setSumoLayout('sumo')
 		disallowSumoResets(allInputActions)
