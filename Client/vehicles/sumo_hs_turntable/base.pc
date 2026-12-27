@@ -1,0 +1,1 @@
+{"format": 2, "model": "sumo_hs_turntable", "parts": {}, "vars": {}}

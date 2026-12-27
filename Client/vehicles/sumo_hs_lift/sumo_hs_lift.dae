@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-27T20:10:30</created>
+    <modified>2026-12-27T20:10:30</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="sumo_hoverstation_dark-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sumo_hoverstation_amber-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sumo_hoverstation_ride-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sumo_hoverstation_green-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sumo_hoverstation_hazard-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sumo_hoverstation_cyan-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="sumo_hoverstation_steel-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="sumo_hoverstation_dark-material" name="sumo_hoverstation_dark">
+      <instance_effect url="#sumo_hoverstation_dark-effect"/>
+    </material>
+    <material id="sumo_hoverstation_amber-material" name="sumo_hoverstation_amber">
+      <instance_effect url="#sumo_hoverstation_amber-effect"/>
+    </material>
+    <material id="sumo_hoverstation_ride-material" name="sumo_hoverstation_ride">
+      <instance_effect url="#sumo_hoverstation_ride-effect"/>
+    </material>
+    <material id="sumo_hoverstation_green-material" name="sumo_hoverstation_green">
+      <instance_effect url="#sumo_hoverstation_green-effect"/>
+    </material>
+    <material id="sumo_hoverstation_hazard-material" name="sumo_hoverstation_hazard">
+      <instance_effect url="#sumo_hoverstation_hazard-effect"/>
+    </material>
+    <material id="sumo_hoverstation_cyan-material" name="sumo_hoverstation_cyan">
+      <instance_effect url="#sumo_hoverstation_cyan-effect"/>
+    </material>
+    <material id="sumo_hoverstation_steel-material" name="sumo_hoverstation_steel">
+      <instance_effect url="#sumo_hoverstation_steel-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="sumo_hs_lift_mesh-mesh" name="sumo_hs_lift_mesh">
+      <mesh>
+        <source id="sumo_hs_lift_mesh-mesh-positions">
+          <float_array id="sumo_hs_lift_mesh-mesh-positions-array" count="456">-4.5 -2.955 -3.9 4.5 -2.955 -3.9 4.5 2.955 -3.9 -4.5 2.955 -3.9 -4.5 -2.955 -0.35 4.5 -2.955 -0.35 4.5 2.955 -0.35 -4.5 2.955 -0.35 -4.5 -2.955 0 4.5 -2.955 0 4.5 2.955 0 -4.5 2.955 0 -4.05 -2.505 0 4.05 -2.505 0 4.05 2.505 0 -4.05 2.505 0 -0.825 -1.75 -0.038 0 -1 -0.038 0.825 -1.75 -0.038 0.825 -2.35 -0.038 0 -1.6 -0.038 -0.825 -2.35 -0.038 -0.825 -1.75 0.012 0 -1 0.012 0.825 -1.75 0.012 0.825 -2.35 0.012 0 -1.6 0.012 -0.825 -2.35 0.012 -0.825 -0.15 -0.038 0 0.6 -0.038 0.825 -0.15 -0.038 0.825 -0.75 -0.038 0 0 -0.038 -0.825 -0.75 -0.038 -0.825 -0.15 0.012 0 0.6 0.012 0.825 -0.15 0.012 0.825 -0.75 0.012 0 0 0.012 -0.825 -0.75 0.012 -3.9 -2.3 -0.04 -3.3 -2.3 -0.04 -3.3 2.3 -0.04 -3.9 2.3 -0.04 -3.9 -2.3 0.01 -3.3 -2.3 0.01 -3.3 2.3 0.01 -3.9 2.3 0.01 -2.8 -2.97 -3.4 -2.4 -2.97 -3.4 -2.4 -2.94 -3.4 -2.8 -2.94 -3.4 -2.8 -2.97 -0.6 -2.4 -2.97 -0.6 -2.4 -2.94 -0.6 -2.8 -2.94 -0.6 -2.8 2.94 -3.4 -2.4 2.94 -3.4 -2.4 2.97 -3.4 -2.8 2.97 -3.4 -2.8 2.94 -0.6 -2.4 2.94 -0.6 -2.4 2.97 -0.6 -2.8 2.97 -0.6 -4.53 -2.2 -2.15 -4.47 -2.2 -2.15 -4.47 2.2 -2.15 -4.53 2.2 -2.15 -4.53 -2.2 -1.85 -4.47 -2.2 -1.85 -4.47 2.2 -1.85 -4.53 2.2 -1.85 3.3 -2.3 -0.04 3.9 -2.3 -0.04 3.9 2.3 -0.04 3.3 2.3 -0.04 3.3 -2.3 0.01 3.9 -2.3 0.01 3.9 2.3 0.01 3.3 2.3 0.01 2.4 -2.97 -3.4 2.8 -2.97 -3.4 2.8 -2.94 -3.4 2.4 -2.94 -3.4 2.4 -2.97 -0.6 2.8 -2.97 -0.6 2.8 -2.94 -0.6 2.4 -2.94 -0.6 2.4 2.94 -3.4 2.8 2.94 -3.4 2.8 2.97 -3.4 2.4 2.97 -3.4 2.4 2.94 -0.6 2.8 2.94 -0.6 2.8 2.97 -0.6 2.4 2.97 -0.6 4.47 -2.2 -2.15 4.53 -2.2 -2.15 4.53 2.2 -2.15 4.47 2.2 -2.15 4.47 -2.2 -1.85 4.53 -2.2 -1.85 4.53 2.2 -1.85 4.47 2.2 -1.85 0.8 0 -5.4 0.739 0.306 -5.4 0.566 0.566 -5.4 0.306 0.739 -5.4 0 0.8 -5.4 -0.306 0.739 -5.4 -0.566 0.566 -5.4 -0.739 0.306 -5.4 -0.8 0 -5.4 -0.739 -0.306 -5.4 -0.566 -0.566 -5.4 -0.306 -0.739 -5.4 0 -0.8 -5.4 0.306 -0.739 -5.4 0.566 -0.566 -5.4 0.739 -0.306 -5.4 1.4 0 -4.6 1.293 0.536 -4.6 0.99 0.99 -4.6 0.536 1.293 -4.6 0 1.4 -4.6 -0.536 1.293 -4.6 -0.99 0.99 -4.6 -1.293 0.536 -4.6 -1.4 0 -4.6 -1.293 -0.536 -4.6 -0.99 -0.99 -4.6 -0.536 -1.293 -4.6 0 -1.4 -4.6 0.536 -1.293 -4.6 0.99 -0.99 -4.6 1.293 -0.536 -4.6 2.2 0 -3.88 2.033 0.842 -3.88 1.556 1.556 -3.88 0.842 2.033 -3.88 0 2.2 -3.88 -0.842 2.033 -3.88 -1.556 1.556 -3.88 -2.033 0.842 -3.88 -2.2 0 -3.88 -2.033 -0.842 -3.88 -1.556 -1.556 -3.88 -0.842 -2.033 -3.88 0 -2.2 -3.88 0.842 -2.033 -3.88 1.556 -1.556 -3.88 2.033 -0.842 -3.88</float_array>
+          <technique_common>
+            <accessor source="#sumo_hs_lift_mesh-mesh-positions-array" count="152" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="sumo_hs_lift_mesh-mesh-normals">
+          <float_array id="sumo_hs_lift_mesh-mesh-normals-array" count="174">0 0 -1 0 -1 0 1 0 0 0 1 0 -1 0 0 0 0 1 -0.67 0.74 0 0.67 0.74 0 -0.67 -0.74 0 0.67 -0.74 0 0.8 0 -0.6 0.68 0.28 -0.68 0.73 0 -0.68 0.57 0.57 -0.6 0.74 0.31 -0.6 0.31 0.74 -0.6 0.52 0.52 -0.68 0 0.8 -0.6 0.28 0.68 -0.68 -0.28 0.68 -0.68 0 0.73 -0.68 -0.57 0.57 -0.6 -0.31 0.74 -0.6 -0.74 0.31 -0.6 -0.52 0.52 -0.68 -0.8 0 -0.6 -0.68 0.28 -0.68 -0.68 -0.28 -0.68 -0.73 0 -0.68 -0.57 -0.57 -0.6 -0.74 -0.31 -0.6 -0.31 -0.74 -0.6 -0.52 -0.52 -0.68 0 -0.8 -0.6 -0.28 -0.68 -0.68 0.28 -0.68 -0.68 0 -0.73 -0.68 0.57 -0.57 -0.6 0.31 -0.74 -0.6 0.74 -0.31 -0.6 0.52 -0.52 -0.68 0.68 -0.28 -0.68 0.62 0.26 -0.74 0.67 0 -0.74 0.47 0.47 -0.74 0 0.67 -0.74 0.26 0.62 -0.74 -0.26 0.62 -0.74 -0.47 0.47 -0.74 -0.67 0 -0.74 -0.62 0.26 -0.74 -0.62 -0.26 -0.74 -0.47 -0.47 -0.74 0 -0.67 -0.74 -0.26 -0.62 -0.74 0.26 -0.62 -0.74 0.47 -0.47 -0.74 0.62 -0.26 -0.74</float_array>
+          <technique_common>
+            <accessor source="#sumo_hs_lift_mesh-mesh-normals-array" count="58" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="sumo_hs_lift_mesh-mesh-map-0">
+          <float_array id="sumo_hs_lift_mesh-mesh-map-0-array" count="350">0.9 0.591 -0.9 -0.591 -0.9 0.591 0.9 -0.78 -0.9 -0.07 -0.9 -0.78 0.591 -0.78 -0.591 -0.07 -0.591 -0.78 0.9 -0.07 0.591 -0.07 -0.9 0 -0.591 0 0.9 0 0.591 0 0.9 -0.591 -0.81 -0.501 0.81 -0.501 0.81 0.501 -0.81 0.501 0.206 -0.438 0.206 -0.588 0 -0.4 0 0.003 -0.206 -0.009 -0.206 0.003 0.206 0.003 0 -0.009 -0.588 0.003 -0.438 -0.009 -0.438 0.003 0.206 -0.009 -0.588 -0.009 0 -0.25 0.206 -0.037 0.206 -0.188 0 0 -0.188 0.003 -0.037 -0.009 -0.037 0.003 -0.188 -0.009 0 0.15 -1.1 0.767 -1.3 -0.767 -1.3 0.767 -1.1 -0.013 -1.3 0.003 -1.3 -0.013 0.767 -0.013 -0.767 0.003 -0.767 -0.013 -1.1 0.003 0.767 0.003 -1.1 -0.767 -1.2 -1.7 -1.4 -0.3 -1.4 -1.7 -1.47 -1.7 -1.485 -0.3 -1.485 -1.7 -1.2 -0.3 -1.47 -0.3 -1.2 -1.47 -1.4 -1.485 -1.4 -1.47 -1.2 -1.485 1.485 -1.7 1.47 -0.3 1.47 -1.7 1.485 -0.3 -1.2 1.485 -1.4 1.47 -1.4 1.485 -1.2 1.47 -2.235 -1.075 -2.265 -0.925 -2.265 -1.075 1.1 -1.075 -1.1 -0.925 -1.1 -1.075 -2.235 -0.925 1.1 -0.925 -2.235 1.1 -2.265 -1.1 -2.265 1.1 -2.235 -1.1 1.3 0.767 1.1 -0.767 1.1 0.767 1.3 -0.013 1.1 0.003 1.1 -0.013 1.3 0.003 1.3 -0.767 1.4 -1.7 1.2 -0.3 1.2 -1.7 1.4 -0.3 1.4 -1.47 1.2 -1.485 1.2 -1.47 1.4 -1.485 1.4 1.485 1.2 1.47 1.2 1.485 1.4 1.47 2.265 -1.075 2.235 -0.925 2.235 -1.075 2.265 -0.925 2.265 1.1 2.235 -1.1 2.235 1.1 2.265 -1.1 0 -2.7 0.268 -2.3 0 -2.3 0.283 -2.7 0.153 -2.7 0.495 -2.3 -0.268 -2.3 -0.283 -2.7 -0.153 -2.7 -0.495 -2.3 0.7 0 1.016 0.421 1.1 0 0.495 0.495 0.647 0.268 0.268 0.647 0.778 0.778 0 1.1 0.421 1.016 0 0.7 -0.421 1.016 -0.495 0.495 -0.268 0.647 -0.647 0.268 -0.778 0.778 -1.1 0 -1.016 0.421 -0.7 0 -1.016 -0.421 -0.495 -0.495 -0.647 -0.268 -0.268 -0.647 -0.778 -0.778 0 -1.1 -0.421 -1.016 0 -0.7 0.421 -1.016 0.495 -0.495 0.268 -0.647 0.647 -0.268 0.778 -0.778 1.016 -0.421 -0.4 0 0 0.4 0.4 0 -0.206 -0.588 -0.206 -0.438 -0.206 -0.188 -0.206 -0.037 0.37 -0.153 0.283 -0.283 0.153 -0.37 -0.153 -0.37 -0.283 -0.283 -0.37 -0.153 -0.37 0.153 -0.283 0.283 -0.153 0.37 0.153 0.37 0.283 0.283 0.37 0.153</float_array>
+          <technique_common>
+            <accessor source="#sumo_hs_lift_mesh-mesh-map-0-array" count="175" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="sumo_hs_lift_mesh-mesh-vertices">
+          <input semantic="POSITION" source="#sumo_hs_lift_mesh-mesh-positions"/>
+        </vertices>
+        <triangles material="sumo_hoverstation_dark-material" count="38">
+          <input semantic="VERTEX" source="#sumo_hs_lift_mesh-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#sumo_hs_lift_mesh-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#sumo_hs_lift_mesh-mesh-map-0" offset="2" set="0"/>
+          <p>2 0 0 0 0 1 3 0 2 1 1 3 4 1 4 0 1 5 2 2 6 5 2 7 1 2 8 3 3 5 6 3 9 2 3 3 0 4 8 7 4 10 3 4 6 112 0 156 108 0 157 104 0 158 143 5 140 147 5 148 151 5 155 2 0 0 1 0 15 0 0 1 1 1 3 5 1 9 4 1 4 2 2 6 6 2 10 5 2 7 3 3 5 7 3 4 6 3 9 0 4 8 4 4 7 7 4 10 104 0 158 119 0 163 116 0 22 119 0 163 118 0 164 116 0 22 118 0 164 117 0 165 116 0 22 116 0 22 115 0 166 112 0 156 115 0 166 114 0 167 112 0 156 114 0 167 113 0 168 112 0 156 112 0 156 111 0 169 108 0 157 111 0 169 110 0 170 108 0 157 110 0 170 109 0 171 108 0 157 108 0 157 107 0 172 104 0 158 107 0 172 106 0 173 104 0 158 106 0 173 105 0 174 104 0 158 104 0 158 116 0 22 112 0 156 151 5 155 136 5 126 137 5 125 137 5 125 138 5 130 139 5 132 139 5 132 140 5 131 141 5 134 141 5 134 142 5 138 143 5 140 143 5 140 144 5 139 145 5 142 145 5 142 146 5 146 147 5 148 147 5 148 148 5 147 149 5 150 149 5 150 150 5 154 151 5 155 151 5 155 137 5 125 139 5 132 139 5 132 141 5 134 143 5 140 143 5 140 145 5 142 147 5 148 147 5 148 149 5 150 151 5 155 151 5 155 139 5 132 143 5 140</p>
+        </triangles>
+        <triangles material="sumo_hoverstation_amber-material" count="88">
+          <input semantic="VERTEX" source="#sumo_hs_lift_mesh-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#sumo_hs_lift_mesh-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#sumo_hs_lift_mesh-mesh-map-0" offset="2" set="0"/>
+          <p>5 1 9 8 1 11 4 1 4 6 2 10 9 2 12 5 2 7 7 3 4 10 3 13 6 3 9 4 4 7 11 4 14 7 4 10 9 5 15 12 5 16 8 5 1 10 5 0 13 5 17 9 5 15 11 5 2 14 5 18 10 5 0 8 5 1 15 5 19 11 5 2 49 1 54 52 1 55 48 1 56 50 2 57 53 2 58 49 2 59 51 3 56 54 3 60 50 3 54 48 4 59 55 4 61 51 4 57 50 0 62 48 0 63 51 0 64 53 5 65 55 5 64 52 5 63 57 1 54 60 1 55 56 1 56 58 2 66 61 2 67 57 2 68 59 3 56 62 3 60 58 3 54 56 4 68 63 4 69 59 4 66 58 0 70 56 0 71 59 0 72 61 5 73 63 5 72 60 5 71 65 1 74 68 1 75 64 1 76 66 2 77 69 2 78 65 2 79 67 3 76 70 3 80 66 3 74 64 4 79 71 4 81 67 4 77 66 0 82 64 0 83 67 0 84 69 5 85 71 5 84 68 5 83 81 1 94 84 1 95 80 1 96 82 2 57 85 2 58 81 2 59 83 3 96 86 3 97 82 3 94 80 4 59 87 4 61 83 4 57 82 0 98 80 0 99 83 0 100 85 5 101 87 5 100 84 5 99 89 1 94 92 1 95 88 1 96 90 2 66 93 2 67 89 2 68 91 3 96 94 3 97 90 3 94 88 4 68 95 4 69 91 4 66 90 0 102 88 0 103 91 0 104 93 5 105 95 5 104 92 5 103 97 1 106 100 1 107 96 1 108 98 2 77 101 2 78 97 2 79 99 3 108 102 3 109 98 3 106 96 4 79 103 4 81 99 4 77 98 0 110 96 0 111 99 0 112 101 5 113 103 5 112 100 5 111 5 1 9 9 1 13 8 1 11 6 2 10 10 2 14 9 2 12 7 3 4 11 3 11 10 3 13 4 4 7 8 4 12 11 4 14 9 5 15 13 5 17 12 5 16 10 5 0 14 5 18 13 5 17 11 5 2 15 5 19 14 5 18 8 5 1 12 5 16 15 5 19 49 1 54 53 1 60 52 1 55 50 2 57 54 2 61 53 2 58 51 3 56 55 3 55 54 3 60 48 4 59 52 4 58 55 4 61 50 0 62 49 0 65 48 0 63 53 5 65 54 5 62 55 5 64 57 1 54 61 1 60 60 1 55 58 2 66 62 2 69 61 2 67 59 3 56 63 3 55 62 3 60 56 4 68 60 4 67 63 4 69 58 0 70 57 0 73 56 0 71 61 5 73 62 5 70 63 5 72 65 1 74 69 1 80 68 1 75 66 2 77 70 2 81 69 2 78 67 3 76 71 3 75 70 3 80 64 4 79 68 4 78 71 4 81 66 0 82 65 0 85 64 0 83 69 5 85 70 5 82 71 5 84 81 1 94 85 1 97 84 1 95 82 2 57 86 2 61 85 2 58 83 3 96 87 3 95 86 3 97 80 4 59 84 4 58 87 4 61 82 0 98 81 0 101 80 0 99 85 5 101 86 5 98 87 5 100 89 1 94 93 1 97 92 1 95 90 2 66 94 2 69 93 2 67 91 3 96 95 3 95 94 3 97 88 4 68 92 4 67 95 4 69 90 0 102 89 0 105 88 0 103 93 5 105 94 5 102 95 5 104 97 1 106 101 1 109 100 1 107 98 2 77 102 2 81 101 2 78 99 3 108 103 3 107 102 3 109 96 4 79 100 4 78 103 4 81 98 0 110 97 0 113 96 0 111 101 5 113 102 5 110 103 5 112</p>
+        </triangles>
+        <triangles material="sumo_hoverstation_ride-material" count="2">
+          <input semantic="VERTEX" source="#sumo_hs_lift_mesh-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#sumo_hs_lift_mesh-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#sumo_hs_lift_mesh-mesh-map-0" offset="2" set="0"/>
+          <p>13 5 17 15 5 19 12 5 16 13 5 17 14 5 18 15 5 19</p>
+        </triangles>
+        <triangles material="sumo_hoverstation_green-material" count="40">
+          <input semantic="VERTEX" source="#sumo_hs_lift_mesh-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#sumo_hs_lift_mesh-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#sumo_hs_lift_mesh-mesh-map-0" offset="2" set="0"/>
+          <p>18 0 20 19 0 21 20 0 22 23 6 23 16 6 24 22 6 25 24 7 26 17 7 27 23 7 23 25 2 28 18 2 29 24 2 30 26 8 23 19 8 31 25 8 26 27 9 25 20 9 27 26 9 23 22 4 30 21 4 32 27 4 28 26 5 22 24 5 20 23 5 33 30 0 34 31 0 35 32 0 36 35 6 23 28 6 24 34 6 25 36 7 26 29 7 27 35 7 23 37 2 37 30 2 38 36 2 39 38 8 23 31 8 31 37 8 26 39 9 25 32 9 27 38 9 23 34 4 39 33 4 40 39 4 37 38 5 36 36 5 34 35 5 41 21 0 159 16 0 160 20 0 22 16 0 160 17 0 33 20 0 22 17 0 33 18 0 20 20 0 22 23 6 23 17 6 27 16 6 24 24 7 26 18 7 31 17 7 27 25 2 28 19 2 32 18 2 29 26 8 23 20 8 27 19 8 31 27 9 25 21 9 24 20 9 27 22 4 30 16 4 29 21 4 32 22 5 160 27 5 159 26 5 22 26 5 22 25 5 21 24 5 20 23 5 33 22 5 160 26 5 22 33 0 161 28 0 162 32 0 36 28 0 162 29 0 41 32 0 36 29 0 41 30 0 34 32 0 36 35 6 23 29 6 27 28 6 24 36 7 26 30 7 31 29 7 27 37 2 37 31 2 40 30 2 38 38 8 23 32 8 27 31 8 31 39 9 25 33 9 24 32 9 27 34 4 39 28 4 38 33 4 40 34 5 162 39 5 161 38 5 36 38 5 36 37 5 35 36 5 34 35 5 41 34 5 162 38 5 36</p>
+        </triangles>
+        <triangles material="sumo_hoverstation_hazard-material" count="24">
+          <input semantic="VERTEX" source="#sumo_hs_lift_mesh-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#sumo_hs_lift_mesh-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#sumo_hs_lift_mesh-mesh-map-0" offset="2" set="0"/>
+          <p>42 0 42 40 0 43 43 0 44 41 1 45 44 1 46 40 1 47 42 2 48 45 2 49 41 2 50 43 3 47 46 3 51 42 3 45 40 4 50 47 4 52 43 4 48 45 5 53 47 5 44 44 5 43 74 0 86 72 0 87 75 0 88 73 1 89 76 1 90 72 1 91 74 2 48 77 2 49 73 2 50 75 3 91 78 3 92 74 3 89 72 4 50 79 4 52 75 4 48 77 5 93 79 5 88 76 5 87 42 0 42 41 0 53 40 0 43 41 1 45 45 1 51 44 1 46 42 2 48 46 2 52 45 2 49 43 3 47 47 3 46 46 3 51 40 4 50 44 4 49 47 4 52 45 5 53 46 5 42 47 5 44 74 0 86 73 0 93 72 0 87 73 1 89 77 1 92 76 1 90 74 2 48 78 2 52 77 2 49 75 3 91 79 3 90 78 3 92 72 4 50 76 4 49 79 4 52 77 5 93 78 5 86 79 5 88</p>
+        </triangles>
+        <triangles material="sumo_hoverstation_cyan-material" count="32">
+          <input semantic="VERTEX" source="#sumo_hs_lift_mesh-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#sumo_hs_lift_mesh-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#sumo_hs_lift_mesh-mesh-map-0" offset="2" set="0"/>
+          <p>104 10 114 121 11 115 120 12 116 106 13 117 121 11 115 105 14 118 107 15 118 122 16 119 106 13 117 108 17 114 123 18 115 107 15 118 108 17 114 125 19 120 124 20 116 110 21 121 125 19 120 109 22 122 111 23 118 126 24 119 110 21 117 112 25 114 127 26 115 111 23 118 112 25 114 129 27 120 128 28 116 114 29 121 129 27 120 113 30 122 115 31 122 130 32 123 114 29 121 116 33 114 131 34 120 115 31 122 116 33 114 133 35 115 132 36 116 118 37 117 133 35 115 117 38 118 119 39 122 134 40 123 118 37 121 104 10 114 135 41 120 119 39 122 104 10 114 105 14 118 121 11 115 106 13 117 122 16 119 121 11 115 107 15 118 123 18 115 122 16 119 108 17 114 124 20 116 123 18 115 108 17 114 109 22 122 125 19 120 110 21 121 126 24 123 125 19 120 111 23 118 127 26 115 126 24 119 112 25 114 128 28 116 127 26 115 112 25 114 113 30 122 129 27 120 114 29 121 130 32 123 129 27 120 115 31 122 131 34 120 130 32 123 116 33 114 132 36 116 131 34 120 116 33 114 117 38 118 133 35 115 118 37 117 134 40 119 133 35 115 119 39 122 135 41 120 134 40 123 104 10 114 120 12 116 135 41 120</p>
+        </triangles>
+        <triangles material="sumo_hoverstation_steel-material" count="32">
+          <input semantic="VERTEX" source="#sumo_hs_lift_mesh-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#sumo_hs_lift_mesh-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#sumo_hs_lift_mesh-mesh-map-0" offset="2" set="0"/>
+          <p>120 12 124 137 42 125 136 43 126 122 16 127 137 42 125 121 11 128 123 18 129 138 44 130 122 16 127 123 18 129 140 45 131 139 46 132 124 20 133 141 47 134 140 45 131 126 24 135 141 47 134 125 19 136 127 26 137 142 48 138 126 24 135 127 26 137 144 49 139 143 50 140 128 28 141 145 51 142 144 49 139 130 32 143 145 51 142 129 27 144 131 34 145 146 52 146 130 32 143 131 34 145 148 53 147 147 54 148 132 36 149 149 55 150 148 53 147 134 40 151 149 55 150 133 35 152 135 41 153 150 56 154 134 40 151 135 41 153 136 43 126 151 57 155 120 12 124 121 11 128 137 42 125 122 16 127 138 44 130 137 42 125 123 18 129 139 46 132 138 44 130 123 18 129 124 20 133 140 45 131 124 20 133 125 19 136 141 47 134 126 24 135 142 48 138 141 47 134 127 26 137 143 50 140 142 48 138 127 26 137 128 28 141 144 49 139 128 28 141 129 27 144 145 51 142 130 32 143 146 52 146 145 51 142 131 34 145 147 54 148 146 52 146 131 34 145 132 36 149 148 53 147 132 36 149 133 35 152 149 55 150 134 40 151 150 56 154 149 55 150 135 41 153 151 57 155 150 56 154 135 41 153 120 12 124 136 43 126</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="sumo_hs_lift_mesh" name="sumo_hs_lift_mesh" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <instance_geometry url="#sumo_hs_lift_mesh-mesh" name="sumo_hs_lift_mesh">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="sumo_hoverstation_dark-material" target="#sumo_hoverstation_dark-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+              <instance_material symbol="sumo_hoverstation_amber-material" target="#sumo_hoverstation_amber-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+              <instance_material symbol="sumo_hoverstation_ride-material" target="#sumo_hoverstation_ride-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+              <instance_material symbol="sumo_hoverstation_green-material" target="#sumo_hoverstation_green-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+              <instance_material symbol="sumo_hoverstation_hazard-material" target="#sumo_hoverstation_hazard-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+              <instance_material symbol="sumo_hoverstation_cyan-material" target="#sumo_hoverstation_cyan-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+              <instance_material symbol="sumo_hoverstation_steel-material" target="#sumo_hoverstation_steel-material">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>
