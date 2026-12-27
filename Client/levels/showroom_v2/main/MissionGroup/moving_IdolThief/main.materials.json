@@ -576,6 +576,35 @@
   "version": 1.5,
   "groundType": "ASPHALT"
  },
+ "idolthief_omen": {
+  "name": "idolthief_omen",
+  "mapTo": "idolthief_omen",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.1,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.08,
+     0.01
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
  "idolthief_ember": {
   "name": "idolthief_ember",
   "mapTo": "idolthief_ember",

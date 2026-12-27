@@ -135,6 +135,7 @@ black = k.material("black", (0.012, 0.01, 0.009), rough=0.9)
 ochre = k.material("ochre", (1.0, 0.55, 0.08), rough=0.5, glow=(0.5, 0.24, 0.03))
 jade = k.material("jade", (0.05, 0.75, 0.5), rough=0.3, glow=(0.02, 0.4, 0.26))
 paint = k.material("paint", (0.75, 0.08, 0.03), rough=0.6, glow=(0.3, 0.02, 0.005))
+omen = k.material("omen", (1.0, 0.1, 0.02), rough=0.5, glow=(1.0, 0.08, 0.01))
 ember = k.material("ember", (1.0, 0.25, 0.03), rough=0.5, glow=(1.0, 0.22, 0.02))
 flame = k.material("flame", (1.0, 0.7, 0.15), rough=0.5, glow=(1.0, 0.6, 0.12))
 fall = k.material("fall", (0.7, 0.92, 1.0), texture=WATER, rough=0.15, glow=(0.09, 0.13, 0.15), scroll=(0, 1, 0.45))
@@ -292,7 +293,8 @@ def floors():
         out["ring"][1].append([polar(OUTER, a + 45 + AL), *between(OUTER, a + 45 + AL, a + 90 - AA), polar(OUTER, a + 90 - AA)])
         net, lines = out["bridges"]
         net.zip(turned(across(XC, BRIDGE, UP), a), turned(across(XI, BRIDGE), a))
-        lines += [turned([(XC, -BRIDGE, UP), (XI, -BRIDGE, 0)], a), turned([(XI, BRIDGE, 0), (XC, BRIDGE, UP)], a)]
+        x0, x1 = XC + 0.04, XI - 0.04  # the trims of the court and the ring stick out 4 cm over their edge: this one butts against their side
+        lines += [turned([(x0, -BRIDGE, slope(x0)), (x1, -BRIDGE, slope(x1))], a), turned([(x1, BRIDGE, slope(x1)), (x0, BRIDGE, slope(x0))], a)]
         net, lines = out["alcoves"]
         net.zip(turned(across(XA, ALCOVE), a), turned(across(BACK, ALCOVE), a))
         lines.append(turned([(XA, -ALCOVE, 0), (BACK, -ALCOVE, 0), (BACK, ALCOVE, 0), (XA, ALCOVE, 0)], a))
@@ -398,18 +400,16 @@ def altar():
             v.loft([[(-0.1, y - 0.28, 3.12), (0.14, y - 0.28, 3.12), (0.14, y + 0.28, 3.12), (-0.1, y + 0.28, 3.12)],
                     [(0.0, y - 0.05, 2.86), (0.06, y - 0.05, 2.86), (0.06, y + 0.05, 2.86), (0.0, y + 0.05, 2.86)]], bone, matrix=q)
     rbox(v, (0, 0, 3.98), (2 * lx + 0.4, 2 * ly + 0.4, 0.5), dark, r=0.1, uv=6.0)
-    rbox(v, (0, 0, 4.7), (11.2, 7.2, 1.2), stone, r=0.12, uv=6.0)
-    v.box((0, 0, 4.72), (10.4, 7.3, 0.7), frieze, uv=2.8)
-    v.box((0, 0, 4.72), (11.3, 6.4, 0.7), frieze, uv=2.8)
-    rbox(v, (0, 0, 5.45), (8.0, 5.6, 0.5), dark, r=0.1, uv=6.0)
-    v.lathe([(2.5, 5.6), (2.5, 6.0), (1.9, 6.2), (1.75, 7.0), (2.1, 7.25), (2.1, 7.6)], [stone, stone, slab, stone, gold, stone, gold], n=24, uv=3.0)
-    c.box((0, 0, 5.2), (9, 6, 3.0), stone)
+    v.box((0, 0, 3.98), (2 * lx - 0.6, 2 * ly + 0.46, 0.3), frieze, uv=2.8)  # low, so drivers see the idol over it
+    rbox(v, (0, 0, 4.45), (8.0, 5.6, 0.5), dark, r=0.1, uv=6.0)
+    v.lathe([(2.5, 4.6), (2.5, 4.85), (1.9, 5.05), (1.75, 5.85), (2.1, 6.1), (2.1, 6.45)], [stone, stone, slab, stone, gold, stone, gold], n=24, uv=3.0)
+    c.box((0, 0, 4.45), (8, 5.6, 1.4), stone)
     for x in (-6.2, 6.2):  # fire bowls on the corners
         for y in (-3.5, 3.5):
             v.lathe([(0.35, 4.2), (0.28, 5.0), (0.75, 5.5), (0.8, 5.7)], gold, n=12, matrix=T((x, y, 0)))
             v.lathe([(0.55, 5.6), (0.4, 6.1), (0.02, 6.9)], [ember, flame, ember, flame], n=8, matrix=T((x, y, 0)))
     for x, y, s in ((-3.6, 2.2, 1.0), (3.5, -2.1, 1.1), (3.2, 2.0, 0.8), (-3.4, -1.9, 0.9)):
-        skull(v, T((x, y, 5.7)) @ R(atan2(y, x), 4, "Z"), s)
+        skull(v, T((x, y, 4.7)) @ R(atan2(y, x), 4, "Z"), s)
     k.static(A + "Altar", v, c)
 
 
@@ -583,6 +583,12 @@ def boulder():
         lump(v, on_ball(rng.normal(size=3), BALL * 0.99), rng.uniform(0.35, 0.75, 3), rocky if i % 2 else granite, detail=1, rough=0.12)
     far.ball((0, 0, 0), BALL, granite, n=20)
     k.decor(A + "Boulder", v, far=far)
+    v = Mesh()  # the warning: glowing chevrons on the track 6 to 19 m ahead of the boulder, a turntable with its motion, so they come before it
+    for i, t in enumerate((10, 15, 20, 25, 30)):
+        mat = omen if i < 3 else ember
+        for quad in (((33.5, t), (36.0, t + 2.2), (36.0, t + 3.3), (33.5, t + 1.1)), ((36.0, t + 2.2), (38.5, t), (38.5, t + 1.1), (36.0, t + 3.3))):
+            decal(v, [polar(r, a)[:2] for r, a in quad], mat, z=0.035)
+    k.decor(A + "Omen", v)
 
     v, c = Mesh(), Mesh()  # what one bumps into: a barrel, and around its foot the rubble that the boulder pushes along
     lift = 0.35 - 0.3
@@ -590,7 +596,7 @@ def boulder():
 
     def ball(z):
         return sqrt(max(0.1, (BALL - 0.06) ** 2 - (z - BALL - lift) ** 2))
-    c.lathe([(2.7, -0.4), (3.05, 0.2), (3.3, 1.5), (ball(3.0), 3.0), (ball(4.7), 4.7), (ball(6.4), 6.4), (ball(8.0), 8.0), (ball(8.9), 8.9)], granite, n=16, matrix=base)
+    c.lathe([(0.4, -0.5), (2.7, -0.4), (3.05, 0.2), (3.3, 1.5), (ball(3.0), 3.0), (ball(4.7), 4.7), (ball(6.4), 6.4), (ball(8.0), 8.0), (ball(8.9), 8.9)], granite, n=16, matrix=base)
     v.lathe([(3.0, 0.06), (3.05, 0.5), (2.9, 1.0), (2.4, 1.15)], worn, n=30, matrix=base, uv=4.0,
             wave=lambda ring, a, r, z: (r + 0.12 * sin(5 * a) + 0.08 * sin(11 * a + 2), z * (1 + 0.15 * sin(7 * a + 1))))
     for i in range(34):
@@ -892,8 +898,8 @@ def arena():
     for i in range(12):
         a.put(A + "Crater", 0, 0, turn=30 * i, solid=False)
     a.put(A + "Altar", 0, 0, UP, turn=ALTAR)
-    for name in ("Beam", "Idol"):
-        a.put(A + name, 0, 0, UP + 7.6, solid=False)
+    a.put(A + "Beam", 0, 0, UP + 6.5, solid=False)
+    a.put(A + "Idol", 0, 0, UP + 6.45, solid=False, scale=1.3)
     a.put(A + "GreatFace", 0, 0, solid=False)
     warm, amber, cool = (1.0, 0.8, 0.55), (1.0, 0.55, 0.2), (0.45, 0.8, 0.75)
     for q in range(4):
@@ -908,7 +914,7 @@ def arena():
         if q % 2:  # at the end of a bridge without an axe, the dome reaches over the track too
             a.goal(*at(t, 28.0), slope(28.0))
         for y in (-5.2, 0, 5.2):
-            x = 50.3
+            x = 46.5
             a.spawn(*(hypot(x, y) * f(d(t) + atan2(y, x)) for f in (cos, sin)), t + 180)
         for s in (-22.5, 0, 22.5):
             a.put(A + "Pier", *at(t + 45 + s, ROLL_AT), turn=t + 45 + s)
@@ -958,8 +964,9 @@ def moving():
         t = d(ALTAR + 180 * q)
         parts.append(dict(type="punch", model="sumo_film_idol_serpent", heading=ALTAR + 180 * q, travel=STRIKE, windup=0.35, phase=sum(beat.values()) / 2 * q, warnSound="creak", hitSound="crack", reach=4,
                           position=kit.world(HEAD_X * cos(t) - SHAFT_Y * sin(t), HEAD_X * sin(t) + SHAFT_Y * cos(t), UP + 1.55), **beat))
+    parts.append(kit.decor(A + "Omen", **roll, position=kit.world(0, 0, 0)))
     parts.append(kit.decor(A + "Boulder", **roll, position=kit.world(0, 0, BALL + 0.05), offset=[ROLL_AT, 0, 0], spin=round(-ROLL_AT / BALL, 4)))
-    for z, speed in ((UP + 7.2, 0.35),):
+    for z, speed in ((UP + 6.05, 0.35),):
         parts.append(kit.decor(A + "Signs", type="turntable", position=kit.world(0, 0, z), startAngle=0, speedStart=speed, speedEnd=speed, speedUpTime=60))
     parts.append(kit.decor(A + "Jaw", type="lift", position=kit.world(0, FACE_Y - 1.2, FACE_Z - 9.6), travel=2.6, wait=1.6, move=2.2, phase=0))
     parts.append(kit.decor(A + "Eyes", type="slide", position=kit.world(-0.6, FACE_Y - 1.0, FACE_Z + 2.9), heading=0, travel=1.2, wait=1.8, move=0.9, phase=0.7))
