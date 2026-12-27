@@ -24,3 +24,5 @@ load('SumoGamepad')
 setExtensionUnloadMode('SumoGamepad', 'manual')
 load('SumoMemeBoost')
 setExtensionUnloadMode('SumoMemeBoost', 'manual')
+load('SumoClientReload') -- reloads Sumo after a local deploy without rejoining
+setExtensionUnloadMode('SumoClientReload', 'manual')
