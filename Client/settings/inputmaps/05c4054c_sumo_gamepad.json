@@ -1,11 +1,7 @@
 {
   "bindings": [
-    {"action": "ToggleSumoMenuPad", "control": "button10"},
-    {"action": "SumoMenuPadUp", "control": "upov"},
-    {"action": "SumoMenuPadDown", "control": "dpov"},
-    {"action": "SumoMenuPadLeft", "control": "lpov"},
-    {"action": "SumoMenuPadRight", "control": "rpov"},
-    {"action": "SumoMenuPadSelect", "control": "button1"},
-    {"action": "SumoMenuPadBack", "control": "button2"}
+    {"action": "SumoSpectatePadPrevious", "control": "lpov"},
+    {"action": "SumoSpectatePadNext", "control": "rpov"},
+    {"action": "SumoSpectatePadFree", "control": "dpov"}
   ]
 }
