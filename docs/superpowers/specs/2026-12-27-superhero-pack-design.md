@@ -1,7 +1,8 @@
 # Superhero Pack: design and state (2026-12-27)
 
-**Unfinished.** The five cars exist and are balanced on paper. Not made yet: the boost powers, real art, sounds, the class
-in `allowedConfigs.json`, the tests. Until then the class can't be chosen in the game.
+**Built, not yet tried in the game.** Cars, powers, art, sounds, the class in `allowedConfigs.json` and the tests are in;
+the numbers and the Meme Pack proposal are in `docs/superhero-pack-balance.md`. The list at the bottom is what was left
+when the first part stopped; all of it is done.
 
 ## Heroes
 All original: own names, colours and emblems, nothing copied from comics or films.
@@ -33,7 +34,7 @@ Target: weight within about 5%, all four wheels driven, the same tyres. `tools/s
 Not calculable, to measure in the game: damage before a car stops driving, turning circle, real tyre grip, how a hit passes on.
 The transfer cases must stay locked: ETK with `etk_DSE` empty, Vivace with `vivace_transfer_case_AWD_rally` and `vivace_DSE_race`.
 
-## Left to do
+## Left to do (done)
 1. Boost code, Meme Pack behaviour unchanged: direction + cone, pull and lift in `Client/lua/controller/sumoMemeBoost.lua` and
    `Client/lua/ge/extensions/SumoMemeBoost.lua`; in `Server/Sumo/SumoMemeBoost.lua` the new labels, clamps for the new fields
    and shoves for both classes; `SumoReferee.CLASS_LIMITS["Superhero Pack"]` (planned: topSpeed 75, boostSeconds 12).
