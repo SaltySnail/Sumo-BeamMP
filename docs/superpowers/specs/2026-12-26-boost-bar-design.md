@@ -16,12 +16,15 @@ the small ring button (no icon, "Afterburner" tooltip) in the game's powertrain 
 ## Look (changed on 2026-12-27, after playing with it)
 
 The first version was a wide bar with sentences. It jumped above the chat on narrower screens, right onto the reset
-prompt, and it had to be read. Now it is a flame gauge:
+prompt, and it had to be read. Now it is a gauge:
 
-- One flame that grows and gets hotter in four stages, with the stages below it. Burn: the first stage is what it takes
-  to fire. Overheat: the last stage is the red zone. Boosts with more charges have a flame for each instead.
-- Sparks while charging, a pulsing glow when ready, a flare and a shock wave when it fires, blue-grey while cooling
-  down, red and shaking in the red zone, ash when blown up. Nitrous burns blue.
+- Boosts that are charged are little NOS tanks, one for each charge, that fill up. A single tank has marks for its four
+  stages; the dashed one of a burn is what it takes to fire. Nitrous is a tank too.
+- Overheat is a flame that grows with the heat, with its stages below it. The last one is the red zone.
+- Bubbles or sparks while charging, a pulsing glow when ready, a jet of flame from the tank and a shock wave when it
+  fires, blue-grey while cooling down, red and shaking in the red zone, ash when blown up.
+- The color is the one of the boost flames on the car: the config names the material (`glowMap`, `mat_ab_cyanzap`), its
+  `emissiveFactor` is in `FLAME_COLORS`. `slot1` to `slot3` are the paint of the car. Unknown is orange, nitrous blue.
 - Text: the player's button when it does something, and the name of the boost ("Let go!" / "Blown up" instead of it).
 - Always at the bottom centre, it never moves. The highest it gets is well below the reset prompt (190 px). In a layout
   of the player's own where they do overlap, the gauge fades out while the prompt is there.

@@ -14,7 +14,7 @@ local function readSettings(path)
 end
 
 -- Just enough of the game for the controller and the extension. ab3Settings: nil for a car without boost.
-local function newCar(ab3Settings, nitrous)
+local function newCar(ab3Settings, nitrous, glowMaterials)
 	local car = {speed = 0, slip = 0, air = false, sent = 0, buttons = {}, warnings = 0}
 	local vec = {}
 	vec.__index = vec
@@ -36,7 +36,8 @@ local function newCar(ab3Settings, nitrous)
 	local engine = {torqueCurve = {100, 100}, maxTorqueRating = 1, maxPhysicalAV = 1, applyRevLimiter = function() end, engineBlockNodes = {},
 		nitrousOxideInjection = nitrous}
 	env.powertrain = {getDevice = function(name) return name == "mainEngine" and engine or name == "gearbox" and {lockTorque = 100} or nil end}
-	env.v = {data = {nodes = {[0] = {name = "hood", cid = 0}}, refNodes = {[0] = {ref = 0, up = 1, back = 2}}}}
+	env.v = {data = {nodes = {[0] = {name = "hood", cid = 0}}, refNodes = {[0] = {ref = 0, up = 1, back = 2}},
+		_materials = {triggers = glowMaterials or {}}}}
 	env.electrics = {values = {gearIndex = 1, brake = 0, throttle = 1, rpm = 1000}}
 	car.pedals = env.electrics.values
 	env.beamstate = {breakAllBreakgroups = function() end}
@@ -245,6 +246,20 @@ do
 	car.seat.firstPlayerSeated = true
 	car.run(0.1)
 	assert(car.sent > 0, "right away after getting in")
+end
+
+-- The color of the flames on the car, from the material its config lights them with
+do
+	local settings = readSettings("Client/vehicles/sbr/spaceboostfx.jbeam")
+	local function flameOf(...)
+		local triggers = {{orgMat = "sbr_lights", on = "sbr_lights_on"}}
+		for _, material in ipairs({...}) do table.insert(triggers, {orgMat = "mat_ab_1a", off = "invis", on = material}) end
+		return newCar(settings, nil, triggers).run(0.2).flame
+	end
+	assert(flameOf("mat_ab_cyanzap") == "cyan")
+	assert(flameOf("mat_ab_deepbluefire") == "deepblue")
+	assert(flameOf("mat_ab_slot1zap") == "slot1" and flameOf("mat_ab_heat") == "heat")
+	assert(flameOf() == nil and flameOf("my_own_flame") == nil, "unknown: the gauge has a color of its own")
 end
 
 -- No boost, and an ab3 that can't be read: no bar, and that one keeps its own button

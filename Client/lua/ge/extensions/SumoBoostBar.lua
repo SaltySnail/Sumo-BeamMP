@@ -5,6 +5,7 @@ local M = {}
 local SCRIPT = "/ui/modules/sumoBoostBar/sumoBoostBar.js"
 local BOOST_ACTION = "togglePABoost" -- core/input/actions/PAafterburner.json
 local NITROUS_ACTION = "toggleNitrousOxide"
+local PAINTS = {slot1 = "color", slot2 = "colorPalette0", slot3 = "colorPalette1"} -- flames with the paint of the car
 local KEY_INTERVAL = 1 -- s
 
 local shownVehicle -- the id of the car the bar is about
@@ -62,6 +63,11 @@ function M.onState(vehID, data)
 	if type(state) ~= "table" then return hide() end
 	local key = getKey(state.kind == "nitrous" and NITROUS_ACTION or BOOST_ACTION)
 	if key then state.key, state.keyboard = key[1], key[2] end
+	local vehicle = PAINTS[state.flame] and be:getObjectByID(vehID)
+	if vehicle then
+		local paint = vehicle[PAINTS[state.flame]]
+		state.paint = {paint.x, paint.y, paint.z} -- linear, like the emissive colors of the materials
+	end
 	shownVehicle = vehID
 	show(jsonEncode(state))
 end
