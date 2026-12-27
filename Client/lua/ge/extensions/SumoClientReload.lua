@@ -13,7 +13,7 @@ local SELF = "SumoClientReload"
 local LOCAL_HOSTS = {["127.0.0.1"] = true, ["localhost"] = true, ["::1"] = true}
 local LEAVE_DELAY = 1.5 -- s, so the message can be read
 local JOIN_DELAY = 3 -- s between leaving and joining, as the bots do it, so the launcher has closed the session
-local step, wait, server -- "leave" or "join", seconds left, the server to come back to
+local rejoining = false
 
 local function say(text, kind)
 	log(kind or 'I', SELF, text)
@@ -24,33 +24,29 @@ function M.isLocalServer(info)
 	return type(info) == "table" and LOCAL_HOSTS[tostring(info.ip):lower()] == true
 end
 
+-- Leaving makes BeamMP unload the extensions of the server's mods, this one too, so the rest runs in a job of the game's
+-- own job system, which stays loaded.
+local function rejoin(job, info, isBot)
+	job.sleep(LEAVE_DELAY)
+	log('I', SELF, "leaving to rejoin " .. tostring(info.ip) .. ":" .. tostring(info.port))
+	MPCoreNetwork.leaveServer(false) -- keeps the map loaded
+	if isBot then return end -- a bot (second-client's autoJoin) notices the session ended and rejoins by itself
+	job.sleep(JOIN_DELAY)
+	log('I', SELF, "rejoining")
+	MPCoreNetwork.connectToServer(info.ip, info.port, info.name, true)
+end
+
 function M.sumoReloadClient(data) -- JSON from the server: {"zips": [...], "build": "..."}
 	local current = MPCoreNetwork and MPCoreNetwork.getCurrentServer and MPCoreNetwork.getCurrentServer()
 	if not M.isLocalServer(current) then
 		say("a new version is on the server: rejoin to get it")
 		return
 	end
-	if step then return end
+	if rejoining then return end
+	rejoining = true
 	say("new version on the server, rejoining to get it")
-	server = {ip = current.ip, port = current.port, name = current.name}
-	step, wait = "leave", LEAVE_DELAY
-end
-
-function M.onUpdate(dtReal)
-	if not step then return end
-	wait = wait - (dtReal or 0)
-	if wait > 0 then return end
-	if step == "leave" then
-		log('I', SELF, "leaving to rejoin " .. tostring(server.ip) .. ":" .. tostring(server.port))
-		MPCoreNetwork.leaveServer(false) -- keeps the map loaded
-		-- a bot (second-client's autoJoin) notices the session ended and rejoins by itself
-		if extensions.isExtensionLoaded("autoJoin") then step = nil return end
-		step, wait = "join", JOIN_DELAY
-	else
-		step = nil
-		log('I', SELF, "rejoining")
-		MPCoreNetwork.connectToServer(server.ip, server.port, server.name, true)
-	end
+	extensions.core_jobsystem.create(rejoin, 1, {ip = current.ip, port = current.port, name = current.name},
+		extensions.isExtensionLoaded("autoJoin"))
 end
 
 if AddEventHandler then AddEventHandler("sumoReloadClient", M.sumoReloadClient) end
