@@ -4,7 +4,8 @@
 -- An arena in arenas.json can change its theme or single values with an optional "environment" object, for example
 --   "environment": {"theme": "night", "fog": 0.01}
 -- Fields: theme (a key of THEMES), time (0 is noon, 0.5 midnight), fog (the level's fogDensity, 0.05 is thick),
--- clouds (0 to 1) and snow (true or false). Admins set it in the arena editor of the admin menu (SumoAdmin app), which
+-- clouds (0 to 1), snow (true or false) and lights ("on", "off", or "auto" to burn at night like the level's own lights).
+-- Admins set it in the arena editor of the admin menu (SumoAdmin app), which
 -- previews it here and saves it on the server with sumoSaveArenaEnvironment.
 -- Tests: tests/arenaEnvironment_test.lua
 local M = {}
@@ -17,22 +18,28 @@ local SNOW_FIELDS = { -- the box of snow follows the camera
 	minSpeed = 0.3, maxSpeed = 0.6, minMass = 4, maxMass = 5, useTurbulence = 1, maxTurbulence = 0.2,
 	turbulenceSpeed = 0.2, useWind = 0, doCollision = 0, hitVehicles = 0, followCam = 1, fadeDist = 22, fadeDistEnd = 30,
 }
--- Pictures of arenas at night are taken at dusk instead, with little fog and the arena lights on, so they show the arena
--- and still look dark. The lights burn when the time is inside the level's night window, which the picture widens.
+-- The game switches every light with nightLight set (the arena lights, see spawnSumoObstacles in Sumo.lua) on when the
+-- time is inside the level's night window: the LevelInfo fields nightLightsNightStart and nightLightsNightEnd, or the
+-- sun when they are empty. "on" and "off" set that window for the arena, "auto" leaves the level's.
+M.LIGHT_WINDOWS = {
+	on = {start = "0.99999", ["end"] = "0.99998"}, -- wraps around midnight and covers the whole day but a moment
+	off = {start = "0.5", ["end"] = "0.5"}, -- an empty window
+}
+-- Pictures of arenas at night are taken at dusk instead, with little fog and the arena lights on (unless they are off),
+-- so they show the arena and still look dark.
 local DARK_FROM, DARK_TO = 0.25, 0.75 -- times that count as night
 local PICTURE_DUSK = 0.25 -- just after sunset
 local PICTURE_MAX_FOG = 0.002
-local PICTURE_NIGHT_WINDOW = {start = "0.2", ["end"] = "0.8"} -- LevelInfo nightLightsNightStart / nightLightsNightEnd
 
 M.THEMES = {
-	day = {time = 0.08, clouds = 0.15, fog = 0.001, snow = false}, -- just after noon, so there are some shadows
-	christmas = {time = 0.12, clouds = 1, fog = 0.012, snow = true},
-	spooky = {time = 0.5, clouds = 0.3, fog = 0.02, snow = false},
-	night = {time = 0.5, clouds = 0, fog = 0, snow = false}, -- clear sky with stars
-	lanterns = {time = 0.47, clouds = 0.2, fog = 0.003, snow = false}, -- late evening, the lanterns are lit
-	spring = {time = 0.92, clouds = 0.3, fog = 0.001, snow = false}, -- a fresh morning
-	autumn = {time = 0.18, clouds = 0.4, fog = 0.003, snow = false}, -- afternoon
-	sunset = {time = 0.235, clouds = 0.3, fog = 0.004, snow = false},
+	day = {time = 0.08, clouds = 0.15, fog = 0.001, snow = false, lights = "auto"}, -- just after noon, so there are some shadows
+	christmas = {time = 0.12, clouds = 1, fog = 0.012, snow = true, lights = "on"}, -- the Christmas lights burn all day
+	spooky = {time = 0.5, clouds = 0.3, fog = 0.02, snow = false, lights = "auto"},
+	night = {time = 0.5, clouds = 0, fog = 0, snow = false, lights = "auto"}, -- clear sky with stars
+	lanterns = {time = 0.47, clouds = 0.2, fog = 0.003, snow = false, lights = "auto"}, -- late evening, the lanterns are lit
+	spring = {time = 0.92, clouds = 0.3, fog = 0.001, snow = false, lights = "auto"}, -- a fresh morning
+	autumn = {time = 0.18, clouds = 0.4, fog = 0.003, snow = false, lights = "auto"}, -- afternoon
+	sunset = {time = 0.235, clouds = 0.3, fog = 0.004, snow = false, lights = "auto"},
 }
 
 local function themeOf(names, theme, list)
@@ -55,7 +62,7 @@ local current = nil -- the environment that is shown, nil when the level has its
 local levelEnvironment = nil -- what the level had before the first arena changed it
 local snowObject = nil
 local arenaData = {} -- arenas.json as the server sent it, by arena name
-local levelNightWindow = nil -- the level's own night window while a picture has widened it
+local levelNightWindow = nil -- the level's own night window while an arena has set its lights on or off
 
 -- The environment for an arena: its theme, with what arenas.json sets for it on top. arenaData is the arena's entry.
 function M.forArena(arena, data)
@@ -67,6 +74,7 @@ function M.forArena(arena, data)
 		if tonumber(override[key]) then environment[key] = tonumber(override[key]) end
 	end
 	if type(override.snow) == "boolean" then environment.snow = override.snow end
+	if override.lights == "auto" or M.LIGHT_WINDOWS[override.lights] then environment.lights = override.lights end
 	environment.arena = arena
 	return environment
 end
@@ -109,23 +117,24 @@ local function readLevelEnvironment()
 end
 
 local NIGHT_FIELDS = {start = "nightLightsNightStart", ["end"] = "nightLightsNightEnd"}
-local function setPictureLights(on) -- widens the level's night window so the arena lights burn at dusk, or puts it back
+local function setLights(lights) -- "on" or "off" sets the night window of the level, anything else puts its own back
 	local info = scenetree.theLevelInfo
 	if not info or not info.setDynDataFieldbyName or not info.getDynDataFieldbyName then return end
-	if on and not levelNightWindow then
-		levelNightWindow = {}
-		for key, field in pairs(NIGHT_FIELDS) do
-			levelNightWindow[key] = tostring(info:getDynDataFieldbyName(field, 0) or "")
-			info:setDynDataFieldbyName(field, 0, PICTURE_NIGHT_WINDOW[key])
+	local window = M.LIGHT_WINDOWS[lights]
+	if window then
+		if not levelNightWindow then
+			levelNightWindow = {}
+			for key, field in pairs(NIGHT_FIELDS) do levelNightWindow[key] = tostring(info:getDynDataFieldbyName(field, 0) or "") end
 		end
-	elseif not on and levelNightWindow then
+		for key, field in pairs(NIGHT_FIELDS) do info:setDynDataFieldbyName(field, 0, window[key]) end
+	elseif levelNightWindow then
 		for key, field in pairs(NIGHT_FIELDS) do info:setDynDataFieldbyName(field, 0, levelNightWindow[key]) end
 		levelNightWindow = nil
 	end
 end
 
 local function set(environment)
-	setPictureLights(environment.pictureLights == true) -- before the time, which switches the lights
+	setLights(environment.lights) -- before the time, which switches the lights
 	if environment.time then core_environment.setTimeOfDay({time = environment.time, play = environment.play or false}) end
 	if environment.fog then core_environment.setFogDensity(environment.fog) end
 	if environment.clouds then core_environment.setCloudCover(environment.clouds) end
@@ -156,14 +165,16 @@ local function isDark(time)
 	return time > DARK_FROM and time < DARK_TO
 end
 
--- The environment a picture of an arena is taken in: the same, except at night, which becomes dusk with the lights on.
+-- The environment a picture of an arena is taken in: the same, except at night, which becomes dusk with the lights on
+-- (unless the arena has them off).
 function M.forPicture(environment)
 	local picture = {}
 	for key, value in pairs(environment) do picture[key] = value end
 	if isDark(environment.time) then
 		picture.time = PICTURE_DUSK
 		picture.fog = math.min(tonumber(environment.fog) or 0, PICTURE_MAX_FOG)
-		picture.pictureLights = true
+		if picture.lights ~= "off" then picture.lights = "on" end
+		picture.relit = true
 	end
 	return picture
 end
@@ -174,7 +185,7 @@ function M.applyForPicture(arena)
 	local picture = M.forPicture(M.forArena(arena, arenaData[arena]))
 	picture.preview = true -- not replaced when the server sends the arenas during the picture
 	M.apply(picture)
-	return picture.pictureLights == true
+	return picture.relit == true
 end
 
 function M.setArenaData(data) -- the server sent arenas.json, which may have a new environment for the arena that is shown
@@ -220,7 +231,7 @@ end
 
 function M.restore() -- the arena is gone, back to what the level had
 	removeSnow()
-	setPictureLights(false)
+	setLights(nil)
 	current = nil
 	if not levelEnvironment then return end
 	set(levelEnvironment)

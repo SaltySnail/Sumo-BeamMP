@@ -522,6 +522,10 @@ angular.module('beamng.stuff')
               </div>
               <label class="sa-check"><input type="checkbox" ng-model="env.snow" ng-change="envEdited()" /> Snow</label>
               <div class="sa-row">
+                <span style="flex:0 0 70px;">Lights</span>
+                <button class="sa-btn" ng-repeat="l in ['auto', 'on', 'off']" ng-class="{main: (env.lights || 'auto') === l}" ng-click="env.lights = l; envEdited()" title="{{ l === 'auto' ? 'On at night, like the lights of the map' : (l === 'on' ? 'Always on, also during the day' : 'Always off') }}">{{ l }}</button>
+              </div>
+              <div class="sa-row">
                 <button class="sa-btn main" ng-disabled="!isExisting(form.editArena)" ng-click="saveEnvironment()">Save weather to {{ form.editArena || '...' }}</button>
                 <button class="sa-btn" ng-disabled="!isExisting(form.editArena) || !envArena().environment" ng-click="resetEnvironment()">Back to {{ envArena().defaultTheme || 'theme' }} default</button>
                 <button class="sa-btn" ng-click="stopEnvPreview()">Stop preview</button>
@@ -811,7 +815,7 @@ angular.module('beamng.stuff')
       });
 
       // ---- weather & time of the edited arena, see lua/ge/extensions/SumoEnvironment.lua ----
-      scope.env = { theme: 'day', time: 0.08, fog: 0.001, clouds: 0.15, snow: false };
+      scope.env = { theme: 'day', time: 0.08, fog: 0.001, clouds: 0.15, snow: false, lights: 'auto' };
       scope.envArena = function () { return scope.local.arenas.find(a => a.name === scope.form.editArena) || {}; };
       scope.envThemeNames = function () { return Object.keys(scope.local.environmentThemes || {}).sort(); };
       scope.envClock = function (time) { // 0 is noon, 0.5 midnight
@@ -820,11 +824,11 @@ angular.module('beamng.stuff')
       };
       function envValues(theme, override) { // a theme's values with an arena's own on top
         const values = Object.assign({ theme: theme }, (scope.local.environmentThemes || {})[theme] || {});
-        ['time', 'fog', 'clouds', 'snow'].forEach(function (key) { if (override && override[key] !== undefined) values[key] = override[key]; });
+        ['time', 'fog', 'clouds', 'snow', 'lights'].forEach(function (key) { if (override && override[key] !== undefined) values[key] = override[key]; });
         return values;
       }
       function envNumbers() {
-        return { theme: scope.env.theme, time: parseFloat(scope.env.time) || 0, fog: parseFloat(scope.env.fog) || 0, clouds: parseFloat(scope.env.clouds) || 0, snow: !!scope.env.snow };
+        return { theme: scope.env.theme, time: parseFloat(scope.env.time) || 0, fog: parseFloat(scope.env.fog) || 0, clouds: parseFloat(scope.env.clouds) || 0, snow: !!scope.env.snow, lights: scope.env.lights || 'auto' };
       }
       function previewEnv() { scope.engineLua('extensions.SumoEnvironment.preview(' + scope.luaStr(JSON.stringify(envNumbers())) + ')'); }
       function loadEnv() { // what the picked arena has saved
@@ -854,6 +858,7 @@ angular.module('beamng.stuff')
         if (values.theme !== (arena.defaultTheme || 'day')) override.theme = values.theme;
         ['time', 'fog', 'clouds'].forEach(function (key) { if (Math.abs(values[key] - (theme[key] || 0)) > 1e-6) override[key] = values[key]; });
         if (values.snow !== !!theme.snow) override.snow = values.snow;
+        if (values.lights !== (theme.lights || 'auto')) override.lights = values.lights;
         scope.ui.envEdited = false;
         const json = Object.keys(override).length ? JSON.stringify(override) : 'null';
         scope.engineLua('extensions.SumoEnvironment.save(' + scope.luaStr(scope.form.editArena) + ', ' + scope.luaStr(json) + ')');

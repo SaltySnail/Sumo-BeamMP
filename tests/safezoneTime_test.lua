@@ -209,6 +209,12 @@ do -- the weather and time of day of an arena, saved from the admin menu (the cl
 	equal(saved.fog, 0, "no negative fog")
 	equal(saved.clouds, 0.25, "numbers as text")
 	equal(saved.snow, true, "snow")
+	sumoSaveArenaEnvironment(0, encode({arena = "Slow", environment = {lights = "on"}}))
+	equal(savedArenas().Slow.environment.lights, "on", "lights")
+	sumoSaveArenaEnvironment(0, encode({arena = "Slow", environment = {lights = "bright"}}))
+	equal(savedArenas().Slow.environment, nil, "unknown lights are dropped")
+	sumoSaveArenaEnvironment(0, encode({arena = "Slow", environment = {theme = "spooky", time = 1.5, fog = -1, clouds = "0.25", snow = true, extra = "x"}}))
+	saved = savedArenas().Slow.environment
 	equal(saved.extra, nil, "unknown fields are dropped")
 	equal(#savedArenas().Slow.goals, 1, "goals are kept")
 	equal(savedArenas().Slow.safezoneTime, 45, "the safezone time is kept")
