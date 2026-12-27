@@ -1,0 +1,43 @@
+{
+  "vivace.skin.sumohero_gale": {
+    "name": "vivace.skin.sumohero_gale",
+    "mapTo": "vivace.skin.sumohero_gale",
+    "class": "Material",
+    "Stages": [
+      {
+        "ambientOcclusionMap": "/vehicles/vivace/vivace_main_ao.data.png",
+        "baseColorMap": "/vehicles/vivace/vivace_main_b.color.png",
+        "metallicFactor": 1,
+        "metallicMap": "/vehicles/vivace/vivace_main_m.data.png",
+        "normalMap": "vehicles/vivace/vivace_main_nm.normal.png",
+        "roughnessMap": "/vehicles/vivace/vivace_main_r.data.png"
+      },
+      {
+        "ambientOcclusionMap": "/vehicles/vivace/vivace_main_ao.data.png",
+        "baseColorMap": "/vehicles/vivace/sumo_hero_gale_b.color.png",
+        "clearCoatFactor": 0.699999988,
+        "clearCoatMap": "/vehicles/vivace/vivace_main_cc.data.png",
+        "clearCoatRoughnessFactor": 0.0500000007,
+        "detailNormalMap": "/vehicles/common/orange_peel_n.normal.png",
+        "detailNormalMapStrength": 0.200000003,
+        "detailScale": [
+          128,
+          64
+        ],
+        "diffuseMapUseUV": 1,
+        "metallicFactor": 0.2,
+        "normalDetailMapUseUV": 1,
+        "normalMap": "/vehicles/vivace/vivace_main_nm.normal.png",
+        "opacityMap": "/vehicles/vivace/vivace_main_c.data.png",
+        "roughnessFactor": 0.600000024
+      },
+      {},
+      {}
+    ],
+    "activeLayers": 2,
+    "dynamicCubemap": true,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "version": 1.5
+  }
+}

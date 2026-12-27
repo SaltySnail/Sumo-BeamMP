@@ -1,0 +1,12 @@
+{
+    "etk800_skin_sumohero_boulder": {
+        "information": {
+            "authors": "Sumo",
+            "name": "Superhero Pack Livery: Boulder Dad",
+            "value": 1000
+        },
+        "slotType": "paint_design",
+        "skinType": "paint_design",
+        "globalSkin": "sumohero_boulder"
+    }
+}
