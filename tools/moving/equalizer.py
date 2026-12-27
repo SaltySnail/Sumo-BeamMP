@@ -6,10 +6,14 @@ Run from the repo root: blender -b --factory-startup --python tools/moving/equal
     W                     E      I  island, a speaker cabinet, floor at 2           at 0.5 below the floor it joins, the second at 1.5,
     W         I I         E      E  east deck, the amplifier, floor at 4            and both rise to the next floor. A wave runs from
     W  B  B   I I   B  B  E      N  north and south monitors, floor at 2            west to east, one bar after the other
+                                 the south one is split, O is the tape reel between its halves
     W         I I         E      /  ramps of 7 m wide, the way around that always works
     W                     E      Everything else is open. The island is only reached over the bars.
-    W / / / / N N / / / / E      Behind the west deck a record player, behind the east deck the speakers, north the VU meters.
-Four moving parts: the four bars.
+    W / / / / NON / / / / E      Behind the west deck a record player, behind the east deck the speakers, north the VU meters.
+Seven moving parts: the four bars, and one obstacle on three of the sides. North is the way without any.
+    west   the tonearm (snap): drops its needle on the middle of the mixing desk, whoever is under it is out
+    east   the subwoofer (punch): booms over the amplifier in time with the bars, every second time while the bar beside it is down
+    south  the tape reel (roll): a drum to cross along its axis while it turns away under the wheels
 """
 import sys
 from math import atan2, cos, hypot, pi, radians, sin
@@ -34,6 +38,13 @@ DECK_W, DECK_Y = 10.0, 30.0  # m wide, and from -30 to 30
 ROAD, ROAD_W = 25.0, 7.0  # m, y of the monitors and ramps, and how wide the ramps are
 BOTTOM = -8.5  # m, how far the floors reach down: a car that falls between the bars never gets under them
 BANDS = ("bass", "low", "mid", "high")
+REEL_R, REEL = 5.0, 4.2  # m, the radius of the tape reel and half its length
+PAD = REEL + GAP  # m, where the halves of the south monitor begin
+CONE_R, CONE_UP = 2.6, 0.35  # m, the subwoofer and how far it stays above the deck
+CONE_X, CONE_Z = DECK + DECK_W + 0.5, EAST + CONE_UP + CONE_R  # its front at rest
+CONE_TRAVEL, SHAFT = 8.2, 9.0  # m; the shaft stays in the cabinet
+CABINET = (DECK + DECK_W + 1.1, DECK + DECK_W + 11.9)  # m, from and to along x
+ARM, ARM_X, ARM_Z = 9.5, -DECK - DECK_W - 4.5, 3.2  # m from the hinge to the needle, and where the hinge is
 
 
 def d(v):
@@ -148,7 +159,7 @@ def screws(v, x0, x1, y0, y1, z, every=4.0, inset=0.6):
 
 def woofer(v, matrix, r):
     """A speaker sunk into a face: chrome ring, rubber surround, the cone going in. Made facing +z at z = 0"""
-    v.lathe([(r * 1.12, -0.05), (r * 1.12, 0.06), (r * 1.0, 0.08)], chrome, n=40, matrix=matrix)
+    looks.revolve(v, [(r * 0.99, -0.05), (r * 1.12, -0.05), (r * 1.12, 0.06), (r * 0.99, 0.09)], chrome, n=40, matrix=matrix)
     looks.revolve(v, [(r * 0.98, 0.0), (r * 0.98, 0.07), (r * 0.3, -r * 0.3), (r * 0.02, -r * 0.25), (r * 0.02, -r * 0.4)],
                   [cone_, cone_, cone_, cone_, cone_], n=40, matrix=matrix, polar=(1, r * 2))
     v.ball((0, 0, -r * 0.27), r * 0.3, black, n=16, scale=(1, 1, 0.55), matrix=matrix)
@@ -175,7 +186,9 @@ def stage():
     looks.plate(v, rect(-DECK - DECK_W, -DECK, -DECK_Y, DECK_Y), WEST, WEST - BOTTOM, alu, darkalu, trim=neon["green"], width=0.3, band=0.25)
     c.box((west, 0, (WEST + BOTTOM) / 2), (DECK_W, 2 * DECK_Y, WEST - BOTTOM), alu)
     screws(v, -DECK - DECK_W, -DECK, -DECK_Y, DECK_Y, WEST)
-    for y in (-16, -8, 0, 8, 16):  # channel strips: a slot with its scale
+    for q, r in enumerate((2.6, 2.0, 1.4, 0.8)):  # where the needle lands: a target
+        looks.plate(v, looks.circle(r, 40, west, 0), WEST + 0.02 + 0.012 * q, 0.04, (neon["red"], black)[q % 2])
+    for y in (-16, -8, 8, 16):  # channel strips: a slot with its scale
         looks.plate(v, rect(west - 0.25, west + 0.25, y - 3.0, y + 3.0), WEST + 0.02, 0.04, black)
         for q in range(7):
             v.box((west + 0.6, y - 2.7 + 0.9 * q, WEST + 0.015), (0.5 if q % 3 else 0.9, 0.06, 0.03), white)
@@ -184,15 +197,20 @@ def stage():
     looks.plate(v, rect(DECK, DECK + DECK_W, -DECK_Y, DECK_Y), EAST, EAST - BOTTOM, alu, darkalu, trim=neon["red"], width=0.3, band=0.25)
     c.box((east, 0, (EAST + BOTTOM) / 2), (DECK_W, 2 * DECK_Y, EAST - BOTTOM), alu)
     screws(v, DECK, DECK + DECK_W, -DECK_Y, DECK_Y, EAST)
+    for q in range(3):  # where the subwoofer strikes: arrows away from it, between two lines
+        x = DECK + 2.2 + 2.6 * q
+        looks.plate(v, [(x, 0), (x + 1.6, -1.9), (x + 2.6, -1.9), (x + 1.0, 0), (x + 2.6, 1.9), (x + 1.6, 1.9)], EAST + 0.02, 0.04, neon["amber"])
+    for s in (-1, 1):
+        v.box((east, s * (CONE_R + 0.4), EAST + 0.01), (DECK_W - 1.4, 0.16, 0.04), neon["amber"])
     for y in (-20, 20):
         looks.plate(v, looks.circle(2.6, 40, east, y), EAST + 0.03, 0.06, black)
-        looks.letters(v, "VOLUME" if y > 0 else "BASS", 0.7, 0.03, white, T((east, y - 3.4 * (1 if y > 0 else -1), EAST + 0.015)) @ R(d(90), 4, "Z") @ R(d(-90), 4, "X"))
+        looks.letters(v, "VOLUME" if y > 0 else "BASS", 0.7, 0.03, white, T((east, y - 5.4 * (1 if y > 0 else -1), EAST + 0.015)) @ R(d(90), 4, "Z") @ R(d(-90), 4, "X"))
     # the island: a speaker cabinet in veneer, woofers on its open sides
     looks.plate(v, rect(-ISLAND, ISLAND, -ISLAND, ISLAND), MIDDLE, MIDDLE - BOTTOM, wood, darkalu, trim=neon["amber"], width=0.3, band=0.25)
     c.box((0, 0, (MIDDLE + BOTTOM) / 2), (2 * ISLAND, 2 * ISLAND, MIDDLE - BOTTOM), wood)
     looks.annulus(v, 6.3, 7.0, MIDDLE, MIDDLE + 0.03, chrome, n=64)
     looks.annulus(v, 2.2, 2.6, MIDDLE, MIDDLE + 0.03, chrome, n=40)
-    looks.letters(v, "SUMO", 1.6, 0.03, black, T((0, 0, MIDDLE + 0.015)))
+    looks.letters(v, "SUMO", 1.0, 0.03, white, T((0, 0, MIDDLE + 0.015)) @ R(d(-90), 4, "X"))
     for s in (-1, 1):
         for x in (-5.0, 5.0):
             woofer(v, T((x, s * ISLAND, MIDDLE - 3.8)) @ R(d(-90 * s), 4, "X"), 3.4)
@@ -200,10 +218,12 @@ def stage():
     # the monitors north and south: wedges in grille
     for s in (-1, 1):
         y0, y1 = s * ROAD - 5, s * ROAD + 5
-        looks.plate(v, rect(-ISLAND, ISLAND, y0, y1), MIDDLE, MIDDLE - BOTTOM + 4, grill, darkalu, trim=neon["cyan"], width=0.3, band=0.25)
-        c.box((0, s * ROAD, (MIDDLE + BOTTOM - 4) / 2), (2 * ISLAND, 10, MIDDLE - BOTTOM + 4), grill)
-        for x in (-6, 6):
-            woofer(v, T((x, s * (ROAD + 5), MIDDLE - 3.4)) @ R(d(-90 * s), 4, "X"), 2.6)
+        y0, y1 = min(y0, y1), max(y0, y1)
+        for x0, x1 in ((-ISLAND, ISLAND),) if s > 0 else ((-ISLAND, -PAD), (PAD, ISLAND)):
+            looks.plate(v, rect(x0, x1, y0, y1), MIDDLE, MIDDLE - BOTTOM + 4, grill, darkalu, trim=neon["cyan"], width=0.3, band=0.25)
+            c.box(((x0 + x1) / 2, s * ROAD, (MIDDLE + BOTTOM - 4) / 2), (x1 - x0, 10, MIDDLE - BOTTOM + 4), grill)
+        for x in (-7.2, 7.2):
+            woofer(v, T((x, s * (ROAD + 5), MIDDLE - 3.4)) @ R(d(-90 * s), 4, "X"), 2.2)
         # the ramps: ribbed rubber between chrome rails
         for side, low, high in ((-1, WEST, MIDDLE), (1, EAST, MIDDLE)):
             x_deck, x_pad = side * DECK, side * ISLAND
@@ -220,7 +240,7 @@ def stage():
     # knobs on the outer faces of the decks, where nobody drives
     for side, top in ((-1, WEST), (1, EAST)):
         x = side * (DECK + DECK_W)
-        for y in (-22, -11, 0, 11, 22):
+        for y in (-22, -11, 11, 22):  # not in the middle, there are the tonearm and the subwoofer
             turn = T((x, y, top - 2.6)) @ R(d(90 * side), 4, "Y")
             v.lathe([(1.9, 0.0), (1.9, 0.8), (1.6, 1.15), (0.5, 1.2)], [knob, knob, chrome, chrome, chrome], n=40, matrix=turn)
             v.box((0, 1.0, 1.22), (0.18, 1.2, 0.04), neon["cyan"], matrix=turn)
@@ -243,6 +263,133 @@ def record_player():
     v.ball((3.0, 3.0, 2.6), 1.3, chrome, n=16, matrix=arm)
     far.box((0, 0, -1.4), (40, 46, 2.8), darkalu, matrix=base)
     k.static(A + "RecordPlayer", v, far=far)
+
+
+def cassette():
+    """South, behind the tape reel: a compact cassette as big as a house, its hubs turn (decor parts, see hub)"""
+    v, far = Mesh(), Mesh()
+    panel = T(CASSETTE) @ R(d(-90), 4, "X")  # faces +y, its +y is down
+    rbox(v, (0, 0, 0), (40, 25, 3.0), darkalu, r=0.7, matrix=panel)
+    far.box((0, 0, 0), (40, 25, 3.0), darkalu, matrix=panel)
+    looks.plate(v, looks.rounded((36, 17), 1.0), 1.56, 0.1, white, matrix=panel @ T((0, -2.4, 0)))
+    looks.plate(v, looks.rounded((35.9, 3.0), 0.4), 1.6, 0.1, neon["magenta"], matrix=panel @ T((0, -5.4, 0)))
+    looks.plate(v, looks.rounded((35.9, 1.2), 0.3), 1.6, 0.1, neon["amber"], matrix=panel @ T((0, -3.0, 0)))
+    looks.plate(v, looks.rounded((25, 7.5), 1.2), 1.64, 0.12, black, matrix=panel @ T((0, 1.6, 0)))
+    for x, r in ((-HUB, 3.1), (HUB, 2.7)):  # the tape on both sides
+        looks.annulus(v, 1.9, r, 1.64, 1.72, vinyl, n=40, matrix=panel @ T((x, 1.6, 0)))
+    for x in (-18.4, 18.4):
+        for y in (-11, 11):
+            v.lathe([(0.6, 1.4), (0.6, 1.6), (0.4, 1.7)], chrome, n=12, matrix=panel @ T((x, y, 0)))
+    looks.plate(v, [(-13, 7.4), (13, 7.4), (15, 12.3), (-15, 12.3)], 2.1, 0.8, black, matrix=panel)
+    looks.letters(v, "SUMO MIX 90", 2.0, 0.06, black, T((0, CASSETTE[1] + 1.6, CASSETTE[2] + 9.1)) @ R(pi, 4, "Z"))
+    back = panel @ R(pi, 4, "Y")
+    looks.plate(v, looks.rounded((36, 17), 1.0), 1.56, 0.1, white, matrix=back @ T((0, -2.4, 0)))
+    looks.plate(v, looks.rounded((35.9, 5.0), 0.4), 1.6, 0.1, neon["cyan"], matrix=back @ T((0, 1.6, 0)))
+    looks.letters(v, "SIDE B", 4.0, 0.06, black, T((0, CASSETTE[1] - 1.58, CASSETTE[2] + 5.6)))
+    for x in (-15, 15):
+        v.tube([(x, CASSETTE[1], CASSETTE[2] - 12), (x, CASSETTE[1], -18)], 1.0, darkalu, n=10)
+    k.static(A + "Cassette", v, far=far)
+
+
+CASSETTE, HUB = (0, -50, -2), 7.0  # the middle of the cassette, and m from there to a hub
+
+
+def hub():
+    """A hub of the cassette with its six teeth, made along x: a roll turns around that"""
+    v = Mesh()
+    looks.revolve(v, [(1.25, -0.2), (1.8, -0.2), (1.8, 0.15), (1.25, 0.15)], white, n=32, matrix=UP_X)
+    for q in range(6):
+        v.box((0, 0, 1.05), (0.34, 0.36, 0.6), white, matrix=R(q * pi / 3, 4, "X"))
+    k.decor(A + "Hub", v)
+
+
+def tower():
+    """East: the cabinet the subwoofer comes out of. Hollow, open to the deck"""
+    v, c = Mesh(), Mesh()
+    x0, x1 = CABINET
+    deep, x, hole, wide = x1 - x0, (x0 + x1) / 2, CONE_R + 0.5, 4.3
+    low, high = CONE_Z - hole, CONE_Z + hole
+    blocks = [((x, 0, (low + BOTTOM) / 2), (deep, 2 * wide, low - BOTTOM)), ((x, 0, high + 0.6), (deep, 2 * wide, 1.2)),
+              ((x1 - 0.25, 0, CONE_Z), (0.5, 2 * hole, 2 * hole))]
+    blocks += [((x, s * (wide + hole) / 2, CONE_Z), (deep, wide - hole, 2 * hole)) for s in (-1, 1)]
+    for center, size in blocks:
+        c.box(center, size, wood)
+        v.box(center, size, wood if size[0] > 1 else black, uv=5.0)
+    front = T((x0 - 0.03, 0, 0)) @ R(d(-90), 4, "Y")  # faces the deck, its +x is up
+    looks.annulus(v, CONE_R + 0.06, CONE_R + 0.45, 0.0, 0.06, chrome, n=48, matrix=T((x0 + 0.1, 0, CONE_Z)) @ R(d(-90), 4, "Y"))
+    for s in (-1, 1):
+        neon_line(v, (x0 - 0.05, s * (wide - 0.15), BOTTOM + 0.3), (x0 - 0.05, s * (wide - 0.15), high + 1.0), neon["red"], 0.08)
+        for q in range(5):  # a level meter beside the hole
+            v.box((x0 - 0.02, s * (hole + 0.55), low + 0.7 + 1.1 * q), (0.1, 0.5, 0.8), neon["green" if q < 3 else "amber" if q < 4 else "red"])
+    neon_line(v, (x0 - 0.05, -wide + 0.15, high + 1.0), (x0 - 0.05, wide - 0.15, high + 1.0), neon["red"], 0.08)
+    looks.plate(v, rect(BOTTOM + 0.5, EAST - 1.4, -3.4, 3.4), 0.03, 0.06, grill, matrix=front)
+    looks.letters(v, "BOOM", 2.2, 0.2, neon["amber"], T((x0 + 0.6, 0, high + 2.4)) @ R(d(-90), 4, "Z"))
+    v.box((x0 + 0.6, 0, high + 1.3), (0.5, 7.4, 0.3), darkalu)
+    k.static(A + "Tower", v, c)
+
+
+def subwoofer():
+    """The cone on its shaft: its front at x = 0 and pointing to +x"""
+    v, c = Mesh(), Mesh()
+    woofer(v, UP_X @ T((0, 0, -0.06)), 2.28)
+    looks.revolve(v, [(2.5, -0.95), (CONE_R, -0.95), (CONE_R, -0.02), (2.5, -0.02)], neon["amber"], n=40, matrix=UP_X)
+    v.lathe([(2.52, -1.05), (2.52, -0.93)], darkalu, n=40, matrix=UP_X)
+    folds = 18  # the bellows around the shaft
+    v.lathe([(1.5 if i % 2 else 1.25, -1.0 - SHAFT + (SHAFT - 0.02) * i / folds) for i in range(folds + 1)], rubber, n=24, matrix=UP_X)
+    c.lathe([(1.3, -1.02), (CONE_R, -0.95), (CONE_R, 0.0), (1.3, 0.1)], chrome, n=14, matrix=UP_X)
+    c.lathe([(1.4, -1.06 - (SHAFT - 0.06) * (4 - i) / 4) for i in range(5)], rubber, n=8, matrix=UP_X)
+    k.prop("sumo_eq_woofer", "Equalizer subwoofer", v, c, ground="rubber", friction=0.5)
+
+
+def arm_post():
+    """West: the fork the tonearm hinges in, on a column beside the mixing desk"""
+    v, c = Mesh(), Mesh()
+    looks.revolve(v, [(0.05, BOTTOM - 2), (2.3, BOTTOM - 2), (2.3, BOTTOM - 1), (1.7, BOTTOM), (1.7, -1.2), (2.0, -1.0), (2.0, -0.5), (0.05, -0.5)], darkalu, n=40, matrix=T((ARM_X, 0, 0)))
+    looks.annulus(v, 1.98, 2.08, -0.85, -0.65, neon["red"], n=40, matrix=T((ARM_X, 0, 0)))
+    c.box((ARM_X, 0, (BOTTOM - 2 - 0.5) / 2), (3.4, 3.4, -0.5 - BOTTOM + 2), darkalu)
+    for s in (-1, 1):
+        rbox(v, (ARM_X, s * 1.35, 1.7), (1.3, 0.5, 4.7), darkalu, r=0.12)
+        c.box((ARM_X, s * 1.35, 1.7), (1.3, 0.5, 4.7), darkalu)
+        v.lathe([(0.5, 0.0), (0.5, 0.25), (0.3, 0.35)], chrome, n=20, matrix=T((ARM_X, s * 1.58, ARM_Z)) @ R(d(-90 * s), 4, "X"))
+        v.ball((ARM_X, s * 1.35, 4.25), 0.32, neon["red"], n=12)  # warning lamps
+    v.box((ARM_X - 5.0, 0, -7.2), (8.0, 2.4, 1.6), darkalu)  # to the record player
+    k.static(A + "ArmPost", v, c)
+
+
+def tonearm():
+    """Its hinge at the origin, the arm along -y, the needle hanging down at its end. It lands flat"""
+    v, c = Mesh(), Mesh()
+    under = CONE_UP - ARM_Z  # the bottom of the head
+    v.tube([(0, 2.9, 0), (0, -2, 0), (0, -5, 0.35), (0, -ARM + 1.2, 0.1)], 0.32, chrome, n=14)
+    v.lathe([(0.45, -0.95), (0.45, 0.95)], knob, n=20, matrix=UP_X)
+    v.lathe([(0.95, 1.5), (1.05, 1.6), (1.05, 2.8), (0.95, 2.9)], knob, n=32, matrix=UP_Y)  # the counterweight
+    v.lathe([(1.07, 2.0), (1.07, 2.2)], neon["amber"], n=32, matrix=UP_Y)
+    rbox(v, (0, -ARM, -0.45), (2.3, 3.2, 0.9), black, r=0.12)  # the head
+    looks.letters(v, "HI-FI", 0.75, 0.04, neon["amber"], T((0, -ARM, 0.01)) @ R(d(-90), 4, "Z") @ R(d(-90), 4, "X"))
+    rbox(v, (0, -ARM, (under + 0.3 - 0.8) / 2), (2.0, 2.8, -0.8 - under - 0.3), label, r=0.12)  # the cartridge
+    v.box((0, -ARM, under + 0.3), (2.06, 2.86, 0.1), chrome)
+    v.lathe([(0.12, 0.0), (0.7, 0.32)], chrome, n=16, matrix=T((0, -ARM, under)))  # the needle
+    for s in (-1, 1):  # the finger lift
+        v.tube([(s * 1.1, -ARM - 0.8, -0.4), (s * 1.5, -ARM - 1.2, -0.3), (s * 1.6, -ARM - 1.8, 0.1)], 0.08, chrome, n=8)
+    kit.floor_cells(c, (2.2, 3.1), 0.0 - under - 0.05, black, cell=1.6, y=-ARM, top=0.0)
+    kit.floor_cells(c, (0.6, ARM - 1.65 + 1.3), 0.6, chrome, cell=2.4, y=(1.3 - ARM + 1.65) / 2, top=0.3)
+    kit.floor_cells(c, (1.6, 1.4), 1.6, knob, cell=2.4, y=2.2, top=0.8)
+    k.prop("sumo_eq_tonearm", "Equalizer tonearm", v, c, ground="metal", friction=0.4)
+
+
+def reel():
+    """The tape reel along x, its axis at the origin: tape with splices of light, so one sees it turn, between chrome rims"""
+    v, c = Mesh(), Mesh()
+    v.lathe([(REEL_R - 0.03, -REEL), (REEL_R, -REEL + 0.03), (REEL_R, -REEL + 0.4), (REEL_R, REEL - 0.4), (REEL_R, REEL - 0.03), (REEL_R - 0.03, REEL)],
+            [chrome, chrome, vinyl, chrome, chrome, chrome, chrome], n=60, matrix=UP_X)
+    for q in range(10):
+        v.box((0, 0, REEL_R - 0.03), (2 * REEL - 1.0, 0.5 if q % 5 else 1.0, 0.1), neon["magenta"] if q % 5 else neon["amber"], matrix=R(q * pi / 5, 4, "X"))
+    for s in (-1, 1):  # spokes on the faces
+        for q in range(3):
+            v.box((s * REEL, 0, 2.6), (0.1, 1.6, 3.4), label, matrix=R(q * 2 * pi / 3, 4, "X"))
+        v.lathe([(1.0, 0.0), (1.0, 0.12)], chrome, n=24, matrix=T((s * REEL, 0, 0)) @ R(d(90 * s), 4, "Y"))
+    c.lathe([(REEL_R / 2, -REEL)] + [(REEL_R, -REEL + 2 * REEL * i / 4) for i in range(5)] + [(REEL_R / 2, REEL)], vinyl, n=18, matrix=UP_X)
+    k.prop("sumo_eq_reel", "Equalizer tape reel", v, c, ground="asphalt_wet", friction=0.6)
 
 
 RECORD = (-72, 0, -6)  # the middle of the record player's platter
@@ -287,6 +434,8 @@ def speakers():
                 for s in (-1, 1):
                     v.loft([[(x - 4.0 - depth, y + s * 2.4 + w * cos(d(a)) * 1.6, z + high / 2 + w * sin(d(a))) for a in range(0, 360, 30)]
                             for depth, w in ((-0.5, 0.6), (0.06, 1.8))], chrome)
+                    v.loft([[(x - 4.0 - depth, y + s * 2.4 + w * cos(d(a)) * 1.6, z + high / 2 + w * sin(d(a))) for a in range(0, 360, 30)]
+                            for depth, w in ((0.0, 1.5), (0.09, 1.5))], black)  # its mouth
             neon_line(v, (x - 4.1, y - wide / 2, z + 0.1), (x - 4.1, y + wide / 2, z + 0.1), neon["magenta"], 0.07)
     k.static(A + "Speakers", v, far=far)
 
@@ -331,7 +480,9 @@ def bar(i):
 def arena():
     a = k.arena(deep=16)
     a.put(A + "Stage", 0, 0)
-    for name in ("RecordPlayer", "Speakers", "Meters"):
+    a.put(A + "Tower", 0, 0)
+    a.put(A + "ArmPost", 0, 0)
+    for name in ("RecordPlayer", "Speakers", "Meters", "Cassette"):
         a.put(A + name, 0, 0, solid=False)
     deck = DECK + DECK_W / 2
     green, red, amber, white_, cyan = NEON["green"], NEON["red"], NEON["amber"], (1.0, 0.93, 0.84), NEON["cyan"]
@@ -341,14 +492,15 @@ def arena():
                 a.spawn(x, s * y, -90 * s, up)
             a.light(x, 20 * s, up + 13, green if x < 0 else red, 10, 40)
             a.light(x * 0.55, ROAD * s, 15, white_, 9, 40)
-        for x in (-6, 6):
+        for x in (-7.6, 7.6):
             a.spawn(x, ROAD * s, 180 if x < 0 else 0, MIDDLE)
         a.light(0, 15 * s, MIDDLE + 13, amber, 10, 40)
         a.light(-21.4 * s, 0, 15, white_, 11, 40)  # above the bars
         a.light(21.4, 14 * s, -8, red, 9, 36)  # on their sides
         a.light(-21.4, 14 * s, -8, green, 9, 36)
     a.light(-60, 0, 10, cyan, 10, 45)
-    for x, y, up in ((-3.5, 3.5, MIDDLE), (3.5, -3.5, MIDDLE), (0, ROAD, MIDDLE), (0, -ROAD, MIDDLE), (-deck, 0, WEST), (deck, 0, EAST),
+    a.light(0, -40, 12, NEON["magenta"], 10, 40)  # the cassette and the reel
+    for x, y, up in ((-3.5, 3.5, MIDDLE), (3.5, -3.5, MIDDLE), (0, ROAD, MIDDLE), (PAD + 2.8, -ROAD, MIDDLE), (-PAD - 2.8, -ROAD, MIDDLE), (-deck, 0, WEST), (deck, 0, EAST),
                      (-deck, 24, WEST), (deck, -24, EAST), (0, 0, MIDDLE)):
         a.goal(x, y, up)
     return a
@@ -360,12 +512,33 @@ platter()
 needle()
 speakers()
 vu_meters()
+cassette()
+hub()
+tower()
+arm_post()
+subwoofer()
+tonearm()
+reel()
 for i in range(4):
     bar(i)
 speed, push = (MIDDLE + PIT) / 2 * pi / MOVE, (MIDDLE + PIT) / 2 * (pi / MOVE) ** 2
 print(f"bars: {speed:.2f} m/s, {push:.2f} m/s2, {2 * (WAIT + MOVE):g} s per cycle")
 parts = [dict(type="lift", model="sumo_eq_" + BANDS[i], position=kit.world(x, 0, low), travel=high - low, wait=WAIT, move=MOVE,
               phase=-late % (2 * (WAIT + MOVE)), reach=10) for i, (x, low, high, late) in enumerate(bars())]
+# a boom per half cycle of the bars: every second one while the last bar is down, so there is nothing to land on
+boom = dict(wait=1.8, warn=1.2, out=1.3, hold=0.5, back=1.7)
+period = sum(boom.values())
+assert abs(2 * period - 2 * (WAIT + MOVE)) < 1e-6
+lowest = bars()[3][3] + WAIT / 2  # s, the middle of the time the last bar waits below
+parts += [
+    dict(type="punch", model="sumo_eq_woofer", position=kit.world(CONE_X, 0, CONE_Z), heading=180, travel=CONE_TRAVEL, windup=0.4,
+         phase=round((boom["wait"] + boom["warn"] + boom["out"] / 2 - lowest) % period, 3), warnSound="rumble", hitSound="bass", reach=4, **boom),
+    dict(type="snap", model="sumo_eq_tonearm", position=kit.world(ARM_X, 0, ARM_Z), heading=90, **{"from": -58, "to": 0}, windup=5,
+         wait=2.8, warn=1.3, out=1.7, hold=0.6, back=2.6, phase=0, warnSound="creak", hitSound="gong", reach=11,
+         crush={"from": kit.world(ARM_X + ARM - 1.6, -1.4, -0.5), "to": kit.world(ARM_X + ARM + 1.6, 1.4, 2.4)}),
+    dict(type="roll", model="sumo_eq_reel", position=kit.world(0, -ROAD, MIDDLE - REEL_R), heading=0, startAngle=0, speedStart=0.24, speedEnd=0.42, speedUpTime=120, reach=8)]
+for s, speed in ((-1, 0.9), (1, 1.1)):
+    parts.append(kit.decor(A + "Hub", type="roll", position=kit.world(s * HUB, CASSETTE[1] + 1.75, CASSETTE[2] - 1.6), heading=90, startAngle=0, speedStart=speed, speedEnd=speed, speedUpTime=60))
 parts.append(kit.decor(A + "Platter", type="turntable", position=kit.world(*RECORD), startAngle=0, speedStart=1.2, speedEnd=1.2, speedUpTime=60))
 for x, period in ((-10.5, 2.0), (10.5, 2.6)):  # the needles dance, each to its own beat, in the plane of the panel (it faces -y)
     parts.append(kit.decor(A + "Needle", type="swing", position=kit.world(x, ROAD + 22 - 1.3, 0), heading=90, angle=32, period=period, phase=0))
