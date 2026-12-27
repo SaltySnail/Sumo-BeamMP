@@ -1,19 +1,24 @@
 {
- "sumo_balloonhouse_pink": {
-  "name": "sumo_balloonhouse_pink",
-  "mapTo": "sumo_balloonhouse_pink",
+ "sumo_balloonhouse_trimpink": {
+  "name": "sumo_balloonhouse_trimpink",
+  "mapTo": "sumo_balloonhouse_trimpink",
   "class": "Material",
   "Stages": [
    {
     "baseColorFactor": [
-     0.95,
-     0.4,
-     0.55,
+     1.0,
+     0.35,
+     0.6,
      1
     ],
-    "roughnessFactor": 0.5,
+    "roughnessFactor": 0.4,
     "metallicFactor": 0.0,
-    "useAnisotropic": true
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.5,
+     0.15,
+     0.28
+    ]
    },
    {},
    {},
@@ -23,21 +28,26 @@
   "version": 1.5,
   "groundType": "ASPHALT"
  },
- "sumo_balloonhouse_yellow": {
-  "name": "sumo_balloonhouse_yellow",
-  "mapTo": "sumo_balloonhouse_yellow",
+ "sumo_balloonhouse_trimyellow": {
+  "name": "sumo_balloonhouse_trimyellow",
+  "mapTo": "sumo_balloonhouse_trimyellow",
   "class": "Material",
   "Stages": [
    {
     "baseColorFactor": [
      1.0,
-     0.8,
+     0.85,
      0.1,
      1
     ],
-    "roughnessFactor": 0.45,
+    "roughnessFactor": 0.4,
     "metallicFactor": 0.0,
-    "useAnisotropic": true
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.45,
+     0.38,
+     0.03
+    ]
    },
    {},
    {},
@@ -100,21 +110,26 @@
   "version": 1.5,
   "groundType": "ASPHALT"
  },
- "sumo_balloonhouse_red": {
-  "name": "sumo_balloonhouse_red",
-  "mapTo": "sumo_balloonhouse_red",
+ "sumo_balloonhouse_trimred": {
+  "name": "sumo_balloonhouse_trimred",
+  "mapTo": "sumo_balloonhouse_trimred",
   "class": "Material",
   "Stages": [
    {
     "baseColorFactor": [
-     0.85,
-     0.08,
-     0.06,
+     0.95,
+     0.12,
+     0.1,
      1
     ],
     "roughnessFactor": 0.4,
     "metallicFactor": 0.0,
-    "useAnisotropic": true
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.45,
+     0.05,
+     0.04
+    ]
    },
    {},
    {},
