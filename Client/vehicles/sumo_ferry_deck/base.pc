@@ -1,1 +1,0 @@
-{"format": 2, "model": "sumo_ferry_deck", "parts": {}, "vars": {}}
