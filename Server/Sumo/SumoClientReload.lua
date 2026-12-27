@@ -33,7 +33,9 @@ function sumoClientReloaded(playerID)
 	if onPlayerJoin then onPlayerJoin(playerID) end
 end
 
-MP.RegisterEvent("sumoClientReloadCheck", "sumoClientReloadCheck")
-MP.RegisterEvent("sumoClientReloaded", "sumoClientReloaded")
-MP.CancelEventTimer("sumoClientReloadCheck")
-MP.CreateEventTimer("sumoClientReloadCheck", 1000)
+if MP.RegisterEvent and MP.CreateEventTimer then -- not in the tests' stand-in for MP
+	MP.RegisterEvent("sumoClientReloadCheck", "sumoClientReloadCheck")
+	MP.RegisterEvent("sumoClientReloaded", "sumoClientReloaded")
+	MP.CancelEventTimer("sumoClientReloadCheck")
+	MP.CreateEventTimer("sumoClientReloadCheck", 1000)
+end
