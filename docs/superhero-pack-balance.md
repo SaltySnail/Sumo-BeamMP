@@ -83,34 +83,34 @@ As with the Meme Pack, a shove is multiplied by 1500 kg / weight (between 0.45 a
 | Power per tonne | 192 to 205 hp | 97 to 180 hp |
 | Grip limit | 13.5 to 13.9 kN | 4.2 to 9.6 kN |
 | Driven wheels | all four | rear |
-| Power strength | 1.49 to 1.76 m | 0 to 2.53 m |
+| Power strength | 1.49 to 1.76 m | 0 to 2.03 m |
 | Referee limits | top speed 75 m/s, 12 s of hard acceleration | the same |
 
 The same measure for the Meme Pack's boosts, against a 1500 kg car 4.5 m away:
 
 | | Sneezy Bello | Boing Pigeon | Honk Lord | Absolute Chonk |
 |---|---|---|---|---|
-| Boost | Turbo Sneeze, push 9 | Giant Boing, hop 8 | Horn of Doom, shove 7.5, reach 9 | Belly Flop, shove 10, reach 8 |
-| Strength | 2.53 m, three charges | 0 (dodges) | 2.03 m | 2.53 m |
+| Boost | Turbo Sneeze, push 8 | Giant Boing, hop 8 | Horn of Doom, shove 7.5, reach 9 | Belly Flop, shove 8.5, reach 8 |
+| Strength | 2.00 m, three charges | 0 (dodges) | 2.03 m | 2.00 m |
 | Weight factor when shoved | 1.6 | 1.6 | 0.86 | 0.56 |
 
-The Meme Pack is meant to be overpowered and uneven: that is the joke. Its boosts are 25 to 60% stronger than a hero's,
+The Meme Pack is meant to be overpowered and uneven: that is the joke. Its boosts are about 25% stronger than a hero's,
 and how hard a car is thrown depends on its weight about three times over.
 
-## Proposal for the Meme Pack (not done)
+## Evening out the Meme Pack (done 2026-12-27)
 
 Keep it silly, but stop one boost from being twice the next. Bring every boost that pushes to 2.0 m, a quarter above the
 heroes, and keep the weights and the dodge:
 
-| | Now | Proposed | Strength |
+| | Before | Now | Strength |
 |---|---|---|---|
 | Turbo Sneeze | push 9, three charges | push 8, three charges | 2.53 m to 2.00 m |
 | Horn of Doom | shove 7.5, reach 9 | unchanged | 2.03 m |
 | Belly Flop | shove 10, reach 8 | shove 8.5, reach 8 | 2.53 m to 2.00 m |
 | Giant Boing | hop 8 | unchanged | dodges |
 
-Belly Flop would still hit a light car at 1.6 times that, Absolute Chonk would still hardly move. If the light cars still
-fly out too easily in the game, the next step would be to raise `MASS_FACTOR_MAX` in `SumoMemeBoost.lua` from 1.6 to 1.3
+Belly Flop still hits a light car at 1.6 times that, Absolute Chonk still hardly moves. `tests/memePack_test.py` checks
+that every pushing boost stays at 2.0 m +-10%. If the light cars still fly out too easily in the game, the next step would be to raise `MASS_FACTOR_MAX` in `SumoMemeBoost.lua` from 1.6 to 1.3
 (about 20% less for both light cars). That applies to the Superhero Pack too, which doesn't notice it at 0.95 to 0.99.
 The boosts are one number each in `Client/vehicles/<model>/memeboostfx.jbeam`; `tests/memePack_test.py` keeps checking
 the limits.
