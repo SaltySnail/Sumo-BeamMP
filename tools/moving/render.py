@@ -2,6 +2,7 @@
 
 Run from the repo root: blender -b --factory-startup --python tools/moving/render.py -- <arena>[:<degrees>[:<seconds>]] ... [--out <folder>]
 Writes Server/Sumo/Data/arenas/<arena>/picture.jpg (640 x 360), or <folder>/<arena>.jpg. An admin's game can take real ones.
+With --out also: --size 1280x720, and --look <x>,<y>,<z>,<distance>,<degrees down> to look at one place (arena coordinates) from <degrees>.
 """
 import json
 import sys
@@ -13,10 +14,17 @@ from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "Server/Sumo/Data"
-args = sys.argv[sys.argv.index("--") + 1:]
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = Path(args[args.index("--out") + 1]).resolve() if "--out" in args else None
 if OUT:
     del args[args.index("--out"):args.index("--out") + 2]
+SIZE, LOOK = (640, 360), None
+if "--size" in args:
+    SIZE = tuple(int(v) for v in args.pop(args.index("--size") + 1).split("x"))
+    args.remove("--size")
+if "--look" in args:
+    LOOK = [float(v) for v in args.pop(args.index("--look") + 1).split(",")]
+    args.remove("--look")
 CENTER = Vector((-106.7, 230.6, 435.0))
 materials = {}
 for file in [*(ROOT / "Client/levels/sumo_dojo/main/MissionGroup").glob("*/main.materials.json"), *(ROOT / "Client/vehicles").glob("sumo_*/main.materials.json")]:
@@ -37,6 +45,31 @@ def material(name):
     shader.inputs["Base Color"].default_value = (*color[:3], 1)
     shader.inputs["Roughness"].default_value = stage.get("roughnessFactor", 0.7)
     shader.inputs["Metallic"].default_value = min(0.4, stage.get("metallicFactor", 0))
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+
+    def picture(key, tint, target, data=False):
+        if not stage.get(key):
+            return
+        image = nodes.new("ShaderNodeTexImage")
+        image.image = bpy.data.images.load(str(ROOT / "Client" / stage[key].lstrip("/")), check_existing=True)
+        out = image.outputs[0]
+        if data:
+            image.image.colorspace_settings.name = "Non-Color"
+            bump = nodes.new("ShaderNodeNormalMap")
+            links.new(out, bump.inputs["Color"])
+            out = bump.outputs[0]
+        elif tint:
+            mix = nodes.new("ShaderNodeMixRGB")
+            mix.blend_type, mix.inputs[0].default_value, mix.inputs[2].default_value = "MULTIPLY", 1, (*tint[:3], 1)
+            links.new(out, mix.inputs[1])
+            out = mix.outputs[0]
+        links.new(out, shader.inputs[target])
+    if name in materials:
+        picture("baseColorMap", color, "Base Color")
+        picture("normalMap", None, "Normal", True)
+        picture("emissiveMap", stage.get("emissiveFactor"), "Emission")
+    if stage.get("opacityFactor"):
+        shader.inputs["Alpha"].default_value, mat.blend_method = stage["opacityFactor"], "BLEND"
     if stage.get("emissiveFactor"):
         shader.inputs["Emission"].default_value = (*stage["emissiveFactor"][:3], 1)
         shader.inputs["Emission Strength"].default_value = 1.5
@@ -75,8 +108,24 @@ def place(file, matrix, points):
 def part_matrix(part, t):  # the same as Client/lua/common/sumoMoverPath.lua
     position, angle, tilt = Vector(part["position"]) - CENTER, radians(part.get("heading", 0)), 0
     kind = part["type"]
-    if kind in ("arm", "turntable"):
-        angle = radians(part["startAngle"]) + part["speedStart"] * t
+    if kind in ("arm", "turntable", "roll"):
+        gain, faster = (part["speedEnd"] - part["speedStart"]) / part["speedUpTime"], min(t, part["speedUpTime"])
+        turned = radians(part["startAngle"]) + part["speedStart"] * t + gain * faster * faster / 2 + gain * faster * (t - faster)
+        angle, tilt = (angle, turned) if kind == "roll" else (turned, 0)
+    elif kind in ("punch", "snap"):
+        p = (t + part["phase"]) % sum(part[k] for k in ("wait", "warn", "out", "hold", "back"))
+        way = part["travel"] if kind == "punch" else abs(part["to"] - part["from"])
+        wind = -part.get("windup", 0.25 if kind == "punch" else 4)
+        for k, a, b in (("wait", 0, 0), ("warn", 0, wind), ("out", wind, way), ("hold", way, way), ("back", way, 0)):
+            if p < part[k]:
+                break
+            p -= part[k]
+        moved = a + (b - a) * (0.5 - 0.5 * cos(pi * p / part[k]))
+        if kind == "snap":
+            tilt = radians(part["from"] + (moved if part["to"] > part["from"] else -moved))
+        else:
+            pitch = radians(part.get("pitch", 0))
+            position += Vector((cos(pitch) * cos(angle), cos(pitch) * sin(angle), sin(pitch))) * moved
     elif kind == "swing":
         tilt = radians(part["angle"]) * sin(2 * pi / part["period"] * (t + part["phase"]))
     else:
@@ -85,7 +134,7 @@ def part_matrix(part, t):  # the same as Client/lua/common/sumoMoverPath.lua
         back = p >= half
         moved = part["travel"] * (0.5 - 0.5 * cos(pi * max(0, p - half * back - part["wait"]) / part["move"]))
         moved = part["travel"] - moved if back else moved
-        position += Vector((0, 0, moved)) if kind == "lift" else Vector((cos(angle), sin(angle), 0)) * moved
+        position += Vector((0, 0, moved)) if kind == "lift" else Vector((cos(radians(part.get("pitch", 0))) * cos(angle), cos(radians(part.get("pitch", 0))) * sin(angle), sin(radians(part.get("pitch", 0))))) * moved
     return Matrix.Translation(position) @ Matrix.Rotation(angle, 4, "Z") @ Matrix.Rotation(tilt, 4, "X")
 
 
@@ -130,6 +179,10 @@ def render(name, degrees, t):
         seen = [((p - middle).dot(up) / (distance - (p - middle).dot(view)), (p - middle).dot(right) / (distance - (p - middle).dot(view))) for p in points]
         middle += up * (max(s[0] for s in seen) + min(s[0] for s in seen)) / 2 * distance + right * (max(s[1] for s in seen) + min(s[1] for s in seen)) / 2 * distance
     camera.location = middle + view * distance * 1.03
+    if LOOK:
+        view = Vector((cos(a) * cos(radians(LOOK[4])), sin(a) * cos(radians(LOOK[4])), sin(radians(LOOK[4]))))
+        camera.rotation_euler = view.to_track_quat("Z", "Y").to_euler()
+        camera.location = Vector(LOOK[:3]) + view * LOOK[3]
     world = scene.world or bpy.data.worlds.new("w")
     scene.world = world
     world.use_nodes = True
@@ -138,7 +191,7 @@ def render(name, degrees, t):
     scene.eevee.use_gtao = True
     scene.eevee.taa_render_samples = 32
     scene.view_settings.view_transform, scene.view_settings.exposure = "Standard", -0.9
-    scene.render.resolution_x, scene.render.resolution_y = 640, 360
+    scene.render.resolution_x, scene.render.resolution_y = SIZE
     scene.render.image_settings.file_format, scene.render.image_settings.quality = "JPEG", 88
     file = OUT / (name + ".jpg") if OUT else folder / "picture.jpg"
     scene.render.filepath = str(file)
@@ -146,6 +199,11 @@ def render(name, degrees, t):
     print("RENDERED", name, f"{distance:.0f} m away", file.stat().st_size // 1024, "KB")
 
 
-for arg in args:
-    name, degrees, t = [*arg.split(":"), *["", "250", "5"][arg.count(":") + 1:]]
-    render(name, float(degrees), float(t))
+def main():
+    for arg in args:
+        name, degrees, t = [*arg.split(":"), *["", "250", "5"][arg.count(":") + 1:]]
+        render(name, float(degrees), float(t))
+
+
+if __name__ == "__main__":
+    main()

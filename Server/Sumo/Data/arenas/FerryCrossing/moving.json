@@ -1,6 +1,154 @@
-{ "parts": [
-  {"type": "slide", "model": "sumo_ferry_deck", "reach": 7, "position": [-100.7, 246.6, 435.0], "heading": 180, "travel": 12.0, "wait": 4, "move": 5.5, "phase": 0},
-  {"type": "slide", "model": "sumo_ferry_deck", "reach": 7, "position": [-122.7, 236.6, 435.0], "heading": 270, "travel": 12.0, "wait": 4, "move": 5.5, "phase": 0},
-  {"type": "slide", "model": "sumo_ferry_deck", "reach": 7, "position": [-112.7, 214.6, 435.0], "heading": 0, "travel": 12.0, "wait": 4, "move": 5.5, "phase": 0},
-  {"type": "slide", "model": "sumo_ferry_deck", "reach": 7, "position": [-90.7, 224.6, 435.0], "heading": 90, "travel": 12.0, "wait": 4, "move": 5.5, "phase": 0}
-] }
+{
+ "parts": [
+  {
+   "type": "slide",
+   "model": "sumo_cove_ferry",
+   "position": [
+    -75.821,
+    251.721,
+    435.05
+   ],
+   "heading": 135,
+   "travel": 13.8,
+   "wait": 2.6,
+   "move": 5.6,
+   "phase": 0,
+   "reach": 6,
+   "deck": true
+  },
+  {
+   "type": "slide",
+   "model": "sumo_cove_ferry",
+   "position": [
+    -127.821,
+    199.721,
+    435.05
+   ],
+   "heading": 135,
+   "travel": 13.8,
+   "wait": 2.6,
+   "move": 5.6,
+   "phase": 5,
+   "reach": 6,
+   "deck": true
+  },
+  {
+   "type": "snap",
+   "model": "sumo_cove_tentacle",
+   "position": [
+    -106.7,
+    249.6,
+    436.5
+   ],
+   "heading": 0,
+   "from": 52,
+   "to": 0,
+   "windup": 7,
+   "phase": 0,
+   "warnSound": "growl",
+   "hitSound": "bite",
+   "reach": 15,
+   "crush": {
+    "from": [
+     -107.8,
+     251.6,
+     434.5
+    ],
+    "to": [
+     -105.6,
+     263.0,
+     437.2
+    ]
+   },
+   "wait": 3.6,
+   "warn": 1.4,
+   "out": 1.5,
+   "hold": 0.7,
+   "back": 2.8
+  },
+  {
+   "type": "snap",
+   "model": "sumo_cove_tentacle",
+   "position": [
+    -125.7,
+    230.6,
+    436.5
+   ],
+   "heading": 90,
+   "from": 52,
+   "to": 0,
+   "windup": 7,
+   "phase": 5,
+   "warnSound": "growl",
+   "hitSound": "bite",
+   "reach": 15,
+   "crush": {
+    "from": [
+     -139.1,
+     229.5,
+     434.5
+    ],
+    "to": [
+     -127.7,
+     231.7,
+     437.2
+    ]
+   },
+   "wait": 3.6,
+   "warn": 1.4,
+   "out": 1.5,
+   "hold": 0.7,
+   "back": 2.8
+  },
+  {
+   "type": "roll",
+   "model": "sumo_cove_barrels",
+   "position": [
+    -80.7,
+    204.6,
+    432.3
+   ],
+   "heading": 45,
+   "startAngle": 0,
+   "speedStart": 0.3,
+   "speedEnd": 0.55,
+   "speedUpTime": 120,
+   "reach": 8
+  },
+  {
+   "type": "punch",
+   "model": "sumo_cove_ram",
+   "position": [
+    -106.7,
+    179.55,
+    436.9
+   ],
+   "heading": 90,
+   "travel": 9.6,
+   "windup": 0.5,
+   "wait": 2.6,
+   "warn": 1.2,
+   "out": 1.45,
+   "hold": 0.4,
+   "back": 3.0,
+   "phase": 2.5,
+   "warnSound": "creak",
+   "hitSound": "punch",
+   "reach": 3
+  },
+  {
+   "type": "swing",
+   "model": "sumo_cove_anchor",
+   "position": [
+    -132.7,
+    256.6,
+    449.6
+   ],
+   "heading": 45,
+   "angle": 48,
+   "period": 7.2,
+   "phase": 0,
+   "reach": 14
+  }
+ ]
+}

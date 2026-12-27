@@ -163,4 +163,26 @@ assert(pings == before, "no pings without parts")
 newVehicle("sumo_lift", 0, 0, 0) -- left behind by a reloaded extension
 SumoMovers.show(nil)
 assert(count("sumo_lift") == 0)
+-- a jaw warns, bites, and only the own car between the teeth is out, once
+SumoMovers.clear()
+local sounds, out = {}, {}
+Engine = {Audio = {playOnce = function(_, file) table.insert(sounds, file) end}}
+getCameraPosition = function() return {x = 0, y = 0, z = 440} end
+local inJaw, other = newVehicle("covet", 1, 1, 436), newVehicle("covet", 1, 1, 436)
+MPVehicleGE = {getOwnMap = function() return {[inJaw] = {}} end}
+SumoUpsideDown = {centerOf = function(veh) return veh:getPosition() end}
+Sumo = {onSumoTrigger = function(data) assert(data.triggerName == "outOfBoundTrigger" and data.event == "enter") table.insert(out, data.subjectID) end}
+SumoMovers.sumoMoverPong(now .. ";" .. now)
+SumoMovers.show({start = now, parts = {{type = "snap", model = "sumo_jaw", position = {0, 0, 435}, heading = 0, from = 50, to = 0, windup = 4, wait = 1, warn = 1, out = 0.5, hold = 1,
+	back = 1, phase = 0, warnSound = "creak", hitSound = "bite", crush = {from = {-5, -5, 434}, to = {5, 5, 438}}}}})
+for i = 1, 220 do
+	now = now + 0.01
+	SumoMovers.onUpdate(0.01)
+end
+assert(#out == 0 and #sounds == 2 and sounds[1] == "/art/sound/movers/creak.wav" and sounds[2] == "/art/sound/movers/bite.wav", "warned, not closed yet")
+for i = 1, 700 do
+	now = now + 0.01
+	SumoMovers.onUpdate(0.01)
+end
+assert(#out == 1 and out[1] == inJaw and other, "crushed once")
 print("movers_test: ok")

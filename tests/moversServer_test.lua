@@ -46,6 +46,19 @@ refused(function(d) d.parts[1].speedEnd = nil end, "missing field")
 refused(function(d) for _ = 1, 7 do table.insert(d.parts, d.parts[2]) end end, "9 parts")
 assert(SumoMovers.check(nil) == nil)
 
+local jaw = {type = "snap", model = "sumo_jaw", position = {0, 0, 0}, heading = 0, from = 50, to = 0, wait = 3, warn = 1, out = 0.4, hold = 1, back = 2, phase = 0,
+	warnSound = "creak", crush = {from = {-5, -5, -1}, to = {5, 5, 4}}}
+local checked = assert(SumoMovers.check({parts = {jaw}}))
+assert(checked[1].windup == 4 and checked[1].warnSound == "creak" and checked[1].crush.to[3] == 4)
+SumoMovers.newRound(checked)
+assert(SumoMovers.canCrush({x = 8, y = 0, z = 0}) and not SumoMovers.canCrush({x = 12, y = 0, z = 0}) and not SumoMovers.canCrush({}))
+SumoMovers.newRound(nil)
+for name, bad in pairs({warnSound = "../x", windup = "1", crush = {from = {1, 2}}, out = 0}) do
+	local copy = vim.deepcopy(jaw)
+	copy[name] = bad
+	assert(not SumoMovers.check({parts = {copy}}), name)
+end
+
 for time = -10, 5 do SumoMovers.tick(time) end
 assert(#sent == 0, "an arena without parts sends nothing")
 SumoMovers.newRound(parts)

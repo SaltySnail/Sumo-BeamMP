@@ -48,9 +48,55 @@ function M.swing(part, t)
 	return math.rad(part.angle) * sin(x), moving and math.rad(part.angle) * w * cos(x) or 0
 end
 
+-- a drum, log or propeller: turns all the way round a horizontal axis, like an arm does around the vertical one
+M.roll = M.arm
+
+-- The rhythm of a punch or snap: waits, winds up as a warning, goes out fast, holds and comes back.
+-- Returns what it is doing and for how many seconds, and how long that takes
+M.BEAT = {"wait", "warn", "out", "hold", "back"}
+function M.stage(part, t)
+	local p = ((t and t >= 0 and t or 0) + part.phase) % (part.wait + part.warn + part.out + part.hold + part.back)
+	for _, name in ipairs(M.BEAT) do
+		if p < part[name] then return name, p, part[name] end
+		p = p - part[name]
+	end
+	return "wait", 0, part.wait
+end
+
+local function beat(part, t, travel)
+	local name, p, length = M.stage(part, t)
+	local from, to = 0, 0
+	if name == "warn" then to = -part.windup
+	elseif name == "out" then from, to = -part.windup, travel
+	elseif name == "hold" then from, to = travel, travel
+	elseif name == "back" then from = travel end
+	if from == to then return from, 0 end
+	local x = pi * p / length
+	return from + (to - from) * (0.5 - 0.5 * cos(x)), t and t >= 0 and (to - from) / 2 * pi / length * sin(x) or 0
+end
+
+-- Shoots "travel" m in the direction "heading", "pitch" degrees up: a ram, a boxing glove, a launch pad (pitch 90)
+function M.punch(part, t) return beat(part, t, part.travel) end
+
+-- The same beat, but turning around the axis of a swing, from "from" to "to" degrees: jaws, flippers, a falling hammer.
+-- The windup goes the other way
+function M.snap(part, t)
+	local way = part.to < part.from and -1 or 1
+	local angle, speed = beat(part, t, math.abs(part.to - part.from))
+	return math.rad(part.from + way * angle), math.rad(way * speed)
+end
+
 function M.at(part, t) return M[part.type](part, t) end
 
 M.TURNS = {arm = true, turntable = true} -- around the vertical axis, all the way round
+M.TILTS = {swing = true, snap = true, roll = true} -- around the horizontal axis that points to "heading"
+M.SHIFTS = {slide = true, punch = true} -- along "heading" and "pitch"
+
+-- the direction of a slide or punch
+function M.direction(part)
+	local heading, pitch = math.rad(part.heading or 0), math.rad(part.pitch or 0)
+	return cos(pitch) * cos(heading), cos(pitch) * sin(heading), sin(pitch)
+end
 
 -- how far the arm is ahead of its tip at this distance from the centre, in radians
 function M.bend(radius) return math.tan(math.rad(M.ARM_SWEEP)) * math.log(M.ARM_TO / radius) end
@@ -61,10 +107,13 @@ function M.turn(from, to) return (to - from + pi) % (2 * pi) - pi end
 -- One step towards the target, never faster than CATCH_UP times the part's normal speed
 function M.follow(part, state, target, speed, dt)
 	local diff, limit
-	if M.TURNS[part.type] then
+	if M.TURNS[part.type] or part.type == "roll" then
 		diff, limit = M.turn(state, target), max(math.abs(speed), math.abs(part.speedStart))
 	elseif part.type == "swing" then
 		diff, limit = target - state, math.rad(part.angle) * 2 * pi / part.period
+	elseif part.out then
+		local way = part.type == "snap" and math.rad(math.abs(part.to - part.from) + part.windup) or part.travel + part.windup
+		diff, limit = target - state, way / 2 * pi / part.out
 	else
 		diff, limit = target - state, part.travel / 2 * pi / part.move -- also while it should be waiting
 	end

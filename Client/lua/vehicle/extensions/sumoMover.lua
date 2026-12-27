@@ -17,7 +17,8 @@ local LONGEST_GHOST = 5 -- s, for everything but an arm: a car inside it has fal
 local part -- {type, position, ...} from moving.json
 local beams, count = {}, 0
 local spawnAngle, spawnState, shiftX, shiftY, shiftZ -- how the prop was put in the world, seen from the model
-local heading -- of a slide or swing in the world, in radians
+local heading -- of every type that has one, in the world, in radians
+local goX, goY, goZ = 0, 0, 0 -- direction of a slide or punch, seen from the model
 local state, applied -- see lua/common/sumoMoverPath.lua: an angle in the world, or how far it moved from the part's position
 local offset, start, clock -- server time minus ours, server time at which the parts start, server time now
 local ghost, askTimer, ghostTime = false, 0, 0
@@ -61,7 +62,11 @@ function M.setup(newPart)
 	spawnState = 0
 	if path.TURNS[part.type] then spawnState = spawnAngle
 	elseif part.type == "lift" then spawnState = -shiftZ
-	elseif part.type == "slide" then spawnState = -(dx * cos(heading) + dy * sin(heading)) end
+	elseif path.SHIFTS[part.type] then
+		local x, y, z = path.direction(part)
+		spawnState = -(dx * x + dy * y + shiftZ * z)
+		goX, goY, goZ = x * cos(spawnAngle) + y * sin(spawnAngle), y * cos(spawnAngle) - x * sin(spawnAngle), z
+	end
 	toSpawn()
 	enablePhysicsStepHook()
 end
@@ -73,14 +78,14 @@ function M.setSolid() if ghost then setGhost(false) end end
 local function apply()
 	if state == applied then return end
 	applied = state
-	-- turns: around z over angle c, s. swing: around the model's x axis over angle k, l. Then moved by tx, ty, tz
+	-- turns: around z over angle c, s. swing, snap and roll: around the model's x axis over angle k, l. Then moved by tx, ty, tz
 	local c, s, k, l, tx, ty, tz = 1, 0, 1, 0, shiftX, shiftY, shiftZ
 	if path.TURNS[part.type] then c, s = cos(state - spawnAngle), sin(state - spawnAngle)
 	elseif part.type ~= "lift" then c, s = cos(heading - spawnAngle), sin(heading - spawnAngle) end -- its +x points to the heading
-	if part.type == "swing" then k, l = cos(state), sin(state)
+	if path.TILTS[part.type] then k, l = cos(state), sin(state)
 	elseif part.type == "lift" then tz = tz + state
-	elseif part.type == "slide" then
-		tx, ty = tx + state * cos(heading - spawnAngle), ty + state * sin(heading - spawnAngle)
+	elseif path.SHIFTS[part.type] then
+		tx, ty, tz = tx + state * goX, ty + state * goY, tz + state * goZ
 	end
 	for i = 1, count do
 		local b = beams[i]

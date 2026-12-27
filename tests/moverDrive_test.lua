@@ -122,6 +122,14 @@ world({type = "turntable", startAngle = 0, speedStart = -0.3, speedEnd = -0.3, s
 local swing = {type = "swing", heading = 30, angle = 20, period = 8, phase = 0, position = {3, 4, 435}}
 world(swing, math.rad(30), {x = 3, y = 4, z = 435}, 2, function() near(mover.getState(), math.rad(20), 0.01) end)
 
+-- a punch goes 6 m up at 30 degrees, a snap and a roll tilt
+local up = {type = "punch", heading = 90, pitch = 30, travel = 12, windup = 0.2, wait = 1, warn = 1, out = 0.5, hold = 9, back = 3, phase = 0, position = {3, 4, 435}}
+world(up, 0.7, {x = 3, y = 4, z = 435}, 5, function(check) check(math.pi / 2, {3, 4 + 12 * math.cos(math.rad(30)), 441}) end)
+world({type = "snap", heading = 30, from = 40, to = 0, windup = 5, wait = 1, warn = 1, out = 0.4, hold = 9, back = 3, phase = 0, position = {3, 4, 435}}, 0.3, {x = 3, y = 4, z = 435}, 5,
+	function(check) check(math.rad(30), {3, 4, 435}) end)
+world({type = "roll", heading = 30, startAngle = 0, speedStart = 2, speedEnd = 2, speedUpTime = 1, position = {3, 4, 435}}, 0.3, {x = 3, y = 4, z = 435}, 5,
+	function() near(path.turn(mover.getState(), 10), 0, 0.03) end)
+
 -- the generator and the scripts have to agree about the arm's shape
 local generator = io.open("tools/carousel/build_parts.py"):read("*a")
 assert(generator:find(string.format("ARM_FROM, ARM_TO, ARM_SWEEP = %.1f, %.1f, %.1f", path.ARM_FROM, path.ARM_TO, path.ARM_SWEEP), 1, true))

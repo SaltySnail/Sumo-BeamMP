@@ -2019,7 +2019,7 @@ function sumoRefereeTick(clientID)
 			if state.confirmDeath then
 				local result = SumoReferee.confirmDeath(state)
 				if result then state.confirmDeath = nil end
-				if result == "unseen" then
+				if result == "unseen" and not SumoMovers.canCrush(state.pos or {}) then
 					local p = state.pos or {}
 					refereeLog(name, "early death", string.format("reported their own death, but the server didn't see them out of bounds (car %.1f %.1f %.1f)",
 						p.x or 0, p.y or 0, p.z or 0))

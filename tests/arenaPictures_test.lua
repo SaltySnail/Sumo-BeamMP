@@ -101,7 +101,7 @@ do
 		local points = {}
 		for point in body:sub(2, -2):gmatch("%b{}") do
 			local function num(key) return tonumber(point:match('"' .. key .. '"%s*:%s*([%-%d%.eE+]+)')) end
-			points[#points + 1] = {x = num("x"), y = num("y"), z = num("z")}
+			if num("x") then points[#points + 1] = {x = num("x"), y = num("y"), z = num("z")} end -- not its "environment"
 		end
 		if #points > 0 then
 			count = count + 1
