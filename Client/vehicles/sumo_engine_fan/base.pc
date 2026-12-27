@@ -1,0 +1,1 @@
+{"format": 2, "model": "sumo_engine_fan", "parts": {}, "vars": {}}

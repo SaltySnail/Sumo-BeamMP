@@ -12,6 +12,7 @@
 """
 import json
 import os
+import re
 import sys
 import time
 from math import radians
@@ -63,6 +64,12 @@ def floor_cells(m, size, deep, mat, cell=2.4, x=0.0, y=0.0, top=0.0):
     m.add(verts, faces, mat)
 
 
+def shorten(file):
+    """A millimeter is precise enough, and makes the download smaller"""
+    text = re.sub(r"-?\d+\.\d{4,}(?:e-?\d+)?|-?\d+(?:\.\d+)?e-\d+", lambda v: f"{float(v[0]):.3f}".rstrip("0").rstrip(".").replace("-0", "0", v[0].startswith("-") and abs(float(v[0])) < 0.0005), file.read_text(encoding="utf-8"))
+    file.write_text(text, encoding="utf-8", newline="\n")
+
+
 class Kit:
     def __init__(self, arena):
         self.name, self.prefix, self.materials = arena, arena.lower() + "_", {}
@@ -111,6 +118,7 @@ class Kit:
         assert not name[-1].isdigit(), name
         self._known(visual, collision)
         meshes.export(name, visual, collision, radians(sharp))
+        shorten(meshes.OUT / f"{name}.dae")
 
     def prop(self, model, title, visual, collision, ground="metal", friction=0.5, reach=None, sharp=38):
         """collision: a coarse Mesh of closed shapes, every corner becomes a node (at most 130) and every triangle something to hit.
@@ -150,6 +158,7 @@ class Kit:
         bpy.ops.object.select_all(action="DESELECT")
         shape.select_set(True)
         bpy.ops.wm.collada_export(filepath=str(folder / (model + ".dae")), selected=True, triangulate=True, use_texture_copies=False)
+        shorten(folder / (model + ".dae"))
         for o in list(bpy.data.objects):
             bpy.data.objects.remove(o, do_unlink=True)
 
