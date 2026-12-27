@@ -75,10 +75,9 @@ class Parts:
         self.parsed = base.parsed if base else {}
         for folder in folders:
             for path in sorted(Path(folder).rglob("*.jbeam")):
-                for name in PART_START.findall(path.read_text(encoding="utf-8-sig", errors="replace")):
-                    found = self.files.setdefault(name, [])
-                    if path not in found:
-                        found.append(path)
+                names = PART_START.findall(path.read_text(encoding="utf-8-sig", errors="replace"))
+                for name in dict.fromkeys(names):  # once per file, sections like "information" match too
+                    self.files.setdefault(name, []).append(path)
 
     def get(self, name):
         for path in reversed(self.files.get(name, [])):
