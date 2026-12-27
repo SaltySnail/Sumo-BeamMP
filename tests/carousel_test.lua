@@ -43,8 +43,8 @@ for i, goal in ipairs(arena.goals) do
 end
 for i, spawn in ipairs(arena.spawnLocations) do
 	local x, y = spawn.x - X, spawn.y - Y
-	assert(math.abs(floorAt(x, y)) < 0.001, "spawn " .. i)
-	assert(math.sqrt(x * x + y * y) > path.ARM_TO + 2, "the arm reaches spawn " .. i)
+	assert(math.abs(spawn.z - 0.35 - FLOOR - floorAt(x, y)) < 0.01, "spawn " .. i)
+	assert(math.sqrt(x * x + y * y) > path.ARM_TO + 0.3 + 3, "the arm reaches spawn " .. i)
 	for j = 1, i - 1 do
 		local other = arena.spawnLocations[j]
 		assert(math.sqrt((spawn.x - other.x) ^ 2 + (spawn.y - other.y) ^ 2) >= 4.9, "spawns too close together")

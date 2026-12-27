@@ -11,9 +11,13 @@ local logTag = "SumoMovers"
 local PING_FAST, PING_SLOW, FAST_TIME = 0.5, 5, 10 -- s between pings, and how long the fast ones last
 local SAMPLES = 20
 local MODELS = {arm = "sumo_arm", lift = "sumo_lift"} -- of parts without their own "model"
+local FLOOR_DISTANCE = 4 -- m, how far above a floor a car can still be reset onto it
+local CLEARANCE, REPEAT_TIME = 0.15, 0.5 -- m between a car that is reset and the floor, s in which a second request is the same reset
 local CAR_ROOM = 3 -- m between the arm and the middle of a car before the arm becomes solid
 
 local spawned = {} -- vehicle id -> part
+local boxes = {} -- vehicle id -> {low, high}, the size of its moving nodes seen from the model. Not of an arm
+local recoveredAt = {} -- vehicle id -> when a player reset their car
 local start = nil -- server time at which the parts start moving, nil while they stand still
 local offset, samples = nil, {} -- server time minus ours
 local pingTimer, shownFor = 0, 0
@@ -32,7 +36,11 @@ end
 
 function M.isHiding() return hiding end
 function M.partOf(id) return spawned[id] end -- for tests
-function M.isPart(gameVehicleID) return spawned[gameVehicleID] ~= nil end
+function M.isPart(gameVehicleID) -- also right after this extension was reloaded
+	if spawned[gameVehicleID] then return true end
+	local veh = getObjectByID(gameVehicleID)
+	return veh ~= nil and veh:getJBeamFilename():find("^sumo_") ~= nil
+end
 
 local function serverTime() return offset and socket.gettime() + offset end
 
@@ -52,7 +60,7 @@ function M.clear()
 	for _, veh in ipairs(getAllVehicles()) do -- by model, so nothing stays behind when this extension was reloaded
 		if veh:getJBeamFilename():find("^sumo_") then veh:delete() end
 	end
-	spawned, start = {}, nil
+	spawned, boxes, start = {}, {}, nil
 end
 
 local function spawnPart(part)
@@ -69,7 +77,7 @@ local function spawnPart(part)
 	hiding, hiddenID = true, nil
 	commands.setGameCamera = function() end -- BeamMP leaves the free camera for every new vehicle
 	local ok, err = pcall(core_vehicles.spawnNewVehicle, model, {config = "vehicles/" .. model .. "/base.pc", pos = position,
-		rot = quat(0, 0, math.sin(angle / 2), math.cos(angle / 2)), cling = false, autoEnterVehicle = false})
+		rot = quat(0, 0, math.sin(angle / 2), math.cos(angle / 2)), cling = false, safeSpawn = false, autoEnterVehicle = false})
 	commands.setGameCamera = setGameCamera
 	hiding = false
 	local veh = hiddenID and getObjectByID(hiddenID) -- BeamMP's version of spawnNewVehicle returns nothing
@@ -116,11 +124,17 @@ local function sumoMoverPong(data)
 	tellAll()
 end
 
--- Whether the middle of a car is inside a platform, ram or hammer, not on top of it. low, high: its size seen from the model
-local function isInside(part, state, low, high, x, y, z)
+-- A place in the world, relative to the part's position, seen from the part. Without the tilt of a swing
+local function toModel(part, state, x, y, z)
 	local angle = path.TURNS[part.type] and state or math.rad(part.heading or 0)
 	x, y = x * math.cos(angle) + y * math.sin(angle), y * math.cos(angle) - x * math.sin(angle)
 	if part.type == "slide" then x = x - state elseif part.type == "lift" then z = z - state end
+	return x, y, z
+end
+
+-- Whether the middle of a car is inside a platform, ram or hammer, not on top of it. low, high: its size seen from the model
+local function isInside(part, state, low, high, x, y, z)
+	x, y, z = toModel(part, state, x, y, z)
 	return x > low[1] - 1 and x < high[1] + 1 and y > low[2] - 1 and y < high[2] + 1 and z > low[3] - 1.5 and z < high[3] + 0.15
 end
 
@@ -129,6 +143,7 @@ end
 function M.wantsSolid(id, state, low, high)
 	local part = spawned[id]
 	if not part then return end
+	if low then boxes[id] = {low, high} end
 	for _, veh in ipairs(getAllVehicles()) do
 		if not M.isPart(veh:getID()) then
 			local p = veh:getPosition()
@@ -147,6 +162,60 @@ function M.wantsSolid(id, state, low, high)
 	tell(id, "sumoMover.setSolid()")
 end
 
+-- The floor of a platform that moves under this place: its height and which way is up, nil when there is none
+local function platformUnder(p)
+	local height, normal
+	local now = serverTime()
+	for id, box in pairs(boxes) do
+		local part, low, high = spawned[id], box[1], box[2]
+		if part and math.abs(high[3]) < 0.05 then -- the origin of everything one can drive on is on its floor
+			local state = path.at(part, now and start and now - start)
+			local x, y, z = toModel(part, state, p.x - part.position[1], p.y - part.position[2], p.z - part.position[3])
+			local on = x > low[1] and x < high[1] and y > low[2] and y < high[2]
+			if part.type == "turntable" then on = x * x + y * y < high[1] ^ 2 end
+			local tilt = part.type == "swing" and state or 0
+			local above = z - y * math.tan(tilt)
+			if on and above > -1.5 and above < FLOOR_DISTANCE and (not height or p.z - above > height) then
+				local heading = math.rad(part.heading or 0)
+				height, normal = p.z - above, vec3(math.sin(tilt) * math.sin(heading), -math.sin(tilt) * math.cos(heading), math.cos(tilt))
+			end
+		end
+	end
+	return height, normal
+end
+
+local function staticFloorUnder(p)
+	local distance = castRayStatic(vec3(p.x, p.y, p.z + 1), vec3(0, 0, -1), FLOOR_DISTANCE + 1)
+	if distance < FLOOR_DISTANCE + 1 then return p.z + 1 - distance end
+end
+
+-- The player resets a car in an arena with moving parts. The game would look for a place free of other vehicles, and a part is a
+-- vehicle: it moves the car metres away, often over an edge. So put it upright where it is. False when there is no floor under it.
+function M.recover(vehID)
+	local vehicle = getObjectByID(vehID)
+	if not next(spawned) or not vehicle then return false end
+	local time = socket.gettime()
+	if recoveredAt[vehID] and time - recoveredAt[vehID] < REPEAT_TIME then return true end
+	local center, half = SumoUpsideDown.centerOf(vehicle)
+	local forward, up = vec3(vehicle:getDirectionVector()), vec3(vehicle:getDirectionVectorUp())
+	if forward.x ^ 2 + forward.y ^ 2 < 0.01 then forward = up end -- it stands on its nose or tail
+	forward = vec3(forward.x, forward.y, 0):normalized()
+	local height, normal = platformUnder(center)
+	local static = staticFloorUnder(center)
+	if static and (not height or static > height) then
+		height, normal = static, vec3(0, 0, 1)
+		for _, side in ipairs({half.y, -half.y}) do -- on a slope or a step
+			local floor = staticFloorUnder(center + forward * side)
+			if floor and floor > height and floor - static < 1 then height = floor end
+		end
+	end
+	if not height then return false end
+	recoveredAt[vehID] = time
+	forward = (forward - normal * forward:dot(normal)):normalized()
+	SumoUpsideDown.put(vehID, vec3(center.x, center.y, height) + normal * (half.z + CLEARANCE), forward, normal)
+	return true
+end
+
 function M.onUpdate(dt)
 	if not next(spawned) then return end
 	shownFor, pingTimer = shownFor + dt, pingTimer + dt
@@ -157,7 +226,7 @@ end
 
 function M.onVehicleSpawned(id) if hiding then hiddenID = id end end
 
-function M.onVehicleDestroyed(id) spawned[id] = nil end
+function M.onVehicleDestroyed(id) spawned[id], boxes[id], recoveredAt[id] = nil, nil, nil end
 
 function M.onClientEndMission() -- left the server, the next one has another clock
 	spawned, start, offset, samples = {}, nil, nil, {}

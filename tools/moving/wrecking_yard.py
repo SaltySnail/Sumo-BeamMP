@@ -97,7 +97,7 @@ def wrecking_yard():
             platform(s * 45, y)
         for y in (-5, 5):
             platform(s * 35, y)
-        a.put("s_containers_40_beamng", 0, s * 33.4, turn=90)
+        block(0, s * 33.4, 0, (12.2, 2.5, 2.6))
 
     beam = AXIS_UP + HUB + 0.35  # its underside
     for x, y, heading, half, _ in HAMMERS:
@@ -131,7 +131,7 @@ def wrecking_yard():
 
 def moving_parts():
     lines = ",\n".join("  " + json.dumps({
-        "type": "swing", "model": HAMMER, "position": [round(base.CX + x, 4), round(base.CY + y, 4), round(base.CZ + AXIS_UP, 4)],
+        "type": "swing", "model": HAMMER, "reach": 14, "position": [round(base.CX + x, 4), round(base.CY + y, 4), round(base.CZ + AXIS_UP, 4)],
         "heading": heading, "angle": ANGLE, "period": PERIOD, "phase": phase}) for x, y, heading, _, phase in HAMMERS)
     (base.DATA / "arenas/WreckingYard/moving.json").write_text('{ "parts": [\n' + lines + "\n] }\n", encoding="utf-8", newline="\n")
 

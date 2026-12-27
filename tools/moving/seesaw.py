@@ -129,7 +129,7 @@ def seesaw():
 
 def moving_parts():
     def swing(model, x, y, heading, angle, period, phase):
-        return {"type": "swing", "model": model, "position": [round(base.CX + x, 4), round(base.CY + y, 4), base.CZ],
+        return {"type": "swing", "model": model, "reach": 11, "position": [round(base.CX + x, 4), round(base.CY + y, 4), base.CZ],
                 "heading": heading, "angle": angle, "period": period, "phase": phase}
     out = [swing("sumo_seesaw_roller", 0, y, 0, angle, period, phase) for y, angle, period, phase in ROLLERS]
     out += [swing("sumo_seesaw_deck", x, y, 90, SEESAW_ANGLE, SEESAW_PERIOD, phase) for x, y, phase in SEESAWS]

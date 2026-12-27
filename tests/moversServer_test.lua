@@ -1,7 +1,7 @@
 -- The server side of the moving arena parts. Run from the repository root with Neovim: nvim -l tests/moversServer_test.lua
 local sent, time = {}, 50
 MP = {
-	CreateTimer = function() return {GetCurrent = function() return time end} end,
+	CreateTimer = function() local from = 0 return {GetCurrent = function() return time - from end, Start = function() from = time end} end,
 	TriggerClientEvent = function(...) table.insert(sent, {...}) end,
 }
 dofile("Server/Sumo/SumoMovers.lua")
@@ -68,6 +68,14 @@ assert(SumoMovers.start == nil, "the next round has not started yet")
 assert(SumoMovers.canPush({x = 21, y = 2, z = 4}) and not SumoMovers.canPush({x = 24, y = 2, z = 4}) and not SumoMovers.canPush({x = 1, y = 2, z = -15}))
 SumoMovers.newRound(nil)
 assert(not SumoMovers.canPush({x = 1, y = 2, z = 3}))
-SumoMovers.broken = true
+assert(not SumoMovers.report("a", 3) and not SumoMovers.report("a", 3), "one player can't turn them off for all")
+assert(SumoMovers.report("b", 3) and SumoMovers.broken and not SumoMovers.report("c", 3), "only told once")
+SumoMovers.broken = nil
+assert(SumoMovers.report("a", 1), "the only player")
+local first = SumoMovers.now()
+time = time + 700
+assert(math.abs(SumoMovers.now() - first - 700) < 1e-6)
+time = time + 5
+assert(math.abs(SumoMovers.now() - first - 705) < 1e-6, "goes on after the timer was restarted")
 assert(SumoMovers.message(parts, true) == nil)
 print("moversServer_test: ok")

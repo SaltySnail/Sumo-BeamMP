@@ -166,7 +166,7 @@ def moving_parts():
     for k, (x, y) in enumerate(DISCS):
         way = -1 if k % 2 else 1
         lines.append("  " + json.dumps({
-            "type": "turntable", "model": "sumo_disc_cw" if k % 2 else "sumo_disc_ccw",
+            "type": "turntable", "model": "sumo_disc_cw" if k % 2 else "sumo_disc_ccw", "reach": 9,
             "position": [round(base.CX + PITCH * x, 4), round(base.CY + PITCH * y, 4), base.CZ],
             "startAngle": 0, "speedStart": way * SPEED_START, "speedEnd": way * SPEED_END, "speedUpTime": SPEED_UP}))
     (base.DATA / "arenas/Turntables/moving.json").write_text('{ "parts": [\n' + ",\n".join(lines) + "\n] }\n", encoding="utf-8", newline="\n")
