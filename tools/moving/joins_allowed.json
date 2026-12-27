@@ -44,6 +44,17 @@
    "why": "the side of the ramp to the terrace"
   }
  ],
+ "MechBay": [
+  {
+   "kind": "step",
+   "between": [
+    "MechBay_Arms",
+    "MechBay_Arms"
+   ],
+   "upto": 0.18,
+   "why": "the hinge of the resting fingers of the left hand and the fingers on it, 85 cm above the palm: no road"
+  }
+ ],
  "PistonAlley": [
   {
    "kind": "step",

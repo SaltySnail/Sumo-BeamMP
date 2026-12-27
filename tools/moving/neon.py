@@ -225,7 +225,7 @@ def tower(c, v, far, x, y, w, d, low, high, crown="magenta", steps=2):
     """A block of flats with lit windows, narrower towards the top, with lines of light"""
     z = low
     for i in range(steps):
-        up, f = low + (high - low) * (0.62 if steps > 1 and i == 0 else 1), 1 - 0.22 * i
+        up, f = low + (high - low) * (0.62 + 0.38 * i / (steps - 1) if steps > 1 else 1), 1 - 0.22 * i
         for m in (v, far):
             m.box((x, y, (z + up) / 2), (w * f, d * f, up - z), c.m["facade"], uv=16.0)
         v.box((x, y, up + 0.25), (w * f + 0.6, d * f + 0.6, 0.5), c.m["dark"])
