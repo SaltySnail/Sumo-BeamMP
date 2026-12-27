@@ -10,6 +10,10 @@ SumoMovers = {}
 SumoMovers.MAX_PARTS = 8 -- that cars can touch: each is a physics object on every client
 SumoMovers.MAX_DECOR = 24 -- that only look like they move, see "decor" below
 SumoMovers.start = nil -- time on our clock at which the parts of this round start moving
+SumoMovers.motion = "always" -- of the arena of this round, see cleanMotion
+-- Outside a round (arena editor, vote picture, between rounds, the countdown) parts that move "always" run on this clock time:
+-- every client gets the same, so they agree without a round. A round starts them anew at GO, they catch up on their own.
+SumoMovers.IDLE_START = 0
 SumoMovers.roundParts = nil -- of the arena that is being played
 SumoMovers.broken = false -- until the server restarts: arenas with moving parts are skipped and get no parts
 
@@ -93,18 +97,29 @@ function SumoMovers.check(decoded)
 	return parts
 end
 
--- What goes along with the obstacles of an arena. running: whether this arena is the one being played.
-function SumoMovers.message(parts, running)
+-- When an arena's parts move, the "motion" of its entry in arenas.json, set in the arena editor: "always" (also outside rounds,
+-- the default), "round" (only from GO on, they stand still before) or "off" (never).
+local MOTIONS = {always = true, round = true, off = true}
+function SumoMovers.cleanMotion(value) return MOTIONS[value] and value or "always" end
+
+-- What goes along with the obstacles of an arena. running: whether this arena is the one being played. motion: see cleanMotion
+function SumoMovers.message(parts, running, motion)
 	if not parts or SumoMovers.broken then return nil end
-	return {parts = parts, start = running and SumoMovers.start or nil}
+	motion = SumoMovers.cleanMotion(motion)
+	local start = nil
+	if motion ~= "off" then
+		start = running and SumoMovers.start or nil
+		if not start and motion == "always" then start = SumoMovers.IDLE_START end
+	end
+	return {parts = parts, start = start}
 end
 
 local REACH, CAR, HEIGHT = 18, 4, 4 -- m: how far a part gets from its position unless it has its own "reach", a car, and how far above or below
 local PUSHERS = {arm = true, slide = true, swing = true, turntable = true, punch = true, snap = true, roll = true}
 local TILTS = {swing = true, snap = true, roll = true}
 
-function SumoMovers.newRound(parts) -- of the arena that will be played, or nil
-	SumoMovers.start, SumoMovers.roundParts = nil, parts
+function SumoMovers.newRound(parts, motion) -- of the arena that will be played, or nil
+	SumoMovers.start, SumoMovers.roundParts, SumoMovers.motion = nil, parts, SumoMovers.cleanMotion(motion)
 end
 
 -- Whether a part can be pushing something at this position: a wreck that moves there isn't driven by anyone
@@ -159,7 +174,7 @@ end
 -- The clients show GO at the end of the round's tick that begins at time 0. Called at every tick: the one before
 -- that sends the start a second ahead, so it is there in time.
 function SumoMovers.tick(time)
-	if time ~= -1 or not SumoMovers.roundParts then return end
+	if time ~= -1 or not SumoMovers.roundParts or SumoMovers.motion == "off" then return end
 	SumoMovers.start = SumoMovers.now() + 1
 	MP.TriggerClientEvent(-1, "sumoMoversStart", string.format("%.4f", SumoMovers.start))
 end

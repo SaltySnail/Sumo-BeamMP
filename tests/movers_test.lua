@@ -227,6 +227,7 @@ local function decorAt(id) -- where its origin is, and where its y axis points
 	local m = objects[id].transform
 	return m.p, m:getColumn(1)
 end
+local path = require("sumoMoverPath")
 local function near(a, b, margin) assert(math.abs(a - b) < (margin or 1e-3), a .. " should be " .. b) end
 local function wheelArena()
 	return {start = now, parts = {
@@ -262,6 +263,29 @@ for _, conjugates in ipairs({false, true}) do
 end
 SumoMovers.clear()
 assert(next(objects) == nil and #SumoMovers.decor() == 0, "cleared")
+
+-- joining while the parts move on the idle clock: shown before the server's time is known, they would stand at their
+-- start and take ages to catch up, so they are put where they belong as soon as it is known
+SumoMovers = dofile("Client/lua/ge/extensions/SumoMovers.lua")
+local turning = {type = "turntable", decor = true, shape = "/art/t.dae", position = {0, 0, 0}, startAngle = 0, speedStart = 0.2, speedEnd = 0.2, speedUpTime = 1}
+SumoMovers.show({start = 0, parts = {turning, parts[2]}})
+assert(SumoMovers.decor()[1].state == 0 and count("sumo_lift") == 1, "at the start, the time is not known yet")
+SumoMovers.sumoMoverPong(now .. ";" .. (now + 1000))
+assert(count("sumo_lift") == 1 and #SumoMovers.decor() == 1, "shown again, once")
+local state = SumoMovers.decor()[1].state
+assert(math.abs(path.turn(state, 0.2 * (now + 1000))) < 1e-6, "where it is on the idle clock: " .. state)
+local liftID2, lift2 = find("sumo_lift")
+assert(wasTold(lift2, "sumoMover.setStart(0.000000)") and wasTold(lift2, "setClock(1000.000000)"), "and the vehicle part knows the time")
+SumoMovers.sumoMoverPong((now - 1) .. ";" .. (now + 1000))
+assert(find("sumo_lift") == liftID2, "not again for a better answer")
+SumoMovers.clear()
+local event
+TriggerServerEvent, jsonEncode = function(name, data) event = {name, data} end, function(t) return t.arena .. "=" .. t.motion end
+SumoMovers.saveMotion("Carousel", "round")
+assert(event[1] == "sumoSaveArenaMotion" and event[2] == "Carousel=round", "the arena editor's toggle")
+event = nil
+SumoMovers.saveMotion("../x", "off")
+assert(event == nil)
 local left = createObject("TSStatic")
 left:registerObject("sumoDecor1") -- left behind by a reloaded extension
 SumoMovers.clear()

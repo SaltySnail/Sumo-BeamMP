@@ -29,6 +29,11 @@ has its middle in there at the moment the part has closed is out.
 A slide can have a `pitch` (deg up) too. `deck: true` on a part that cars drive on at the height of its origin while something stands on it.
 A swing or snap of a positive angle moves +y of the model up.
 
+When they move is set per arena in the arena editor (admin menu, the weather section): `"motion"` in its entry of arenas.json.
+`always` (the default, left out): from the moment they spawn, also in the editor, the vote picture, between rounds and during the
+countdown, on a clock time every client shares (`SumoMovers.IDLE_START`); at GO they start the round's motion and catch up.
+`round`: they stand at their start until GO. `off`: they never move. A player who joins while they move gets them where they are.
+
 ### Decor parts: moving things that no car can reach
 
 `"decor": true` and `"shape": "/art/MovingPackAssets/<Arena>_<Name>.dae"` instead of `model`: the same types and motion fields,

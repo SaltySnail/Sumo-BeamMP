@@ -88,7 +88,11 @@ SumoMovers.newRound(parts)
 for time = -10, 5 do SumoMovers.tick(time) end
 assert(#sent == 1 and sent[1][1] == -1 and sent[1][2] == "sumoMoversStart" and tonumber(sent[1][3]) == 51)
 assert(SumoMovers.message(parts, true).start == 51)
-assert(SumoMovers.message(parts, false).start == nil and SumoMovers.message(parts, false).parts == parts)
+-- outside its round an arena's parts move on the idle clock, unless they only move during rounds, or never
+assert(SumoMovers.message(parts, false).start == SumoMovers.IDLE_START and SumoMovers.message(parts, false).parts == parts, "always, the default")
+assert(SumoMovers.message(parts, false, "always").start == 0 and SumoMovers.message(parts, false, "nonsense").start == 0)
+assert(SumoMovers.message(parts, false, "round").start == nil and SumoMovers.message(parts, true, "round").start == 51)
+assert(SumoMovers.message(parts, true, "off").start == nil and SumoMovers.message(parts, false, "off").start == nil)
 assert(SumoMovers.message(nil, true) == nil, "an arena without parts")
 
 sent = {}
@@ -101,6 +105,14 @@ assert(SumoMovers.isPart('{"jbm":"sumo_arm","vcf":{}}') and SumoMovers.isPart('0
 assert(not SumoMovers.isPart('{"jbm":"covet","vcf":{}}') and not SumoMovers.isPart(nil))
 SumoMovers.newRound(parts)
 assert(SumoMovers.start == nil, "the next round has not started yet")
+assert(SumoMovers.message(parts, true).start == 0, "they keep moving during the countdown")
+assert(SumoMovers.message(parts, true, "round").start == nil, "or wait for GO")
+sent = {}
+SumoMovers.newRound(parts, "off")
+for t = -10, 5 do SumoMovers.tick(t) end
+assert(#sent == 0 and SumoMovers.motion == "off", "parts that never move get no start")
+SumoMovers.newRound(parts, "bad")
+assert(SumoMovers.motion == "always")
 assert(SumoMovers.canPush({x = 21, y = 2, z = 4}) and not SumoMovers.canPush({x = 24, y = 2, z = 4}) and not SumoMovers.canPush({x = 1, y = 2, z = -15}))
 SumoMovers.newRound(nil)
 assert(not SumoMovers.canPush({x = 1, y = 2, z = 3}))

@@ -28,6 +28,7 @@ local stages, crushed = {}, {} -- vehicle id of a part -> what it was doing, own
 local hiding, hiddenID = false, nil -- while one of our parts spawns
 local decor = {} -- {part, id, state, placed} of every decor part: a TSStatic without collision
 local DECOR_NAME, MOST_DECOR = "sumoDecor", 64 -- its scene object names, and how many to look for when clearing up
+local shown, blind = nil, false -- the parts we show, and whether they were spawned before we knew the server's time
 local conjugate = nil -- whether the game turns a TSStatic the other way for a quaternion, found out with the first decor
 
 -- BeamMP announces every new vehicle with an "Os" packet. Only the one of our own part is dropped.
@@ -162,9 +163,11 @@ end
 -- movers: {parts = {...}, start = server time or nil}, or nil for an arena without moving parts
 function M.show(movers)
 	M.clear()
+	shown, blind = nil, false
 	if type(movers) ~= "table" or type(movers.parts) ~= "table" then return end
 	hideFromBeamMP()
 	start = tonumber(movers.start)
+	shown, blind = movers, start ~= nil and not offset -- they would stand at their start and need ages to catch up
 	for _, part in ipairs(movers.parts) do
 		if not path[part.type] then -- a type from a newer server
 		elseif part.decor then
@@ -193,6 +196,10 @@ local function sumoMoverPong(data)
 	end
 	if offset == best.offset then return end
 	offset = best.offset
+	if blind then -- just joined: put them where they are now, every other player sees them there
+		M.show(shown)
+		return
+	end
 	tellAll()
 end
 
@@ -352,6 +359,12 @@ end
 if AddEventHandler then
 	AddEventHandler("sumoMoversStart", sumoMoversStart)
 	AddEventHandler("sumoMoverPong", sumoMoverPong)
+end
+
+-- From the arena editor: when the parts of an arena move, "always", "round" or "off" (see Server/Sumo/SumoMovers.lua)
+function M.saveMotion(arena, motion)
+	if type(arena) ~= "string" or not arena:match("^[%w_%-]+$") then return end
+	if TriggerServerEvent then TriggerServerEvent("sumoSaveArenaMotion", jsonEncode({arena = arena, motion = motion})) end
 end
 
 M.getServerTime = serverTime -- nil until the server answered
