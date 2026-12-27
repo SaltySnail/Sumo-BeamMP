@@ -3,12 +3,13 @@
 local js = {}
 local playerVehicle, own = 7, {[7] = true}
 FS = {hashFile = function() return "abc" end}
-be = {queueJS = function(_, code) table.insert(js, code) end, getPlayerVehicleID = function() return playerVehicle end}
+be = {queueJS = function(_, code) table.insert(js, code) end, getPlayerVehicleID = function() return playerVehicle end,
+	getObjectByID = function() return {color = {x = 1, y = 0.5, z = 0, w = 1}, colorPalette0 = {x = 0, y = 0, z = 1, w = 1}} end}
 MPVehicleGE = {isOwn = function(id) return own[id] == true end}
 local online = true
 MPCoreNetwork = {isMPSession = function() return online end}
 local decoded -- stands in for the JSON, the tests only look at the button
-function jsonDecode() decoded = {kind = decoded and decoded.kind or "tank"} return decoded end
+function jsonDecode() decoded = {kind = decoded and decoded.kind or "tank", flame = decoded and decoded.flame} return decoded end
 function jsonEncode(state) return "STATE:" .. tostring(state.key) .. ":" .. tostring(state.keyboard) end
 local recent = {"keyboard0", "xinput0"}
 local function binding(action, control) return {action = action, control = control} end
@@ -41,6 +42,14 @@ core_input_bindings.bindings[2].contents.bindings[1].unused = true
 bar.onUpdate(1.1)
 bar.onState(7, "{}")
 assert(shows("STATE:b:true"))
+
+-- flames in the paint of the car
+for flame, paint in pairs({slot1 = "1 0.5 0", slot2 = "0 0 1", cyan = ""}) do
+	decoded = {flame = flame}
+	bar.onState(7, "{}")
+	assert(table.concat(decoded.paint or {}, " ") == paint, flame)
+end
+decoded = nil
 
 -- a config without boost hides it, once
 bar.onState(7, "null")
