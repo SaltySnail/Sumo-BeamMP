@@ -1,0 +1,131 @@
+{
+ "sumo_turntables_wood_dark": {
+  "name": "sumo_turntables_wood_dark",
+  "mapTo": "sumo_turntables_wood_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.36,
+     0.15,
+     0.07,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_turntables_wood.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_wood_red": {
+  "name": "sumo_turntables_wood_red",
+  "mapTo": "sumo_turntables_wood_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.08,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_turntables_wood.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_wood_light": {
+  "name": "sumo_turntables_wood_light",
+  "mapTo": "sumo_turntables_wood_light",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.7,
+     0.38,
+     1
+    ],
+    "roughnessFactor": 0.55,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_turntables_wood.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_groove": {
+  "name": "sumo_turntables_groove",
+  "mapTo": "sumo_turntables_groove",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.2,
+     0.085,
+     0.035,
+     1
+    ],
+    "roughnessFactor": 0.7,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_turntables_wood.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_brass": {
+  "name": "sumo_turntables_brass",
+  "mapTo": "sumo_turntables_brass",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.62,
+     0.2,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.75,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.09,
+     0.05,
+     0.01
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

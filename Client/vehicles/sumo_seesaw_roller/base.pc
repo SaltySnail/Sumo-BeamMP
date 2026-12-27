@@ -1,1 +1,0 @@
-{"format": 2, "model": "sumo_seesaw_roller", "parts": {}, "vars": {}}

@@ -1,0 +1,7 @@
+{
+ "Name": "Toy seesaw ruler",
+ "Brand": "Sumo",
+ "Type": "Prop",
+ "default_pc": "base",
+ "isAuxiliary": true
+}
