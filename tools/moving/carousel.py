@@ -13,7 +13,7 @@ Above it a canopy with horses turns along with the floor. Stalls stand on bracke
 import re
 import sys
 import time
-from math import asin, atan2, cos, degrees, hypot, log, pi, radians, sin, tan
+from math import asin, atan2, cos, degrees, hypot, log, pi, radians, sin, sqrt, tan
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -540,6 +540,14 @@ def span(name, long, wide, floor, hollow=0.0, fence=False, stripes=()):
     for x in stripes:
         arrow(v, x, 0, 0, gold_wood)
     return v, c
+
+
+def landing(name, outline):
+    """The level end of a ramp, cut to the edge it meets: a ramp that ends straight at a round or slanted edge sticks out of it"""
+    v, c = Mesh(), Mesh()
+    looks.plate(v, outline, 0, .5, boards, red_wood, trim=trim, width=.08, band=.25)
+    looks.plate(c, outline, 0, .5, boards)
+    k.static(name, v, c)
 
 
 def boat_bridge():
@@ -1081,10 +1089,14 @@ saucer("Carousel_SaucerBlue", blue_wood, teal)
 saucer("Carousel_SaucerPink", pink_wood, pink)
 boat_bridge()
 APRON, HIDDEN = 1.6, .3  # m of level floor between the merry-go-round and a ramp, m the ramp begins under it
-STRAIGHT = IN + .05 - RING - GAP - APRON
-SLOPE = degrees(atan2(UP, STRAIGHT))
+LOW, OVER = -.01, .05  # m a landing is lower than the floor it meets, so they don't flicker, and m it goes on into it
+STEP_IN = IN - .45  # where the ramp ends and its landing begins, the edge of the boardwalk is round
+STRAIGHT = STEP_IN - RING - GAP - APRON
+SLOPE = degrees(atan2(UP + LOW, STRAIGHT))
 k.static("Carousel_Apron", *span("", APRON, 7.2, boards, hollow=RING + GAP))
-k.static("Carousel_RampIn", *span("", hypot(UP, STRAIGHT) + HIDDEN, 7.2, boards, stripes=(2.2, 4.4, 6.6)))
+k.static("Carousel_RampIn", *span("", hypot(UP + LOW, STRAIGHT) + HIDDEN, 7.2, boards, stripes=(2.2, 4.4)))
+across = [3.6 - .9 * i for i in range(9)]
+landing("Carousel_LandingIn", [(-.03, 3.6), (-.03, -3.6), *[(sqrt((IN + OVER) ** 2 - y * y) - STEP_IN, y) for y in across[::-1]]])
 
 
 def link(half):
@@ -1096,8 +1108,26 @@ def link(half):
 
 level, ramp = link(HALF_EW), link(HALF_NS)
 k.static("Carousel_BridgeArc", *span("", level[2] + 1.6, 6.4, boards, stripes=(4.0,)))
-k.static("Carousel_RampArc", *span("", hypot(ramp[2] + .05, UP) + .3, 6.4, boards, stripes=(2.6, 5.0)))
-ARC_SLOPE = degrees(atan2(UP, ramp[2] + .05))
+# the ramps from the saucers: a round landing at the saucer, a slanted one at the boardwalk. x along the ramp from the edge of the saucer
+along_, edge_ = Vector(at(ramp[1], 1)), Vector(at(-(45 - HALF_NS), 1))
+side_ = Vector((-along_.y, along_.x))
+
+
+def cross(a, b):
+    return a.x * b.y - a.y * b.x
+
+
+def boardwalk_at(y):
+    """Where the edge of the boardwalk is, y m beside the middle of the ramp"""
+    return -(cross(ramp[0], edge_) + y * cross(side_, edge_)) / cross(along_, edge_)
+
+
+ARC_FROM, ARC_TO = .3, min(boardwalk_at(3.2), boardwalk_at(-3.2)) - .15
+ARC_SLOPE = degrees(atan2(UP, ARC_TO - ARC_FROM))
+k.static("Carousel_RampArc", *span("", hypot(ARC_TO - ARC_FROM, UP) + HIDDEN, 6.4, boards, stripes=(2.6, 5.0)))
+landing("Carousel_LandingSaucer", [*[(sqrt((SAUCER - OVER) ** 2 - y * y) - SAUCER, y) for y in [3.2 - .8 * i for i in range(9)]], (ARC_FROM, -3.2), (ARC_FROM, 3.2)])
+for name, s in (("Carousel_LandingLeft", 1), ("Carousel_LandingRight", -1)):  # on both sides of a boardwalk the other way round
+    landing(name, [(ARC_TO - .03, 3.2), (ARC_TO - .03, -3.2), (boardwalk_at(-3.2 * s) + OVER, -3.2), (boardwalk_at(3.2 * s) + OVER, 3.2)])
 striker()
 jack_box()
 floss_stall()
@@ -1122,6 +1152,7 @@ a.put("Carousel_WalkSouth", 0, 0, UP, turn=270)
 for turn in (90, 270):
     a.put("Carousel_Apron", *at(turn, RING + GAP), 0, turn=turn)
     a.put("Carousel_RampIn", *at(turn, RING + GAP + APRON - HIDDEN * cos(radians(SLOPE))), -HIDDEN * sin(radians(SLOPE)), turn=turn, tilt=SLOPE)
+    a.put("Carousel_LandingIn", *at(turn, STEP_IN), UP + LOW, turn=turn)
 for q in range(4):
     turn = 45 + 90 * q
     a.put(("Carousel_SaucerBlue", "Carousel_SaucerPink")[q % 2], *at(turn, SAUCER_AT), turn=turn)
@@ -1131,8 +1162,13 @@ for q in range(4):
         start, heading, _ = level if flat else ramp
         spot = R(radians(turn), 2) @ Vector((start.x, start.y if side < 0 else -start.y))
         heading = turn + (heading if side < 0 else -heading)
-        back = Vector((cos(radians(heading)), sin(radians(heading)))) * (.8 if flat else .3 * cos(radians(ARC_SLOPE)))
-        a.put("Carousel_BridgeArc" if flat else "Carousel_RampArc", spot.x - back.x, spot.y - back.y, -.03 if flat else -.3 * sin(radians(ARC_SLOPE)), turn=heading, tilt=0 if flat else ARC_SLOPE)
+        ahead = Vector((cos(radians(heading)), sin(radians(heading))))
+        if flat:
+            a.put("Carousel_BridgeArc", *(spot - ahead * .8), -.03, turn=heading)
+        else:
+            a.put("Carousel_LandingSaucer", *spot, LOW, turn=heading)
+            a.put("Carousel_RampArc", *(spot + ahead * (ARC_FROM - HIDDEN * cos(radians(ARC_SLOPE)))), LOW - HIDDEN * sin(radians(ARC_SLOPE)), turn=heading, tilt=ARC_SLOPE)
+            a.put("Carousel_LandingLeft" if side < 0 else "Carousel_LandingRight", *spot, UP + LOW, turn=heading)
 HINGE_AT = 43.5
 a.put("Carousel_Striker", 0, HINGE_AT, UP, turn=90)
 a.put("Carousel_JackBox", JACK_X, -39.4, UP, turn=270)
