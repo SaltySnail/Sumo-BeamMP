@@ -59,6 +59,13 @@ for name, bad in pairs({warnSound = "../x", windup = "1", crush = {from = {1, 2}
 	assert(not SumoMovers.check({parts = {copy}}), name)
 end
 
+-- the line of the teeth in a crush box
+local function rowOf(row) return {parts = {{type = "snap", model = "sumo_jaw", position = {0, 0, 0}, heading = 0, from = 50, to = 0, wait = 1, warn = 1, out = 0.5, hold = 1, back = 1, phase = 0,
+	crush = {from = {-5, -5, -1}, to = {5, 5, 4}, row = row}}}} end
+assert(SumoMovers.check(rowOf({{-3, 0}, {3, 0.5, 9}}))[1].crush.row[2][2] == 0.5 and #SumoMovers.check(rowOf({{-3, 0}, {3, 0.5, 9}}))[1].crush.row[2] == 2)
+assert(SumoMovers.check(rowOf(nil))[1].crush.row == nil)
+for _, bad in ipairs({{}, {{1, 2}}, {{1, 2}, {1}}, {{1, 2}, "x"}, "x"}) do assert(not SumoMovers.check(rowOf(bad))) end
+
 -- what stands on a turntable
 local function disc(things) return {parts = {{type = "turntable", model = "sumo_disc", position = {0, 0, 0}, startAngle = 0, speedStart = 0.2, speedEnd = 0.3, speedUpTime = 60, things = things}}} end
 assert(SumoMovers.check(disc({{0, 0, 3, 9}, {7, 1, 1.8}}))[1].things[2][3] == 1.8)

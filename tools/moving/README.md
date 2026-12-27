@@ -25,7 +25,8 @@ The model's origin is put at `position`. Checked by `Server/Sumo/SumoMovers.lua`
 The beat, in s: `wait`, `warn` (winds up the other way, players see and hear it coming, at least 0.6), `out` (strikes), `hold`, `back`.
 Its top speed is `(travel + windup) / 2 * pi / out`. Punches and snaps can have a `warnSound` and `hitSound`, names of files in
 `Client/art/sound/movers` (made by `make_sounds.py`), and `crush`: `{"from": [x, y, z], "to": [x, y, z]}`, a box in the world. Whose car
-has its middle in there at the moment the part has closed is out.
+has its middle in there at the moment the part has closed is out. With `"row": [[x, y], ...]` in it, the line through
+the middle of the teeth, only cars those come down through: give it to every jaw that has fixed teeth or walls next to it.
 A slide can have a `pitch` (deg up) too. `deck: true` on a part that cars drive on at the height of its origin while something stands on it.
 `things: [[x, y, radius], ...]` on a turntable: what stands on it, so a car that lies on top is reset beside it.
 A swing or snap of a positive angle moves +y of the model up.

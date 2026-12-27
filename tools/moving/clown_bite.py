@@ -512,6 +512,12 @@ def jaw():
             low = lip_low(a)
             at = T((*around_head(s * a, 0.83), low - 0.5)) @ R(radians(s * a), 4, "Z")
             v.loft([[(w * cos(q), d * sin(q), z) for q in (2 * pi * (j + 0.5) / 8 for j in range(8))] for z, w, d in ((0, 0.75, 0.55), (1.0, 0.8, 0.55), (1.6, 0.68, 0.4), (1.85, 0.35, 0.2))], tooth_old if i in (1, 4) else tooth, matrix=at)
+        teeth = []  # solid together: a wall, not something to drive through
+        for i in range(6):
+            a = 28.5 + 6 * i
+            (x0, y0), (x1, y1) = around_head(s * a, 0.79), around_head(s * a, 0.85)
+            teeth.append([(x0, y0, -0.6), (x1, y1, -0.6), (x1, y1, lip_low(a) + 1.0), (x0, y0, lip_low(a) + 1.0)])
+        c.loft(teeth, tooth)
         # the way out in the neck
         for h in range(9):
             bulbs(v, [(s * (LANE + 0.35), MID + 13.35, 0.7 + 0.72 * h)], 0.24, (bulb, bulb_red)[h % 2:h % 2 + 1])
@@ -1139,9 +1145,10 @@ def layout():
 
     parts = [
         dict(type="snap", model="sumo_clown_head", position=kit.world(*HINGE), heading=0, **{"from": -OPEN, "to": 0}, windup=4.5, phase=0, wait=3.6, warn=1.6, out=0.9, hold=1.1, back=1.8, reach=26, warnSound="laugh", hitSound="bite",
-             crush={"from": kit.world(-LANE, -5.9, -0.5), "to": kit.world(LANE, 0.3, 4.0)}),
+             crush={"from": kit.world(-LANE, -6.4, -0.5), "to": kit.world(LANE, 1.0, 4.0), "row": [kit.world(*around_head(a, 0.915))[:2] for a in range(-24, 25, 8)]}),
         dict(type="snap", model="sumo_clown_teeth", position=kit.world(*TEETH_AT, TEETH_Z), heading=0, **{"from": -30, "to": 0}, windup=5, phase=0.5, wait=1.6, warn=1.0, out=0.5, hold=0.3, back=0.8, reach=8, warnSound="creak", hitSound="bite",
-             crush={"from": kit.world(TEETH_AT[0] - LANE_T, TEETH_AT[1] - 9.4, -0.5), "to": kit.world(TEETH_AT[0] + LANE_T, TEETH_AT[1] - 5.2, 2.6)}),
+             crush={"from": kit.world(TEETH_AT[0] - LANE_T, TEETH_AT[1] - 10.0, -0.5), "to": kit.world(TEETH_AT[0] + LANE_T, TEETH_AT[1] - 3.9, 2.6),
+                    "row": [kit.world(TEETH_AT[0] + horseshoe(a, 1.02)[0], TEETH_AT[1] + horseshoe(a, 1.02)[1])[:2] for a in (-34, -17, 0, 17, 34)]}),
         dict(type="punch", model="sumo_clown_glove", position=kit.world(SOUTH[0] + (SOUTH_R - 0.6) * cos(q), SOUTH[1] + (SOUTH_R - 0.6) * sin(q), GLOVE_Z), heading=135, travel=GLOVE_TRAVEL, windup=0.6, wait=2.2, warn=1.2, out=1.4, hold=0.4, back=2.4, phase=1.5,
              reach=4, warnSound="laugh", hitSound="boing"),
         dict(type="roll", model="sumo_clown_drum", position=kit.world(-(DOCK_IN + DOCK_OUT) / 2, HAND[1], LIP + kit.drum_rise(DRUM) - DRUM), heading=0, startAngle=0, speedStart=0.25, speedEnd=0.4, speedUpTime=120, reach=7),

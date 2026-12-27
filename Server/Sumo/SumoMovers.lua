@@ -96,6 +96,14 @@ function SumoMovers.check(decoded)
 				local box = part.crush
 				if type(box) ~= "table" or not (isPlace(box.from) and isPlace(box.to)) then return nil, "part " .. i .. " has no valid crush" end
 				clean.crush = {from = {box.from[1], box.from[2], box.from[3]}, to = {box.to[1], box.to[2], box.to[3]}}
+				if box.row ~= nil then -- the line of the teeth, {{x, y}, ...}: only a car they come down through is out
+					if type(box.row) ~= "table" or #box.row < 2 or #box.row > 20 then return nil, "part " .. i .. " has no valid row" end
+					clean.crush.row = {}
+					for _, p in ipairs(box.row) do
+						if type(p) ~= "table" or not (isNumber(p[1]) and isNumber(p[2])) then return nil, "part " .. i .. " has no valid row" end
+						table.insert(clean.crush.row, {p[1], p[2]})
+					end
+				end
 			end
 		end
 		table.insert(parts, clean)
