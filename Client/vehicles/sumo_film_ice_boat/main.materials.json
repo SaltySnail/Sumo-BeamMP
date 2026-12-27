@@ -6,16 +6,21 @@
   "Stages": [
    {
     "baseColorFactor": [
-     0.88,
-     0.87,
-     0.82,
+     1.0,
+     0.98,
+     0.93,
      1
     ],
     "roughnessFactor": 0.45,
     "metallicFactor": 0.0,
     "useAnisotropic": true,
     "baseColorMap": "/art/SumoMaterials/mv_icebergahead_steel.png",
-    "normalMap": "/art/SumoMaterials/mv_icebergahead_steel_nm.png"
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_steel_nm.png",
+    "emissiveFactor": [
+     0.11,
+     0.1,
+     0.09
+    ]
    },
    {},
    {},

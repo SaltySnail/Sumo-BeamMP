@@ -34,7 +34,7 @@
    ],
    "heading": -90,
    "from": 0,
-   "to": 16.0,
+   "to": 18.0,
    "windup": 2.0,
    "phase": 4.0,
    "warnSound": "groan",
@@ -181,6 +181,62 @@
    "speedUpTime": 10,
    "decor": true,
    "shape": "/art/MovingPackAssets/IcebergAhead_Sparks.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -91.3,
+    244.2,
+    437.6
+   ],
+   "startAngle": 0,
+   "speedStart": 1.4,
+   "speedEnd": 1.4,
+   "speedUpTime": 10,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IcebergAhead_Sparks.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -122.1,
+    217.0,
+    437.6
+   ],
+   "startAngle": 40,
+   "speedStart": -1.3,
+   "speedEnd": -1.3,
+   "speedUpTime": 10,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IcebergAhead_Sparks.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -106.7,
+    230.6,
+    419.7
+   ],
+   "travel": 0.32,
+   "wait": 0.1,
+   "move": 1.5,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IcebergAhead_GlintsEast.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -106.7,
+    230.6,
+    419.7
+   ],
+   "travel": 0.32,
+   "wait": 0.1,
+   "move": 1.9,
+   "phase": 1.3,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IcebergAhead_GlintsWest.dae"
   },
   {
    "type": "swing",
