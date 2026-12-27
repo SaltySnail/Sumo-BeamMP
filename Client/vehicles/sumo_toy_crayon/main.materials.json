@@ -1,0 +1,102 @@
+{
+ "sumo_seesaw_w_orange": {
+  "name": "sumo_seesaw_w_orange",
+  "mapTo": "sumo_seesaw_w_orange",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.24,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_seesaw_wood.png",
+    "normalMap": "/art/SumoMaterials/mv_seesaw_wood_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_seesaw_c_gold": {
+  "name": "sumo_seesaw_c_gold",
+  "mapTo": "sumo_seesaw_c_gold",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.92,
+     0.48,
+     0.06,
+     1
+    ],
+    "roughnessFactor": 0.95,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_seesaw_cloth.png",
+    "normalMap": "/art/SumoMaterials/mv_seesaw_cloth_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_seesaw_black": {
+  "name": "sumo_seesaw_black",
+  "mapTo": "sumo_seesaw_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.015,
+     0.013,
+     0.018,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_seesaw_red": {
+  "name": "sumo_seesaw_red",
+  "mapTo": "sumo_seesaw_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.72,
+     0.045,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.22,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

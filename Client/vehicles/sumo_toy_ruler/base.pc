@@ -1,0 +1,1 @@
+{"format": 2, "model": "sumo_toy_ruler", "parts": {}, "vars": {}}
