@@ -421,6 +421,38 @@ test("a game that never reports only costs the old countdown", function()
 	equal(clock(), 0, "the round starts")
 end)
 
+test("players who are ready wait 3 seconds for a silent bot, not for a silent player", function()
+	for _, ip in ipairs({"127.0.0.1", "80.1.2.3"}) do
+		startPicked({"ann", "bob", "guest1"})
+		guests[3] = ip
+		tick(3)
+		for id = 1, 3 do spawnCar(id) end
+		tick(2)
+		sumoRoundReady(1, "nil")
+		tick(5)
+		equal(clock(), -35, "bob is still loading")
+		sumoRoundReady(2, "nil")
+		tick(3)
+		equal(clock(), -32, "time for the bot")
+		tick(1)
+		equal(clock(), ip == "127.0.0.1" and -5 or -31, "clock with a guest from " .. ip)
+	end
+end)
+
+test("a round of only bots waits for their reports", function()
+	startPicked({"guest1", "guest2"})
+	guests = {"127.0.0.1", "127.0.0.1"}
+	tick(3)
+	spawnCar(1)
+	spawnCar(2)
+	tick(10)
+	equal(clock(), -32, "clock")
+	sumoRoundReady(1, "nil")
+	sumoRoundReady(2, "nil")
+	tick(1)
+	equal(clock(), -5, "clock")
+end)
+
 test("a report before the cars are there, or from someone outside the round, does not count", function()
 	start(PICK(), {"ann", "bob", "cas"})
 	sumo({playerID = 1}, "start")

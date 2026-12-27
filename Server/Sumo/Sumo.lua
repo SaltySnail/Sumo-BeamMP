@@ -88,7 +88,9 @@ local ARENA_VOTE_TIME = 15 -- seconds between rounds in auto mode, with an arena
 local early = {
 	CHOSEN_TIME = 3, -- seconds left to change your mind once everyone voted or picked
 	START_TIME = -6, -- game time to go on from once every game has loaded: 1 second for the teleport to the spawns, 5 to get ready
+	BOT_TIME = 3, -- seconds that players who are ready wait for the bots
 	ready = {}, -- player name -> true, their game has the cars of everyone in this round
+	waitedForBots = 0,
 	satOut = {} -- player name -> true, did not join the last round
 }
 -- The stage drives the stage UI on the clients (Client/ui/modules/apps/SumoStages):
@@ -847,17 +849,30 @@ end
 
 function early.everyoneReady() -- every game in the round has loaded all of its cars
 	if not randomVehicles or waitingForVehiclesToSpawn or gameState.gameEnding or not gameState.players then return false end
-	local names = getSumoPlayerNames(isInSumoRound)
-	for _, name in ipairs(names) do
-		if gameState.players[name] and not early.ready[name] then return false end
+	local people, bots, slowBots = 0, 0, {}
+	for ID, name in pairs(MP.GetPlayers()) do
+		if isInSumoRound(ID, name) and gameState.players[name] then
+			local isBot = early.isBot(ID)
+			if isBot then bots = bots + 1 else people = people + 1 end
+			if not early.ready[name] then
+				if not isBot then return false end
+				table.insert(slowBots, name)
+			end
+		end
 	end
-	return #names > 0
+	if #slowBots == 0 then return people + bots > 0 end
+	if people == 0 then return false end
+	early.waitedForBots = early.waitedForBots + 1
+	if early.waitedForBots <= early.BOT_TIME then return false end
+	print("Starting without waiting for " .. table.concat(slowBots, ", "))
+	return true
 end
 
 -- A game reports that it has loaded the cars of everyone in the round. Without this report the countdown runs in full.
 function sumoRoundReady(playerID)
 	local name = playerID and MP.GetPlayerName(playerID)
 	if name and gameState.gameRunning and gameState.players and gameState.players[name] and not waitingForVehiclesToSpawn then
+		if not early.ready[name] then print(name .. " has loaded the round, game time " .. tostring(gameState.time)) end
 		early.ready[name] = true
 	end
 end
@@ -1081,7 +1096,7 @@ function sumoGameSetup()
 	gameState.pickToJoin = stage.name == "vehicleSelect" -- the players that picked or already have a car are in, the others sit out
 	local joinsRound = gameState.pickToJoin and joinsSumoPickRound or isSumoSignedUp
 	local playerCount = #getSumoPlayerNames(joinsRound)
-	early.ready, early.satOut = {}, {}
+	early.ready, early.satOut, early.waitedForBots = {}, {}, 0
 	for _, name in ipairs(getSumoPlayerNames(function(ID, Name) return not joinsRound(ID, Name) end)) do early.satOut[name] = true end
 	if playerCount % 2 == 0 then
 		teamSize = playerCount / 2

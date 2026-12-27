@@ -15,7 +15,7 @@ end
 
 -- the client extension is the same file
 equal(readFile("Client/lua/ge/extensions/SumoArenaNames.lua"), readFile("Server/Sumo/SumoArenaNames.lua"), "client and server copies")
-assert(readFile("Client/scripts/Sumo/modScript.lua"):find("load%('SumoArenaNames'%).-load%('Sumo'%)"), "loaded before Sumo")
+assert(readFile("Client/scripts/Sumo/modScript.lua"):find("'SumoArenaNames',.-'Sumo',"), "loaded before Sumo")
 
 dofile("Server/Sumo/SumoArenaNames.lua")
 local N = SumoArenaNames
