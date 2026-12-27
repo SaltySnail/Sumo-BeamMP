@@ -79,6 +79,14 @@ function SumoMovers.check(decoded)
 			clean[name] = part[name] or limits[3]
 		end
 		clean.deck = part.deck == true or nil -- one can drive on it at the height of its origin, but something stands on it
+		if part.things ~= nil then -- what stands on a turntable, {{x, y, radius}, ...}: a car is reset beside it
+			if part.type ~= "turntable" or part.decor or type(part.things) ~= "table" or #part.things == 0 or #part.things > 12 then return nil, "part " .. i .. " has no valid things" end
+			clean.things = {}
+			for _, thing in ipairs(part.things) do
+				if not isPlace(thing) or thing[3] <= 0 then return nil, "part " .. i .. " has no valid things" end
+				table.insert(clean.things, {thing[1], thing[2], thing[3]})
+			end
+		end
 		if fields.out then
 			for _, name in ipairs({"warnSound", "hitSound"}) do
 				if part[name] ~= nil and not (type(part[name]) == "string" and part[name]:match("^[%w_]+$")) then return nil, "part " .. i .. " has no valid " .. name end

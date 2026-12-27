@@ -59,6 +59,12 @@ for name, bad in pairs({warnSound = "../x", windup = "1", crush = {from = {1, 2}
 	assert(not SumoMovers.check({parts = {copy}}), name)
 end
 
+-- what stands on a turntable
+local function disc(things) return {parts = {{type = "turntable", model = "sumo_disc", position = {0, 0, 0}, startAngle = 0, speedStart = 0.2, speedEnd = 0.3, speedUpTime = 60, things = things}}} end
+assert(SumoMovers.check(disc({{0, 0, 3, 9}, {7, 1, 1.8}}))[1].things[2][3] == 1.8)
+assert(#SumoMovers.check(disc({{0, 0, 3, 9}}))[1].things[1] == 3, "only what we know")
+for _, bad in ipairs({{}, {{1, 2}}, {{1, 2, 0}}, {{1, 2, "3"}}, "x", {5}}) do assert(not SumoMovers.check(disc(bad))) end
+
 -- decor: only a shape that the clients move, with no physics object, so it has its own limit and never pushes or crushes
 local wheel = {type = "roll", decor = true, shape = "/art/MovingPackAssets/Carousel_Wheel.dae", position = {0, 0, 0}, heading = 68,
 	startAngle = 0, speedStart = 0.1, speedEnd = 0.1, speedUpTime = 1, model = "covet", reach = 5}

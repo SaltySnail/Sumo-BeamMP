@@ -26,9 +26,10 @@ from kit import M, Mesh, R, T, Vector  # noqa: E402
 
 k = kit.Kit("Turntables")
 CLOTH, DEEP = -9.0, 7.0  # m, the table. A car is out at -DEEP
-GAP = 0.35  # m between a turning thing and the platforms around it
-SUSAN = 12.5  # m, radius
-PIZZA, PIZZA_R = (32.0, 26.5), 10.0
+GAP = 0.06  # m one sees between a turning floor and the platforms around it. There is none to fall into: see flush()
+SUSAN = 12.8  # m, radius
+PIZZA, PIZZA_R = (32.0, 26.5), 10.28
+GRIP = dict(ground="asphalt_wet", friction=0.6)  # of what turns, with more it snags tyres
 WAFFLE, WAFFLE_R = (-25.8, 0.0), 14.5
 MARBLE, MARBLE_R = (30.0, 0.0), 18.5
 PLATTER, PLATTER_AXES = (0.0, 26.0), (23.5, 14.5)
@@ -334,6 +335,12 @@ def web(m, rings, mat, bottom=True):
     m.add(verts, faces, mat)
 
 
+def flush(radius, n):
+    """The outer rings for web of a floor that turns inside a round cut-out: its solid rim goes on under the edge of the platforms, so no
+    wheel drops in between. Moving parts don't collide with fixed things. It comes up 1.5 cm where they end, that is no lip either way"""
+    return [(radius + GAP + 0.07, 0.015, n), (radius + GAP + 0.16, -0.05, n)]
+
+
 def tub(m, x, y, profile, mat, n=8, **kw):
     m.lathe(profile, mat, n=n, matrix=T((x, y, 0)), **kw)
 
@@ -451,11 +458,11 @@ def susan():
         v.ball((x + p[0], y + p[1], 1.3), 0.5, (red, lemon, orange)[i % 3], n=10)
         v.lathe([(0.2, 1.72), (0.03, 1.84)], green, n=5, matrix=T((x + p[0], y + p[1], 0)))
     v.ball((x, y, 1.5), 0.55, red, n=10)
-    web(c, [(3.3, 0, 9), (6.2, 0, 15), (9.3, 0, 21), (SUSAN, 0, 26), (11.6, -1.25, 13)], wood)
+    web(c, [(3.3, 0, 8), (6.4, 0, 13), (9.6, 0, 19), *flush(SUSAN, 30), (11.6, -1.25, 10)], wood)
     c.lathe([(2.1, -0.4), (3.1, 2.85)], wood, n=7)
     for x, y in spots:
         tub(c, x, y, [(1.2, -0.4), (1.8, 1.4)], wood, n=5)
-    prop("sumo_dinner_susan", "Lazy Susan", v, c, ground="asphalt", friction=0.9)
+    prop("sumo_dinner_susan", "Lazy Susan", v, c, **GRIP)
 
 
 def pizza():
@@ -465,8 +472,8 @@ def pizza():
     # the crust: bumps with dark blisters, the cheese in between
     dice = random.Random(3)
     bump = [dice.uniform(-0.09, 0.09) for _ in range(44)]
-    v.lathe([(9.1, -0.5), (9.75, -0.36), (r - 0.06, -0.12), (9.72, 0.1), (9.3, 0.17), (8.95, 0.09), (8.72, 0.0)], crust, n=44, uv=5,
-            wave=lambda i, a, q, z: (q + (bump[round(a / 2 / pi * 44) % 44] * 0.6 if i in (1, 2, 3) else 0) - (0.08 if i in (2, 3) else 0), z + (bump[round(a / 2 / pi * 44) % 44] * 0.4 if i in (3, 4) else 0)))
+    v.lathe([(9.1, -0.5), (r - 0.3, -0.36), (r - 0.04, -0.14), (r - 0.03, -0.01), (r - 0.4, 0.06), (r - 0.9, 0.08), (8.72, 0.0)], crust, n=44, uv=5,  # low, so its edge is no lip
+            wave=lambda i, a, q, z: (q - (abs(bump[round(a / 2 / pi * 44) % 44]) * 0.6 if i in (1, 2, 3) else 0), z + (bump[round(a / 2 / pi * 44) % 44] * 0.3 if i in (4, 5) else 0)))
     v.lathe([(8.9, -0.3), (8.9, 0.03), (8.8, 0.045)], pie, n=44, disc=8.95)
     for i in range(8):  # what is on it, the same on every slice but turned about
         for q, a, what in ((6.9, 11, 0), (6.6, 33, 0), (4.2, 22, 0), (7.7, 22, 1), (5.6, 20, 2), (2.6, 24, 1), (5.3, 38, 2)):
@@ -479,8 +486,8 @@ def pizza():
                 L.annulus(v, 0.14, 0.34, 0.02, 0.12, black, n=7, matrix=T((x, y, 0)))
             else:
                 leaf(v, x, y, 0.05, dice.uniform(0, 6), 0.95)
-    web(c, [(3.0, 0.04, 8), (6.0, 0.04, 14), (8.7, 0.04, 22), (9.35, 0.16, 22), (r, -0.12, 22), (9.5, -1.5, 11)], pie)
-    prop("sumo_dinner_pizza", "Pizza on a turning stone", v, c, ground="asphalt", friction=0.9)
+    web(c, [(3.0, 0.04, 8), (6.0, 0.04, 14), (8.9, 0.04, 20), *flush(r, 28), (9.5, -1.5, 10)], pie)
+    prop("sumo_dinner_pizza", "Pizza on a turning stone", v, c, **GRIP)
 
 
 def leaf(m, x, y, z, turn, long, mat=green):
@@ -506,7 +513,7 @@ def pin():
         v.lathe([(0.75, 0), (0.62, 0.35), (0.95, 1.1), (1.0, 1.7), (0.75, 2.5), (0.35, 2.75)], [brass, wood_red, wood_red, wood_red, wood_red, brass, wood_red], n=16, matrix=T((s * half, 0, 0)) @ R(radians(90 * s), 4, "Y"))
         c.lathe([(0.8, -0.2), (0.95, 2.6)], wood, n=6, matrix=T((s * half, 0, 0)) @ R(radians(90 * s), 4, "Y"))
     c.lathe([(PIN_R, -half + PIN_LONG * i / 6) for i in range(7)], wood, n=14, matrix=lie)
-    prop("sumo_dinner_pin", "Rolling pin", v, c, ground="asphalt", friction=0.9)
+    prop("sumo_dinner_pin", "Rolling pin", v, c, **GRIP)
 
 
 def cleaver():
@@ -1292,8 +1299,9 @@ def layout():
 
     y = HINGE[1]
     parts = [
-        dict(type="turntable", model="sumo_dinner_susan", position=kit.world(0, 0), startAngle=0, speedStart=0.2, speedEnd=0.36, speedUpTime=120, reach=13, deck=True),
-        dict(type="turntable", model="sumo_dinner_pizza", position=kit.world(*PIZZA), startAngle=0, speedStart=-0.24, speedEnd=-0.42, speedUpTime=120, reach=10),
+        dict(type="turntable", model="sumo_dinner_susan", position=kit.world(0, 0), startAngle=0, speedStart=0.2, speedEnd=0.36, speedUpTime=120, reach=13, deck=True,
+             things=[[0, 0, 3.1], *([round(7.4 * cos(radians(a)), 2), round(7.4 * sin(radians(a)), 2), 1.8] for a in (20, 140, 260))]),
+        dict(type="turntable", model="sumo_dinner_pizza", position=kit.world(*PIZZA), startAngle=0, speedStart=-0.24, speedEnd=-0.42, speedUpTime=120, reach=10.4),
         dict(type="roll", model="sumo_dinner_pin", position=kit.world(*PIN, -PIN_R), heading=0, startAngle=0, speedStart=0.28, speedEnd=0.5, speedUpTime=120, reach=10),
         dict(type="snap", model="sumo_dinner_cleaver", position=kit.world(*HINGE), heading=0, **{"from": 44, "to": 0}, windup=6, phase=0, wait=3.0, warn=1.2, out=1.8, hold=0.8, back=2.2, warnSound="creak",
              hitSound="bite", reach=15, crush={"from": kit.world(-0.9, y + CHOP[0], -0.5), "to": kit.world(0.9, y + CHOP[1], 1.8)}),
