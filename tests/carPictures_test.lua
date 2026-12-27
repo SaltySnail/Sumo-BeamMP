@@ -183,7 +183,7 @@ local ok, err = pcall(function()
 	SumoEnvironment = {
 		keep = function() local kept = game.environment return function() game.environment = kept end end,
 		restore = function() game.environment = "level" end,
-		applyForPicture = function(name) game.environment = "picture of " .. name return true end, -- a night arena at dusk
+		applyArena = function(name) game.environment = "saved " .. name end,
 	}
 	Sumo.getSumoPictureContext = function() return {admin = true, obstaclesArena = "SnowGlobe", arenaData = {}} end
 	core_camera = {getPosition = function() return {x = 0, y = 0, z = 0} end, getQuat = function() return {} end, getFovDeg = function() return 60 end}
@@ -191,8 +191,7 @@ local ok, err = pcall(function()
 	pictures.takeFromMyView("SnowGlobe")
 	run()
 	SumoEnvironment = nil
-	assert(#game.shots == 1 and game.shots[1].environment == "picture of SnowGlobe", "the arena in its own weather, got " .. tostring(game.shots[1] and game.shots[1].environment))
-	assert(game.shots[1].now >= 3.5, "the camera gets time to adjust to the dusk, shot at " .. game.shots[1].now)
+	assert(#game.shots == 1 and game.shots[1].environment == "saved SnowGlobe", "the arena in its own weather, got " .. tostring(game.shots[1] and game.shots[1].environment))
 	assert(game.environment == "preview", "the preview comes back")
 
 	-- retake all takes every car

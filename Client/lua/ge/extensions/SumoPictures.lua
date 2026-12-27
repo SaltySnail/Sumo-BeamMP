@@ -11,7 +11,6 @@ local SUPERSAMPLING = 2
 local FOV = 40 -- vertical, in degrees
 local MAX_BYTES = 400 * 1024 -- the server refuses bigger ones
 local SERVER_TIMEOUT = 10 -- seconds to wait for the obstacles of an arena
-local PICTURE_RELIT_WAIT = 3.5 -- seconds before the picture of a night arena at dusk, the exposure of the camera follows the light slowly
 local CLEAR_DISTANCE = 150 -- meters around an arena without cars while its picture is taken
 local CLEAR_HEIGHT = 1000 -- meters the cars go up, the camera always looks down so it never sees them there
 local CLEAR_TIME = 30 -- seconds until the cars come back by themselves, every picture starts it again. Longer than one picture takes
@@ -325,8 +324,7 @@ local function takeArenaPictures(names)
 				Sumo.removeSumoObstacles() -- of the previous arena, see automaticCamera
 				local camera = automaticCamera(state.arenaData[name])
 				Sumo.spawnSumoObstacles(receivedObstacles.data)
-				local relit = SumoEnvironment and SumoEnvironment.applyForPicture(name) -- night arenas at dusk
-				job.sleep(relit and PICTURE_RELIT_WAIT or 1.5) -- let the models and textures load, and the cars of the others move away
+				job.sleep(1.5) -- let the models and textures load, and the cars of the others move away
 				local ok, reason = captureAndUpload(job, name, camera)
 				-- a round that starts, or an admin that shows another arena, replaces the obstacles while we work
 				if Sumo.getSumoPictureContext().obstaclesArena ~= name then interrupted = true break end
@@ -364,10 +362,10 @@ local function takeOfShownArena(name, camera)
 	startArenaJob(function(job)
 		sendStatus("Taking a picture of " .. name)
 		TriggerServerEvent("sumoClearArenaForPicture", name)
-		-- in its saved weather and time of day (night at dusk), also when the admin menu is previewing another
+		-- in its saved weather, time of day and lights, also when the admin menu is previewing another
 		local environmentBack = SumoEnvironment and SumoEnvironment.keep()
-		local relit = SumoEnvironment and SumoEnvironment.applyForPicture(name)
-		job.sleep(relit and PICTURE_RELIT_WAIT or 1.5) -- let the cars move away
+		if SumoEnvironment then SumoEnvironment.applyArena(name) end
+		job.sleep(1.5) -- let the cars move away
 		local ok, reason = captureAndUpload(job, name, camera)
 		if environmentBack then environmentBack() end
 		sendStatus(ok and ("Took a picture of " .. name .. ".") or ("No picture of " .. name .. ": " .. reason .. "."))
