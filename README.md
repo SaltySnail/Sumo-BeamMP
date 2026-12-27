@@ -36,6 +36,11 @@ Meme Pack (class `Meme Pack`, see [docs/meme-pack-balance.md](docs/meme-pack-bal
   - Everyone sees a label and hears the boost. A shove moves light cars further than heavy ones. Only Meme Pack cars can shove during a round.
   - `deploy.ps1` never changes the `allowedConfigs.json` of an existing server: copy its `Meme Pack` entry by hand. The configs and pictures in `Data/vehicles/{autobello,pigeon,fullsize,van}/` are only copied when the server doesn't have them yet.
 
+Superhero Pack (class `Superhero Pack`, see [docs/superhero-pack-balance.md](docs/superhero-pack-balance.md)):
+  - Five made-up heroes on cars of the same weight and power, all four-wheel drive, each with one power on the boost key that refills itself in 8 s (the first after 5 s): Captain Hurry (Hurry Up, a dash forward), Boulder Dad (Ground Pound, hops and the landing shoves every car close by), Professor Rivet (Coil Blast, shoves the cars in front), Inspector Midnight (Grapple Line, pulls the cars in front in) and Gale Warning (Updraft, throws every car close by up and away).
+  - In reverse a power that aims goes out the back. Only Superhero Pack cars can shove or pull with these powers during a round.
+  - `deploy.ps1` never changes the `allowedConfigs.json` of an existing server: copy its `Superhero Pack` entry by hand. The configs and pictures in `Data/vehicles/{etkc,etk800,vivace}/hero_*` are only copied when the server doesn't have them yet.
+
 ## Installing on a server
 The client mod comes as several zips, each under 100 MB so they fit hosting panels with an upload limit:
   - `SumoGamemode.zip`: the code, menus, sounds and cars. Every release changes it.

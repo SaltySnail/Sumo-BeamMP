@@ -1,16 +1,22 @@
--- The Meme Pack boosts (docs/superpowers/specs/2026-12-27-meme-pack-design.md). The boost mod (controller/ab3.lua) still
+-- The Meme Pack boosts (docs/superpowers/specs/2026-12-27-meme-pack-design.md) and the Superhero Pack powers
+-- (docs/superpowers/specs/2026-12-27-superhero-pack-design.md). The boost mod (controller/ab3.lua) still
 -- charges, stores and fires the boost, with its own push turned off. This only sees the moment ab3 starts boosting and
 -- tells lua/ge/extensions/SumoMemeBoost.lua, which moves the cars. ab3 keeps abActive in a local, debug.getupvalue
 -- reaches it in whichever copy of ab3.lua the game loaded (the event car pack ships its own).
 -- BeamMP replays the boost key on the other players' copies of this car too, the engine Lua only acts for our own car.
 -- Settings come from the car's boost jbeam: ["sumoMemeBoost", {"kind":"honk", "shove":8, "radius":9}]
+-- A shockwave can also reach only the cars in front (cone: degrees to each side of the nose), pull them in (pull) or
+-- throw them up (lift): ["sumoMemeBoost", {"kind":"grapple", "pull":4.6, "radius":14, "cone":40}]
 -- Tests: tests/memeBoost_test.lua
 local M = {}
 M.type = "auxiliary"
 
-local KINDS = {sneeze = true, boing = true, honk = true, slam = true}
-local FIELDS = {"push", "hop", "slam", "shove", "radius"}
-local NAMES = {sneeze = "Turbo Sneeze", boing = "Giant Boing", honk = "Horn of Doom", slam = "Belly Flop"} -- on the boost gauge
+local KINDS = {sneeze = true, boing = true, honk = true, slam = true, dash = true, pound = true, coil = true, grapple = true, updraft = true}
+local FIELDS = {"push", "hop", "slam", "shove", "radius", "cone", "pull", "lift"}
+local NAMES = { -- on the boost gauge
+	sneeze = "Turbo Sneeze", boing = "Giant Boing", honk = "Horn of Doom", slam = "Belly Flop",
+	dash = "Hurry Up", pound = "Ground Pound", coil = "Coil Blast", grapple = "Grapple Line", updraft = "Updraft",
+}
 
 local settings -- nil when the jbeam entry has no known kind
 local boostUpdate, activeIndex -- ab3's updateGFX and where abActive is in it

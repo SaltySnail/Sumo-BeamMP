@@ -1,0 +1,12 @@
+{
+    "vivace_skin_sumohero_midnight": {
+        "information": {
+            "authors": "Sumo",
+            "name": "Superhero Pack Livery: Inspector Midnight",
+            "value": 1000
+        },
+        "slotType": "skin_ardente",
+        "skinType": "paint_design",
+        "globalSkin": "sumohero_midnight"
+    }
+}
