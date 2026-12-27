@@ -17,6 +17,12 @@ local SNOW_FIELDS = { -- the box of snow follows the camera
 	minSpeed = 0.3, maxSpeed = 0.6, minMass = 4, maxMass = 5, useTurbulence = 1, maxTurbulence = 0.2,
 	turbulenceSpeed = 0.2, useWind = 0, doCollision = 0, hitVehicles = 0, followCam = 1, fadeDist = 22, fadeDistEnd = 30,
 }
+-- Pictures of arenas at night are taken at dusk instead, with little fog and the arena lights on, so they show the arena
+-- and still look dark. The lights burn when the time is inside the level's night window, which the picture widens.
+local DARK_FROM, DARK_TO = 0.25, 0.75 -- times that count as night
+local PICTURE_DUSK = 0.25 -- just after sunset
+local PICTURE_MAX_FOG = 0.002
+local PICTURE_NIGHT_WINDOW = {start = "0.2", ["end"] = "0.8"} -- LevelInfo nightLightsNightStart / nightLightsNightEnd
 
 M.THEMES = {
 	day = {time = 0.08, clouds = 0.15, fog = 0.001, snow = false}, -- just after noon, so there are some shadows
@@ -49,6 +55,7 @@ local current = nil -- the environment that is shown, nil when the level has its
 local levelEnvironment = nil -- what the level had before the first arena changed it
 local snowObject = nil
 local arenaData = {} -- arenas.json as the server sent it, by arena name
+local levelNightWindow = nil -- the level's own night window while a picture has widened it
 
 -- The environment for an arena: its theme, with what arenas.json sets for it on top. arenaData is the arena's entry.
 function M.forArena(arena, data)
@@ -101,7 +108,24 @@ local function readLevelEnvironment()
 	}
 end
 
+local NIGHT_FIELDS = {start = "nightLightsNightStart", ["end"] = "nightLightsNightEnd"}
+local function setPictureLights(on) -- widens the level's night window so the arena lights burn at dusk, or puts it back
+	local info = scenetree.theLevelInfo
+	if not info or not info.setDynDataFieldbyName or not info.getDynDataFieldbyName then return end
+	if on and not levelNightWindow then
+		levelNightWindow = {}
+		for key, field in pairs(NIGHT_FIELDS) do
+			levelNightWindow[key] = tostring(info:getDynDataFieldbyName(field, 0) or "")
+			info:setDynDataFieldbyName(field, 0, PICTURE_NIGHT_WINDOW[key])
+		end
+	elseif not on and levelNightWindow then
+		for key, field in pairs(NIGHT_FIELDS) do info:setDynDataFieldbyName(field, 0, levelNightWindow[key]) end
+		levelNightWindow = nil
+	end
+end
+
 local function set(environment)
+	setPictureLights(environment.pictureLights == true) -- before the time, which switches the lights
 	if environment.time then core_environment.setTimeOfDay({time = environment.time, play = environment.play or false}) end
 	if environment.fog then core_environment.setFogDensity(environment.fog) end
 	if environment.clouds then core_environment.setCloudCover(environment.clouds) end
@@ -125,6 +149,32 @@ function M.applyArena(arena, data) -- data: the arena's entry of arenas.json, by
 	if data == nil then data = arenaData[arena] end
 	M.apply(M.forArena(arena, data))
 	log('I', logTag, "Arena " .. tostring(arena) .. " gets the " .. current.theme .. " environment")
+end
+
+local function isDark(time)
+	time = (tonumber(time) or 0) % 1
+	return time > DARK_FROM and time < DARK_TO
+end
+
+-- The environment a picture of an arena is taken in: the same, except at night, which becomes dusk with the lights on.
+function M.forPicture(environment)
+	local picture = {}
+	for key, value in pairs(environment) do picture[key] = value end
+	if isDark(environment.time) then
+		picture.time = PICTURE_DUSK
+		picture.fog = math.min(tonumber(environment.fog) or 0, PICTURE_MAX_FOG)
+		picture.pictureLights = true
+	end
+	return picture
+end
+
+-- Shows the arena's saved environment as forPicture changes it. True when it did, the camera then needs longer to adjust
+-- to the light. keep() or restore() bring back the real one.
+function M.applyForPicture(arena)
+	local picture = M.forPicture(M.forArena(arena, arenaData[arena]))
+	picture.preview = true -- not replaced when the server sends the arenas during the picture
+	M.apply(picture)
+	return picture.pictureLights == true
 end
 
 function M.setArenaData(data) -- the server sent arenas.json, which may have a new environment for the arena that is shown
@@ -170,6 +220,7 @@ end
 
 function M.restore() -- the arena is gone, back to what the level had
 	removeSnow()
+	setPictureLights(false)
 	current = nil
 	if not levelEnvironment then return end
 	set(levelEnvironment)
@@ -181,7 +232,7 @@ function M.getCurrent() -- the arena's environment, or nil when the level has it
 end
 
 function M.onClientEndMission() -- the level and the snow in it are gone, the next level has its own environment
-	current, levelEnvironment, snowObject = nil, nil, nil
+	current, levelEnvironment, snowObject, levelNightWindow = nil, nil, nil, nil
 end
 
 function M.onExtensionUnloaded()

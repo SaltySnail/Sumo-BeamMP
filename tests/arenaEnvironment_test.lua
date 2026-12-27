@@ -6,6 +6,7 @@ local realPrint = print
 
 -- the game, as far as SumoEnvironment uses it
 local env, objects, hasSnowDatablock
+local levelInfo = {fields = {}, order = {}} -- the level's LevelInfo, its night window and what was set in which order
 local function resetGame()
 	env = {time = 0.3, play = true, fog = 0.004, clouds = 0.6}
 	objects = {}
@@ -15,6 +16,7 @@ resetGame()
 core_environment = {
 	getTimeOfDay = function() return {time = env.time, play = env.play, dayLength = 1800} end,
 	setTimeOfDay = function(t)
+		table.insert(levelInfo.order, "time")
 		if t.time ~= nil then env.time = t.time end
 		if t.play ~= nil then env.play = t.play end
 	end,
@@ -31,7 +33,10 @@ createObject = function(class)
 	table.insert(objects, object)
 	return object
 end
+function levelInfo:getDynDataFieldbyName(name) return self.fields[name] or "" end
+function levelInfo:setDynDataFieldbyName(name, _, value) self.fields[name] = value table.insert(self.order, name) end
 scenetree = {
+	theLevelInfo = levelInfo,
 	findObject = function(name) return name == "Snow_menu" and hasSnowDatablock or nil end,
 	MissionCleanup = {addObject = function(_, object) object.inLevel = true end},
 }
@@ -181,6 +186,36 @@ E.save("bad name!", "own")
 assert(#sent == 3 and sent[1].name == "sumoSaveArenaEnvironment", "saving sends it to the server, got " .. #sent)
 assert(sent[1].data.arena == "Grid" and sent[1].data.environment.theme == "spooky" and sent[1].data.environment.time == 0.4, "the arena's own values")
 assert(sent[2].data.environment == false and sent[3].data.environment == false, "back to the theme")
+E.setArenaData(nil)
+
+-- pictures: night arenas at dusk with little fog and their lights on, everything else as it is
+resetGame()
+E.setArenaData({Grid = {}, Graveyard = {}, StarCarrier = {environment = {snow = true}}})
+levelInfo.fields = {nightLightsNightStart = "0.3"} -- the level's own
+assert(E.applyForPicture("Grid") == false, "day arenas need nothing special")
+assert(env.time == E.THEMES.day.time and env.fog == E.THEMES.day.fog and levelInfo.fields.nightLightsNightEnd == nil, "a day arena as it is")
+levelInfo.order = {}
+assert(E.applyForPicture("Graveyard") == true, "a night arena is lit for its picture")
+assert(env.time == 0.25 and env.fog <= 0.002 and env.clouds == E.THEMES.spooky.clouds, "at dusk with thin fog")
+assert(levelInfo.fields.nightLightsNightStart == "0.2" and levelInfo.fields.nightLightsNightEnd == "0.8", "the lights burn at dusk")
+assert(env.time > tonumber(levelInfo.fields.nightLightsNightStart), "dusk is inside the night window")
+assert(levelInfo.order[1] ~= "time" and levelInfo.order[#levelInfo.order] == "time", "the window is widened before the time switches the lights")
+assert(E.forPicture(E.forArena("StarCarrier", {environment = {snow = true}})).snow == true, "snow stays in the picture")
+assert(E.forPicture(E.forArena("VolcanoClimb")).time == E.THEMES.sunset.time, "a sunset stays a sunset")
+E.setArenaData({Grid = {}, Graveyard = {environment = {fog = 0.03}}})
+assert(env.time == 0.25, "the picture isn't replaced when the arenas come in")
+E.restore()
+assert(env.time == 0.3 and env.fog == 0.004, "the level's own environment comes back")
+assert(levelInfo.fields.nightLightsNightStart == "0.3" and levelInfo.fields.nightLightsNightEnd == "", "the level's own night window comes back")
+
+E.applyArena("Graveyard") -- the arena of the round is shown
+local real = {time = env.time, fog = env.fog, clouds = env.clouds}
+back = E.keep()
+E.applyForPicture("Graveyard")
+back()
+assert(env.time == real.time and env.fog == real.fog and env.clouds == real.clouds, "the arena's real weather comes back exactly")
+assert(levelInfo.fields.nightLightsNightStart == "0.3", "and the night window")
+E.restore()
 E.setArenaData(nil)
 
 -- Sumo.lua applies it when obstacles spawn and restores it when they are removed
