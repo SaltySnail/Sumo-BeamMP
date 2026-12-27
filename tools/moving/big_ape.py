@@ -57,18 +57,19 @@ def drop(s):
 
 PROFILE = [(round(X_TOP + s, 4), round(HIGH - drop(s), 4)) for s in STEPS]
 X_END = PROFILE[-1][0]
-HINGE = (-1.0, 6.0, 21.5)  # the north shoulder, the south one is mirrored
+HINGE = (0.4, 6.0, 21.5)  # the north shoulder, the south one is mirrored
 ARM, FIST = 14.7, 2.1  # m from the shoulder to the middle of the fist, and half the fist
-UP = 101.0  # degrees: the fist is at the ring around the spire
+UP, WINDUP = 94.0, 12  # degrees: the fist is at the ring around the spire, and how far it goes back from there as a warning
 DOWN = -degrees(asin((HINGE[2] - HIGH - 0.4 - FIST) / ARM))  # it hangs 0.4 m above the roof when it lands
 FIST_AT = HINGE[1] + ARM * cos(radians(DOWN))  # y where it lands
 RING_Z = HINGE[2] + ARM * sin(radians(UP))  # the ring he holds on to
 BEAT = 18.0  # s from pound to pound of one fist, the other one is half of that later
 CRANE, CRANE_R = (-15.5, 0.0), 7.0
-PIVOT = (-29.0, 0.0, 42.2)  # under the airship's gondola: the biplane's wire
+LANE = -31.0  # x of the diving biplane: nearer to the open edge than to the wall
+PIVOT = (LANE, 0.0, 42.2)  # under the airship's gondola: the biplane's wire
 WIRE = PIVOT[2] - 1.5  # m from there to the middle of the plane's body
 SWING = 28.0  # degrees to each side
-SX = -2.6  # x of the spire
+SX = -2.9  # x of the spire
 SOUTH = R(pi, 4, "Z")
 U0 = (O - CUT / 2) * sqrt(2)  # m along the diagonal to the middle of a cut corner
 U1 = U0 + 4.0  # where a balcony begins
@@ -465,7 +466,7 @@ def floors():
     for h in (6.55, 7.05):
         rbox(v, ((x0 + x1) / 2, 0, h), (x1 - x0 + 0.06, y1 - y0 + 0.06, 0.16), gold, r=0.04)
     prism(c, rect(*PLINTH), HIGH - 1.0, PLINTH_TOP, stone)
-    looks.letters(v, "102", 0.75, 0.06, glass, T((x1 + 0.05, 0, 6.8)) @ R(d(90), 4, "Z"))
+    looks.letters(v, "64", 0.75, 0.06, glass, T((x1 + 0.05, 0, 6.8)) @ R(d(90), 4, "Z"))
     # searchlights in the corners of the roof: their beams are decor parts
     for x, y in LAMPS:
         rbox(v, (x, y, HIGH + 0.5), (1.6, 1.6, 1.0), steel, r=0.12)
@@ -473,15 +474,15 @@ def floors():
         prism(c, rect(x - 0.8, x + 0.8, y - 0.8, y + 0.8), HIGH - 0.5, HIGH + 1.9, steel)
     # the davit of the window cleaner's lift, its cables go down through the lift's rails into its block
     for x, y in DAVIT:
-        rbox(v, (x, y, HIGH + 3.3), (0.7, 0.7, 6.6), steel, r=0.08)
-        prism(c, rect(x - 0.35, x + 0.35, y - 0.35, y + 0.35), HIGH - 0.5, HIGH + 6.6, steel)
-        rbox(v, (x + 3.9, y, HIGH + 6.25), (8.6, 0.5, 0.6), steel, r=0.08)
-        v.tube([(x, y, HIGH + 4.2), (x + 2.4, y, HIGH + 5.95)], 0.1, steel, n=6)
+        rbox(v, (x, y, HIGH + 2.0), (0.7, 0.7, 4.0), steel, r=0.08)
+        prism(c, rect(x - 0.35, x + 0.35, y - 0.35, y + 0.35), HIGH - 0.5, HIGH + 4.0, steel)
+        rbox(v, (x + 3.9, y, HIGH + 3.75), (8.6, 0.5, 0.6), steel, r=0.08)
+        v.tube([(x, y, HIGH + 2.4), (x + 1.4, y, HIGH + 3.5)], 0.1, steel, n=6)
     for x in (24.0, 28.0):
-        rbox(v, (x, 0, HIGH + 5.95), (0.45, 9.8, 0.4), steel, r=0.06)
+        rbox(v, (x, 0, HIGH + 3.45), (0.45, 9.8, 0.4), steel, r=0.06)
         for y in (-3.76, 3.76):
-            v.lathe([(0.32, -0.25), (0.32, 0.25)], gold, n=12, matrix=T((x, y, HIGH + 5.45)) @ R(d(90), 4, "X"))
-            v.tube([(x, y, HIGH + 5.5), (x, y, -1.5)], 0.035, black, n=4)
+            v.lathe([(0.32, -0.25), (0.32, 0.25)], gold, n=12, matrix=T((x, y, HIGH + 2.95)) @ R(d(90), 4, "X"))
+            v.tube([(x, y, HIGH + 3.0), (x, y, -1.5)], 0.035, black, n=4)
     # trims along every edge one can fall off
     edge_trims(v, OCTAGON, LOW, amber, skip=(1, 3, 5, 7))
     for i in (1, 3, 5, 7):  # the cut corners, around the bridge
@@ -511,7 +512,17 @@ def floors():
             a = 2 * pi * q / 9 + 0.3 * sin(q * 7)
             long = 2.0 + 0.4 * cos(q * 3)
             v.box((long / 2, 0, 0), (long, 0.09, 0.04), black, matrix=T((x, y, HIGH - 0.0102)) @ R(a, 4, "Z"))
-    looks.annulus(v, 5.8, 6.05, HIGH - 0.03, HIGH + 0.005, amber, n=64, matrix=T((*CRANE, 0)))
+        for q in (-1, 1):  # and the way the fist comes in: a frame open to the edge, with arrows from there
+            v.box((x + q * 2.65, s * 12.95, HIGH - 0.0125), (0.3, 5.2, 0.035), crimson)
+            for y in (15.3, 14.7):
+                v.box((x + q * 2.0, s * y, HIGH - 0.0125), (0.9, 0.22, 0.035), hazard)
+        v.box((x, s * 10.2, HIGH - 0.0125), (5.6, 0.3, 0.035), crimson)
+    prism(v, [(CRANE[0] + x, CRANE[1] + y) for x, y in looks.sector(CRANE_R, CRANE_R + 0.25, -146, 146)], HIGH - 0.03, HIGH + 0.005, amber)  # the rest is over the edge
+    for x in (LANE - 5.2, LANE + 5.2):  # the lane of the diving biplane
+        v.box((x, 0, LOW - 0.0125), (0.3, 20, 0.035), hazard)
+    for y in (-10, -5, 0, 5, 10):
+        for q in (-1, 1):
+            v.box((LANE + q * 2.0, y, LOW - 0.0125), (3.2, 0.3, 0.035), hazard if y % 2 else crimson)
     # a sign on the west wall, above the biplane's terrace
     looks.letters(v, "OBSERVATION DECK", 1.3, 0.06, glass, T((-HX - 0.05, 0, 3.0)) @ R(d(-90), 4, "Z"))
     k.static(A + "Floors", v, c)
@@ -586,12 +597,11 @@ def spire(v, far):
             for h in np.arange(z0 + 1.5, z1 - 1.5, 2.6):
                 v.box((0, 0, 0), (0.12, r * 0.45, 1.4), glass, matrix=base @ R(a, 4, "Z") @ T((r * cos(pi / 8) - 0.02, 0, h)))
     v.lathe([(1.3, 42.4), (1.3, 43.6), (1.2, 44.0)], [glass, gold, gold, gold], n=16, matrix=T((SX, 0, 0)))  # the lantern
-    ring = [((SX + 1.6) + 3.3 * cos(a), 3.3 * sin(a), RING_Z) for a in np.linspace(0, 2 * pi, 33)]  # the ring the ape holds on to
+    ring = [(4.4 * cos(a), 4.4 * sin(a), RING_Z) for a in np.linspace(0, 2 * pi, 33)]  # the ring the ape holds on to
     v.tube(ring, 0.3, gold, n=8)
     far.tube(ring[::4], 0.3, gold, n=4)
-    for i in range(6):
-        a = 2 * pi * (i + 0.5) / 6
-        v.tube([(SX, 0, RING_Z - 1.6), ((SX + 1.6) + 3.3 * cos(a), 3.3 * sin(a), RING_Z)], 0.16, steel, n=6)
+    for q in (22, 158, 202, 338):  # the hands pass between its spokes
+        v.tube([(SX, 0, RING_Z - 1.6), (4.4 * cos(d(q)), 4.4 * sin(d(q)), RING_Z)], 0.16, steel, n=6)
     v.lathe([(1.2, 43.9), (0.55, 48.0), (0.35, 49.0)], silver, n=16, matrix=T((SX, 0, 0)))
     looks.annulus(v, 0.4, 1.7, 47.9, 48.2, gold, n=24, matrix=T((SX, 0, 0)))
     v.tube([(SX, 0, 48.5), (SX, 0, 57.0)], [0.3, 0.08], steel, n=8)
@@ -626,7 +636,7 @@ def ape():
 
 
 def on_head():
-    """From the ape's coordinates to those of a swing that points to +y and turns at the neck: a positive angle lifts the face"""
+    """From the ape's coordinates to those of a swing that points to +y and turns at the neck: a positive angle lowers the face"""
     return R(d(-90), 4, "Z") @ T(-NECK) @ HEAD
 
 
@@ -643,7 +653,7 @@ def head():
         face += limb([(5.25, s * 0.25, 26.4), (5.2, s * 1.4, 26.8), (4.0, s * 2.35, 26.35)], [0.6, 0.72, 0.42], 0.3)
         face += [blob((4.3, s * 1.75, 24.9), (0.9, 0.7, 0.6))]
         face += limb([(6.15, s * 0.35, 24.95), (6.25, s * 0.95, 24.65), (5.7, s * 1.3, 24.25)], [0.55, 0.5, 0.36], 0.3)  # the wings of the nose
-    hide(v, sculpt(skull, 0.25, 2200), fur_m, matrix=m, count=300, length=1.15, seed=31, way=(-0.75, 0, -0.65), where=lambda p: p.x < 3.4)
+    hide(v, sculpt(skull, 0.25, 2200), fur_m, matrix=m, count=265, length=1.15, seed=31, way=(-0.75, 0, -0.65), where=lambda p: p.x < 3.4)
     hide(v, sculpt(face, 0.13, 2700, 3), skin, matrix=m, uv=3.0)
     far.add(*sculpt(skull, 0.5, 300), fur_m, matrix=m)
     far.add(*sculpt(face, 0.4, 260), skin, matrix=m)
@@ -700,7 +710,7 @@ def fist():
     hand = T((0, ARM, 0)) @ R(d(-DOWN), 4, "X")  # level when the arm is down: z up, y away from the tower
     wrist = Vector((0, ARM - 1.9, 0))
     arm = [blob((0, 0, 0), (3.0, 3.1, 3.0))] + limb([(0, 0.5, 0), (0, 3.4, 0), (0, 6.8, -0.3), (0, 9.2, 0), (0, 11.4, 0), wrist], [2.8, 2.5, 1.7, 2.35, 1.9, 1.4])
-    hide(v, sculpt(arm, 0.3, 2600), fur_m, count=330, length=1.5, seed=52, where=lambda p: p.y < 12.4, way=(0, 1, 0))
+    hide(v, sculpt(arm, 0.3, 2600), fur_m, count=300, length=1.5, seed=52, where=lambda p: p.y < 12.4, way=(0, 1, 0))
     grip = [hand @ blob((0, -0.35, 0.3), (1.95, 1.35, 1.45)), blob(wrist, (1.5, 1.6, 1.4))]
     for i in range(4):
         x = -1.5 + i
@@ -806,7 +816,7 @@ def lift():
         for s in (-1, 1):
             v.tube([(s * (h + 0.03), -h + 2 * h * i / 4, -LIFT_DEEP + 0.3), (s * (h + 0.03), -h + 2 * h * (i + 1) / 4, -0.4)], 0.07, gold, n=4)
             v.tube([(-h + 2 * h * i / 4, s * (h + 0.03), -LIFT_DEEP + 0.3), (-h + 2 * h * (i + 1) / 4, s * (h + 0.03), -0.4)], 0.07, gold, n=4)
-    looks.letters(v, "102", 1.6, 0.04, crimson, T((0, 0, 0.012)) @ R(d(90), 4, "Z") @ R(d(-90), 4, "X"))
+    looks.letters(v, "64", 1.6, 0.04, crimson, T((0, 0, 0.012)) @ R(d(90), 4, "Z") @ R(d(-90), 4, "X"))
     cell_block(c, 2 * h, LIFT_DEEP, ramp_m)
     k.prop("sumo_film_ape_lift", "Big ape window cleaner's lift", v, c, ground="asphalt", friction=0.9, reach=8)
 
@@ -934,13 +944,15 @@ def arena():
     for name in ("Tower", "Ape", "City", "Airship"):
         a.put(A + name, 0, 0, solid=False)
     warm, moon, red_, white = (1.0, 0.72, 0.42), (0.55, 0.65, 1.0), (1.0, 0.22, 0.12), (1.0, 0.95, 0.85)
-    for y in (2.6, 7.7, 12.8, 17.9, 23.0, 28.1):  # on the east side, from where one sees his face above the roof
-        a.spawn(34, y, 180, LOW)
-        a.spawn(34, -y, 180, LOW)
+    for x, y in [(34, 9), (34, 14.5), (34, 20), (34, 25.5), (30, 30), (34, -9), (34, -15), (34, -21),  # all in the east, from where one sees his face
+                 *turned([(U1 + 3.5, -2.7), (U1 + 3.5, 2.7)], 45), *turned([(U1 + 3.5, -2.7), (U1 + 3.5, 2.7)], 315)]:
+        a.spawn(x, y, round(degrees(np.arctan2(-y, 3 - x)), 1), LOW)
     for x, y, z in ((-6.5, 11.8, HIGH), (5.5, -11.8, HIGH), (-14.0, 12.5, HIGH), (15.0, 10.0, HIGH), (-13.0, 20.2, HIGH), (13.0, -20.2, HIGH),
                     (-30.0, 8.0, LOW), (0.0, 31.0, LOW)):
         a.goal(x, y, z)
-    for q in CORNERS:
+    for x, y in ((10, 31), (20, -32)):
+        a.goal(x, y, LOW)
+    for q in (135, 225):
         a.goal(*turned([(U1 + 4.6, 0)], q)[0], LOW)
     for x, y in ((0, 31), (0, -31), (-30, -2), (34, -8), (34, 18)):
         a.light(x, y, 11, warm, 10, 40)
@@ -980,7 +992,7 @@ parts = []
 for s, phase in ((1, 3.0), (-1, 3.0 + BEAT / 2)):  # one hand always holds on
     x, y, z = HINGE[0], s * HINGE[1], HINGE[2]
     y0, y1 = sorted((s * (FIST_AT - FIST - 0.1), s * (FIST_AT + FIST + 0.1)))
-    parts.append(dict(type="snap", model="sumo_film_ape_fist", position=kit.world(x, y, z), heading=0 if s > 0 else 180, **{"from": UP, "to": round(DOWN, 3)}, windup=4,
+    parts.append(dict(type="snap", model="sumo_film_ape_fist", position=kit.world(x, y, z), heading=0 if s > 0 else 180, **{"from": UP, "to": round(DOWN, 3)}, windup=WINDUP,
                       phase=phase, warnSound="roar", hitSound="stomp", reach=19,
                       crush={"from": kit.world(x - 2.2, y0, HIGH - 0.1), "to": kit.world(x + 2.2, y1, HIGH + 2.2)}, **beat))
 parts.append(dict(type="swing", model="sumo_film_ape_plane", position=kit.world(*PIVOT), heading=0, angle=SWING, period=14.0, phase=0.0, reach=WIRE + 6))
@@ -998,7 +1010,7 @@ parts.append(kit.decor(A + "Birds", type="turntable", position=kit.world(SX, 0, 
 for s in (-1, 1):
     parts.append(kit.decor(A + "Propeller", type="roll", position=kit.world(-31.15, s * 7.4, 46.6), heading=0, startAngle=0, speedStart=5, speedEnd=5, speedUpTime=60))
 roar = BEAT / 8 - (beat["wait"] - 3.0 + 1.0)  # his head is back and his mouth open 1 s into every warning
-for name, angle, later in (("Head", 5, 0), ("Jaw", 7, BEAT / 4)):
+for name, angle, later in (("Head", 5, BEAT / 4), ("Jaw", 7, 0)):
     parts.append(kit.decor(A + name, type="swing", position=kit.world(*NECK), heading=90, angle=angle, period=BEAT / 2, phase=round((roar + later) % (BEAT / 2), 3)))
 parts.append(kit.decor(A + "Chest", type="slide", position=kit.world(3.0, 0, 17.0), heading=0, travel=0.35, wait=0.4, move=1.7, phase=0))
 print(f"ramps {RAMP_L:.2f} m long, from x {X_TOP} to {X_END}; plane {WIRE * radians(SWING) * 2 * pi / 14.0:.1f} m/s at the bottom")
