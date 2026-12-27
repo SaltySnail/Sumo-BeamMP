@@ -1,5 +1,7 @@
 # Moving arena: design
 
+> Extended on 27 December 2026: 8 arenas instead of one, with three more kinds of parts. The arenas hang around (-106.7, 230.6, 435), the arm ends at 0.7 rad/s and 8 of the 12 spawns of Carousel are on the ring. `tools/moving/README.md` is up to date.
+
 Status: waiting for approval. Items marked **(my call)** were not discussed; change them freely.
 
 ## What and why
