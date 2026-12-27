@@ -100,11 +100,13 @@ end
 
 -- Where a decor part's shape goes at this state: its origin x, y, z in the world, and how it is turned: yaw around the
 -- vertical axis, then tilt around its own x axis (the same as a vehicle part, see sumoMover.lua). offset: where on the part
--- the shape hangs, seen from the part. upright: the shape keeps its heading and doesn't tilt, like a gondola on a wheel
+-- the shape hangs, seen from the part. upright: the shape keeps its heading and doesn't tilt, like a gondola on a wheel.
+-- spin: a shape on a turntable also turns around its own x axis, that many times as fast: a boulder that rolls round a track
 function M.pose(part, state)
 	local x, y, z = part.position[1], part.position[2], part.position[3]
 	local heading = math.rad(part.heading or 0)
 	local yaw, tilt = M.TURNS[part.type] and state or heading, M.TILTS[part.type] and state or 0
+	if part.spin and M.TURNS[part.type] then tilt = (state - math.rad(part.startAngle)) * part.spin end
 	if part.type == "lift" then z = z + state
 	elseif M.SHIFTS[part.type] then
 		local dx, dy, dz = M.direction(part)

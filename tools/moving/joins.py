@@ -88,6 +88,8 @@ def resting(part):
         return [(part["wait"] / 2 - part["phase"]) % (2 * half), (half + part["wait"] / 2 - part["phase"]) % (2 * half)]
     if part["type"] == "swing":
         return [-part["phase"] % part["period"]]
+    if part["type"] == "snap" and "joint" in part:  # a floor that tilts up now and then
+        return [(part["wait"] / 2 - part["phase"]) % sum(part[k] for k in ("wait", "warn", "out", "hold", "back"))]
     if part["type"] == "turntable":
         return [0, 1.3]
     return []

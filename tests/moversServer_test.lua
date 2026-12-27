@@ -74,6 +74,9 @@ for _ = 1, 8 do table.insert(decorList, good().parts[2]) end
 local withDecor = assert(SumoMovers.check({parts = decorList}), "8 parts and 3 decor")
 assert(withDecor[1].decor and withDecor[1].shape == wheel.shape and withDecor[1].model == nil and withDecor[1].reach == nil)
 assert(withDecor[2].upright and withDecor[2].offset[2] == 13 and withDecor[3].crush == nil and withDecor[3].warnSound == "creak")
+local boulder = {type = "turntable", decor = true, shape = wheel.shape, position = {0, 0, 0}, offset = {40, 0, 0}, spin = -11, startAngle = 0, speedStart = 0.2, speedEnd = 0.2, speedUpTime = 1}
+assert(SumoMovers.check({parts = {boulder}})[1].spin == -11, "a boulder rolls")
+assert(not SumoMovers.check({parts = {vim.tbl_extend("force", boulder, {spin = 99})}}) and not SumoMovers.check({parts = {vim.tbl_extend("force", wheel, {spin = 2})}}))
 SumoMovers.newRound(withDecor)
 assert(not SumoMovers.canPush({x = 1, y = 0, z = 0}) and not SumoMovers.canCrush({x = 0, y = 0, z = 0}), "decor has no collision")
 SumoMovers.newRound(nil)
