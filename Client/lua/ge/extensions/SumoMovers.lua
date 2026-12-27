@@ -9,7 +9,7 @@ local socket = require("socket")
 local logTag = "SumoMovers"
 local PING_FAST, PING_SLOW, FAST_TIME = 0.5, 5, 10 -- s between pings, and how long the fast ones last
 local SAMPLES = 20
-local MODELS = {arm = "sumo_arm", lift = "sumo_lift"}
+local MODELS = {arm = "sumo_arm", lift = "sumo_lift"} -- of parts without their own "model"
 local CAR_ROOM = 3 -- m between the arm and the middle of a car before the arm becomes solid
 
 local spawned = {} -- vehicle id -> part
@@ -48,8 +48,7 @@ end
 
 function M.clear()
 	for _, veh in ipairs(getAllVehicles()) do -- by model, so nothing stays behind when this extension was reloaded
-		local model = veh:getJBeamFilename()
-		if model == MODELS.arm or model == MODELS.lift then veh:delete() end
+		if veh:getJBeamFilename():find("^sumo_") then veh:delete() end
 	end
 	spawned, start = {}, nil
 end
@@ -57,9 +56,12 @@ end
 local function spawnPart(part)
 	local now = serverTime()
 	local state = path.at(part, now and start and now - start)
-	local position, angle = vec3(part.position[1], part.position[2], part.position[3]), math.pi
-	if part.type == "arm" then angle = state else position.z = position.z + state end
-	local model = MODELS[part.type]
+	local position, heading = vec3(part.position[1], part.position[2], part.position[3]), math.rad(part.heading or 0)
+	local angle = heading -- of the model's +x axis
+	if path.TURNS[part.type] then angle = state
+	elseif part.type == "lift" then position.z = position.z + state
+	elseif part.type == "slide" then position.x, position.y = position.x + state * math.cos(heading), position.y + state * math.sin(heading) end
+	local model = part.model or MODELS[part.type]
 	local setGameCamera = commands.setGameCamera
 	hiding, hiddenID = true, nil
 	commands.setGameCamera = function() end -- BeamMP leaves the free camera for every new vehicle
@@ -84,7 +86,7 @@ function M.show(movers)
 	hideFromBeamMP()
 	start = tonumber(movers.start)
 	for _, part in ipairs(movers.parts) do
-		if MODELS[part.type] then spawnPart(part) end
+		if path[part.type] and (part.model or MODELS[part.type]) then spawnPart(part) end
 	end
 	pingTimer, shownFor = PING_FAST, 0
 	tellAll()
@@ -150,6 +152,7 @@ if AddEventHandler then
 	AddEventHandler("sumoMoverPong", sumoMoverPong)
 end
 
+M.getServerTime = serverTime -- nil until the server answered
 M.sumoMoversStart = sumoMoversStart
 M.sumoMoverPong = sumoMoverPong
 

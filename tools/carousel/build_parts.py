@@ -13,7 +13,7 @@ VEHICLES = Path(__file__).resolve().parents[2] / "Client/vehicles"
 ARM_FROM, ARM_TO, ARM_SWEEP = 2.0, 18.0, 30.0
 ARM_LOW, ARM_HIGH, ARM_HALF = 0.3, 1.3, 0.5  # m above the floor, and half its thickness
 STATIONS = (2.0, 3.0, 4.5, 6.5, 8.8, 11.1, 13.4, 15.7, 18.0)
-LIFT_HALF, LIFT_DEEP, LIFT_CELLS = 4.7, 5.0, 4
+LIFT_HALF, LIFT_DEEP = 4.7, 5.0
 COLORS = {"sumo_arm_orange": (0.95, 0.30, 0.02), "sumo_arm_dark": (0.03, 0.03, 0.035),
           "sumo_lift_blue": (0.03, 0.17, 0.62), "sumo_lift_dark": (0.02, 0.05, 0.16), "sumo_lift_yellow": (0.95, 0.62, 0.02)}
 
@@ -113,33 +113,41 @@ def arm():
     write("sumo_arm", "Sumo arena arm", nodes, triangles, 23, -6, 12, "metal", 0.3, faces)
 
 
-def lift():
-    h, n = LIFT_HALF, LIFT_CELLS
+def block(model, title, size, deep, top, side, edge, ground="asphalt", friction=0.9, cell=2.4):
+    """A closed block with its top at z = 0: size (x, y) in m, colours are names in COLORS. Cars can stand on it and can't get under it"""
+    hx, hy = size[0] / 2, size[1] / 2
+    nx, ny = max(1, round(size[0] / cell)), max(1, round(size[1] / cell))
     nodes, triangles, faces = {}, [], []
-    at = [-h + 2 * h * i / n for i in range(n + 1)]
-    for i in range(n + 1):
-        for j in range(n + 1):
-            nodes[f"t{i}_{j}"] = (at[i], at[j], 0)
-    rim = [(i, 0) for i in range(n)] + [(n, j) for j in range(n)] + [(i, n) for i in range(n, 0, -1)] + [(0, j) for j in range(n, 0, -1)]
+    ax, ay = [-hx + 2 * hx * i / nx for i in range(nx + 1)], [-hy + 2 * hy * j / ny for j in range(ny + 1)]
+    for i in range(nx + 1):
+        for j in range(ny + 1):
+            nodes[f"t{i}_{j}"] = (ax[i], ay[j], 0)
+    rim = [(i, 0) for i in range(nx)] + [(nx, j) for j in range(ny)] + [(i, ny) for i in range(nx, 0, -1)] + [(0, j) for j in range(ny, 0, -1)]
     for i, j in rim:
-        nodes[f"b{i}_{j}"] = (at[i], at[j], -LIFT_DEEP)
-    for i in range(n):
-        for j in range(n):
+        nodes[f"b{i}_{j}"] = (ax[i], ay[j], -deep)
+    for i in range(nx):
+        for j in range(ny):
             a, b, c, d = f"t{i}_{j}", f"t{i + 1}_{j}", f"t{i + 1}_{j + 1}", f"t{i}_{j + 1}"
             triangles += [[a, b, c], [a, c, d]]
     for k, (i, j) in enumerate(rim):  # counterclockwise from above
         u, v = rim[(k + 1) % len(rim)]
         a, b, c, d = f"b{i}_{j}", f"b{u}_{v}", f"t{u}_{v}", f"t{i}_{j}"
         triangles += [[a, b, c], [a, c, d]]
-    corners = [(-h, -h), (h, -h), (h, h), (-h, h)]
-    inner = [(x * (h - 0.45) / h, y * (h - 0.45) / h) for x, y in corners]
-    faces.append(("sumo_lift_blue", [(*p, 0) for p in inner]))
+    corners = [(-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy)]
+    inner = [(x * (hx - 0.45) / hx, y * (hy - 0.45) / hy) for x, y in corners]
+    band = min(0.35, deep / 2)
+    faces.append((top, [(*p, 0) for p in inner]))
+    faces.append((side, [(*p, -deep) for p in reversed(corners)]))
     for k in range(4):
         a, b, p, q = corners[k], corners[(k + 1) % 4], inner[(k + 1) % 4], inner[k]
-        faces.append(("sumo_lift_yellow", [(*a, 0), (*b, 0), (*p, 0), (*q, 0)]))
-        faces.append(("sumo_lift_yellow", [(*a, -0.35), (*b, -0.35), (*b, 0), (*a, 0)]))
-        faces.append(("sumo_lift_dark", [(*a, -LIFT_DEEP), (*b, -LIFT_DEEP), (*b, -0.35), (*a, -0.35)]))
-    write("sumo_lift", "Sumo arena lift", nodes, triangles, 9, -10, 9, "asphalt", 0.9, faces)
+        faces.append((edge, [(*a, 0), (*b, 0), (*p, 0), (*q, 0)]))
+        faces.append((edge, [(*a, -band), (*b, -band), (*b, 0), (*a, 0)]))
+        faces.append((side, [(*a, -deep), (*b, -deep), (*b, -band), (*a, -band)]))
+    write(model, title, nodes, triangles, max(hx, hy) + 4.3, -deep - 5, 9, ground, friction, faces)
+
+
+def lift():
+    block("sumo_lift", "Sumo arena lift", (2 * LIFT_HALF, 2 * LIFT_HALF), LIFT_DEEP, "sumo_lift_blue", "sumo_lift_dark", "sumo_lift_yellow")
 
 
 if __name__ == "__main__":

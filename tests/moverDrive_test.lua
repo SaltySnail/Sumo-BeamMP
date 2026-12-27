@@ -108,6 +108,20 @@ run(3.5)
 near(mover.getState(), (path.lift(lift, 19.5)), 0.1)
 assert(log.ghost == nil, "a lift always stays solid, there can be cars on it")
 
+-- the other types, with the lift's model: every node is where the motion says, whichever way the prop stands
+local function world(part, turn, at, seconds, where)
+	mover, run, check, calls, log = spawn("sumo_lift", part, turn, at)
+	mover.setClock(500)
+	mover.setStart(now + 500)
+	run(seconds)
+	where(check)
+	assert(log.ghost == nil, "only an arm loses its collision")
+end
+world({type = "slide", heading = 90, position = {3, 4, 435}, travel = 12, wait = 2, move = 5, phase = 0}, 0.7, {x = 3, y = 4, z = 435}, 7.5, function(check) check(math.pi / 2, {3, 16, 435}) end)
+world({type = "turntable", startAngle = 0, speedStart = -0.3, speedEnd = -0.3, speedUpTime = 1, position = {3, 4, 435}}, 0, {x = 3, y = 4, z = 435}, 5, function(check) check(-1.5, {3, 4, 435}) end)
+local swing = {type = "swing", heading = 30, angle = 20, period = 8, phase = 0, position = {3, 4, 435}}
+world(swing, math.rad(30), {x = 3, y = 4, z = 435}, 2, function() near(mover.getState(), math.rad(20), 0.01) end)
+
 -- the generator and the scripts have to agree about the arm's shape
 local generator = io.open("tools/carousel/build_parts.py"):read("*a")
 assert(generator:find(string.format("ARM_FROM, ARM_TO, ARM_SWEEP = %.1f, %.1f, %.1f", path.ARM_FROM, path.ARM_TO, path.ARM_SWEEP), 1, true))

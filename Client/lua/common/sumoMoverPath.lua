@@ -34,7 +34,24 @@ function M.lift(part, t)
 	return bottom + direction * part.travel * (0.5 - 0.5 * cos(pi * x)), speed
 end
 
+-- like a lift, but over "travel" metres in the direction "heading" (degrees, 0 is +x, counterclockwise)
+M.slide = M.lift
+
+-- a round platform that carries cars around: the same turning as an arm, but always solid
+M.turntable = M.arm
+
+-- Hangs or lies on a horizontal axis and swings "angle" degrees to both sides once per "period" s.
+-- Starts hanging still at the angle that belongs to its phase (s ahead).
+function M.swing(part, t)
+	local moving = t and t >= 0
+	local w = 2 * pi / part.period
+	local x = w * ((moving and t or 0) + part.phase)
+	return math.rad(part.angle) * sin(x), moving and math.rad(part.angle) * w * cos(x) or 0
+end
+
 function M.at(part, t) return M[part.type](part, t) end
+
+M.TURNS = {arm = true, turntable = true} -- around the vertical axis, all the way round
 
 -- how far the arm is ahead of its tip at this distance from the centre, in radians
 function M.bend(radius) return math.tan(math.rad(M.ARM_SWEEP)) * math.log(M.ARM_TO / radius) end
@@ -45,8 +62,10 @@ function M.turn(from, to) return (to - from + pi) % (2 * pi) - pi end
 -- One step towards the target, never faster than CATCH_UP times the part's normal speed
 function M.follow(part, state, target, speed, dt)
 	local diff, limit
-	if part.type == "arm" then
-		diff, limit = M.turn(state, target), max(math.abs(speed), part.speedStart)
+	if M.TURNS[part.type] then
+		diff, limit = M.turn(state, target), max(math.abs(speed), math.abs(part.speedStart))
+	elseif part.type == "swing" then
+		diff, limit = target - state, math.rad(part.angle) * 2 * pi / part.period
 	else
 		diff, limit = target - state, max(math.abs(speed), SLOWEST_LIFT)
 	end

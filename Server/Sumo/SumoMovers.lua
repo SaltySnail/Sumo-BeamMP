@@ -16,7 +16,11 @@ SumoMovers.broken = false -- until the server restarts: arenas with moving parts
 local FIELDS = {
 	arm = {startAngle = {-360, 360}, speedStart = {0.01, 1.5}, speedEnd = {0.01, 1.5}, speedUpTime = {1, 3600}},
 	lift = {travel = {0.1, 20}, wait = {0, 60}, move = {1, 60}, phase = {0, 3600}},
+	slide = {heading = {-360, 360}, travel = {0.1, 60}, wait = {0, 60}, move = {0.5, 60}, phase = {0, 3600}},
+	turntable = {startAngle = {-360, 360}, speedStart = {-1.5, 1.5}, speedEnd = {-1.5, 1.5}, speedUpTime = {1, 3600}},
+	swing = {heading = {-360, 360}, angle = {1, 80}, period = {2, 120}, phase = {0, 3600}},
 }
+local OWN_MODEL = {slide = true, turntable = true, swing = true} -- the others have a normal one: sumo_arm and sumo_lift
 
 local function isNumber(value, low, high)
 	return type(value) == "number" and value >= (low or -1e5) and value <= (high or 1e5) -- NaN is neither
@@ -35,7 +39,10 @@ function SumoMovers.check(decoded)
 		if type(p) ~= "table" or not (isNumber(p[1]) and isNumber(p[2]) and isNumber(p[3])) then
 			return nil, "part " .. i .. " has no valid position"
 		end
-		local clean = {type = part.type, position = {p[1], p[2], p[3]}}
+		if part.model ~= nil and not (type(part.model) == "string" and part.model:match("^sumo_[%w_]+$")) or not part.model and OWN_MODEL[part.type] then
+			return nil, "part " .. i .. " has no valid model"
+		end
+		local clean = {type = part.type, model = part.model, position = {p[1], p[2], p[3]}}
 		for name, limits in pairs(fields) do
 			if not isNumber(part[name], limits[1], limits[2]) then
 				return nil, string.format("%s of part %d has to be a number from %g to %g", name, i, limits[1], limits[2])
@@ -54,22 +61,23 @@ function SumoMovers.message(parts, running)
 end
 
 local ARM_REACH, ARM_HEIGHT = 18 + 4, 4 -- m, the arm's length plus a car
+local PUSHERS = {arm = true, slide = true, swing = true, turntable = true}
 
 function SumoMovers.newRound(parts) -- of the arena that will be played, or nil
 	SumoMovers.start, SumoMovers.roundParts = nil, parts
 end
 
--- Whether the arm can be pushing something at this position: a wreck that moves there isn't driven by anyone
+-- Whether a part can be pushing something at this position: a wreck that moves there isn't driven by anyone
 function SumoMovers.canPush(position)
 	for _, part in ipairs(SumoMovers.roundParts or {}) do
 		local x, y, z = position.x - part.position[1], position.y - part.position[2], position.z - part.position[3]
-		if part.type == "arm" and x * x + y * y < ARM_REACH ^ 2 and math.abs(z) < ARM_HEIGHT then return true end
+		if PUSHERS[part.type] and x * x + y * y < (ARM_REACH + (part.type == "slide" and part.travel or 0)) ^ 2 and math.abs(z) < ARM_HEIGHT then return true end
 	end
 	return false
 end
 
 function SumoMovers.isPart(spawnData) -- the text BeamMP gives to onVehicleSpawn
-	return tostring(spawnData):find('"jbm"%s*:%s*"sumo_arm"') ~= nil or tostring(spawnData):find('"jbm"%s*:%s*"sumo_lift"') ~= nil
+	return tostring(spawnData):find('"jbm"%s*:%s*"sumo_') ~= nil
 end
 
 local clock

@@ -1,4 +1,4 @@
--- Moves an arena part (the props sumo_arm and sumo_lift) along a path that only depends on the shared time, so every
+-- Moves an arena part (the sumo_ props in Client/vehicles) along a path that only depends on the shared time, so every
 -- player's own copy is in the same place without syncing it. Loaded and told what to do by lua/ge/extensions/SumoMovers.lua.
 -- The part hangs on fixed anchors: every physics step the beams get the length that belongs to its position.
 -- Tests: tests/moverDrive_test.lua
@@ -15,8 +15,9 @@ local ASK_INTERVAL = 0.1 -- s
 
 local part -- {type, position, ...} from moving.json
 local beams, count = {}, 0
-local spawnAngle, spawnState, shiftX, shiftY -- how the prop was put in the world
-local state, applied -- angle in the world, or height above the part's position
+local spawnAngle, spawnState, shiftX, shiftY, shiftZ -- how the prop was put in the world, seen from the model
+local heading -- of a slide or swing in the world, in radians
+local state, applied -- see lua/common/sumoMoverPath.lua: an angle in the world, or how far it moved from the part's position
 local offset, start, clock -- server time minus ours, server time at which the parts start, server time now
 local ghost, askTimer = false, 0
 
@@ -48,8 +49,12 @@ function M.setup(newPart)
 	local dx, dy = part.position[1] - origin.x - r.x, part.position[2] - origin.y - r.y
 	shiftX = dx * cos(spawnAngle) + dy * sin(spawnAngle)
 	shiftY = dy * cos(spawnAngle) - dx * sin(spawnAngle)
-	M.rise = part.position[3] - origin.z - r.z -- of the part's position above the model's origin
-	spawnState = part.type == "arm" and spawnAngle or -M.rise
+	shiftZ = part.position[3] - origin.z - r.z
+	heading = math.rad(part.heading or 0)
+	spawnState = 0
+	if path.TURNS[part.type] then spawnState = spawnAngle
+	elseif part.type == "lift" then spawnState = -shiftZ
+	elseif part.type == "slide" then spawnState = -(dx * cos(heading) + dy * sin(heading)) end
 	toSpawn()
 	enablePhysicsStepHook()
 end
@@ -61,11 +66,19 @@ function M.setSolid() if ghost then setGhost(false) end end
 local function apply()
 	if state == applied then return end
 	applied = state
-	local c, s, up = 1, 0, state + M.rise
-	if part.type == "arm" then c, s, up = cos(state - spawnAngle), sin(state - spawnAngle), M.rise end
+	-- turns: around z over angle c, s. swing: around the model's x axis over angle k, l. Then moved by tx, ty, tz
+	local c, s, k, l, tx, ty, tz = 1, 0, 1, 0, shiftX, shiftY, shiftZ
+	if path.TURNS[part.type] then c, s = cos(state - spawnAngle), sin(state - spawnAngle)
+	elseif part.type ~= "lift" then c, s = cos(heading - spawnAngle), sin(heading - spawnAngle) end -- its +x points to the heading
+	if part.type == "swing" then k, l = cos(state), sin(state)
+	elseif part.type == "lift" then tz = tz + state
+	elseif part.type == "slide" then
+		tx, ty = tx + state * cos(heading - spawnAngle), ty + state * sin(heading - spawnAngle)
+	end
 	for i = 1, count do
 		local b = beams[i]
-		local x, y, z = b[5] * c - b[6] * s + shiftX - b[2], b[5] * s + b[6] * c + shiftY - b[3], b[7] + up - b[4]
+		local py, pz = b[6] * k - b[7] * l, b[6] * l + b[7] * k
+		local x, y, z = b[5] * c - py * s + tx - b[2], b[5] * s + py * c + ty - b[3], pz + tz - b[4]
 		obj:setBeamLength(b[1], sqrt(x * x + y * y + z * z))
 	end
 end
@@ -89,7 +102,7 @@ function M.updateGFX(dt)
 		local err = now - (clock or -1e9)
 		if abs(err) > CLOCK_JUMP then clock = now else clock = clock + max(-MAX_CLOCK_SLEW * dt, min(MAX_CLOCK_SLEW * dt, err * dt)) end
 	end
-	if ghost then
+	if ghost then -- only arms
 		askTimer = askTimer + dt
 		if askTimer >= ASK_INTERVAL and abs(path.turn(state, (path.at(part, clock and start and clock - start)))) < IN_PLACE then
 			askTimer = 0
