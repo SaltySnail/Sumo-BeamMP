@@ -5,6 +5,7 @@ Writes Server/Sumo/Data/arenas/<arena>/picture.jpg (640 x 360), or <folder>/<are
 With --out also: --size 1280x720, and --look <x>,<y>,<z>,<distance>,<degrees down> to look at one place (arena coordinates) from <degrees>.
 """
 import json
+import re
 import sys
 from math import cos, pi, radians, sin, tan
 from pathlib import Path
@@ -76,6 +77,15 @@ def material(name):
     return mat
 
 
+LOD = re.compile(r"_L(\d+)$")
+
+
+def far_away(o, others):
+    """A simpler level of detail of a model (name_L12 next to name_L120), which only shows when it is small on screen"""
+    size = LOD.search(o.name.split(".")[0])
+    return bool(size) and any(o is not p and LOD.search(p.name.split(".")[0]) and int(LOD.search(p.name.split(".")[0])[1]) > int(size[1]) for p in others)
+
+
 def load(file):
     if file in models:
         return models[file]
@@ -85,7 +95,7 @@ def load(file):
     new = [o for o in bpy.data.objects if o not in before]
     meshes = []
     for o in new:
-        if o.type == "MESH" and not o.name.lower().startswith("colmesh"):
+        if o.type == "MESH" and not o.name.lower().startswith("colmesh") and not far_away(o, new):
             mesh = o.data.copy()
             mesh.transform(o.matrix_world)
             for i, m in enumerate(mesh.materials):

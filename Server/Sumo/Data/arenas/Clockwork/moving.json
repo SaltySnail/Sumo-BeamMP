@@ -1,4 +1,87 @@
-{ "parts": [
-  {"type": "turntable", "model": "sumo_clock_short", "reach": 16, "position": [-106.7, 230.6, 435.0], "startAngle": 90, "speedStart": -0.32, "speedEnd": -0.6, "speedUpTime": 240},
-  {"type": "turntable", "model": "sumo_clock_long", "reach": 32.5, "position": [-106.7, 230.6, 435.0], "startAngle": -30, "speedStart": -0.15, "speedEnd": -0.3, "speedUpTime": 240}
-] }
+{
+ "parts": [
+  {
+   "type": "turntable",
+   "model": "sumo_clock_hour",
+   "position": [
+    -106.7,
+    230.6,
+    435.0
+   ],
+   "startAngle": 90,
+   "speedStart": -0.32,
+   "speedEnd": -0.6,
+   "speedUpTime": 240,
+   "reach": 16
+  },
+  {
+   "type": "turntable",
+   "model": "sumo_clock_minute",
+   "position": [
+    -106.7,
+    230.6,
+    435.0
+   ],
+   "startAngle": -30,
+   "speedStart": -0.15,
+   "speedEnd": -0.3,
+   "speedUpTime": 240,
+   "reach": 32.5
+  },
+  {
+   "type": "punch",
+   "model": "sumo_clock_pusher",
+   "position": [
+    -60.7,
+    237.1,
+    436.45
+   ],
+   "heading": -90,
+   "travel": 10.0,
+   "windup": 0.4,
+   "out": 1.4,
+   "phase": 0,
+   "warnSound": "creak",
+   "hitSound": "punch",
+   "reach": 3,
+   "wait": 3.2,
+   "warn": 1.2,
+   "hold": 0.6,
+   "back": 2.2
+  },
+  {
+   "type": "snap",
+   "model": "sumo_clock_hammer",
+   "position": [
+    -157.7,
+    230.6,
+    438.2
+   ],
+   "heading": 90,
+   "from": -60,
+   "to": 0,
+   "windup": 6,
+   "out": 1.4,
+   "phase": 3.6,
+   "warnSound": "creak",
+   "hitSound": "gong",
+   "reach": 10,
+   "crush": {
+    "from": [
+     -152.2,
+     229.1,
+     434.5
+    ],
+    "to": [
+     -149.2,
+     232.1,
+     437.4
+    ]
+   },
+   "wait": 3.2,
+   "warn": 1.2,
+   "hold": 0.6,
+   "back": 2.2
+  }
+ ]
+}

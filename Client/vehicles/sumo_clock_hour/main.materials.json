@@ -1,0 +1,56 @@
+{
+ "sumo_clockwork_blued": {
+  "name": "sumo_clockwork_blued",
+  "mapTo": "sumo_clockwork_blued",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.1,
+     0.5,
+     1
+    ],
+    "roughnessFactor": 0.22,
+    "metallicFactor": 0.75,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clockwork_brushed.png",
+    "emissiveFactor": [
+     0.0,
+     0.01,
+     0.05
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_clockwork_gold": {
+  "name": "sumo_clockwork_gold",
+  "mapTo": "sumo_clockwork_gold",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.66,
+     0.26,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.85,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

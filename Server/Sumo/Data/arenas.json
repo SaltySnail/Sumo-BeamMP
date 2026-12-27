@@ -11109,6 +11109,9 @@
                 "rz": 45
             }
         ],
-        "safezoneTime": 35
+        "safezoneTime": 35,
+        "environment": {
+            "theme": "night"
+        }
     }
 }
