@@ -52,6 +52,9 @@ nvim -l tests/movingArenas_test.lua                                             
 - Collision apart from the looks: few, large, simple closed shapes for fixed things. A prop has at most 130 nodes, not more than 2.5 m
   apart where cars touch it. What cars can reach and see must be solid, and what is solid must be seen.
 - Closed shapes, turned outwards (Mesh does that). No two faces in the same plane: they flicker. Leave 2 cm or let things sink in.
+- The nodes of a prop's surfaces that tyres stand on (up to 60 degrees steep) don't collide, the triangles do: a tyre sinks into them a
+  little and a node that collides catches it and pops it. `build_parts.write` does that, `tests/moverCollision_test.lua` checks it and
+  that every prop faces outwards.
 - Names of models never end in a digit. Names of props start with `sumo_`.
 - Budget: 150,000 triangles for all fixed things and 20,000 per prop, 6 MB of files, at most 8 textures of 512 x 512.
 - Every surface a texture or a clear material of its own, trims along edges so drivers see where the floor ends.
