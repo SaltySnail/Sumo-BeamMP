@@ -1,19 +1,19 @@
--- A game controller in the ctrl+s menu (ui/modules/apps/SumoMenu), so you can spectate without mouse or keyboard:
--- the left stick click (L3) opens and closes the menu, the d-pad moves the highlight (the left stick up and down goes
--- through everything one by one), A/Cross picks the highlighted player or button and B/Circle closes the menu.
--- The buttons are in the SumoMenuPad action map (core/input/actions/sumo_controls.json, bound in
--- settings/inputmaps/*_sumo_gamepad.json), which is only on while the menu is open and no menu of the game is, like the
--- SumoSelector map of the arena vote and vehicle selection (Sumo.lua). Otherwise the buttons drive the car as usual.
+-- A game controller in the spectator bar at the bottom of the screen (ui/modules/apps/SumoStages, shown during a round
+-- to players that are eliminated or not playing): d-pad left and right spectate the previous and next player that is
+-- still alive, d-pad down goes back to the free camera.
+-- The buttons are in the SumoSpectatePad action map (core/input/actions/sumo_controls.json, bound in
+-- settings/inputmaps/*_sumo_gamepad.json), which is only on while the bar is shown and no menu of the game is open, like
+-- the SumoSelector map of the arena vote and vehicle selection (Sumo.lua). Otherwise the d-pad works as usual.
+-- The ctrl+s menu has no controller buttons on purpose.
 -- Kept out of Sumo.lua, which is close to Lua's limit of 200 local variables.
--- Tests: tests/gamepadMenu_test.lua and tests/gamepadMenu_test.js
+-- Tests: tests/gamepadSpectate_test.lua and tests/gamepadSpectate_test.js
 local M = {}
 
-M.MAP = "SumoMenuPad"
-M.menuShown = false -- the SumoMenu app is on the screen
+M.MAP = "SumoSpectatePad"
+M.barShown = false -- the spectator bar is on the screen
+M.spectating = false -- following a player, not the free camera
 M.keysOn = false -- the action map is pushed
-M.selectorWasOn = false -- the arena vote's map, pushed after ours, would take the d-pad and A
-M.padInUse = false -- the last thing that worked the menu was the controller, shows the button hints
-M.stick = 0 -- the left stick's direction: 1 up, -1 down, 0 near the middle
+M.padUsed = false -- a button of the bar was pressed, shows the button hints even when the controller isn't recognized
 
 local function sumo() return extensions and extensions.Sumo end
 
@@ -22,7 +22,7 @@ local function gameMenuOpen()
 		and core_input_bindings.getMenuActionMapEnabled() == true
 end
 
--- "playstation" when a Sony controller is plugged in and no Xbox one is, otherwise "xbox": which button names to show
+-- Which controller is plugged in: "xbox", "playstation" or nil (only keyboard, mouse, wheels and such)
 function M.padStyle()
 	local sony = false
 	for device, info in pairs(core_input_bindings and core_input_bindings.devices or {}) do
@@ -30,83 +30,52 @@ function M.padStyle()
 		local pidvid = type(info) == "table" and tostring(info[3] or ""):lower() or ""
 		if pidvid:sub(-4) == "054c" or tostring(device):find("^sce_pad") then sony = true end
 	end
-	return sony and "playstation" or "xbox"
+	return sony and "playstation" or nil
 end
 
 function M.sendState()
-	if guihooks then guihooks.trigger('sumoPadState', {active = M.padInUse, style = M.padStyle()}) end
+	local style = M.padStyle()
+	if guihooks then guihooks.trigger('sumoPadState', {active = style ~= nil or M.padUsed, style = style or "xbox"}) end
 end
 
--- Pushes or pops the action map. Pushed again when the arena vote's map came on top of it while the menu was open.
 function M.update(menuOpen)
-	local on = M.menuShown and not menuOpen
-	local s = sumo()
-	local selectorOn = s ~= nil and s.selectorKeysOn == true
-	if on == M.keysOn and not (on and selectorOn and not M.selectorWasOn) then
-		M.selectorWasOn = selectorOn
-		return
-	end
-	if M.keysOn then popActionMap(M.MAP) end
-	if on then pushActionMapHighestPriority(M.MAP) end
+	local on = M.barShown and not menuOpen
+	if on == M.keysOn then return end
 	M.keysOn = on
-	M.selectorWasOn = selectorOn
+	if on then pushActionMapHighestPriority(M.MAP) else popActionMap(M.MAP) end
 end
 
-function M.setMenuShown(shown) -- called by the SumoMenu app when it opens and closes
-	M.menuShown = shown == true
-	if not M.menuShown then M.stick = 0 end
+-- Called by the SumoStages app when the spectator bar comes and goes, and when it starts or stops following somebody
+function M.setBarShown(shown, spectating)
+	local wasShown = M.barShown
+	M.barShown = shown == true
+	M.spectating = M.barShown and spectating == true
 	M.update(gameMenuOpen())
-	if M.menuShown then M.sendState() end
-end
-
-function M.setMouseUsed() -- the SumoMenu app saw the mouse move: hide the button hints until the controller is used again
-	if not M.padInUse then return end
-	M.padInUse = false
-	M.sendState()
+	if M.barShown and not wasShown then M.sendState() end
 end
 
 function M.requestState() M.sendState() end
 
--- L3: opens and closes the ctrl+s menu
-function M.onOpenButton()
-	local s = sumo()
-	if not s or not s.onToggleSumoMenu then return end
-	M.padInUse = true
-	s.onToggleSumoMenu()
-	M.sendState()
-end
-
--- up, down, left, right, next, previous, select or back
+-- previous, next or free
 function M.onKey(key)
-	if not M.menuShown then return end
-	local wasInUse = M.padInUse
-	M.padInUse = true
-	if not wasInUse then M.sendState() end
-	if key == "back" then
-		local s = sumo()
-		if s and s.closeSumoMenu then s.closeSumoMenu() end
-		return
+	if not M.barShown then return end
+	local s = sumo()
+	if not s then return end
+	if not M.padUsed then
+		M.padUsed = true
+		M.sendState()
 	end
-	if guihooks then guihooks.trigger('sumoPadKey', key) end
-end
-
--- The left stick up and down, -1 to 1: one step each time it's pushed past half way, again after it went back
-function M.onStick(value)
-	value = tonumber(value) or 0
-	if math.abs(value) < 0.3 then M.stick = 0 return end
-	if math.abs(value) < 0.5 then return end
-	local direction = value > 0 and 1 or -1
-	if direction == M.stick then return end
-	M.stick = direction
-	M.onKey(direction > 0 and "previous" or "next")
+	if key == "previous" and s.sumoSpectateCycle then s.sumoSpectateCycle(-1)
+	elseif key == "next" and s.sumoSpectateCycle then s.sumoSpectateCycle(1)
+	elseif key == "free" and M.spectating and s.sumoStopSpectating then s.sumoStopSpectating() end
 end
 
 function M.onMenuActionMapEnabled(enabled) -- game hook: a menu of the game opened or closed
 	M.update(enabled == true)
 end
 
-function M.onUpdate()
-	if M.keysOn then M.update(false) end -- only does something when the arena vote's map came on top
+function M.onDeviceChanged() -- game hook: a controller was plugged in or out
+	if M.barShown then M.sendState() end
 end
 
 function M.onExtensionUnloaded()
