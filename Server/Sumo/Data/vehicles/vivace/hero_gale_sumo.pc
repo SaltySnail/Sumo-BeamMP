@@ -130,7 +130,7 @@
     "vivace_mirror_L_signal_bulb": "led_modern_amber_3W",
     "vivace_mirror_R": "vivace_mirror_R",
     "vivace_mirror_R_signal_bulb": "led_modern_amber_3W",
-    "vivace_mod": "",
+    "vivace_mod": "boostfx_hero_gale",
     "vivace_oilpan": "vivace_oilpan_race",
     "vivace_power_steering": "",
     "vivace_quarterglass_FL": "vivace_quarterglass_FL",

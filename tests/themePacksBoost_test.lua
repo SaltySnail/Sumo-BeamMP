@@ -1,5 +1,5 @@
 -- Drives the real boost mod (Client/lua/controller/ab3.lua) with the settings of the Haunted Pack, Space Pack and
--- Meme Pack cars. The meme cars also run the real lua/controller/sumoMemeBoost.lua next to it.
+-- Meme Pack and Superhero Pack cars. The meme and hero cars also run the real lua/controller/sumoMemeBoost.lua next to it.
 -- Run from the repo root: texlua tests/themePacksBoost_test.lua
 
 local CARS = {
@@ -9,11 +9,12 @@ local CARS = {
 }
 local DT = 1 / 50
 
-local function readSettings(car, pack, controller)
+local function readSettings(car, pack, controller, part) -- part: the one to read when the file has more than one
 	controller = controller or "ab3"
 	local file = assert(io.open("Client/vehicles/" .. car .. "/" .. pack .. "boostfx.jbeam"))
 	local text = file:read("*a")
 	file:close()
+	if part then text = text:sub((assert(text:find('"' .. part .. '"', 1, true), "no part " .. part))) end
 	local settings = assert(text:match('%["' .. controller .. '", (%b{})%]'), "no " .. controller .. " settings for " .. car)
 	return assert(load("return " .. settings:gsub('"([%w]+)":', "%1=")))()
 end
@@ -213,6 +214,42 @@ for _, car in ipairs(CARS.meme) do
 		check(fired.message.kind == MEME_KINDS[car], car, "wrong boost: " .. fired.message.kind)
 		for field, value in pairs(memeSettings) do check(fired.message[field] == value, car, field .. " should come from the jbeam") end
 		check(i == 1 or fired.time - world.fired[i - 1].time > MIN_GAP, car, "two boosts too close, the second would be ignored")
+	end
+end
+
+-- Superhero Pack: one charge that refills itself in 8 s, standing still or driving, the first one after 5 s
+local HEROES = {hurry = {"etkc", "dash"}, boulder = {"etk800", "pound"}, rivet = {"etk800", "coil"},
+	midnight = {"vivace", "grapple"}, gale = {"vivace", "updraft"}}
+for key, hero in pairs(HEROES) do
+	local car, part = hero[1], "boostfx_hero_" .. key
+	local settings, heroSettings = readSettings(car, "hero", nil, part), readSettings(car, "hero", "sumoMemeBoost", part)
+	local world = newCar(settings, heroSettings) -- has stood still for 4 seconds
+	local pushed = 0
+	local function run(seconds, button) pushed = pushed + world.run(seconds, button) end
+	local function mash(seconds)
+		local before = #world.fired
+		for _ = 1, seconds * 5 do
+			run(0.1, true)
+			run(0.1, false)
+		end
+		return #world.fired - before
+	end
+	check(mash(0.6) == 0, key, "it should not be ready in the first 4 seconds")
+	while #world.fired == 0 and world.time < 10 do mash(0.2) end
+	check(#world.fired == 1 and near(world.fired[1].time, 5, 0.3), key, "the first power should come after 5 s, came at " .. tostring(world.fired[1] and world.fired[1].time))
+	check(mash(6) == 0, key, "only one charge, refilled in 8 s, not 6")
+	-- it charges again once the boost and its lockout are over (delayTime + useTime + lockoutTime = 1.15 s)
+	check(mash(4) == 1, key, "refilled 8 s after the lockout")
+	world.speed = 20
+	run(8.5, false)
+	world.speed = 0
+	check(mash(1) == 1, key, "also refills while driving")
+	run(40, false)
+	check(mash(3) == 1, key, "waiting longer should not store more than one")
+	check(pushed == 0, key, "the boost mod itself should not push")
+	for _, fired in ipairs(world.fired) do
+		check(fired.message.kind == hero[2], key, "wrong power: " .. fired.message.kind)
+		for field, value in pairs(heroSettings) do check(fired.message[field] == value, key, field .. " should come from the jbeam") end
 	end
 end
 

@@ -138,7 +138,7 @@
     "etkc_mirror_L_signal_bulb": "led_modern_amber_5W",
     "etkc_mirror_R": "etkc_mirror_R",
     "etkc_mirror_R_signal_bulb": "led_modern_amber_5W",
-    "etkc_mod": "",
+    "etkc_mod": "boostfx_hero_hurry",
     "etkc_power_steering": "",
     "etkc_quarterglass_L": "etkc_quarterglass_L",
     "etkc_quarterglass_R": "etkc_quarterglass_R",

@@ -112,7 +112,7 @@
     "etk800_markerlights_F": "etk800_markerlights_F",
     "etk800_mirror_L": "etk800_mirror_L",
     "etk800_mirror_R": "etk800_mirror_R",
-    "etk800_mod": "",
+    "etk800_mod": "boostfx_hero_boulder",
     "etk800_power_steering": "",
     "etk800_quarterglass_L_wagon": "etk800_quarterglass_L_wagon",
     "etk800_quarterglass_R_wagon": "etk800_quarterglass_R_wagon",

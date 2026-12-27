@@ -173,7 +173,7 @@
     "vivace_halfshaft_R": "vivace_halfshaft_R",
     "vivace_handbrake_race": "vivace_handbrake_race_a",
     "vivace_intake_i4_2.0_petrol": "vivace_turbo_i4_2.0_petrol",
-    "vivace_mod": "",
+    "vivace_mod": "boostfx_hero_midnight",
     "vivace_oilpan": "vivace_oilpan_race",
     "vivace_pedalbox_clutch": "vivace_pedalbox_clutch",
     "vivace_pedalbox_pad_clutch": "vivace_pedalbox_pad_clutch",

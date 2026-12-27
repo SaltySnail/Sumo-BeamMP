@@ -105,6 +105,22 @@ run(0.3)
 assert(#messages() == 0 and meme.getName() == nil, "and does nothing")
 boost.abInputUp()
 
+-- a Superhero Pack power: the new fields come along, the name is the power's
+meme.init({kind = "grapple", pull = 4.6, radius = 14, cone = 40, lift = "x"})
+meme.reset()
+run(9)
+boost.abInputDown()
+run(0.3)
+boost.abInputUp()
+sent = messages()
+assert(#sent == 1 and sent[1].kind == "grapple" and sent[1].pull == 4.6 and sent[1].cone == 40 and sent[1].lift == 0 and sent[1].radius == 14,
+	"a hero's settings")
+assert(meme.getName() == "Grapple Line", "the power's name for the gauge")
+for kind, name in pairs({dash = "Hurry Up", pound = "Ground Pound", coil = "Coil Blast", updraft = "Updraft"}) do
+	meme.init({kind = kind})
+	assert(meme.getName() == name, kind .. " is known")
+end
+
 loaded.ab3 = nil
 meme.init({kind = "boing", hop = 8})
 run(0.1)
@@ -166,6 +182,28 @@ x, y = M.shoveVelocity(vec3(0, 0, 0), vec3(0, 0, 1), 10, 10, 1500)
 assert(x and y, "a car right on top still gets out")
 assert(M.shoveVelocity(vec3(0, 0, 0), vec3(0, 0, 0), 10, 100, 1500) and select(1, M.shoveVelocity(vec3(0, 0, 0), vec3(20, 0, 0), 12, 100, 1500)) == nil,
 	"the radius has a limit")
+-- a hero's shockwave: only in front of the nose, pulled in, thrown up
+local ahead = {cone = 40, dir = {x = 0, y = 1}}
+assert(M.shoveVelocity(vec3(0, 0, 0), vec3(0, 5, 0), 6, 10, 1500, ahead), "a car straight ahead is reached")
+assert(M.shoveVelocity(vec3(0, 0, 0), vec3(3, 5, 0), 6, 10, 1500, ahead), "31 degrees off the nose is inside 40")
+assert(M.shoveVelocity(vec3(0, 0, 0), vec3(5, 4, 0), 6, 10, 1500, ahead) == nil, "51 degrees off the nose is not")
+assert(M.shoveVelocity(vec3(0, 0, 0), vec3(0, -5, 0), 6, 10, 1500, ahead) == nil, "not behind")
+assert(M.shoveVelocity(vec3(0, 0, 0), vec3(0, 5, 0), 6, 10, 1500, {cone = 40}) == nil, "a cone that faces nowhere reaches nothing")
+x, y = M.shoveVelocity(vec3(0, 0, 0), vec3(0, 0, 0.5), 6, 10, 1500, ahead)
+assert(x == 0 and y > 0, "a car right on the nose goes straight ahead")
+x, y, z = M.shoveVelocity(vec3(0, 0, 0), vec3(0, 7, 0), 0, 14, 1500, {cone = 40, dir = {x = 0, y = 1}, pull = 4.6})
+assert(x == 0 and math.abs(y + 4.6 * (1 - 7 / 14)) < 1e-9 and z == M.SHOVE_LIFT, "a pull brings the car towards the hero")
+assert(M.shoveVelocity(vec3(0, 0, 0), vec3(0, 0, 1), 0, 14, 1500, {pull = 4.6}) == nil, "nothing to pull right on top")
+x, y, z = M.shoveVelocity(vec3(0, 0, 0), vec3(3, 0, 0), 3.6, 9, 1500, {lift = 3.5})
+assert(x > 0 and z == 3.5, "an updraft lifts more than a shove")
+_, _, z = M.shoveVelocity(vec3(0, 0, 0), vec3(3, 0, 0), 3.6, 9, 1500, {lift = 99, pull = 0 / 0, cone = 0 / 0})
+assert(z == M.LIMITS.lift, "the lift has a limit, NaN is nothing")
+assert(M.shoveVelocity(vec3(0, 0, 0), vec3(0, 5, 0), 6, 10, 1500, {cone = 180, dir = {x = 1, y = 0}}), "180 is all round")
+local hd = M.decode('{"k":"grapple","v":"1-0","x":1,"y":2,"z":3,"s":0,"r":14,"p":50,"l":50,"c":40,"dx":0,"dy":2}')
+assert(hd.p == M.LIMITS.pull and hd.l == M.LIMITS.lift and hd.c == 40 and hd.dx == 0 and hd.dy == 1, "a hero's message within the limits")
+hd = M.decode('{"k":"coil","v":"1-0","x":1,"y":2,"z":3,"s":6,"r":10,"c":40}')
+assert(hd.s == 0, "a cone without a direction shoves nothing")
+assert(M.decode('{"k":"pound","x":1,"y":2,"z":3}') and M.decode('{"k":"leap","x":1,"y":2,"z":3}'), "both halves of a ground pound")
 assert(M.decode("not json") == nil and M.decode('{"k":"nuke","x":1,"y":2,"z":3}') == nil and M.decode('{"k":"honk","x":1,"y":2}') == nil, "bad messages")
 local d = M.decode('{"k":"honk","v":"1-0","x":1,"y":2,"z":3,"s":50,"r":50}')
 assert(d.s == 12 and d.r == 14 and d.v == "1-0", "messages within the limits")
@@ -264,6 +302,59 @@ frame(4)
 massReplies()
 assert(bystander.vel.x == 0, "a slam that never lands (fell off) shoves nothing")
 
+-- the Superhero Pack powers
+local function heroSound(car, name)
+	for _, code in ipairs(car.commands) do if code:find("hero>" .. name .. ".wav", 1, true) then return true end end
+	return false
+end
+local hurry = newCar(30, 600, 0, 0, {dir = vec3(0, 1, 0)})
+order = {30}
+M.onFired(30, json.encode({kind = "dash", push = 7.5}))
+assert(math.abs(hurry.vel.y - 7.5) < 1e-9 and hurry.vel.z == 0, "Hurry Up dashes forward")
+assert(heroSound(hurry, "dash"), "with its own sound")
+
+local rivet = newCar(31, 700, 0, 0, {dir = vec3(0, 1, 0)})
+local front = newCar(32, 700, 5, 0, {mass = 1500})
+local side = newCar(33, 705, 0, 0, {mass = 1500})
+local back = newCar(34, 700, -5, 0, {mass = 1500})
+order = {31, 32, 33, 34}
+M.onFired(31, json.encode({kind = "coil", shove = 6, radius = 10, cone = 40}))
+massReplies()
+assert(math.abs(front.vel.y - 6 * 0.5) < 1e-9 and side.vel.x == 0 and back.vel.y == 0, "Coil Blast shoves only the car in front")
+frame(1)
+rivet.vel, front.vel = vec3(), vec3()
+M.onFired(31, json.encode({kind = "coil", shove = 6, radius = 10, cone = 40, reverse = true}))
+assert(back.vel.y < 0 and front.vel.y == 0, "in reverse it blasts out the back")
+
+local midnight = newCar(35, 800, 0, 0, {dir = vec3(1, 0, 0)})
+local target = newCar(36, 807, 0, 0, {mass = 1500})
+order = {35, 36}
+M.onFired(35, json.encode({kind = "grapple", pull = 4.6, radius = 14, cone = 40}))
+massReplies()
+assert(math.abs(target.vel.x + 4.6 * 0.5) < 1e-9, "Grapple Line pulls the car ahead in")
+assert(midnight.vel.x == 0, "the hero itself stays put")
+
+local gale = newCar(37, 900, 0, 0)
+local blown = newCar(38, 900, -3, 0, {mass = 1500})
+order = {37, 38}
+M.onFired(37, json.encode({kind = "updraft", shove = 3.6, radius = 9, lift = 3.5}))
+massReplies()
+assert(blown.vel.y < 0 and blown.vel.z == 3.5, "Updraft blows every car close by up and away")
+
+local boulder = newCar(39, 1000, 0, 0)
+local crushed = newCar(40, 1004, 0, 0, {mass = 1500})
+order = {39, 40}
+M.onFired(39, json.encode({kind = "pound", hop = 4, slam = 5, shove = 6.2, radius = 9}))
+assert(boulder.vel.z == 4 and crushed.vel.x == 0 and heroSound(boulder, "leap"), "Ground Pound hops first")
+frame(0.2)
+boulder.vel.z = -0.5
+frame(0.05)
+assert(boulder.vel.z == -5.5, "then pounds down")
+boulder.vel.z = 0
+frame(0.4)
+massReplies()
+assert(crushed.vel.x > 0 and heroSound(boulder, "pound"), "the landing shoves all round")
+
 M.onFired(99, json.encode({kind = "honk"}))
 M.onFired(10, "{broken")
 M.onFired(10, json.encode({kind = "sneeze"}))
@@ -303,6 +394,24 @@ assert(theirs.vel.x == 0, "not their own car")
 local theirSound = false
 for _, code in ipairs(theirs.commands) do theirSound = theirSound or code:find("honk.wav", 1, true) ~= nil end
 assert(theirSound, "and we hear it on their car")
+-- a hero's power over the network
+serverSent = {}
+mine.vel, myOther.vel = vec3(), vec3()
+mine.dir = vec3(0, 1, 0)
+frame(1)
+M.onFired(20, json.encode({kind = "grapple", pull = 4.6, radius = 14, cone = 40}))
+massReplies()
+out = serverSent[1][2]
+assert(out.k == "grapple" and out.p == 4.6 and out.c == 40 and out.dx == 0 and out.dy == 1 and out.r == 14, "the wave goes to the server")
+assert(myOther.vel.y < 0, "and pulls our own car in front")
+mine.vel = vec3()
+handlers.sumoMemeBoost(json.encode({k = "coil", v = "5-0", x = 497, y = 0, z = 0, s = 6, r = 10, c = 40, dx = 1, dy = 0}))
+massReplies()
+assert(mine.vel.x > 0, "their coil blast shoves our car in front of them")
+mine.vel = vec3()
+handlers.sumoMemeBoost(json.encode({k = "coil", v = "5-0", x = 497, y = 0, z = 0, s = 6, r = 10, c = 40, dx = -1, dy = 0}))
+massReplies()
+assert(mine.vel.x == 0, "but not behind them")
 handlers.sumoMemeBoost(json.encode({k = "boing", v = "9-9", x = 1, y = 2, z = 3}))
 frame(0.1) -- a car we don't know (yet): only the label
 
