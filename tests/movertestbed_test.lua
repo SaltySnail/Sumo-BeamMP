@@ -31,6 +31,21 @@ local function inHall(x, y, z)
 	return x >= HALL.x[1] and x <= HALL.x[2] and y >= HALL.y[1] and y <= HALL.y[2] and z >= HALL.z[1] and z <= HALL.z[2]
 end
 
+-- the vote picture, made by tools/moving/render.py: a JPEG of 640 x 360
+local picture = read(folder .. "picture.jpg")
+check(picture:sub(1, 3) == "\255\216\255", "picture.jpg is no JPEG")
+local at, width, height = 3, nil, nil
+while not width do -- from block to block until the one with the size
+	local marker, high, low = picture:byte(at + 1, at + 3)
+	assert(picture:byte(at) == 255 and marker and low, "picture.jpg has no size")
+	if marker >= 0xC0 and marker <= 0xC2 then
+		local h1, h2, w1, w2 = picture:byte(at + 5, at + 8)
+		width, height = w1 * 256 + w2, h1 * 256 + h2
+	end
+	at = at + 2 + high * 256 + low
+end
+check(width == 640 and height == 360, "picture.jpg is " .. width .. " x " .. height .. ", not 640 x 360")
+
 -- the parts
 check(#parts == 6 and #parts <= SumoMovers.MAX_PARTS, "six parts")
 local kinds = {"arm", "lift", "slide", "turntable", "swing", "swing"}
