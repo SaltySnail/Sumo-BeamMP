@@ -50,7 +50,9 @@ local function reset() camera, heliSpawned = "orbit", false end
 -- Someone who isn't eliminated (not in the round, or auto spectate off) picks a player in the ctrl+s menu
 reset()
 Sumo.spectatePlayer("other")
-assert(heliSpawned and camera == "helicam", "spectating spawns the helicopter")
+assert(camera == "orbit" and not heliSpawned, "spectating shows the car with the game's camera first")
+sumoHeli.tick(1)
+assert(heliSpawned and camera == "helicam", "then the helicopter takes over")
 Sumo.onSumoGameEnd("nil")
 assert(not heliSpawned, "the helicopter is removed when the round ends")
 assert(camera == "orbit", "the camera from before spectating is restored")
