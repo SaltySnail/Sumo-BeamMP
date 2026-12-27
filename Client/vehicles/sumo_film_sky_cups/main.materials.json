@@ -95,7 +95,12 @@
     ],
     "roughnessFactor": 0.4,
     "metallicFactor": 0.0,
-    "useAnisotropic": true
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.05,
+     0.05
+    ]
    },
    {},
    {},
