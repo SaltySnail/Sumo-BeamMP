@@ -275,6 +275,20 @@ if ($previousProcessIds.Count -gt 0) {
     } while (-not $newServerProcess -and (Get-Date) -lt $deadline)
 }
 
+# Start it through the server host when that is installed, so the next deploy can reload mods without a restart
+$hostLauncher = Join-Path $ServerRoot 'BeamMP Server Host.cmd'
+if (-not $newServerProcess -and (Test-Path -LiteralPath $hostLauncher)) {
+    Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "`"$hostLauncher`"" -WorkingDirectory $ServerRoot | Out-Null
+    $deadline = (Get-Date).AddSeconds(20)
+    do {
+        Start-Sleep -Milliseconds 500
+        $newServerProcess = Get-TargetServerProcesses |
+            Where-Object { $previousProcessIds -notcontains $_.Id } |
+            Select-Object -First 1
+    } while (-not $newServerProcess -and (Get-Date) -lt $deadline)
+    if ($newServerProcess) { Write-Host 'Started the server through BeamMP Server Host.' }
+}
+
 if (-not $newServerProcess) {
     $newServerProcess = Start-Process `
         -FilePath $serverExecutable `
