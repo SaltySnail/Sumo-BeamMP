@@ -2263,6 +2263,15 @@ function spawnSumoRandomVehicle()
 			vehicle:delete()
 		end
     end
+	-- BeamMP lists a car as ours only once the server has confirmed it: a car of ours it does not know (still waiting for that,
+	-- or left over) would stay next to the new one. Other players' cars are always known; moving parts are not ours to delete.
+	for _, veh in ipairs(getAllVehicles()) do
+		local id = veh:getID()
+		if not MPVehicleGE.getVehicleByGameID(id) and veh.playerUsable ~= false and not (SumoMovers and SumoMovers.partOf(id)) then
+			log('W', 'Sumo', "deleting car " .. id .. " (" .. tostring(veh:getJBeamFilename()) .. ") that BeamMP does not list, before the new one spawns")
+			veh:delete()
+		end
+	end
 	career_career.closeAllMenus() -- spam this son of a bitch
 	for playername, player in pairs(gamestate.players) do
 		if playername == playerName then
