@@ -1,8 +1,60 @@
-{ "parts": [
-  {"type": "lift", "model": "sumo_eq_bar1", "position": [-135.6, 230.6, 434.5], "travel": 2.5, "wait": 3.0, "move": 3.5, "phase": 0.0},
-  {"type": "lift", "model": "sumo_eq_bar2", "position": [-128.1, 230.6, 433.5], "travel": 3.5, "wait": 3.0, "move": 3.5, "phase": 11.0},
-  {"type": "lift", "model": "sumo_eq_bar3", "position": [-120.6, 230.6, 433.5], "travel": 3.5, "wait": 3.0, "move": 3.5, "phase": 9.0},
-  {"type": "lift", "model": "sumo_eq_bar4", "position": [-92.8, 230.6, 436.5], "travel": 2.5, "wait": 3.0, "move": 3.5, "phase": 5.0},
-  {"type": "lift", "model": "sumo_eq_bar5", "position": [-85.3, 230.6, 435.5], "travel": 3.5, "wait": 3.0, "move": 3.5, "phase": 3.0},
-  {"type": "lift", "model": "sumo_eq_bar6", "position": [-77.8, 230.6, 435.5], "travel": 3.5, "wait": 3.0, "move": 3.5, "phase": 1.0}
-] }
+{
+ "parts": [
+  {
+   "type": "lift",
+   "model": "sumo_eq_bass",
+   "position": [
+    -133.5,
+    230.6,
+    434.5
+   ],
+   "travel": 2.5,
+   "wait": 3.0,
+   "move": 3.5,
+   "phase": 0.0,
+   "reach": 10
+  },
+  {
+   "type": "lift",
+   "model": "sumo_eq_low",
+   "position": [
+    -122.4,
+    230.6,
+    433.5
+   ],
+   "travel": 3.5,
+   "wait": 3.0,
+   "move": 3.5,
+   "phase": 11.0,
+   "reach": 10
+  },
+  {
+   "type": "lift",
+   "model": "sumo_eq_mid",
+   "position": [
+    -91.0,
+    230.6,
+    436.5
+   ],
+   "travel": 2.5,
+   "wait": 3.0,
+   "move": 3.5,
+   "phase": 7.0,
+   "reach": 10
+  },
+  {
+   "type": "lift",
+   "model": "sumo_eq_high",
+   "position": [
+    -79.9,
+    230.6,
+    435.5
+   ],
+   "travel": 3.5,
+   "wait": 3.0,
+   "move": 3.5,
+   "phase": 5.0,
+   "reach": 10
+  }
+ ]
+}

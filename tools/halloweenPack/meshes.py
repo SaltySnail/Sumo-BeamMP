@@ -145,15 +145,22 @@ class Mesh:
         return obj
 
 
-def export(name, visual, collision=None, sharp=radians(38)):
+NEAR, FAR = 120, 12  # pixels on screen from which the game draws the detailed and the simple model; smaller still: nothing
+
+
+def export(name, visual, collision=None, sharp=radians(38), far=None):
+    """far: a simpler Mesh for when it is small on screen. The game then picks name_L120 or name_L12 by size, as its own models do"""
     base, start = bpy.data.objects.new("base00", None), bpy.data.objects.new("start01", None)
     for o in (base, start):
         bpy.context.scene.collection.objects.link(o)
     start.parent = base
     # BeamNG reads a number at the end of a mesh name as the size in pixels from which it is drawn: "ramp0" is solid but never drawn
-    shape = visual.to_object(name + "_a" if name[-1].isdigit() else name, sharp)
+    shape = visual.to_object(f"{name}_L{NEAR}" if far else (name + "_a" if name[-1].isdigit() else name), sharp)
     shape.parent = start
     triangles = [len(shape.data.polygons), 0]
+    if far:
+        simple = far.to_object(f"{name}_L{FAR}", sharp)
+        simple.parent = start
     if collision:
         col = collision.to_object("Colmesh-1")
         col.parent = start
@@ -162,7 +169,7 @@ def export(name, visual, collision=None, sharp=radians(38)):
     bpy.ops.wm.collada_export(filepath=str(OUT / f"{name}.dae"), selected=True, triangulate=True, use_texture_copies=False)
     path = OUT / f"{name}.dae"  # a tenth of a millimeter is precise enough, and makes the download smaller
     path.write_text(re.sub(r"-?\d+\.\d{5,}(?:e-?\d+)?|-?\d+(?:\.\d+)?e-\d+", lambda v: f"{float(v[0]):.4f}".rstrip("0").rstrip("."), path.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
-    print(f"MODEL {name}: {triangles[0]} triangles, {triangles[1]} collision triangles")
+    print(f"MODEL {name}: {triangles[0]} triangles{f' ({len(simple.data.polygons)} far away)' if far else ''}, {triangles[1]} collision triangles")
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
     for m in list(bpy.data.meshes):

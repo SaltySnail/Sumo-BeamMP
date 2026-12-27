@@ -1,0 +1,605 @@
+{
+ "equalizer_alu": {
+  "name": "equalizer_alu",
+  "mapTo": "equalizer_alu",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.78,
+     0.8,
+     0.84,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.75,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_equalizer_brushed.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_darkalu": {
+  "name": "equalizer_darkalu",
+  "mapTo": "equalizer_darkalu",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.16,
+     0.17,
+     0.2,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.7,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_equalizer_brushed.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_chrome": {
+  "name": "equalizer_chrome",
+  "mapTo": "equalizer_chrome",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.9,
+     0.92,
+     0.96,
+     1
+    ],
+    "roughnessFactor": 0.08,
+    "metallicFactor": 0.95,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_knob": {
+  "name": "equalizer_knob",
+  "mapTo": "equalizer_knob",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.86,
+     0.9,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_equalizer_knurl_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_rubber": {
+  "name": "equalizer_rubber",
+  "mapTo": "equalizer_rubber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.03,
+     0.03,
+     0.035,
+     1
+    ],
+    "roughnessFactor": 0.75,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_equalizer_ribs_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_grill": {
+  "name": "equalizer_grill",
+  "mapTo": "equalizer_grill",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.5,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_equalizer_grille.png",
+    "normalMap": "/art/SumoMaterials/mv_equalizer_grille_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_cone": {
+  "name": "equalizer_cone",
+  "mapTo": "equalizer_cone",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.13,
+     0.13,
+     0.14,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_equalizer_cone.png",
+    "normalMap": "/art/SumoMaterials/mv_equalizer_ribs_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_wood": {
+  "name": "equalizer_wood",
+  "mapTo": "equalizer_wood",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_equalizer_veneer.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_black": {
+  "name": "equalizer_black",
+  "mapTo": "equalizer_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.02,
+     0.02,
+     0.025,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_led": {
+  "name": "equalizer_led",
+  "mapTo": "equalizer_led",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_equalizer_leds.png",
+    "emissiveMap": "/art/SumoMaterials/mv_equalizer_leds.png",
+    "emissiveFactor": [
+     0.85,
+     0.85,
+     0.85
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_white": {
+  "name": "equalizer_white",
+  "mapTo": "equalizer_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.92,
+     0.92,
+     0.88,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_vinyl": {
+  "name": "equalizer_vinyl",
+  "mapTo": "equalizer_vinyl",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.025,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.15,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_equalizer_ribs_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_label": {
+  "name": "equalizer_label",
+  "mapTo": "equalizer_label",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.06,
+     0.12,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_neongreen": {
+  "name": "equalizer_neongreen",
+  "mapTo": "equalizer_neongreen",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1,
+     1.0,
+     0.3,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.1,
+     1.0,
+     0.3
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_neonamber": {
+  "name": "equalizer_neonamber",
+  "mapTo": "equalizer_neonamber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.6,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.6,
+     0.05
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_neonred": {
+  "name": "equalizer_neonred",
+  "mapTo": "equalizer_neonred",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.12,
+     0.08,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.12,
+     0.08
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_neoncyan": {
+  "name": "equalizer_neoncyan",
+  "mapTo": "equalizer_neoncyan",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1,
+     0.75,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.1,
+     0.75,
+     1.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_neonmagenta": {
+  "name": "equalizer_neonmagenta",
+  "mapTo": "equalizer_neonmagenta",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.1,
+     0.7,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.1,
+     0.7
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_dial": {
+  "name": "equalizer_dial",
+  "mapTo": "equalizer_dial",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.82,
+     0.5,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.75,
+     0.5,
+     0.2
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_topbass": {
+  "name": "equalizer_topbass",
+  "mapTo": "equalizer_topbass",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.05,
+     0.06,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_equalizer_ribs_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_toplow": {
+  "name": "equalizer_toplow",
+  "mapTo": "equalizer_toplow",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.05,
+     0.06,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_equalizer_ribs_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_topmid": {
+  "name": "equalizer_topmid",
+  "mapTo": "equalizer_topmid",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.05,
+     0.06,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_equalizer_ribs_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "equalizer_tophigh": {
+  "name": "equalizer_tophigh",
+  "mapTo": "equalizer_tophigh",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.05,
+     0.06,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_equalizer_ribs_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

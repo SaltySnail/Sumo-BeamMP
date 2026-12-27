@@ -38,14 +38,15 @@ def shapes(file, cache={}):
         bpy.ops.wm.collada_import(filepath=str(file))
         bpy.context.view_layer.update()
         found = ([], [], set())
-        for o in [o for o in bpy.data.objects if o not in before]:
+        new = [o for o in bpy.data.objects if o not in before]
+        for o in [o for o in new if not render.far_away(o, new)]:
             if o.type == "MESH":
                 o.data.calc_loop_triangles()
                 solid = o.name.lower().startswith("colmesh")
                 found[solid].append(([o.matrix_world @ v.co for v in o.data.vertices], [tuple(t.vertices) for t in o.data.loop_triangles]))
                 if not solid:
                     found[2].update(m.name.split(".")[0] for m in o.data.materials if m)
-                    if re.search(r"\d$", o.name.split(".")[0]):
+                    if re.search(r"\d$", o.name.split(".")[0]) and not render.LOD.search(o.name):
                         print(f"NOTE {file.name}: the mesh name {o.name} ends in a digit, the game takes that for a level of detail")
         for o in [o for o in bpy.data.objects if o not in before]:
             bpy.data.objects.remove(o, do_unlink=True)

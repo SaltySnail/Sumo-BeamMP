@@ -137,11 +137,12 @@ class Kit:
         missing = {m for mesh in used if mesh for m in mesh.materials} - set(self.materials)
         assert not missing, f"no material() for {missing}"
 
-    def static(self, name, visual, collision=None, sharp=38):
-        """The name must not end in a digit: the game takes that for a level of detail"""
+    def static(self, name, visual, collision=None, sharp=38, far=None):
+        """The name must not end in a digit: the game takes that for a level of detail.
+        far: a Mesh with a lot fewer triangles that the game shows instead when the model is small on screen"""
         assert not name[-1].isdigit(), name
-        self._known(visual, collision)
-        meshes.export(name, visual, collision, radians(sharp))
+        self._known(visual, collision, *([far] if far else []))
+        meshes.export(name, visual, collision, radians(sharp), far)
         slim(meshes.OUT / f"{name}.dae")
 
     def prop(self, model, title, visual, collision, ground="metal", friction=0.5, reach=None, sharp=38):

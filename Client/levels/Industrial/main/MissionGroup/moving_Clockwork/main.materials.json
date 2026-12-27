@@ -1,0 +1,451 @@
+{
+ "clockwork_enamel": {
+  "name": "clockwork_enamel",
+  "mapTo": "clockwork_enamel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.18,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clockwork_enamel.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_ink": {
+  "name": "clockwork_ink",
+  "mapTo": "clockwork_ink",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.015,
+     0.015,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_redink": {
+  "name": "clockwork_redink",
+  "mapTo": "clockwork_redink",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.55,
+     0.01,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_silver": {
+  "name": "clockwork_silver",
+  "mapTo": "clockwork_silver",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.86,
+     0.88,
+     0.93,
+     1
+    ],
+    "roughnessFactor": 0.28,
+    "metallicFactor": 0.7,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clockwork_guilloche.png",
+    "normalMap": "/art/SumoMaterials/mv_clockwork_guilloche_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_bridge": {
+  "name": "clockwork_bridge",
+  "mapTo": "clockwork_bridge",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.78,
+     0.46,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.6,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clockwork_cotes.png",
+    "normalMap": "/art/SumoMaterials/mv_clockwork_cotes_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_plate": {
+  "name": "clockwork_plate",
+  "mapTo": "clockwork_plate",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     0.72,
+     0.76,
+     1
+    ],
+    "roughnessFactor": 0.32,
+    "metallicFactor": 0.6,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clockwork_cotes.png",
+    "normalMap": "/art/SumoMaterials/mv_clockwork_cotes_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_gold": {
+  "name": "clockwork_gold",
+  "mapTo": "clockwork_gold",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.66,
+     0.26,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.85,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_knurled": {
+  "name": "clockwork_knurled",
+  "mapTo": "clockwork_knurled",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.64,
+     0.24,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.85,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_clockwork_knurl_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_trim": {
+  "name": "clockwork_trim",
+  "mapTo": "clockwork_trim",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.72,
+     0.3,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.5,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.3,
+     0.17,
+     0.04
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_blued": {
+  "name": "clockwork_blued",
+  "mapTo": "clockwork_blued",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.1,
+     0.5,
+     1
+    ],
+    "roughnessFactor": 0.22,
+    "metallicFactor": 0.75,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clockwork_brushed.png",
+    "emissiveFactor": [
+     0.0,
+     0.01,
+     0.05
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_steel": {
+  "name": "clockwork_steel",
+  "mapTo": "clockwork_steel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.62,
+     0.64,
+     0.7,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.8,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clockwork_brushed.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_dark": {
+  "name": "clockwork_dark",
+  "mapTo": "clockwork_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.12,
+     0.12,
+     0.14,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.7,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clockwork_brushed.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_ruby": {
+  "name": "clockwork_ruby",
+  "mapTo": "clockwork_ruby",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.02,
+     0.06,
+     1
+    ],
+    "roughnessFactor": 0.05,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.42,
+     0.0,
+     0.03
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_black": {
+  "name": "clockwork_black",
+  "mapTo": "clockwork_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.02,
+     0.02,
+     0.025,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_lens": {
+  "name": "clockwork_lens",
+  "mapTo": "clockwork_lens",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.55,
+     0.75,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.03,
+    "metallicFactor": 0.3,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.18,
+     0.3,
+     0.42
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_lamp": {
+  "name": "clockwork_lamp",
+  "mapTo": "clockwork_lamp",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.85,
+     0.55,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.72,
+     0.36
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clockwork_hazard": {
+  "name": "clockwork_hazard",
+  "mapTo": "clockwork_hazard",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.9,
+     0.55,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.25,
+     0.12,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

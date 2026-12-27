@@ -57,6 +57,9 @@ nvim -l tests/movingArenas_test.lua                                             
   that every prop faces outwards.
 - Names of models never end in a digit. Names of props start with `sumo_`.
 - Budget: 150,000 triangles for all fixed things and 20,000 per prop, 6 MB of files, at most 8 textures of 512 x 512.
+- Detail that is small on screen gets a simpler copy: `k.static(name, visual, collision, far=simple)` writes `name_L120` and `name_L12`,
+  like the game's own models, and the game shows the simple one when the model is smaller than 120 pixels. check.py and render.py only
+  count the detailed one.
 - Every surface a texture or a clear material of its own, trims along edges so drivers see where the floor ends.
 
 ## Rules for a fair arena

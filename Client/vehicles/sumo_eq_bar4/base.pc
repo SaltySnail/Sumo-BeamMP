@@ -1,1 +1,0 @@
-{"format": 2, "model": "sumo_eq_bar4", "parts": {}, "vars": {}}
