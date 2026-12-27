@@ -4,69 +4,69 @@
    "type": "snap",
    "model": "sumo_film_ape_fist",
    "position": [
-    -105.2,
-    235.3,
-    443.4
+    -107.7,
+    236.6,
+    456.5
    ],
    "heading": 0,
-   "from": 90,
-   "to": 0,
-   "windup": 8,
-   "phase": 0.0,
+   "from": 101.0,
+   "to": -62.172,
+   "windup": 4,
+   "phase": 3.0,
    "warnSound": "roar",
    "hitSound": "stomp",
-   "reach": 11,
+   "reach": 19,
    "crush": {
     "from": [
-     -107.0,
-     240.5,
+     -109.9,
+     241.2622,
      440.9
     ],
     "to": [
-     -103.4,
-     243.9,
+     -105.5,
+     245.6622,
      443.2
     ]
    },
-   "wait": 2.7,
-   "warn": 1.4,
-   "out": 1.9,
+   "warn": 1.8,
+   "out": 4.2,
    "hold": 0.8,
-   "back": 2.2
+   "back": 3.6,
+   "wait": 7.6
   },
   {
    "type": "snap",
    "model": "sumo_film_ape_fist",
    "position": [
-    -105.2,
-    225.9,
-    443.4
+    -107.7,
+    224.6,
+    456.5
    ],
    "heading": 180,
-   "from": 90,
-   "to": 0,
-   "windup": 8,
-   "phase": 4.7,
+   "from": 101.0,
+   "to": -62.172,
+   "windup": 4,
+   "phase": 12.0,
    "warnSound": "roar",
    "hitSound": "stomp",
-   "reach": 11,
+   "reach": 19,
    "crush": {
     "from": [
-     -107.0,
-     217.3,
+     -109.9,
+     215.5378,
      440.9
     ],
     "to": [
-     -103.4,
-     220.7,
+     -105.5,
+     219.9378,
      443.2
     ]
    },
-   "wait": 3.9,
-   "warn": 1.4,
-   "out": 1.9,
+   "warn": 1.8,
+   "out": 4.2,
    "hold": 0.8,
-   "back": 2.5
+   "back": 3.6,
+   "wait": 7.6
   },
   {
    "type": "swing",
@@ -86,7 +86,7 @@
    "type": "turntable",
    "model": "sumo_film_ape_crane",
    "position": [
-    -121.7,
+    -122.2,
     230.6,
     441.0
    ],
@@ -117,14 +117,14 @@
    "position": [
     -106.7,
     230.6,
-    459.0
+    465.0
    ],
-   "startAngle": 0,
-   "speedStart": 0.24,
-   "speedEnd": 0.24,
+   "startAngle": 20,
+   "speedStart": 0.6981317007977318,
+   "speedEnd": 0.6981317007977318,
    "speedUpTime": 60,
    "offset": [
-    40.0,
+    22.0,
     0,
     0
    ],
@@ -136,14 +136,14 @@
    "position": [
     -106.7,
     230.6,
-    467.0
+    470.5
    ],
-   "startAngle": 130,
-   "speedStart": 0.2,
-   "speedEnd": 0.2,
+   "startAngle": 150,
+   "speedStart": 0.62,
+   "speedEnd": 0.62,
    "speedUpTime": 60,
    "offset": [
-    46.0,
+    20.0,
     0,
     0
    ],
@@ -155,14 +155,14 @@
    "position": [
     -106.7,
     230.6,
-    475.0
+    476.0
    ],
-   "startAngle": 250,
-   "speedStart": 0.17,
-   "speedEnd": 0.17,
+   "startAngle": 265,
+   "speedStart": 0.7,
+   "speedEnd": 0.7,
    "speedUpTime": 60,
    "offset": [
-    52.0,
+    15.0,
     0,
     0
    ],
@@ -177,7 +177,7 @@
     442.9
    ],
    "heading": 45,
-   "angle": 26,
+   "angle": 20,
    "period": 9.0,
    "phase": 2.6999999999999997,
    "decor": true,
@@ -191,7 +191,7 @@
     442.9
    ],
    "heading": 135,
-   "angle": 26,
+   "angle": 20,
    "period": 11.0,
    "phase": 3.3,
    "decor": true,
@@ -205,7 +205,7 @@
     442.9
    ],
    "heading": 225,
-   "angle": 26,
+   "angle": 20,
    "period": 10.0,
    "phase": 3.0,
    "decor": true,
@@ -219,7 +219,7 @@
     442.9
    ],
    "heading": 315,
-   "angle": 26,
+   "angle": 20,
    "period": 12.5,
    "phase": 3.75,
    "decor": true,
@@ -228,7 +228,7 @@
   {
    "type": "turntable",
    "position": [
-    -110.1,
+    -109.3,
     230.6,
     492.2
    ],
@@ -242,16 +242,16 @@
   {
    "type": "turntable",
    "position": [
-    -110.1,
+    -109.3,
     230.6,
-    468.0
+    457.0
    ],
    "startAngle": 40,
-   "speedStart": 0.32,
-   "speedEnd": 0.32,
+   "speedStart": 0.22,
+   "speedEnd": 0.22,
    "speedUpTime": 60,
    "offset": [
-    15,
+    36,
     0,
     0
    ],
@@ -291,27 +291,42 @@
   {
    "type": "swing",
    "position": [
-    -105.1,
+    -105.5,
     230.6,
-    456.8
+    459.2
    ],
    "heading": 90,
    "angle": 5,
-   "period": 5.2,
-   "phase": 0,
+   "period": 9.0,
+   "phase": 5.65,
    "decor": true,
    "shape": "/art/MovingPackAssets/BigApe_Head.dae"
   },
   {
-   "type": "lift",
+   "type": "swing",
    "position": [
-    -104.2,
+    -105.5,
     230.6,
-    450.0
+    459.2
    ],
-   "travel": 0.3,
-   "wait": 0.5,
-   "move": 1.6,
+   "heading": 90,
+   "angle": 7,
+   "period": 9.0,
+   "phase": 1.15,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Jaw.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -103.7,
+    230.6,
+    452.0
+   ],
+   "heading": 0,
+   "travel": 0.35,
+   "wait": 0.4,
+   "move": 1.7,
    "phase": 0,
    "decor": true,
    "shape": "/art/MovingPackAssets/BigApe_Chest.dae"

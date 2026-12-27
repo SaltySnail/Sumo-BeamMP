@@ -1,20 +1,24 @@
 {
- "sumo_bigape_olive": {
-  "name": "sumo_bigape_olive",
-  "mapTo": "sumo_bigape_olive",
+ "sumo_bigape_body": {
+  "name": "sumo_bigape_body",
+  "mapTo": "sumo_bigape_body",
   "class": "Material",
   "Stages": [
    {
     "baseColorFactor": [
-     0.32,
-     0.34,
-     0.18,
+     0.85,
+     0.07,
+     0.04,
      1
     ],
-    "roughnessFactor": 0.6,
+    "roughnessFactor": 0.4,
     "metallicFactor": 0.0,
     "useAnisotropic": true,
-    "normalMap": "/art/SumoMaterials/mv_bigape_tile_nm.png"
+    "emissiveFactor": [
+     0.12,
+     0.008,
+     0.004
+    ]
    },
    {},
    {},
@@ -78,21 +82,26 @@
   "doubleSided": true,
   "castShadows": false
  },
- "sumo_bigape_cream": {
-  "name": "sumo_bigape_cream",
-  "mapTo": "sumo_bigape_cream",
+ "sumo_bigape_wing": {
+  "name": "sumo_bigape_wing",
+  "mapTo": "sumo_bigape_wing",
   "class": "Material",
   "Stages": [
    {
     "baseColorFactor": [
-     0.86,
-     0.8,
+     1.0,
      0.62,
+     0.06,
      1
     ],
-    "roughnessFactor": 0.6,
+    "roughnessFactor": 0.5,
     "metallicFactor": 0.0,
-    "useAnisotropic": true
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.2,
+     0.11,
+     0.008
+    ]
    },
    {},
    {},

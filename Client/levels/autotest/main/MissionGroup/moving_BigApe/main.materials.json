@@ -395,11 +395,17 @@
      1,
      1
     ],
-    "roughnessFactor": 0.85,
+    "roughnessFactor": 0.8,
     "metallicFactor": 0.0,
     "useAnisotropic": true,
     "baseColorMap": "/art/SumoMaterials/mv_bigape_fur.png",
-    "normalMap": "/art/SumoMaterials/mv_bigape_fur_nm.png"
+    "normalMap": "/art/SumoMaterials/mv_bigape_fur_nm.png",
+    "emissiveMap": "/art/SumoMaterials/mv_bigape_fur.png",
+    "emissiveFactor": [
+     0.14,
+     0.135,
+     0.16
+    ]
    },
    {},
    {},
@@ -416,15 +422,20 @@
   "Stages": [
    {
     "baseColorFactor": [
-     0.19,
-     0.18,
-     0.17,
+     0.125,
+     0.115,
+     0.12,
      1
     ],
-    "roughnessFactor": 0.5,
+    "roughnessFactor": 0.42,
     "metallicFactor": 0.0,
     "useAnisotropic": true,
-    "normalMap": "/art/SumoMaterials/mv_bigape_fur_nm.png"
+    "normalMap": "/art/SumoMaterials/mv_bigape_fur_nm.png",
+    "emissiveFactor": [
+     0.022,
+     0.02,
+     0.025
+    ]
    },
    {},
    {},
@@ -441,15 +452,20 @@
   "Stages": [
    {
     "baseColorFactor": [
-     0.34,
-     0.33,
-     0.32,
+     0.24,
+     0.225,
+     0.22,
      1
     ],
-    "roughnessFactor": 0.65,
+    "roughnessFactor": 0.55,
     "metallicFactor": 0.0,
     "useAnisotropic": true,
-    "normalMap": "/art/SumoMaterials/mv_bigape_fur_nm.png"
+    "normalMap": "/art/SumoMaterials/mv_bigape_fur_nm.png",
+    "emissiveFactor": [
+     0.02,
+     0.018,
+     0.02
+    ]
    },
    {},
    {},
@@ -476,8 +492,8 @@
     "useAnisotropic": true,
     "emissiveFactor": [
      1.0,
-     0.6,
-     0.1
+     0.55,
+     0.06
     ]
    },
    {},
@@ -495,14 +511,19 @@
   "Stages": [
    {
     "baseColorFactor": [
-     0.86,
-     0.83,
-     0.72,
+     0.95,
+     0.92,
+     0.8,
      1
     ],
     "roughnessFactor": 0.3,
     "metallicFactor": 0.0,
-    "useAnisotropic": true
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.22,
+     0.2,
+     0.15
+    ]
    },
    {},
    {},
@@ -519,14 +540,19 @@
   "Stages": [
    {
     "baseColorFactor": [
-     0.32,
+     0.5,
      0.03,
      0.04,
      1
     ],
     "roughnessFactor": 0.4,
     "metallicFactor": 0.0,
-    "useAnisotropic": true
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.08,
+     0.004,
+     0.004
+    ]
    },
    {},
    {},
@@ -560,22 +586,26 @@
   "version": 1.5,
   "groundType": "ASPHALT"
  },
- "bigape_olive": {
-  "name": "bigape_olive",
-  "mapTo": "bigape_olive",
+ "bigape_body": {
+  "name": "bigape_body",
+  "mapTo": "bigape_body",
   "class": "Material",
   "Stages": [
    {
     "baseColorFactor": [
-     0.32,
-     0.34,
-     0.18,
+     0.85,
+     0.07,
+     0.04,
      1
     ],
-    "roughnessFactor": 0.6,
+    "roughnessFactor": 0.4,
     "metallicFactor": 0.0,
     "useAnisotropic": true,
-    "normalMap": "/art/SumoMaterials/mv_bigape_tile_nm.png"
+    "emissiveFactor": [
+     0.12,
+     0.008,
+     0.004
+    ]
    },
    {},
    {},
@@ -585,21 +615,26 @@
   "version": 1.5,
   "groundType": "ASPHALT"
  },
- "bigape_cream": {
-  "name": "bigape_cream",
-  "mapTo": "bigape_cream",
+ "bigape_wing": {
+  "name": "bigape_wing",
+  "mapTo": "bigape_wing",
   "class": "Material",
   "Stages": [
    {
     "baseColorFactor": [
-     0.86,
-     0.8,
+     1.0,
      0.62,
+     0.06,
      1
     ],
-    "roughnessFactor": 0.6,
+    "roughnessFactor": 0.5,
     "metallicFactor": 0.0,
-    "useAnisotropic": true
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.2,
+     0.11,
+     0.008
+    ]
    },
    {},
    {},
@@ -715,27 +750,163 @@
   "version": 1.5,
   "groundType": "ASPHALT"
  },
- "bigape_beam": {
-  "name": "bigape_beam",
-  "mapTo": "bigape_beam",
+ "bigape_beam_a": {
+  "name": "bigape_beam_a",
+  "mapTo": "bigape_beam_a",
   "class": "Material",
   "Stages": [
    {
     "baseColorFactor": [
      1.0,
-     0.95,
-     0.8,
-     0.09
+     0.66,
+     0.3,
+     0.03
     ],
     "roughnessFactor": 0.6,
     "metallicFactor": 0.0,
     "useAnisotropic": true,
     "emissiveFactor": [
-     0.9,
-     0.86,
-     0.72
+     1.0,
+     0.6,
+     0.22
     ],
-    "opacityFactor": 0.09
+    "opacityFactor": 0.03
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "bigape_beam_b": {
+  "name": "bigape_beam_b",
+  "mapTo": "bigape_beam_b",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.66,
+     0.3,
+     0.021
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.6,
+     0.22
+    ],
+    "opacityFactor": 0.021
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "bigape_beam_c": {
+  "name": "bigape_beam_c",
+  "mapTo": "bigape_beam_c",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.66,
+     0.3,
+     0.014
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.6,
+     0.22
+    ],
+    "opacityFactor": 0.014
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "bigape_beam_d": {
+  "name": "bigape_beam_d",
+  "mapTo": "bigape_beam_d",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.66,
+     0.3,
+     0.008
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.6,
+     0.22
+    ],
+    "opacityFactor": 0.008
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "bigape_beam_e": {
+  "name": "bigape_beam_e",
+  "mapTo": "bigape_beam_e",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.66,
+     0.3,
+     0.004
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.6,
+     0.22
+    ],
+    "opacityFactor": 0.004
    },
    {},
    {},

@@ -11,11 +11,17 @@
      1,
      1
     ],
-    "roughnessFactor": 0.85,
+    "roughnessFactor": 0.8,
     "metallicFactor": 0.0,
     "useAnisotropic": true,
     "baseColorMap": "/art/SumoMaterials/mv_bigape_fur.png",
-    "normalMap": "/art/SumoMaterials/mv_bigape_fur_nm.png"
+    "normalMap": "/art/SumoMaterials/mv_bigape_fur_nm.png",
+    "emissiveMap": "/art/SumoMaterials/mv_bigape_fur.png",
+    "emissiveFactor": [
+     0.14,
+     0.135,
+     0.16
+    ]
    },
    {},
    {},
@@ -32,15 +38,20 @@
   "Stages": [
    {
     "baseColorFactor": [
-     0.19,
-     0.18,
-     0.17,
+     0.125,
+     0.115,
+     0.12,
      1
     ],
-    "roughnessFactor": 0.5,
+    "roughnessFactor": 0.42,
     "metallicFactor": 0.0,
     "useAnisotropic": true,
-    "normalMap": "/art/SumoMaterials/mv_bigape_fur_nm.png"
+    "normalMap": "/art/SumoMaterials/mv_bigape_fur_nm.png",
+    "emissiveFactor": [
+     0.022,
+     0.02,
+     0.025
+    ]
    },
    {},
    {},

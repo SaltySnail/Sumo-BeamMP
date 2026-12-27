@@ -1,16 +1,16 @@
-"""Makes the arena BigApe: a giant ape crouched on the spire of an art deco skyscraper at night, pounding its roof, biplanes all around.
+"""Makes the arena BigApe: a giant ape, 30 m tall, clings to the spire of an art deco skyscraper at night and pounds its roof, biplanes all around.
 
 Run from the repo root: blender -b --factory-startup --python tools/moving/big_ape.py
 
     B . . . . . . . . . . B      B  balconies on the corners, over short bridges, an eagle on each, floor at 0
-      . n n n n . . . . .        .  the low terrace around the tower, art deco tiles, floor at 0
+      . . . . . . . . . .        .  the low terrace around the tower, art deco tiles, floor at 0
       . L L / / / / / / .        L  landings of the high terrace, floor at 6; / the ramps up to them, along the tower, 12 deg at most
-      . w w F  (A) . . e .       w e  the high terrace, the tower's roof, floor at 6. (A) the ape on the spire, on a plinth of 1.5 m
-    P . w C w  (A) . . e U .     F  his fists: each pounds the roof north and south of him
+      . w w F  (A) . . e .       w e  the high terrace, the tower's roof, floor at 6. (A) the ape, on a plinth of 1.5 m, the spire behind him
+    P . w C w  (A) . . e U .     F  his fists: one holds on to the spire's ring while the other pounds the roof
       . w w F  (A) . . e .       C  a revolving searchlight with a girder that sweeps the west wing
       . / / / / / / L L .        U  a window cleaner's lift between the low terrace and the east wing
-      . . . . . s s s s .        P  a biplane on a long wire from the airship, it dives over the west terrace
-    B . . . . . . . . . . B      n s spawns, facing the ape
+      . . . . . . . . . .        P  a biplane on a long wire from the airship, it dives over the west terrace
+    B . . . . . . . . . . B      spawns: along the east side, facing the ape
 Short ways with a risk: over the roof past the fists, or up the lift. The long safe way: down a ramp, round the low terrace, up the other.
 """
 import sys
@@ -20,6 +20,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit  # noqa: E402
 import looks  # noqa: E402
+import bmesh  # noqa: E402
+import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from kit import M, Mesh, R, T, Vector  # noqa: E402
 from looks import X, Y, cloud, noise, rbox, tint  # noqa: E402
@@ -35,7 +37,7 @@ YR = HY + RW
 BOTTOM = -2.0  # m, how deep the collision of the floors goes
 PIT = (22.0, 30.0, -4.0, 4.0)  # the lift's shaft in the low terrace
 LIFT_X, LIFT_HALF, LIFT_DEEP = 26.0, 3.96, 8.0
-PLINTH, PLINTH_TOP = (-7.0, 5.0, -5.0, 5.0), 7.5  # where the ape crouches
+PLINTH, PLINTH_TOP = (-5.5, 7.0, -6.0, 6.0), 7.5  # where the ape crouches
 G, TR = tan(radians(11.5)), 4.0  # the slope of the ramps, and how long it takes to get there at both ends
 RISE_T = G * TR / 2
 MID = (HIGH - 2 * RISE_T) / G
@@ -55,13 +57,18 @@ def drop(s):
 
 PROFILE = [(round(X_TOP + s, 4), round(HIGH - drop(s), 4)) for s in STEPS]
 X_END = PROFILE[-1][0]
-HINGE = (1.5, 4.7, 8.4)  # the north elbow, the south one is mirrored: the fist hangs 0.4 m above the roof when it lands
-FIST_Y = (5.4, 8.3)  # m from the hinge along the arm: where the fist is
-CRANE, CRANE_R = (-15.0, 0.0), 7.0
+HINGE = (-1.0, 6.0, 21.5)  # the north shoulder, the south one is mirrored
+ARM, FIST = 14.7, 2.1  # m from the shoulder to the middle of the fist, and half the fist
+UP = 101.0  # degrees: the fist is at the ring around the spire
+DOWN = -degrees(asin((HINGE[2] - HIGH - 0.4 - FIST) / ARM))  # it hangs 0.4 m above the roof when it lands
+FIST_AT = HINGE[1] + ARM * cos(radians(DOWN))  # y where it lands
+RING_Z = HINGE[2] + ARM * sin(radians(UP))  # the ring he holds on to
+BEAT = 18.0  # s from pound to pound of one fist, the other one is half of that later
+CRANE, CRANE_R = (-15.5, 0.0), 7.0
 PIVOT = (-29.0, 0.0, 42.2)  # under the airship's gondola: the biplane's wire
 WIRE = PIVOT[2] - 1.5  # m from there to the middle of the plane's body
 SWING = 28.0  # degrees to each side
-SX = -3.4  # x of the spire
+SX = -2.6  # x of the spire
 SOUTH = R(pi, 4, "Z")
 U0 = (O - CUT / 2) * sqrt(2)  # m along the diagonal to the middle of a cut corner
 U1 = U0 + 4.0  # where a balcony begins
@@ -138,11 +145,11 @@ def windows():
 
 
 def fur():
-    """Long dark hair, falling down"""
+    """Long grey-brown hair, falling down"""
     strands = noise(32, 3) * 0.4 + noise(80, 6) * 0.35 + noise(190, 10) * 0.25
-    rgb = tint(0.45 + 1.0 * strands, (0.085, 0.062, 0.048))
-    rgb = looks.mix(rgb, (0.2, 0.16, 0.13), np.clip(strands * 3 - 2.1, 0, 1))
-    return flat(rgb, 48), strands
+    rgb = tint(0.35 + 1.1 * strands, (0.47, 0.40, 0.355))
+    rgb = looks.mix(rgb, (0.85, 0.77, 0.69), np.clip(strands * 3 - 1.9, 0, 1) * 0.8)
+    return flat(rgb, 32), strands
 
 
 def street():
@@ -160,12 +167,20 @@ def street():
     return np.clip(rgb, 0, 1)
 
 
+def normal(name, height, strength):
+    """kit's normal map in fewer steps, so the picture is a lot smaller"""
+    dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * strength
+    dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * strength
+    n = np.dstack([-dx, dy, np.ones_like(height)])
+    return k.texture(name + "_nm", flat(n / np.linalg.norm(n, axis=2, keepdims=True) * 0.5 + 0.5, 24))
+
+
 DECO = k.texture("deco", deco())
 CROWN = k.texture("crown", crown())
-TILE_NM = k.normal("tile", grout() * 0.8 + 0.05 * noise(100), 3.0)
+TILE_NM = normal("tile", grout() * 0.8 + 0.05 * noise(100), 3.0)
 WIN = k.texture("windows", windows())
 rgb, strands = fur()
-FUR, FUR_NM = k.texture("fur", rgb), k.normal("fur", strands, 2.5)
+FUR, FUR_NM = k.texture("fur", rgb), normal("fur", strands, 2.5)
 STREET = k.texture("street", street())
 
 deco_m = k.material("deco", texture=DECO, normal=TILE_NM, rough=0.55)
@@ -182,20 +197,20 @@ crimson = k.material("crimson", (1.0, 0.1, 0.08), glow=(1.0, 0.08, 0.05), rough=
 gold = k.material("gold", (0.85, 0.62, 0.25), normal=TILE_NM, rough=0.25, metal=0.85)
 steel = k.material("steel", (0.13, 0.14, 0.16), normal=TILE_NM, rough=0.45, metal=0.7)
 silver = k.material("silver", (0.62, 0.64, 0.68), normal=TILE_NM, rough=0.35, metal=0.6)
-fur_m = k.material("fur", texture=FUR, normal=FUR_NM, rough=0.85)
-skin = k.material("skin", (0.19, 0.18, 0.17), normal=FUR_NM, rough=0.5)
-chest_m = k.material("chest", (0.34, 0.33, 0.32), normal=FUR_NM, rough=0.65)
-eye = k.material("eye", (1.0, 0.7, 0.15), glow=(1.0, 0.6, 0.1), rough=0.2)
-teeth = k.material("teeth", (0.86, 0.83, 0.72), rough=0.3)
-mouth = k.material("mouth", (0.32, 0.03, 0.04), rough=0.4)
+fur_m = k.material("fur", texture=FUR, normal=FUR_NM, glowmap=FUR, glow=(0.14, 0.135, 0.16), rough=0.8)
+skin = k.material("skin", (0.125, 0.115, 0.12), normal=FUR_NM, glow=(0.022, 0.02, 0.025), rough=0.42)
+chest_m = k.material("chest", (0.24, 0.225, 0.22), normal=FUR_NM, glow=(0.02, 0.018, 0.02), rough=0.55)
+eye = k.material("eye", (1.0, 0.7, 0.15), glow=(1.0, 0.55, 0.06), rough=0.2)
+teeth = k.material("teeth", (0.95, 0.92, 0.8), glow=(0.22, 0.2, 0.15), rough=0.3)
+mouth = k.material("mouth", (0.5, 0.03, 0.04), glow=(0.08, 0.004, 0.004), rough=0.4)
 black = k.material("black", (0.015, 0.015, 0.018), rough=0.5)
-olive = k.material("olive", (0.32, 0.34, 0.18), normal=TILE_NM, rough=0.6)
-cream = k.material("cream", (0.86, 0.8, 0.62), rough=0.6)
+body_m = k.material("body", (0.85, 0.07, 0.04), glow=(0.12, 0.008, 0.004), rough=0.4)
+wing_m = k.material("wing", (1.0, 0.62, 0.06), glow=(0.2, 0.11, 0.008), rough=0.5)
 red = k.material("red", (0.72, 0.06, 0.04), rough=0.5)
 leather = k.material("leather", (0.3, 0.16, 0.07), rough=0.6)
 blur = k.material("blur", (0.75, 0.75, 0.78), opacity=0.25, rough=0.5)
 glass = k.material("glass", (1.0, 0.86, 0.55), glow=(1.0, 0.8, 0.45), rough=0.2)
-beam_m = k.material("beam", (1.0, 0.95, 0.8), glow=(0.9, 0.86, 0.72), opacity=0.09)
+BEAMS = [k.material("beam_" + "abcde"[i], (1.0, 0.66, 0.3), glow=(1.0, 0.6, 0.22), opacity=o) for i, o in enumerate((0.03, 0.021, 0.014, 0.008, 0.004))]
 redlamp = k.material("redlamp", (1.0, 0.05, 0.03), glow=(1.0, 0.05, 0.03), rough=0.3)
 hazard = k.material("hazard", (1.0, 0.72, 0.05), glow=(0.45, 0.3, 0.02), rough=0.4)
 cloth = k.material("cloth", (0.6, 0.05, 0.06), rough=0.8)
@@ -229,7 +244,14 @@ def trim(v, a, b, z, mat, inward=1, wide=0.4):
     v.box((0, 0, 0), (length, wide + 0.02, 0.308), mat, matrix=T((middle.x, middle.y, z - 0.146)) @ R(angle, 4, "Z"))
 
 
-def cell_block(m, size, deep, mat, cell=2.4, high=2.8):
+def bar(c, axis, stations, a, b, mat, matrix=None):
+    """Collision of a long bar as one closed shape with a ring of corners at every station along axis (0 is x, 1 is y).
+    a, b: from and to, across it and up. Boxes end to end would share corners and hide faces between them"""
+    ring = [(a[0], b[0]), (a[1], b[0]), (a[1], b[1]), (a[0], b[1])]
+    c.loft([[(t, q, z) if axis == 0 else (q, t, z) for q, z in ring] for t in stations], mat, matrix=matrix)
+
+
+def cell_block(m, size, deep, mat, cell=2.4, high=2.8, matrix=None):
     """Collision of a square block with its top at 0: squares of at most cell m on top and on its sides, one closed shape"""
     n, levels = max(1, round(size / cell)), max(1, round(deep / high))
     xs = [size * (i / n - 0.5) for i in range(n + 1)]
@@ -245,7 +267,7 @@ def cell_block(m, size, deep, mat, cell=2.4, high=2.8):
     for a, b in zip(rings, rings[1:]):
         faces += [(b[i], b[(i + 1) % len(rim)], a[(i + 1) % len(rim)], a[i]) for i in range(len(rim))]
     faces.append(tuple(rings[-1][::-1]))
-    m.add(verts, faces, mat)
+    m.add(verts, faces, mat, matrix=matrix)
 
 
 def edge_trims(v, outline, z, mat, skip=()):
@@ -316,6 +338,80 @@ def hairy_tube(m, a, b, r0, r1, mat, count, length, seed=0, down=0.55, n=14, far
         normal = e1 * cos(f) + e2 * sin(f)
         p = a.lerp(b, t) + normal * (r0 + (r1 - r0) * t)
         tuft(m, p, normal, length * gen.uniform(0.7, 1.25), length * 0.3, mat, down, gen.uniform(0, 6.3))
+
+
+def blob(center, radii, tilt=0.0, axis="Y"):
+    return T(center) @ R(d(tilt), 4, axis) @ M.Diagonal((*radii, 1))
+
+
+def limb(points, radii, step=0.35):
+    """Balls close together along a line: a limb whose thickness follows radii"""
+    out = []
+    for a, b, ra, rb in zip(points, points[1:], radii, radii[1:]):
+        a, b = Vector(a), Vector(b)
+        n = max(1, round((b - a).length / step / min(ra, rb)))
+        out += [blob(a.lerp(b, i / n), [ra + (rb - ra) * i / n] * 3) for i in range(n + 1)]
+    return out
+
+
+def sculpt(blobs, voxel, triangles, smooth=6):
+    """One smooth skin around all blobs, as (points, triangles): what makes him a body and not a pile of balls"""
+    bm = bmesh.new()
+    for b in blobs:
+        bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0, matrix=b)
+    mesh = bpy.data.meshes.new("sculpt")
+    bm.to_mesh(mesh)
+    bm.free()
+    o = bpy.data.objects.new("sculpt", mesh)
+    bpy.context.scene.collection.objects.link(o)
+    re = o.modifiers.new("r", "REMESH")
+    re.mode, re.voxel_size = "VOXEL", voxel
+    sm = o.modifiers.new("s", "SMOOTH")
+    sm.factor, sm.iterations = 0.5, smooth
+
+    def made():
+        bpy.context.view_layer.update()
+        e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+        e.calc_loop_triangles()
+        return e
+    count = len(made().loop_triangles)
+    de = o.modifiers.new("d", "DECIMATE")
+    de.ratio = min(1.0, triangles / count)
+    e = made()
+    points, faces = [v.co.copy() for v in e.vertices], [tuple(t.vertices) for t in e.loop_triangles]
+    bpy.data.objects.remove(o, do_unlink=True)
+    bpy.data.meshes.remove(mesh)
+    return points, faces
+
+
+def hide(m, shape, mat, matrix=None, count=0, length=1.0, seed=0, where=None, down=0.72, uv=4.0, way=None):
+    """Puts a sculpted shape in a mesh. mat: a material, or what gives the material of a place on it. Tufts grow where it is fur.
+    way: where the hair points to, down if left out"""
+    points, faces = shape
+    middles = [(points[a] + points[b] + points[c]) / 3 for a, b, c in faces]
+    mats = [mat(p) if callable(mat) else mat for p in middles]
+    uvs = None
+    if way and way[1]:  # an arm along y: its hair runs along it too
+        uvs = [[(((q.z if abs(n.x) > abs(n.z) else q.x) / uv), q.y / uv) for q in (points[i] for i in f)]
+               for f, n in ((f, (points[f[1]] - points[f[0]]).cross(points[f[2]] - points[f[0]])) for f in faces)]
+    m.add(points, faces, mats, uv=uv, matrix=matrix, uvs=uvs)
+    if not count:
+        return
+    gen = np.random.default_rng(seed)
+    normals = [(points[b] - points[a]).cross(points[c] - points[a]) for a, b, c in faces]
+    areas = np.array([n.length if q == fur_m and (where is None or where(p)) else 0.0 for n, q, p in zip(normals, mats, middles)])
+    fall = Vector(way or (0, 0, -1))
+    turn = (matrix or M()).to_3x3()
+    for i in gen.choice(len(faces), count, p=areas / areas.sum()):
+        n = normals[i].normalized()
+        flat_ = (fall - n * fall.dot(n))
+        tip = (n * (1 - down) + (flat_.normalized() if flat_.length > 0.2 else n.orthogonal()) * down).normalized()
+        long, side = length * gen.uniform(0.7, 1.3), n.cross(tip).normalized()
+        a, p = long * 0.3, middles[i]
+        u, w = gen.random(2)
+        verts = [p + side * a - n * 0.1, p - side * a - n * 0.1, p + n * a * 0.7 - n * 0.02, p + tip * long]
+        m.add([(matrix @ q if matrix else q) for q in verts], [(0, 1, 2), (0, 1, 3), (1, 2, 3), (2, 0, 3)], fur_m,
+              uvs=[[(u + (0.0, 2 * a, a, a)[q] / uv, w + (0, 0, 0, long)[q] / uv) for q in f] for f in ((0, 1, 2), (0, 1, 3), (1, 2, 3), (2, 0, 3))])
 
 
 # ---------------------------------------------------------------- the floors: everything one drives on is in one model
@@ -408,14 +504,14 @@ def floors():
         trim(v, (-s * HX, s * YR), (-s * HX, s * HY), HIGH, crimson)
     # where the fists land: a target with cracks; where the girder sweeps: a ring
     for s in (1, -1):
-        x, y = HINGE[0], s * (HINGE[1] + sum(FIST_Y) / 2)
-        for r0, r1, mat in ((2.3, 2.7, crimson), (1.5, 1.9, crimson), (0.05, 0.8, crimson)):
+        x, y = HINGE[0], s * FIST_AT
+        for r0, r1, mat in ((2.05, 2.4, crimson), (1.25, 1.6, crimson), (0.05, 0.7, crimson)):
             looks.annulus(v, r0, r1, HIGH - 0.03, HIGH + 0.005, mat, n=40, matrix=T((x, y, 0)))
         for q in range(9):
             a = 2 * pi * q / 9 + 0.3 * sin(q * 7)
-            long = 2.9 + 0.8 * cos(q * 3)
+            long = 2.0 + 0.4 * cos(q * 3)
             v.box((long / 2, 0, 0), (long, 0.09, 0.04), black, matrix=T((x, y, HIGH - 0.0102)) @ R(a, 4, "Z"))
-    looks.annulus(v, 6.15, 6.4, HIGH - 0.03, HIGH + 0.005, amber, n=64, matrix=T((*CRANE, 0)))
+    looks.annulus(v, 5.8, 6.05, HIGH - 0.03, HIGH + 0.005, amber, n=64, matrix=T((*CRANE, 0)))
     # a sign on the west wall, above the biplane's terrace
     looks.letters(v, "OBSERVATION DECK", 1.3, 0.06, glass, T((-HX - 0.05, 0, 3.0)) @ R(d(-90), 4, "Z"))
     k.static(A + "Floors", v, c)
@@ -478,7 +574,7 @@ def eagle(v, far, matrix):
 def spire(v, far):
     """The spire behind the ape: stepped tiers with gold ribs, a lit crown and the mast the airship is moored to"""
     base = T((SX, 0, 0)) @ R(d(22.5), 4, "Z")
-    tiers = ((3.3, PLINTH_TOP - 0.1, 19.0), (2.6, 19.0, 28.0), (1.9, 28.0, 36.5))
+    tiers = ((3.0, PLINTH_TOP - 0.1, 12.0), (2.2, 12.0, 25.0), (1.75, 25.0, 34.0), (1.4, 34.0, 42.5))
     for r, z0, z1 in tiers:
         v.lathe([(r, z0), (r, z1 - 0.6), (r * 0.92, z1)], [stone, stone, stone, gold], n=8, matrix=base)
         far.lathe([(r, z0), (r, z1)], stone, n=8, matrix=base)
@@ -489,100 +585,130 @@ def spire(v, far):
             a = 2 * pi * (i + 0.5) / 8
             for h in np.arange(z0 + 1.5, z1 - 1.5, 2.6):
                 v.box((0, 0, 0), (0.12, r * 0.45, 1.4), glass, matrix=base @ R(a, 4, "Z") @ T((r * cos(pi / 8) - 0.02, 0, h)))
-    v.lathe([(1.55, 36.5), (1.55, 42.5), (1.2, 43.0)], [glass, gold, gold, gold], n=16, matrix=T((SX, 0, 0)))  # the lantern
-    for i in range(16):
-        a = 2 * pi * i / 16
-        v.box((1.58 * cos(a), 1.58 * sin(a), 39.5), (0.1, 0.1, 6.0), steel, matrix=T((SX, 0, 0)))
-    v.lathe([(1.2, 43.0), (0.55, 48.0), (0.35, 49.0)], silver, n=16, matrix=T((SX, 0, 0)))
+    v.lathe([(1.3, 42.4), (1.3, 43.6), (1.2, 44.0)], [glass, gold, gold, gold], n=16, matrix=T((SX, 0, 0)))  # the lantern
+    ring = [((SX + 1.6) + 3.3 * cos(a), 3.3 * sin(a), RING_Z) for a in np.linspace(0, 2 * pi, 33)]  # the ring the ape holds on to
+    v.tube(ring, 0.3, gold, n=8)
+    far.tube(ring[::4], 0.3, gold, n=4)
+    for i in range(6):
+        a = 2 * pi * (i + 0.5) / 6
+        v.tube([(SX, 0, RING_Z - 1.6), ((SX + 1.6) + 3.3 * cos(a), 3.3 * sin(a), RING_Z)], 0.16, steel, n=6)
+    v.lathe([(1.2, 43.9), (0.55, 48.0), (0.35, 49.0)], silver, n=16, matrix=T((SX, 0, 0)))
     looks.annulus(v, 0.4, 1.7, 47.9, 48.2, gold, n=24, matrix=T((SX, 0, 0)))
     v.tube([(SX, 0, 48.5), (SX, 0, 57.0)], [0.3, 0.08], steel, n=8)
-    far.lathe([(1.55, 36.5), (0.35, 49.0), (0.08, 57.0)], silver, n=8, matrix=T((SX, 0, 0)))
+    far.lathe([(1.3, 42.4), (0.35, 49.0), (0.08, 57.0)], silver, n=8, matrix=T((SX, 0, 0)))
 
 
-# ---------------------------------------------------------------- the ape: his body stands still, head and chest are decor parts, arms are the fists
+# ---------------------------------------------------------------- the ape: his body stands still, head, jaw and chest are decor parts, his arms are the fists
+
+NECK = Vector((1.2, 0, 24.2))  # head and jaw both turn here
+HEAD = T((0, 0, 0.9))  # the head was drawn this much lower
+
 
 def ape():
     v, far = Mesh(), Mesh()
+    body = [blob((-0.6, 0, 11.6), (3.7, 4.8, 3.2)), blob((0.1, 0, 16.4), (3.9, 5.4, 6.0), 8), blob((-0.4, 0, 20.6), (3.5, 6.4, 3.3)),
+            blob((0.2, 0, 23.0), (3.0, 3.8, 2.6))]
     for s in (-1, 1):
-        # a foot on the plinth, a crouched leg
-        v.ball((3.0, s * 2.7, 8.25), 1.0, skin, n=16, scale=(1.9, 1.0, 0.72))
-        far.ball((3.0, s * 2.7, 8.25), 1.0, skin, n=8, scale=(1.9, 1.0, 0.72))
+        body += limb([(0.2, s * 3.2, 11.8), (4.6, s * 5.3, 14.2)], [2.7, 2.1]) + limb([(4.6, s * 5.3, 14.2), (3.7, s * 4.2, 9.2)], [2.1, 1.25])
+        body += [blob((-0.8, s * 5.6, 21.6), (2.8, 2.4, 2.7))]
+    hide(v, sculpt(body, 0.35, 4200), fur_m, count=520, length=1.5, seed=21, where=lambda p: not (p.x > 1.0 and abs(p.y) < 3.9 and 11.0 < p.z < 22))
+    far_points = sculpt(body, 0.6, 700)
+    far.add(*far_points, fur_m, uv=4.0)
+    for s in (-1, 1):  # feet that hold on to the edge of the plinth
+        foot = limb([(3.6, s * 4.1, 8.7), (5.8, s * 3.9, 8.35)], [1.25, 1.0])
         for i in range(4):
-            v.ball((4.75, s * (2.0 + 0.48 * i), 7.95), 0.34, skin, n=8)
-        hairy_tube(v, (2.6, s * 2.8, 8.6), (3.6, s * 3.4, 13.0), 1.25, 1.6, fur_m, 45, 0.8, seed=11 + s, far=far)
-        hairy_tube(v, (3.6, s * 3.4, 13.0), (-0.6, s * 2.6, 11.6), 1.6, 2.0, fur_m, 50, 0.9, seed=13 + s, far=far)
-        furry(v, (3.6, s * 3.4, 13.0), (1.6, 1.6, 1.6), fur_m, 20, 0.7, seed=15 + s, far=far)
-        # shoulders and upper arms, down to the elbow where the fist is hinged
-        furry(v, (0.6, s * 6.0, 19.8), (2.5, 2.5, 2.5), fur_m, 60, 1.0, seed=17 + s, far=far)
-        hairy_tube(v, (0.6, s * 6.2, 19.4), (HINGE[0], s * HINGE[1], HINGE[2] + 0.5), 2.0, 1.45, fur_m, 110, 1.15, seed=19 + s, down=0.7, far=far)
-    furry(v, (-0.5, 0, 11.8), (3.0, 3.7, 2.7), fur_m, 50, 0.9, seed=21, far=far)  # hips
-    furry(v, (0, 0, 0), (3.6, 5.0, 5.4), fur_m, 200, 1.0, matrix=T((0.6, 0, 16.2)) @ R(d(12), 4, "Y"), seed=22, far=far,
-          where=lambda q: q.x < 0.55)  # the body, the chest in front is a decor part
-    furry(v, (-1.0, 0, 20.0), (3.4, 5.3, 3.1), fur_m, 120, 1.1, seed=23, far=far)  # the back and its hump
-    k.static(A + "Ape", v, far=far)
+            y = s * (2.75 + 0.72 * i)
+            foot += limb([(5.9, y, 8.35), (7.0, y, 8.2), (7.45, y, 7.55), (7.35, y, 7.0)], [0.5, 0.47, 0.42, 0.34])
+        foot += limb([(4.6, s * 3.0, 8.2), (5.6, s * 1.7, 8.2), (6.3, s * 1.3, 7.9)], [0.6, 0.55, 0.42])  # the big toe stands apart
+        hide(v, sculpt(foot, 0.14, 1100, 3), skin, uv=3.0)
+        far.ball((5.4, s * 3.8, 8.2), 1.0, skin, n=8, scale=(2.2, 1.5, 0.9))
+    k.static(A + "Ape", v, far=far, sharp=70)
+
+
+def on_head():
+    """From the ape's coordinates to those of a swing that points to +y and turns at the neck: a positive angle lifts the face"""
+    return R(d(-90), 4, "Z") @ T(-NECK) @ HEAD
 
 
 def head():
-    """Made around the neck, where it nods: brow, deep lit eyes, nostrils, open mouth with fangs, a crest of hair"""
-    v, far = Mesh(), Mesh()
-    pivot = Vector((1.6, 0, 21.8))
-    m = R(d(-90), 4, "Z") @ T(-pivot)  # it is a swing that points to +y
-    furry(v, (2.4, 0, 24.6), (2.9, 2.75, 3.05), fur_m, 70, 0.8, matrix=m, seed=31, where=lambda q: q.x < 0.45, far=far)
-    furry(v, (1.4, 0, 26.9), (1.9, 1.1, 1.35), fur_m, 30, 0.7, matrix=m, seed=32, where=lambda q: q.z > -0.2)
-    furry(v, (1.4, 0, 22.6), (2.4, 3.0, 2.0), fur_m, 50, 0.9, matrix=m, seed=33, far=far)  # the neck, it overlaps the body
-    for center, radii, mat in (((3.9, 0, 24.0), (1.6, 2.4, 2.2), skin), ((4.6, 0, 22.6), (1.5, 2.0, 1.4), skin), ((4.3, 0, 21.4), (1.4, 1.9, 1.0), skin),
-                               ((4.95, 0, 25.15), (0.8, 2.55, 0.58), skin), ((5.55, 0, 23.6), (0.62, 0.95, 0.55), skin), ((5.6, 0, 22.0), (0.7, 1.35, 0.55), mouth)):
-        v.ball(center, 1.0, mat, n=20, scale=radii, matrix=m)
-    far.ball((4.2, 0, 23.0), 1.0, skin, n=8, scale=(2.0, 2.2, 2.4), matrix=m)
+    """Crest, brow, deep lit eyes, broad nostrils, the upper lip and its teeth"""
+    v, far, m = Mesh(), Mesh(), on_head()
+    skull = [blob((1.6, 0, 26.0), (3.2, 3.0, 3.0)), blob((0.4, 0, 28.6), (2.5, 1.5, 2.5), -18), blob((0.8, 0, 23.6), (2.9, 3.6, 2.4)),
+             blob((2.3, 0, 27.6), (2.2, 2.0, 1.8))]
     for s in (-1, 1):
-        v.ball((4.95, s * 1.05, 24.55), 0.6, black, n=12, matrix=m)  # the sockets under the brow
-        v.ball((5.25, s * 1.05, 24.55), 0.36, eye, n=12, matrix=m)
-        far.ball((5.3, s * 1.05, 24.55), 0.36, eye, n=6, matrix=m)
-        v.ball((5.98, s * 0.42, 23.35), 0.28, black, n=8, scale=(0.6, 1.0, 0.7), matrix=m)  # nostrils
-        v.ball((2.4, s * 2.85, 24.8), 1.0, skin, n=10, scale=(0.5, 0.35, 0.75), matrix=m)  # ears
-        for up in (1, -1):  # the fangs
-            z = 22.0 + up * 0.22
-            v.add([(6.05, s * 0.85 - 0.12, z), (6.05, s * 0.85 + 0.12, z), (6.25, s * 0.85, z), (6.12, s * 0.85, z - up * 0.62)],
-                  [(0, 1, 2), (0, 1, 3), (1, 2, 3), (2, 0, 3)], teeth, matrix=m)
-    for i in range(6):  # the other teeth, upper and lower
-        y = -0.55 + 0.22 * i
-        for z in (22.3, 21.7):
-            v.box((6.12 - 0.15 * abs(y), y, z), (0.18, 0.18, 0.2), teeth, matrix=m)
-    k.decor(A + "Head", v, far=far)
+        skull += [blob((2.2, s * 2.3, 24.3), (1.7, 1.3, 2.2))]
+    # the mask of bare skin: a heavy brow over hollow eyes, cheekbones, a broad muzzle
+    face = [blob((3.7, 0, 25.0), (1.5, 2.25, 2.0)), blob((4.4, 0, 23.75), (2.0, 2.15, 1.2)), blob((5.2, 0, 23.6), (1.6, 1.85, 0.95)), blob((4.9, 0, 25.4), (0.75, 0.55, 1.2), -25)]
+    for s in (-1, 1):
+        face += limb([(5.25, s * 0.25, 26.4), (5.2, s * 1.4, 26.8), (4.0, s * 2.35, 26.35)], [0.6, 0.72, 0.42], 0.3)
+        face += [blob((4.3, s * 1.75, 24.9), (0.9, 0.7, 0.6))]
+        face += limb([(6.15, s * 0.35, 24.95), (6.25, s * 0.95, 24.65), (5.7, s * 1.3, 24.25)], [0.55, 0.5, 0.36], 0.3)  # the wings of the nose
+    hide(v, sculpt(skull, 0.25, 2200), fur_m, matrix=m, count=300, length=1.15, seed=31, way=(-0.75, 0, -0.65), where=lambda p: p.x < 3.4)
+    hide(v, sculpt(face, 0.13, 2700, 3), skin, matrix=m, uv=3.0)
+    far.add(*sculpt(skull, 0.5, 300), fur_m, matrix=m)
+    far.add(*sculpt(face, 0.4, 260), skin, matrix=m)
+    v.ball((4.3, 0, 22.75), 1.0, mouth, n=16, scale=(1.9, 1.75, 0.55), matrix=m)  # the palate
+    for s in (-1, 1):
+        v.ball((4.75, s * 1.12, 25.85), 0.66, black, n=14, scale=(0.75, 1.1, 0.75), matrix=m)
+        v.ball((5.05, s * 1.08, 25.8), 0.37, eye, n=14, scale=(0.75, 1.1, 0.85), matrix=m)
+        v.ball((5.31, s * 1.04, 25.8), 0.12, black, n=8, scale=(0.5, 1, 1), matrix=m)
+        far.ball((5.05, s * 1.1, 25.85), 0.5, eye, n=6, matrix=m)
+        v.ball((6.62, s * 0.62, 24.62), 0.36, black, n=10, scale=(0.55, 1.15, 0.8), matrix=m)  # nostrils
+        v.ball((1.7, s * 3.35, 25.6), 1.0, skin, n=12, scale=(0.6, 0.4, 0.85), matrix=m)  # ears
+    row(v, 22.95, -1, m)
+    k.decor(A + "Head", v, far=far, sharp=70)
+
+
+def row(v, z, up, m, front=6.45):
+    """Teeth along the lip, with a fang on both sides"""
+    for i in range(-5, 6):
+        a = d(i * 13.5)
+        fang = abs(i) == 3
+        x, y = front - 1.75 * (1 - cos(a)), 1.62 * sin(a)
+        long, w = (1.25, 0.27) if fang else (0.36 if abs(i) < 3 else 0.25, 0.185)
+        v.loft([[(-0.16, -w, 0), (0.16, -w, 0), (0.16, w, 0), (-0.16, w, 0)], [(-0.05, -w * (0.25 if fang else 0.8), up * long), (0.08, -w * (0.25 if fang else 0.8), up * long),
+                (0.08, w * (0.25 if fang else 0.8), up * long), (-0.05, w * (0.25 if fang else 0.8), up * long)]], teeth, matrix=m @ T((x, y, z - up * 0.2)) @ R(a, 4, "Z"))
+
+
+def jaw():
+    v, far, m = Mesh(), Mesh(), on_head()
+    chin = limb([(1.6, 1.9, 23.0), (3.6, 1.6, 21.3), (5.2, 0.8, 20.8), (5.2, -0.8, 20.8), (3.6, -1.6, 21.3), (1.6, -1.9, 23.0)], [1.0, 0.85, 0.85, 0.85, 0.85, 1.0], 0.3)
+    chin += [blob((3.4, 0, 20.6), (2.2, 1.7, 0.75))]
+    shape = sculpt(chin, 0.16, 1500, 4)
+    hide(v, shape, lambda p: skin if p.x > 3.0 else fur_m, matrix=m, count=60, length=0.8, seed=35, uv=3.0)
+    far.add(*sculpt(chin, 0.4, 160), skin, matrix=m)
+    v.ball((3.9, 0, 21.4), 1.0, mouth, n=14, scale=(1.7, 1.15, 0.45), matrix=m)  # the tongue
+    row(v, 21.6, 1, m, front=6.0)
+    k.decor(A + "Jaw", v, far=far, sharp=70)
 
 
 def chest():
-    """The grey chest in front of the body, it breathes. Made around its middle"""
+    """The bare grey chest in front of the body, it breathes. Made around its middle"""
     v, far = Mesh(), Mesh()
-    m = T((-2.5, 0, -15.0))
-    v.ball((3.2, 0, 16.8), 1.0, chest_m, n=22, scale=(1.9, 4.1, 4.1), matrix=m)
+    m = T((-3.0, 0, -17.0))
+    blobs = [blob((2.3, 0, 13.6), (2.3, 3.7, 3.3)), blob((2.2, 0, 17.4), (2.1, 4.4, 3.6))]
     for s in (-1, 1):
-        v.ball((3.45, s * 1.95, 17.7), 1.0, chest_m, n=16, scale=(1.4, 2.1, 1.8), matrix=m)
-    v.ball((3.0, 0, 13.6), 1.0, chest_m, n=16, scale=(1.5, 3.0, 2.2), matrix=m)
-    furry(v, (3.0, 0, 16.0), (1.5, 4.6, 4.6), fur_m, 70, 0.7, matrix=m, seed=41, where=lambda q: abs(q.y) > 0.8)
-    far.ball((3.2, 0, 16.0), 1.0, chest_m, n=8, scale=(1.9, 4.1, 4.6), matrix=m)
-    k.decor(A + "Chest", v, far=far)
+        blobs += [blob((2.35, s * 2.3, 18.9), (1.9, 2.6, 1.9), 10), blob((3.7, s * 1.3, 14.9), (1.1, 1.3, 0.9)), blob((3.6, s * 1.25, 13.0), (1.1, 1.25, 0.9))]
+    hide(v, sculpt(blobs, 0.25, 1800, 4), lambda p: chest_m if abs(p.y) < 3.9 and p.z > 11.6 else fur_m, matrix=m, count=70, length=1.1, seed=41, uv=3.0)
+    far.add(*sculpt(blobs, 0.6, 200), chest_m, matrix=m)
+    k.decor(A + "Chest", v, far=far, sharp=70)
 
 
 def fist():
-    """A forearm hinged at the elbow (the x axis), the fist at +y. It lands flat on its knuckles, 0.4 m above the roof"""
+    """A whole arm, hinged at the shoulder (the x axis), the fist at +y. It lands on its knuckles, 0.4 m above the roof. Raised, its fingers lie around the spire's ring"""
     v, c = Mesh(), Mesh()
-    furry(v, (0, 0, 0), (1.55, 1.55, 1.55), fur_m, 30, 0.8, seed=51)
-    hairy_tube(v, (0, 0.6, 0), (0, 5.6, -0.1), 1.25, 1.5, fur_m, 90, 1.0, seed=52, down=0.65)
-    rbox(v, (0, 6.85, -0.5), (3.0, 2.8, 3.0), skin, r=0.7)
+    hand = T((0, ARM, 0)) @ R(d(-DOWN), 4, "X")  # level when the arm is down: z up, y away from the tower
+    wrist = Vector((0, ARM - 1.9, 0))
+    arm = [blob((0, 0, 0), (3.0, 3.1, 3.0))] + limb([(0, 0.5, 0), (0, 3.4, 0), (0, 6.8, -0.3), (0, 9.2, 0), (0, 11.4, 0), wrist], [2.8, 2.5, 1.7, 2.35, 1.9, 1.4])
+    hide(v, sculpt(arm, 0.3, 2600), fur_m, count=330, length=1.5, seed=52, where=lambda p: p.y < 12.4, way=(0, 1, 0))
+    grip = [hand @ blob((0, -0.35, 0.3), (1.95, 1.35, 1.45)), blob(wrist, (1.5, 1.6, 1.4))]
     for i in range(4):
-        x = -1.1 + 0.733 * i
-        v.ball((x, 7.95, -1.35), 0.55, skin, n=10, scale=(1, 1, 1.15))
-        v.tube([(x, 7.9, -0.6), (x, 8.05, 0.2)], 0.42, skin, n=8)
-    v.ball((1.6, 6.6, -0.5), 1.0, skin, n=10, scale=(0.5, 1.1, 0.6))
-    furry(v, (0, 6.4, 0.5), (1.4, 1.4, 0.7), fur_m, 25, 0.6, seed=53, where=lambda q: q.z > 0)
-    for y0, y1, w in ((0.6, 3.0, 2.2), (3.0, 5.4, 2.4)):
-        c.box((0, (y0 + y1) / 2, -0.1), (w, y1 - y0, w), fur_m)
-    for x in (-0.75, 0.75):
-        for y0, y1 in ((FIST_Y[0], 6.85), (6.85, FIST_Y[1])):
-            for z0, z1 in ((-2.0, -0.5), (-0.5, 1.0)):
-                c.box((x, (y0 + y1) / 2, (z0 + z1) / 2), (1.5, y1 - y0, z1 - z0), skin)
-    k.prop("sumo_film_ape_fist", "Big ape fist", v, c, ground="rubber", friction=0.6, reach=12)
+        x = -1.5 + i
+        grip += [hand @ b for b in limb([(x, 0.3, 1.45), (x, 1.45, 0.75), (x, 1.5, -0.85), (x, 0.4, -1.5), (x, -0.7, -1.2)], [0.6, 0.6, 0.58, 0.56, 0.5], 0.4)]
+    hide(v, sculpt(grip, 0.17, 2100, 3), skin, uv=3.0)
+    bar(c, 1, (0.0, 2.5, 5.0, 7.4, 9.8, 12.2), (-1.5, 1.5), (-1.5, 1.5), fur_m)
+    cell_block(c, 2 * FIST, 2 * FIST, skin, cell=2.1, high=2.1, matrix=hand @ T((0, 0, FIST)))
+    k.prop("sumo_film_ape_fist", "Big ape arm", v, c, ground="rubber", friction=0.6, reach=22, sharp=70)
 
 
 # ---------------------------------------------------------------- the other parts
@@ -591,12 +717,12 @@ def biplane(v, c=None, far=None, matrix=None):
     """A biplane flying along +y, the middle of its body at the origin"""
     m = matrix or M()
     rings = [(-4.1, 0.18), (-2.6, 0.45), (-0.6, 0.72), (1.6, 0.78), (2.7, 0.8), (3.2, 0.72)]
-    v.loft([[(r * cos(2 * pi * i / 12), y, r * sin(2 * pi * i / 12)) for i in range(12)] for y, r in rings], [olive] * 12, matrix=m)
+    v.loft([[(r * cos(2 * pi * i / 12), y, r * sin(2 * pi * i / 12)) for i in range(12)] for y, r in rings], [body_m] * 12, matrix=m)
     v.lathe([(0.82, 2.2), (0.82, 3.3), (0.5, 3.5)], silver, n=12, matrix=m @ R(d(-90), 4, "X"))
     v.lathe([(0.12, 3.5), (0.3, 3.6), (0.05, 3.9)], silver, n=8, matrix=m @ R(d(-90), 4, "X"))
     v.lathe([(1.45, 3.6), (1.45, 3.64)], blur, n=20, matrix=m @ R(d(-90), 4, "X"))
-    rbox(v, (0, 0.6, -0.6), (9.6, 1.6, 0.18), olive, r=0.06, matrix=m)
-    rbox(v, (0, 0.9, 1.35), (10.2, 1.7, 0.18), cream, r=0.06, matrix=m)
+    rbox(v, (0, 0.6, -0.6), (9.6, 1.6, 0.18), wing_m, r=0.06, matrix=m)
+    rbox(v, (0, 0.9, 1.35), (10.2, 1.7, 0.18), wing_m, r=0.06, matrix=m)
     for x in (-4.6, 4.6):
         rbox(v, (x, 0.9, 1.36), (0.9, 1.72, 0.19), red, r=0.05, matrix=m)
     for x in (-3.4, 3.4):
@@ -607,18 +733,16 @@ def biplane(v, c=None, far=None, matrix=None):
         v.tube([(x, 0.4, 0.6), (x * 1.4, 0.9, 1.3)], 0.05, silver, n=5, matrix=m)
         v.tube([(x * 1.8, 1.0, -0.6), (x * 1.8, 1.1, -0.72)], 0.06, silver, n=5, matrix=m)
         v.lathe([(0.27, -0.08), (0.27, 0.08)], black, n=12, matrix=m @ T((x * 1.8, 1.1, -0.73)) @ R(d(90), 4, "Y"))
-    rbox(v, (0, -3.75, 0.1), (3.4, 0.9, 0.08), cream, r=0.03, matrix=m)
+    rbox(v, (0, -3.75, 0.1), (3.4, 0.9, 0.08), wing_m, r=0.03, matrix=m)
     rbox(v, (0, -3.85, 0.8), (0.08, 0.8, 1.3), red, r=0.03, matrix=m)
     v.ball((0, -0.2, 0.85), 0.32, leather, n=10, matrix=m)  # the pilot
     looks.annulus(v, 0.6, 0.72, 0.62, 0.7, black, n=16, matrix=m @ T((0, -0.2, 0)))
     if far is not None:
-        far.box((0, 0, 0), (1.4, 7.4, 1.4), olive, matrix=m)
-        far.box((0, 0.7, 0.4), (10, 1.6, 2.0), cream, matrix=m)
+        far.box((0, 0, 0), (1.4, 7.4, 1.4), body_m, matrix=m)
+        far.box((0, 0.7, 0.4), (10, 1.6, 2.0), wing_m, matrix=m)
     if c is not None:
-        for y0, y1 in ((-4.0, -1.6), (-1.6, 0.8), (0.8, 3.4)):
-            c.box((0, (y0 + y1) / 2, 0), (1.5, y1 - y0, 1.5), olive, matrix=m)
-        for x in (-3.6, -1.2, 1.2, 3.6):
-            c.box((x, 0.6, -0.6), (2.4, 1.6, 0.3), olive, matrix=m)
+        bar(c, 1, (-4.0, -1.6, 0.8, 3.4), (-0.75, 0.75), (-0.75, 0.75), body_m, matrix=m)
+        bar(c, 0, (-4.8, -2.4, 0.0, 2.4, 4.8), (-0.2, 1.4), (-0.76, -0.44), wing_m, matrix=m)
         c.box((0, 1.1, -0.8), (3.0, 0.8, 0.4), black, matrix=m)
 
 
@@ -656,8 +780,7 @@ def crane():
     rbox(v, (-2.2, 0, 2.6), (1.6, 1.4, 1.0), steel, r=0.1)  # counterweight
     v.box((-1.0, 0, 2.6), (1.0, 0.3, 0.3), steel)
     c.lathe([(1.2, -0.3), (1.2, 1.6), (1.2, 3.4)], stone, n=8)  # sunk into the roof: a turntable may touch it up to its own height
-    for x0, x1 in ((1.0, 3.0), (3.0, 5.0), (5.0, 7.0)):
-        c.box(((x0 + x1) / 2, 0, 0.8), (x1 - x0, 0.9, 0.8), steel)
+    bar(c, 0, (1.0, 3.0, 5.0, 7.0), (-0.45, 0.45), (0.4, 1.2), steel)
     k.prop("sumo_film_ape_crane", "Big ape searchlight girder", v, c, ground="metal", friction=0.5, reach=CRANE_R + 2)
 
 
@@ -678,9 +801,7 @@ def lift():
         v.box((0, y, 0.45), (2 * h - 0.1, 0.04, 0.5), steel)
         for x in (-2.0, 2.0):  # the hoists the cables run through
             rbox(v, (x, s * 3.76, 1.25), (0.6, 0.4, 0.6), red, r=0.08)
-        for i in range(4):
-            x0 = -h + 2 * h * i / 4
-            c.box((x0 + h / 4, s * (h - 0.2), 0.5), (2 * h / 4, 0.4, 1.0), steel)
+        bar(c, 0, [h * (i / 2 - 1) for i in range(5)], (y - 0.2, y + 0.2), (0.0, 1.0), steel)
     for i in range(4):  # braces on the block's sides
         for s in (-1, 1):
             v.tube([(s * (h + 0.03), -h + 2 * h * i / 4, -LIFT_DEEP + 0.3), (s * (h + 0.03), -h + 2 * h * (i + 1) / 4, -0.4)], 0.07, gold, n=4)
@@ -695,15 +816,20 @@ def lift():
 def circling():
     """A biplane banked into its circle: it flies along +y around a middle at -x"""
     v, far = Mesh(), Mesh()
-    biplane(v, far=far, matrix=R(d(-22), 4, "Y"))
+    biplane(v, far=far, matrix=R(d(-22), 4, "Y") @ M.Scale(1.12, 4))
     k.decor(A + "Biplane", v, far=far)
 
 
 def beam():
     """A searchlight's beam, leaning out along +x and swinging around x"""
     v = Mesh()
-    way = Vector((sin(d(22)), 0, cos(d(22))))
-    v.lathe([(0.6, 0.0), (3.6, 55.0)], beam_m, n=16, matrix=Vector((0, 0, 1)).rotation_difference(way).to_matrix().to_4x4())
+    way = Vector((sin(d(34)), 0, cos(d(34))))
+    turn = Vector((0, 0, 1)).rotation_difference(way).to_matrix().to_4x4()
+    n, zs = 20, (0.0, 9.0, 20.0, 34.0, 50.0, 70.0)
+    for wide, start in ((1.0, 0.6), (0.55, 0.35)):  # a bright core in a faint cone, both fade out: open rings, so no lid shows
+        for mat, z0, z1 in zip(BEAMS, zs, zs[1:]):
+            verts = [((start + 0.045 * z) * wide * cos(2 * pi * i / n), (start + 0.045 * z) * wide * sin(2 * pi * i / n), z) for z in (z0, z1) for i in range(n)]
+            v.add(verts, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], mat, matrix=turn)
     k.decor(A + "Beam", v)
 
 
@@ -711,7 +837,7 @@ def beacon():
     v = Mesh()
     v.ball((0, 0, 0), 0.45, redlamp, n=12)
     v.lathe([(0.05, 0.0), (0.9, 0.0), (0.9, 0.1), (0.05, 0.1)], redlamp, n=12, matrix=R(d(90), 4, "Y") @ T((0, 0, 0.2)))
-    v.lathe([(0.3, 0.0), (1.6, 7.0)], beam_m, n=10, matrix=R(d(90), 4, "Y"))
+    v.lathe([(0.3, 0.0), (1.6, 7.0)], BEAMS[1], n=10, matrix=R(d(90), 4, "Y"))
     k.decor(A + "Beacon", v)
 
 
@@ -808,23 +934,23 @@ def arena():
     for name in ("Tower", "Ape", "City", "Airship"):
         a.put(A + name, 0, 0, solid=False)
     warm, moon, red_, white = (1.0, 0.72, 0.42), (0.55, 0.65, 1.0), (1.0, 0.22, 0.12), (1.0, 0.95, 0.85)
-    for x in (-15, -10, -5, 0, 5, 10):
-        a.spawn(x, 31, -90, LOW)
-        a.spawn(-x, -31, 90, LOW)
-    for x, y, z in ((-3.0, 11.0, HIGH), (6.5, -11.0, HIGH), (-14.0, 12.5, HIGH), (15.0, 10.0, HIGH), (-13.0, 20.2, HIGH), (13.0, -20.2, HIGH),
-                    (-30.0, 8.0, LOW), (34.0, 10.0, LOW)):
+    for y in (2.6, 7.7, 12.8, 17.9, 23.0, 28.1):  # on the east side, from where one sees his face above the roof
+        a.spawn(34, y, 180, LOW)
+        a.spawn(34, -y, 180, LOW)
+    for x, y, z in ((-6.5, 11.8, HIGH), (5.5, -11.8, HIGH), (-14.0, 12.5, HIGH), (15.0, 10.0, HIGH), (-13.0, 20.2, HIGH), (13.0, -20.2, HIGH),
+                    (-30.0, 8.0, LOW), (0.0, 31.0, LOW)):
         a.goal(x, y, z)
     for q in CORNERS:
         a.goal(*turned([(U1 + 4.6, 0)], q)[0], LOW)
-    for x, y in ((0, 31), (0, -31), (-30, -2), (34, -8)):
+    for x, y in ((0, 31), (0, -31), (-30, -2), (34, -8), (34, 18)):
         a.light(x, y, 11, warm, 10, 40)
     for i, q in enumerate(CORNERS):
         a.light(*turned([(U1 + 3, 0)], q)[0], 10, moon if i % 2 else warm, 9, 36)
     for s in (1, -1):
-        a.light(HINGE[0], s * 12, 17, red_, 10, 36)
+        a.light(-9, s * 15, 25, moon, 14, 42)  # along his back and arms
         a.light(-13 * s, 20.2 * s, 16, warm, 10, 40)
-    a.light(17, 0, 27, white, 12, 45)  # on his face
-    a.light(9, 14, 33, moon, 10, 40)
+    a.light(19, 5, 25, white, 14, 45)  # on his face
+    a.light(16, -9, 12, warm, 11, 40)  # from the roof up to his chest
     a.light(CRANE[0], CRANE[1], 16, (1.0, 0.6, 0.25), 10, 38)
     a.light(LIFT_X, 0, 14, (1.0, 0.6, 0.25), 9, 36)
     return a
@@ -834,6 +960,7 @@ floors()
 tower()
 ape()
 head()
+jaw()
 chest()
 fist()
 plane()
@@ -847,30 +974,32 @@ airship()
 propeller()
 city()
 
-beat_n = dict(wait=2.7, warn=1.4, out=1.9, hold=0.8, back=2.2)
-beat_s = dict(wait=3.9, warn=1.4, out=1.9, hold=0.8, back=2.5)
+beat = dict(warn=1.8, out=4.2, hold=0.8, back=3.6)
+beat["wait"] = round(BEAT - sum(beat.values()), 3)
 parts = []
-for s, beat, phase in ((1, beat_n, 0.0), (-1, beat_s, 4.7)):
+for s, phase in ((1, 3.0), (-1, 3.0 + BEAT / 2)):  # one hand always holds on
     x, y, z = HINGE[0], s * HINGE[1], HINGE[2]
-    y0, y1 = sorted((s * (HINGE[1] + FIST_Y[0] - 0.2), s * (HINGE[1] + FIST_Y[1] + 0.3)))
-    parts.append(dict(type="snap", model="sumo_film_ape_fist", position=kit.world(x, y, z), heading=0 if s > 0 else 180, **{"from": 90, "to": 0}, windup=8,
-                      phase=phase, warnSound="roar", hitSound="stomp", reach=11,
-                      crush={"from": kit.world(x - 1.8, y0, HIGH - 0.1), "to": kit.world(x + 1.8, y1, HIGH + 2.2)}, **beat))
+    y0, y1 = sorted((s * (FIST_AT - FIST - 0.1), s * (FIST_AT + FIST + 0.1)))
+    parts.append(dict(type="snap", model="sumo_film_ape_fist", position=kit.world(x, y, z), heading=0 if s > 0 else 180, **{"from": UP, "to": round(DOWN, 3)}, windup=4,
+                      phase=phase, warnSound="roar", hitSound="stomp", reach=19,
+                      crush={"from": kit.world(x - 2.2, y0, HIGH - 0.1), "to": kit.world(x + 2.2, y1, HIGH + 2.2)}, **beat))
 parts.append(dict(type="swing", model="sumo_film_ape_plane", position=kit.world(*PIVOT), heading=0, angle=SWING, period=14.0, phase=0.0, reach=WIRE + 6))
 parts.append(dict(type="turntable", model="sumo_film_ape_crane", position=kit.world(*CRANE, HIGH), startAngle=90, speedStart=0.7, speedEnd=1.05, speedUpTime=150,
                   reach=CRANE_R + 1))
 parts.append(dict(type="lift", model="sumo_film_ape_lift", position=kit.world(LIFT_X, 0, LOW), travel=HIGH - LOW, wait=4.0, move=7.0, phase=0.0, reach=6,
                   joint=kit.JOINT, deck=True))
-for i, (radius, height, speed, start) in enumerate(((40.0, 24.0, 0.24, 0), (46.0, 32.0, 0.2, 130), (52.0, 40.0, 0.17, 250))):
+for i, (radius, height, speed, start) in enumerate(((22.0, 30.0, 4 * pi / BEAT, 20), (20.0, 35.5, 0.62, 150), (15.0, 41.0, 0.7, 265))):
     parts.append(kit.decor(A + "Biplane", type="turntable", position=kit.world(0, 0, height), startAngle=start, speedStart=speed, speedEnd=speed, speedUpTime=60,
                            offset=[radius, 0, 0]))
 for (x, y), out, period in zip(LAMPS, (45, 135, 225, 315), (9.0, 11.0, 10.0, 12.5)):
-    parts.append(kit.decor(A + "Beam", type="swing", position=kit.world(x, y, HIGH + 1.9), heading=out, angle=26, period=period, phase=period * 0.3))
+    parts.append(kit.decor(A + "Beam", type="swing", position=kit.world(x, y, HIGH + 1.9), heading=out, angle=20, period=period, phase=period * 0.3))
 parts.append(kit.decor(A + "Beacon", type="turntable", position=kit.world(SX, 0, 57.2), startAngle=0, speedStart=1.5, speedEnd=1.5, speedUpTime=60))
-parts.append(kit.decor(A + "Birds", type="turntable", position=kit.world(SX, 0, 33.0), startAngle=40, speedStart=0.32, speedEnd=0.32, speedUpTime=60, offset=[15, 0, 0]))
+parts.append(kit.decor(A + "Birds", type="turntable", position=kit.world(SX, 0, 22.0), startAngle=40, speedStart=0.22, speedEnd=0.22, speedUpTime=60, offset=[36, 0, 0]))
 for s in (-1, 1):
     parts.append(kit.decor(A + "Propeller", type="roll", position=kit.world(-31.15, s * 7.4, 46.6), heading=0, startAngle=0, speedStart=5, speedEnd=5, speedUpTime=60))
-parts.append(kit.decor(A + "Head", type="swing", position=kit.world(1.6, 0, 21.8), heading=90, angle=5, period=5.2, phase=0))
-parts.append(kit.decor(A + "Chest", type="lift", position=kit.world(2.5, 0, 15.0), travel=0.3, wait=0.5, move=1.6, phase=0))
+roar = BEAT / 8 - (beat["wait"] - 3.0 + 1.0)  # his head is back and his mouth open 1 s into every warning
+for name, angle, later in (("Head", 5, 0), ("Jaw", 7, BEAT / 4)):
+    parts.append(kit.decor(A + name, type="swing", position=kit.world(*NECK), heading=90, angle=angle, period=BEAT / 2, phase=round((roar + later) % (BEAT / 2), 3)))
+parts.append(kit.decor(A + "Chest", type="slide", position=kit.world(3.0, 0, 17.0), heading=0, travel=0.35, wait=0.4, move=1.7, phase=0))
 print(f"ramps {RAMP_L:.2f} m long, from x {X_TOP} to {X_END}; plane {WIRE * radians(SWING) * 2 * pi / 14.0:.1f} m/s at the bottom")
 k.save(arena(), parts, safezone=45, environment={"theme": "lanterns"})
