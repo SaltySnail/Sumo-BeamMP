@@ -17,6 +17,7 @@ local CLEARANCE, REPEAT_TIME = 0.15, 0.5 -- m between a car that is reset and th
 local IN_PLACE = 1 -- m, the game putting a car this close to where it is, is a reset on the spot
 local HEARD = 70 -- m, how far away the sounds of a part can be heard
 local BITE_EARLY, BITE_LATE = 0.25, 0.3 -- s around the moment a crusher has closed in which a car between it is crushed
+local BITE_DEEP = 0.2 -- m the teeth have to be inside a car, it is less wide at its bumpers than in the middle
 local CAR_ROOM = 3 -- m between the arm and the middle of a car before the arm becomes solid
 
 local spawned = {} -- vehicle id -> part
@@ -370,12 +371,32 @@ local function play(sound, p) -- louder when it is close to the camera
 	if distance < HEARD then Engine.Audio.playOnce("AudioGui", "/art/sound/movers/" .. sound .. ".wav", {volume = 1.5 * (1 - distance / HEARD) ^ 1.5}) end
 end
 
+-- Whether the teeth of a jaw come down through a car, not beside it. row: the line {{x, y}, ...} in the middle of the teeth. A car that
+-- stands against closed teeth does not reach that line, for it they are a wall
+local function isBitten(vehicle, row)
+	local center, half = SumoUpsideDown.centerOf(vehicle)
+	local forward = vehicle:getDirectionVector()
+	local length = math.sqrt(forward.x ^ 2 + forward.y ^ 2)
+	local fx, fy = 0, 1
+	if length > 0.1 then fx, fy = forward.x / length, forward.y / length end
+	for i = 1, #row - 1 do
+		local a, b = row[i], row[i + 1]
+		local steps = math.max(1, math.ceil(math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2) / 0.2))
+		for k = 0, steps do
+			local x, y = a[1] + (b[1] - a[1]) * k / steps - center.x, a[2] + (b[2] - a[2]) * k / steps - center.y
+			if math.abs(x * fx + y * fy) < half.y - BITE_DEEP and math.abs(x * fy - y * fx) < half.x - BITE_DEEP then return true end
+		end
+	end
+	return false
+end
+
 local function crush(box) -- everyone does this for their own car, like falling off
 	for vehID in pairs(MPVehicleGE.getOwnMap()) do
 		local vehicle = not crushed[vehID] and not M.isPart(vehID) and getObjectByID(vehID)
 		if vehicle then
 			local p = SumoUpsideDown.centerOf(vehicle)
-			if p.x > box.from[1] and p.x < box.to[1] and p.y > box.from[2] and p.y < box.to[2] and p.z > box.from[3] and p.z < box.to[3] then
+			if p.x > box.from[1] and p.x < box.to[1] and p.y > box.from[2] and p.y < box.to[2] and p.z > box.from[3] and p.z < box.to[3]
+				and (not box.row or isBitten(vehicle, box.row)) then
 				crushed[vehID] = true
 				Sumo.onSumoTrigger({triggerName = "outOfBoundTrigger", event = "enter", subjectID = vehID})
 			end

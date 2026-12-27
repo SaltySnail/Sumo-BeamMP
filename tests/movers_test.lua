@@ -231,6 +231,27 @@ for i = 1, 700 do
 	SumoMovers.onUpdate(0.01)
 end
 assert(#out == 1 and out[1] == inJaw and other, "crushed once")
+-- a jaw with a row of teeth along x: only a car that they come down through. The car is 2 x 4.6 m
+local function bittenAt(x, y, dx, dy)
+	SumoMovers.clear()
+	local id, veh = newVehicle("covet", x, y, 436)
+	function veh:getDirectionVector() return {x = dx, y = dy, z = 0} end
+	MPVehicleGE = {getOwnMap = function() return {[id] = {}} end}
+	SumoUpsideDown = {centerOf = function(v) return v:getPosition(), {x = 1, y = 2.3, z = 0.7} end}
+	out = {}
+	SumoMovers.show({start = now, parts = {{type = "snap", model = "sumo_jaw", position = {0, 0, 435}, heading = 0, from = 50, to = 0, windup = 4, wait = 1, warn = 1, out = 0.5, hold = 1,
+		back = 1, phase = 0, crush = {from = {-6, -4, 434}, to = {6, 4, 438}, row = {{-4, 0}, {0, -0.3}, {4, 0}}}}}})
+	for i = 1, 400 do
+		now = now + 0.01
+		SumoMovers.onUpdate(0.01)
+	end
+	vehicles[id] = nil
+	return #out == 1
+end
+assert(bittenAt(0, 0, 0, 1) and bittenAt(2, 1.8, 0, 1) and bittenAt(-3, 0.5, 1, 0), "under the teeth")
+assert(not bittenAt(0, 2.9, 0, 1) and not bittenAt(0, -3.2, 0, 1), "with its bumper against the closed teeth")
+assert(not bittenAt(0, 1.8, 1, 0) and not bittenAt(5.5, 0, 0, 1), "beside them, across or at the still teeth")
+SumoUpsideDown = {centerOf = function(veh) return veh:getPosition() end}
 
 -- decor: a TSStatic without collision that is moved every frame, no vehicle. The fake game turns shapes for a quaternion
 -- like the real one may: the usual way or the other way round, the extension finds that out
