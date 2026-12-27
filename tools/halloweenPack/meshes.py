@@ -150,7 +150,8 @@ def export(name, visual, collision=None, sharp=radians(38)):
     for o in (base, start):
         bpy.context.scene.collection.objects.link(o)
     start.parent = base
-    shape = visual.to_object(name, sharp)
+    # BeamNG reads a number at the end of a mesh name as the size in pixels from which it is drawn: "ramp0" is solid but never drawn
+    shape = visual.to_object(name + "_a" if name[-1].isdigit() else name, sharp)
     shape.parent = start
     triangles = [len(shape.data.polygons), 0]
     if collision:
