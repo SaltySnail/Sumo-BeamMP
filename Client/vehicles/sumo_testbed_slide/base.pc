@@ -1,0 +1,1 @@
+{"format": 2, "model": "sumo_testbed_slide", "parts": {}, "vars": {}}
