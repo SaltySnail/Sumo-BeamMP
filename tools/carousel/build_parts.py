@@ -51,9 +51,28 @@ def dae(name, faces):
             f'</technique_common></bind_material></instance_geometry></node></visual_scene></library_visual_scenes><scene><instance_visual_scene url="#s"/></scene></COLLADA>\n')
 
 
+STEEP = 0.5  # the z of the normal of the steepest slope a tyre can stand on: 60 degrees
+
+
+def facing(nodes, triangle):
+    """The unit normal of a collision triangle, its corners counterclockwise seen from outside, as BeamNG wants them"""
+    a, b, c = (nodes[k] for k in triangle)
+    u, v = [b[i] - a[i] for i in range(3)], [c[i] - a[i] for i in range(3)]
+    n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    length = sum(x * x for x in n) ** 0.5 or 1
+    return [x / length for x in n]
+
+
+def loose(nodes, triangles):
+    """The nodes of every surface a tyre can stand on. Those must not collide themselves: the triangles still carry the car, but a node
+    that collides catches the tyre when it sinks into the surface a little, and pops it. BeamNG's own ramps do the same at their edges"""
+    return {k for t in triangles if facing(nodes, t)[2] >= STEEP for k in t}
+
+
 def write(model, title, nodes, triangles, reach, low, high, ground, friction, faces):
     anchors = {"a1": (reach, reach, low), "a2": (-reach, -reach, low), "a3": (reach, -reach, high), "a4": (-reach, reach, high)}
     r = lambda p: [round(x, 4) for x in p]
+    soft = loose(nodes, triangles)
     part = {
         "information": {"authors": "Sumo", "name": title, "value": 1}, "slotType": "main",
         "refNodes": [["ref:", "back:", "left:", "up:"], ["ref", "back", "left", "up"]],
@@ -63,7 +82,8 @@ def write(model, title, nodes, triangles, reach, low, high, ground, friction, fa
                   ["ref", 0, 0, 0], ["back", 0, 1, 0], ["left", 1, 0, 0], ["up", 0, 0, 1], *([k, *p] for k, p in anchors.items()),
                   {"fixed": False, "collision": True, "staticCollision": False, "nodeWeight": 40, "nodeMaterial": "|NM_METAL",
                    "frictionCoef": friction, "group": "mover"},
-                  *([k, *r(p)] for k, p in nodes.items()), {"group": ""}],
+                  *([k, *r(p)] for k, p in nodes.items() if k not in soft), {"collision": False},
+                  *([k, *r(p)] for k, p in nodes.items() if k in soft), {"collision": True, "group": ""}],
         "beams": [["id1:", "id2:"], {"beamSpring": 4000000, "beamDamp": 3000, "beamDeform": "FLT_MAX", "beamStrength": "FLT_MAX", "mover": True},
                   *([a, n] for n in nodes for a in anchors)],
         "triangles": [["id1:", "id2:", "id3:"], {"groundModel": ground, "dragCoef": 0, "liftCoef": 0}, *triangles],
