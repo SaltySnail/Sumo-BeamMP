@@ -1,23 +1,26 @@
--- Drives the real boost mod (Client/lua/controller/ab3.lua) with the settings of the Haunted Pack and Space Pack cars.
+-- Drives the real boost mod (Client/lua/controller/ab3.lua) with the settings of the Haunted Pack, Space Pack and
+-- Meme Pack cars. The meme cars also run the real lua/controller/sumoMemeBoost.lua next to it.
 -- Run from the repo root: texlua tests/themePacksBoost_test.lua
 
 local CARS = {
 	haunted = {"burnside", "fullsize", "bastion", "roamer"},
 	space = {"sbr", "scintilla", "vivace", "sunburst2"},
+	meme = {"autobello", "pigeon", "fullsize", "van"},
 }
 local DT = 1 / 50
 
-local function readSettings(car, pack)
+local function readSettings(car, pack, controller)
+	controller = controller or "ab3"
 	local file = assert(io.open("Client/vehicles/" .. car .. "/" .. pack .. "boostfx.jbeam"))
 	local text = file:read("*a")
 	file:close()
-	local settings = assert(text:match('%["ab3", (%b{})%]'), "no ab3 settings for " .. car)
+	local settings = assert(text:match('%["' .. controller .. '", (%b{})%]'), "no " .. controller .. " settings for " .. car)
 	return assert(load("return " .. settings:gsub('"([%w]+)":', "%1=")))()
 end
 
 -- Just enough of the game for the mod to run. world holds what a test changes and measures.
-local function newCar(settings)
-	local world = {push = 0, speed = 10, slip = 0, air = false, exploded = false}
+local function newCar(settings, memeSettings)
+	local world = {push = 0, speed = memeSettings and 0 or 10, time = 0, fired = {}, slip = 0, air = false, exploded = false}
 	local vec = {}
 	vec.__index = vec
 	local function v3(x, y, z) return setmetatable({x = x, y = y, z = z}, vec) end
@@ -55,6 +58,14 @@ local function newCar(settings)
 	local mod = assert(loadfile("Client/lua/controller/ab3.lua", "t", env))()
 	mod.init(settings)
 	mod.reset()
+	local meme
+	if memeSettings then
+		env.controller = {getController = function(name) return name == "ab3" and mod or nil end}
+		env.jsonEncode = function(message) table.insert(world.fired, {time = world.time, message = message}) return "" end
+		meme = assert(loadfile("Client/lua/controller/sumoMemeBoost.lua", "t", env))()
+		meme.init(memeSettings)
+		meme.reset()
+	end
 
 	function world.run(seconds, button) -- returns how long the car was pushed and the hardest push, as a strength
 		if button then mod.abInputDown() else mod.abInputUp() end
@@ -63,6 +74,8 @@ local function newCar(settings)
 			env.electrics.values.airspeed = world.speed
 			for i = 0, 3 do wheelList[i].contactMaterialID1 = world.air and -1 or 1 end
 			mod.updateGFX(DT)
+			if meme then meme.updateGFX(DT) end
+			world.time = world.time + DT
 			world.push = 0
 			mod.update(DT)
 			if world.push > 0 then pushed = pushed + DT end
@@ -149,6 +162,58 @@ for _, car in ipairs(CARS.space) do
 	fill(world, settings.chargeSlipTime + 0.3)
 	time, push = tap(world)
 	check(near(push, strength), car, "a single push after a double tap should be normal again, was " .. push)
+end
+
+local MIN_GAP = 0.75 -- lua/ge/extensions/SumoMemeBoost.lua ignores a boost sooner than this after the last one
+local MEME_KINDS = {autobello = "sneeze", pigeon = "boing", fullsize = "honk", van = "slam"}
+for _, car in ipairs(CARS.meme) do
+	local settings, memeSettings = readSettings(car, "meme"), readSettings(car, "meme", "sumoMemeBoost")
+	local world, pushed
+	local function start() world, pushed = newCar(settings, memeSettings), 0 end -- has stood still for 4 seconds
+	local function run(seconds, button) pushed = pushed + world.run(seconds, button) end
+	local function tap() -- how many boosts one press gives
+		local before = #world.fired
+		run(0.1, true)
+		run(settings.delayTime + settings.useTime + settings.lockoutTime + 0.3, false)
+		return #world.fired - before
+	end
+	local function mash(seconds) -- presses as fast as possible, returns how many boosts that gives
+		local before = #world.fired
+		for _ = 1, seconds * 5 do
+			run(0.1, true)
+			run(0.1, false)
+		end
+		return #world.fired - before
+	end
+
+	start()
+	if settings.multitank > 1 then -- charged by driving
+		check(tap() == 1, car, "every round should start with one charge")
+		check(tap() == 0, car, "the charge should be used up")
+		run(20, false)
+		check(tap() == 0, car, "standing still should not charge")
+		world.speed = 10
+		run(settings.chargePureTime * settings.multitank + 2, false)
+		world.speed = 0
+		check(mash(5) == settings.multitank, car, "driving should fill every charge")
+		world.speed, world.slip = 10, 40
+		run(settings.chargeSlipTime, false)
+		world.speed, world.slip = 0, 0
+		check(tap() == 1, car, "drifting should charge faster than driving")
+	else -- refills itself
+		check(tap() == 0, car, "it should not be ready right at the start")
+		run(settings.chargePureTime, false)
+		check(tap() == 1, car, "it should refill while standing still")
+		check(tap() == 0, car, "the charge should be used up")
+		run(settings.chargePureTime * 4, false)
+		check(mash(3) == 1, car, "waiting longer should not store more than one")
+	end
+	check(pushed == 0, car, "the boost mod itself should not push")
+	for i, fired in ipairs(world.fired) do
+		check(fired.message.kind == MEME_KINDS[car], car, "wrong boost: " .. fired.message.kind)
+		for field, value in pairs(memeSettings) do check(fired.message[field] == value, car, field .. " should come from the jbeam") end
+		check(i == 1 or fired.time - world.fired[i - 1].time > MIN_GAP, car, "two boosts too close, the second would be ignored")
+	end
 end
 
 print("themePacksBoost_test: " .. count .. " checks passed")

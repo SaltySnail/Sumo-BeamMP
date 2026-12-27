@@ -1,4 +1,5 @@
-"""Checks the Haunted Pack and Space Pack cars against the installed game.
+"""Checks the Haunted Pack, Space Pack and Meme Pack cars against the installed game.
+What only the Meme Pack has (its own boosts, liveries, lights) is in memePack_test.py.
 
 Run from the repo root: python tests/themePacks_test.py [BeamNG install folder]
 Without a folder it reads the one from BeamNG.drive.ini.
@@ -19,7 +20,8 @@ import jbeam  # noqa: E402
 DATA = ROOT / "Server/Sumo/Data"
 CLIENT = ROOT / "Client"
 CLASSES = json.loads((DATA / "allowedConfigs.json").read_text(encoding="utf-8"))
-CARS = [(pack, DATA / path) for pack in ("Haunted Pack", "Space Pack") for path in CLASSES[pack]]
+PACKS = ("Haunted Pack", "Space Pack", "Meme Pack")
+CARS = [(pack, DATA / path) for pack in PACKS for path in CLASSES[pack]]
 
 
 def game_folder():
@@ -71,7 +73,7 @@ class ThemePacks(unittest.TestCase):
         return part, part["controller"][1][1]
 
     def test_four_cars_per_class(self):
-        for pack in ("Haunted Pack", "Space Pack"):
+        for pack in PACKS:
             self.assertEqual(len(CLASSES[pack]), 4)
             self.assertEqual(len(set(CLASSES[pack])), 4)
 
@@ -93,6 +95,9 @@ class ThemePacks(unittest.TestCase):
         self.assertEqual(wheels[0][0], wheels[1][0])
         self.assertEqual(wheels[0][1], wheels[2][1])  # pushes along the car, not across
         strength = self.boost(config, parts)[1]["physBoostStrength"]
+        if pack == "Meme Pack":
+            self.assertEqual(strength, 0)  # sumoMemeBoost moves the car, along the way it faces (memeBoost_test.lua)
+            return
         self.assertGreater(strength if wheels[0][0] == "F" else -strength, 0)
 
     @per_car
@@ -108,6 +113,8 @@ class ThemePacks(unittest.TestCase):
 
     @per_car
     def test_same_boost_within_a_class(self, pack, path, config, parts, used, problems, unused):
+        if pack == "Meme Pack":
+            return  # every meme car has its own boost
         settings = dict(self.boost(config, parts)[1])
         settings["physBoostStrength"] = abs(settings["physBoostStrength"])
         settings.pop("flameCount")  # depends on the exhausts
