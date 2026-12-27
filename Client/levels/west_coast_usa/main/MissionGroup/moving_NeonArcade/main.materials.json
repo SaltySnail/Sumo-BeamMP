@@ -1,0 +1,934 @@
+{
+ "neonarcade_asphalt": {
+  "name": "neonarcade_asphalt",
+  "mapTo": "neonarcade_asphalt",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.9,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.28,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_asphalt.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_asphalt_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_tile": {
+  "name": "neonarcade_tile",
+  "mapTo": "neonarcade_tile",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.8,
+     0.9,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_tile.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_tile_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_ride": {
+  "name": "neonarcade_ride",
+  "mapTo": "neonarcade_ride",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.62,
+     0.5,
+     0.34,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_tile.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_tile_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_hazard": {
+  "name": "neonarcade_hazard",
+  "mapTo": "neonarcade_hazard",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_hazard.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_dark": {
+  "name": "neonarcade_dark",
+  "mapTo": "neonarcade_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.07,
+     0.08,
+     0.11,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_steel": {
+  "name": "neonarcade_steel",
+  "mapTo": "neonarcade_steel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.32,
+     0.35,
+     0.42,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_armor": {
+  "name": "neonarcade_armor",
+  "mapTo": "neonarcade_armor",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.77,
+     0.8,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_orange": {
+  "name": "neonarcade_orange",
+  "mapTo": "neonarcade_orange",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.26,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_rose": {
+  "name": "neonarcade_rose",
+  "mapTo": "neonarcade_rose",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6,
+     0.05,
+     0.25,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_teal": {
+  "name": "neonarcade_teal",
+  "mapTo": "neonarcade_teal",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.03,
+     0.3,
+     0.34,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_black": {
+  "name": "neonarcade_black",
+  "mapTo": "neonarcade_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.02,
+     0.02,
+     0.028,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_chrome": {
+  "name": "neonarcade_chrome",
+  "mapTo": "neonarcade_chrome",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.83,
+     0.9,
+     1
+    ],
+    "roughnessFactor": 0.12,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_rubber": {
+  "name": "neonarcade_rubber",
+  "mapTo": "neonarcade_rubber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.045,
+     0.045,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_facade": {
+  "name": "neonarcade_facade",
+  "mapTo": "neonarcade_facade",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_facade.png",
+    "emissiveMap": "/art/SumoMaterials/mv_neon_facadeglow.png",
+    "emissiveFactor": [
+     1,
+     1,
+     1
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_cyan": {
+  "name": "neonarcade_cyan",
+  "mapTo": "neonarcade_cyan",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.75,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.75,
+     1.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_amber": {
+  "name": "neonarcade_amber",
+  "mapTo": "neonarcade_amber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.55,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.55,
+     0.04
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_red": {
+  "name": "neonarcade_red",
+  "mapTo": "neonarcade_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.07,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.07,
+     0.05
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_green": {
+  "name": "neonarcade_green",
+  "mapTo": "neonarcade_green",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.12,
+     1.0,
+     0.3,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.12,
+     1.0,
+     0.3
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_magenta": {
+  "name": "neonarcade_magenta",
+  "mapTo": "neonarcade_magenta",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.08,
+     0.6,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.08,
+     0.6
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_violet": {
+  "name": "neonarcade_violet",
+  "mapTo": "neonarcade_violet",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5,
+     0.18,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.5,
+     0.18,
+     1.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_white": {
+  "name": "neonarcade_white",
+  "mapTo": "neonarcade_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.95,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.95,
+     0.95,
+     1.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_blue": {
+  "name": "neonarcade_blue",
+  "mapTo": "neonarcade_blue",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1,
+     0.25,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.1,
+     0.25,
+     1.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_sign_cyan": {
+  "name": "neonarcade_sign_cyan",
+  "mapTo": "neonarcade_sign_cyan",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.75,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_glyphs.png",
+    "emissiveMap": "/art/SumoMaterials/mv_neon_glyphs.png",
+    "emissiveFactor": [
+     0.05,
+     0.75,
+     1.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_sign_magenta": {
+  "name": "neonarcade_sign_magenta",
+  "mapTo": "neonarcade_sign_magenta",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.08,
+     0.6,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_glyphs.png",
+    "emissiveMap": "/art/SumoMaterials/mv_neon_glyphs.png",
+    "emissiveFactor": [
+     1.0,
+     0.08,
+     0.6
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_sign_amber": {
+  "name": "neonarcade_sign_amber",
+  "mapTo": "neonarcade_sign_amber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.55,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_glyphs.png",
+    "emissiveMap": "/art/SumoMaterials/mv_neon_glyphs.png",
+    "emissiveFactor": [
+     1.0,
+     0.55,
+     0.04
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_sign_green": {
+  "name": "neonarcade_sign_green",
+  "mapTo": "neonarcade_sign_green",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.12,
+     1.0,
+     0.3,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_glyphs.png",
+    "emissiveMap": "/art/SumoMaterials/mv_neon_glyphs.png",
+    "emissiveFactor": [
+     0.12,
+     1.0,
+     0.3
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_circuit_cyan": {
+  "name": "neonarcade_circuit_cyan",
+  "mapTo": "neonarcade_circuit_cyan",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.13,
+     0.27,
+     0.32,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_circuit.png",
+    "emissiveMap": "/art/SumoMaterials/mv_neon_circuit.png",
+    "emissiveFactor": [
+     0.05,
+     0.75,
+     1.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_circuit_violet": {
+  "name": "neonarcade_circuit_violet",
+  "mapTo": "neonarcade_circuit_violet",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.22,
+     0.156,
+     0.32,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_circuit.png",
+    "emissiveMap": "/art/SumoMaterials/mv_neon_circuit.png",
+    "emissiveFactor": [
+     0.5,
+     0.18,
+     1.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_holo_cyan": {
+  "name": "neonarcade_holo_cyan",
+  "mapTo": "neonarcade_holo_cyan",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.75,
+     1.0,
+     0.4
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.03,
+     0.44999999999999996,
+     0.6
+    ],
+    "opacityFactor": 0.4
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "neonarcade_holo_amber": {
+  "name": "neonarcade_holo_amber",
+  "mapTo": "neonarcade_holo_amber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.55,
+     0.04,
+     0.4
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.6,
+     0.33,
+     0.024
+    ],
+    "opacityFactor": 0.4
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "neonarcade_coin": {
+  "name": "neonarcade_coin",
+  "mapTo": "neonarcade_coin",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.82,
+     0.42,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.7,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neonarcade_coin.png",
+    "normalMap": "/art/SumoMaterials/mv_neonarcade_coin_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_gold": {
+  "name": "neonarcade_gold",
+  "mapTo": "neonarcade_gold",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.7,
+     0.22,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.85,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "neonarcade_glass": {
+  "name": "neonarcade_glass",
+  "mapTo": "neonarcade_glass",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.35,
+     0.6,
+     0.85,
+     0.13
+    ],
+    "roughnessFactor": 0.05,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.02,
+     0.06,
+     0.1
+    ],
+    "opacityFactor": 0.13
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ }
+}

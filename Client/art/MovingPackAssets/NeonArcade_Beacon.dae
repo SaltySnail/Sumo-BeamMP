@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-27T23:13:08</created>
+    <modified>2026-12-27T23:13:08</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="neonarcade_dark-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="neonarcade_holo_amber-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="neonarcade_amber-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="neonarcade_white-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="neonarcade_dark-material" name="neonarcade_dark">
+      <instance_effect url="#neonarcade_dark-effect"/>
+    </material>
+    <material id="neonarcade_holo_amber-material" name="neonarcade_holo_amber">
+      <instance_effect url="#neonarcade_holo_amber-effect"/>
+    </material>
+    <material id="neonarcade_amber-material" name="neonarcade_amber">
+      <instance_effect url="#neonarcade_amber-effect"/>
+    </material>
+    <material id="neonarcade_white-material" name="neonarcade_white">
+      <instance_effect url="#neonarcade_white-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="NeonArcade_Beacon-mesh" name="NeonArcade_Beacon">
+      <mesh>
+        <source id="NeonArcade_Beacon-mesh-positions">
+          <float_array id="NeonArcade_Beacon-mesh-positions-array" count="384">0.9 0 -0.4 0.832 0.344 -0.4 0.636 0.636 -0.4 0.344 0.832 -0.4 0 0.9 -0.4 -0.344 0.832 -0.4 -0.636 0.636 -0.4 -0.832 0.344 -0.4 -0.9 0 -0.4 -0.832 -0.344 -0.4 -0.636 -0.636 -0.4 -0.344 -0.832 -0.4 0 -0.9 -0.4 0.344 -0.832 -0.4 0.636 -0.636 -0.4 0.832 -0.344 -0.4 0.9 0 0 0.832 0.344 0 0.636 0.636 0 0.344 0.832 0 0 0.9 0 -0.344 0.832 0 -0.636 0.636 0 -0.832 0.344 0 -0.9 0 0 -0.832 -0.344 0 -0.636 -0.636 0 -0.344 -0.832 0 0 -0.9 0 0.344 -0.832 0 0.636 -0.636 0 0.832 -0.344 0 0.8 0 0.2 0.739 0.306 0.2 0.566 0.566 0.2 0.306 0.739 0.2 0 0.8 0.2 -0.306 0.739 0.2 -0.566 0.566 0.2 -0.739 0.306 0.2 -0.8 0 0.2 -0.739 -0.306 0.2 -0.566 -0.566 0.2 -0.306 -0.739 0.2 0 -0.8 0.2 0.306 -0.739 0.2 0.566 -0.566 0.2 0.739 -0.306 0.2 0.75 0 0.2 0.693 0.287 0.2 0.53 0.53 0.2 0.287 0.693 0.2 0 0.75 0.2 -0.287 0.693 0.2 -0.53 0.53 0.2 -0.693 0.287 0.2 -0.75 0 0.2 -0.693 -0.287 0.2 -0.53 -0.53 0.2 -0.287 -0.693 0.2 0 -0.75 0.2 0.287 -0.693 0.2 0.53 -0.53 0.2 0.693 -0.287 0.2 0.75 0 0.9 0.693 0.287 0.9 0.53 0.53 0.9 0.287 0.693 0.9 0 0.75 0.9 -0.287 0.693 0.9 -0.53 0.53 0.9 -0.693 0.287 0.9 -0.75 0 0.9 -0.693 -0.287 0.9 -0.53 -0.53 0.9 -0.287 -0.693 0.9 0 -0.75 0.9 0.287 -0.693 0.9 0.53 -0.53 0.9 0.693 -0.287 0.9 0.5 0 1.4 0.462 0.191 1.4 0.354 0.354 1.4 0.191 0.462 1.4 0 0.5 1.4 -0.191 0.462 1.4 -0.354 0.354 1.4 -0.462 0.191 1.4 -0.5 0 1.4 -0.462 -0.191 1.4 -0.354 -0.354 1.4 -0.191 -0.462 1.4 0 -0.5 1.4 0.191 -0.462 1.4 0.354 -0.354 1.4 0.462 -0.191 1.4 0.05 0 1.55 0.046 0.019 1.55 0.035 0.035 1.55 0.019 0.046 1.55 0 0.05 1.55 -0.019 0.046 1.55 -0.035 0.035 1.55 -0.046 0.019 1.55 -0.05 0 1.55 -0.046 -0.019 1.55 -0.035 -0.035 1.55 -0.019 -0.046 1.55 0 -0.05 1.55 0.019 -0.046 1.55 0.035 -0.035 1.55 0.046 -0.019 1.55 0 -0.45 0.4 0.5 -0.45 0.4 0.5 0.45 0.4 0 0.45 0.4 0 -0.45 1.1 0.5 -0.45 1.1 0.5 0.45 1.1 0 0.45 1.1 -0.25 -0.4 0.45 -0.15 -0.4 0.45 -0.15 0.4 0.45 -0.25 0.4 0.45 -0.25 -0.4 1.05 -0.15 -0.4 1.05 -0.15 0.4 1.05 -0.25 0.4 1.05</float_array>
+          <technique_common>
+            <accessor source="#NeonArcade_Beacon-mesh-positions-array" count="128" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="NeonArcade_Beacon-mesh-normals">
+          <float_array id="NeonArcade_Beacon-mesh-normals-array" count="246">0.92 0.38 0 0.97 0 0.22 1 0 0 0.71 0.71 0 0.9 0.37 0.22 0.38 0.92 0 0.69 0.69 0.22 0 1 0 0.37 0.9 0.22 -0.38 0.92 0 0 0.97 0.22 -0.71 0.71 0 -0.37 0.9 0.22 -0.92 0.38 0 -0.69 0.69 0.22 -1 0 0 -0.9 0.37 0.22 -0.92 -0.38 0 -0.97 0 0.22 -0.71 -0.71 0 -0.9 -0.37 0.22 -0.38 -0.92 0 -0.69 -0.69 0.22 0 -1 0 -0.37 -0.9 0.22 0.38 -0.92 0 0 -0.97 0.22 0.71 -0.71 0 0.37 -0.9 0.22 0.92 -0.38 0 0.69 -0.69 0.22 0.9 -0.37 0.22 0.89 0 0.45 0.83 0.34 0.45 0.63 0.63 0.45 0.34 0.83 0.45 0 0.89 0.45 -0.34 0.83 0.45 -0.63 0.63 0.45 -0.83 0.34 0.45 -0.89 0 0.45 -0.83 -0.34 0.45 -0.63 -0.63 0.45 -0.34 -0.83 0.45 0 -0.89 0.45 0.34 -0.83 0.45 0.63 -0.63 0.45 0.83 -0.34 0.45 0 0 -1 0 0 1 0.29 0.12 0.95 0.18 0 0.98 0.32 0 0.95 0.13 0.13 0.98 0.17 0.07 0.98 0.12 0.29 0.95 0.22 0.22 0.95 0 0.18 0.98 0.07 0.17 0.98 -0.12 0.29 0.95 0 0.32 0.95 -0.13 0.13 0.98 -0.07 0.17 0.98 -0.29 0.12 0.95 -0.22 0.22 0.95 -0.18 0 0.98 -0.17 0.07 0.98 -0.29 -0.12 0.95 -0.32 0 0.95 -0.13 -0.13 0.98 -0.17 -0.07 0.98 -0.12 -0.29 0.95 -0.22 -0.22 0.95 0 -0.18 0.98 -0.07 -0.17 0.98 0.12 -0.29 0.95 0 -0.32 0.95 0.13 -0.13 0.98 0.07 -0.17 0.98 0.29 -0.12 0.95 0.22 -0.22 0.95 0.17 -0.07 0.98</float_array>
+          <technique_common>
+            <accessor source="#NeonArcade_Beacon-mesh-normals-array" count="82" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="NeonArcade_Beacon-mesh-map-0">
+          <float_array id="NeonArcade_Beacon-mesh-map-0-array" count="264">0.172 -0.2 0 0 0 -0.2 0.318 -0.2 0.172 0 0.318 0 -0.172 -0.2 -0.318 -0.2 -0.172 0 -0.318 0 0 0.1 0.153 0.1 0.283 0.1 -0.153 0.1 -0.283 0.1 -0.45 0 0 0.45 0.45 0 -0.37 0.153 -0.153 -0.37 0.37 -0.153 0.143 0.1 0.265 0.1 0.143 0.45 0.265 0.45 -0.143 0.1 -0.265 0.1 -0.143 0.45 -0.265 0.45 0 0.7 0.096 0.7 0.177 0.7 -0.096 0.7 -0.177 0.7 0.231 0.096 0.025 0 0.25 0 0.018 0.018 0.023 0.01 0.096 0.231 0.177 0.177 0 0.025 0.01 0.023 -0.096 0.231 0 0.25 -0.018 0.018 -0.01 0.023 -0.231 0.096 -0.177 0.177 -0.025 0 -0.023 0.01 -0.231 -0.096 -0.25 0 -0.018 -0.018 -0.023 -0.01 -0.096 -0.231 -0.177 -0.177 0 -0.025 -0.01 -0.023 0.096 -0.231 0 -0.25 0.018 -0.018 0.01 -0.023 0.231 -0.096 0.177 -0.177 0.023 -0.01 -0.375 0 0 0.375 0.375 0 0.25 0.2 0 0.55 0 0.2 0.225 0.2 -0.225 0.55 -0.225 0.2 0.25 0.55 0.225 0.55 0.25 0.225 0 -0.225 0 0.225 0.25 -0.225 -0.075 0.225 -0.125 0.525 -0.125 0.225 0.2 0.225 -0.2 0.525 -0.2 0.225 -0.075 0.525 0.2 0.525 -0.075 0.2 -0.125 -0.2 -0.125 0.2 -0.075 -0.2 0.416 -0.172 0.318 -0.318 0.172 -0.416 0 -0.45 -0.172 -0.416 -0.318 -0.318 -0.416 -0.172 -0.416 0.172 -0.318 0.318 -0.172 0.416 0.172 0.416 0.318 0.318 0.416 0.172 0.4 0 0.37 0.153 0.283 0.283 0.153 0.37 0 0.4 -0.153 0.37 -0.283 0.283 -0.4 0 -0.37 -0.153 -0.283 -0.283 0 -0.4 0.153 -0.37 0.283 -0.283 0.346 -0.143 0.265 -0.265 0.143 -0.346 0 -0.375 -0.143 -0.346 -0.265 -0.265 -0.346 -0.143 -0.346 0.143 -0.265 0.265 -0.143 0.346 0.143 0.346 0.265 0.265 0.346 0.143</float_array>
+          <technique_common>
+            <accessor source="#NeonArcade_Beacon-mesh-map-0-array" count="132" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="NeonArcade_Beacon-mesh-vertices">
+          <input semantic="POSITION" source="#NeonArcade_Beacon-mesh-positions"/>
+        </vertices>
+        <triangles material="neonarcade_dark-material" count="92">
+          <input semantic="VERTEX" source="#NeonArcade_Beacon-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#NeonArcade_Beacon-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#NeonArcade_Beacon-mesh-map-0" offset="2" set="0"/>
+          <p>1 0 0 16 1 1 0 2 2 2 3 3 17 4 4 1 0 0 3 5 0 18 6 5 2 3 3 4 7 2 19 8 4 3 5 0 5 9 6 20 10 1 4 7 2 6 11 7 21 12 8 5 9 6 7 13 0 22 14 5 6 11 3 8 15 2 23 16 4 7 13 0 9 17 6 24 18 1 8 15 2 10 19 7 25 20 8 9 17 6 11 21 6 26 22 9 10 19 7 12 23 2 27 24 8 11 21 6 13 25 0 28 26 1 12 23 2 14 27 3 29 28 4 13 25 0 15 29 6 30 30 9 14 27 7 0 2 2 31 31 8 15 29 6 17 4 4 32 32 10 16 1 1 18 6 5 33 33 11 17 4 4 19 8 4 34 34 12 18 6 5 20 10 1 35 35 11 19 8 4 21 12 8 36 36 10 20 10 1 22 14 9 37 37 13 21 12 8 23 16 4 38 38 12 22 14 5 24 18 1 39 39 11 23 16 4 25 20 8 40 40 10 24 18 1 26 22 9 41 41 13 25 20 8 27 24 8 42 42 14 26 22 9 28 26 1 43 43 13 27 24 8 29 28 4 44 44 10 28 26 1 30 30 5 45 45 11 29 28 4 31 31 8 46 46 14 30 30 9 16 1 1 47 47 13 31 31 8 8 48 15 4 48 16 0 48 17 39 49 18 43 49 19 47 49 20 1 0 0 17 4 4 16 1 1 2 3 3 18 6 5 17 4 4 3 5 0 19 8 4 18 6 5 4 7 2 20 10 1 19 8 4 5 9 6 21 12 8 20 10 1 6 11 7 22 14 9 21 12 8 7 13 0 23 16 4 22 14 5 8 15 2 24 18 1 23 16 4 9 17 6 25 20 8 24 18 1 10 19 7 26 22 9 25 20 8 11 21 6 27 24 8 26 22 9 12 23 2 28 26 1 27 24 8 13 25 0 29 28 4 28 26 1 14 27 3 30 30 5 29 28 4 15 29 6 31 31 8 30 30 9 0 2 2 16 1 1 31 31 8 17 4 4 33 33 11 32 32 10 18 6 5 34 34 12 33 33 11 19 8 4 35 35 11 34 34 12 20 10 1 36 36 10 35 35 11 21 12 8 37 37 13 36 36 10 22 14 9 38 38 14 37 37 13 23 16 4 39 39 11 38 38 12 24 18 1 40 40 10 39 39 11 25 20 8 41 41 13 40 40 10 26 22 9 42 42 14 41 41 13 27 24 8 43 43 13 42 42 14 28 26 1 44 44 10 43 43 13 29 28 4 45 45 11 44 44 10 30 30 5 46 46 12 45 45 11 31 31 8 47 47 13 46 46 14 16 1 1 32 32 10 47 47 13 0 48 17 15 48 93 14 48 94 14 48 94 13 48 95 12 48 96 12 48 96 11 48 97 10 48 98 10 48 98 9 48 99 8 48 15 8 48 15 7 48 100 6 48 101 6 48 101 5 48 102 4 48 16 4 48 16 3 48 103 2 48 104 2 48 104 1 48 105 0 48 17 0 48 17 14 48 94 12 48 96 12 48 96 10 48 98 8 48 15 8 48 15 6 48 101 4 48 16 4 48 16 2 48 104 0 48 17 0 48 17 12 48 96 8 48 15 47 49 20 32 49 106 33 49 107 33 49 107 34 49 108 35 49 109 35 49 109 36 49 110 37 49 111 37 49 111 38 49 112 39 49 18 39 49 18 40 49 113 41 49 114 41 49 114 42 49 115 43 49 19 43 49 19 44 49 116 45 49 117 45 49 117 46 49 118 47 49 20 47 49 20 33 49 107 35 49 109 35 49 109 37 49 111 39 49 18 39 49 18 41 49 114 43 49 19 43 49 19 45 49 117 47 49 20 47 49 20 35 49 109 39 49 18</p>
+        </triangles>
+        <triangles material="neonarcade_holo_amber-material" count="124">
+          <input semantic="VERTEX" source="#NeonArcade_Beacon-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#NeonArcade_Beacon-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#NeonArcade_Beacon-mesh-map-0" offset="2" set="0"/>
+          <p>49 0 21 64 1 16 48 2 10 50 3 22 65 4 23 49 0 21 51 5 21 66 6 24 50 3 22 52 7 10 67 8 23 51 5 21 53 9 25 68 10 16 52 7 10 54 11 26 69 12 27 53 9 25 55 13 21 70 14 24 54 11 22 56 15 10 71 16 23 55 13 21 57 17 25 72 18 16 56 15 10 58 19 26 73 20 27 57 17 25 59 21 25 74 22 28 58 19 26 60 23 10 75 24 27 59 21 25 61 25 21 76 26 16 60 23 10 62 27 22 77 28 23 61 25 21 63 29 25 78 30 28 62 27 26 48 2 10 79 31 27 63 29 25 65 4 23 80 32 29 64 1 16 66 6 24 81 33 30 65 4 23 66 6 24 83 35 30 82 34 31 68 10 16 83 35 30 67 8 23 69 12 27 84 36 29 68 10 16 70 14 28 85 37 32 69 12 27 70 14 24 87 39 30 86 38 31 72 18 16 87 39 30 71 16 23 73 20 27 88 40 29 72 18 16 74 22 28 89 41 32 73 20 27 74 22 28 91 43 32 90 42 33 76 26 16 91 43 32 75 24 27 77 28 23 92 44 29 76 26 16 78 30 24 93 45 30 77 28 23 78 30 28 95 47 32 94 46 33 64 1 16 95 47 32 79 31 27 81 50 34 96 51 35 80 52 36 81 50 34 98 53 37 97 54 38 83 55 39 98 53 37 82 56 40 83 55 39 100 57 41 99 58 42 85 59 43 100 57 41 84 60 44 85 59 43 102 61 45 101 62 46 87 63 47 102 61 45 86 64 48 87 63 47 104 65 49 103 66 50 89 67 51 104 65 49 88 68 52 89 67 51 106 69 53 105 70 54 91 71 55 106 69 53 90 72 56 91 71 55 108 73 57 107 74 58 93 75 59 108 73 57 92 76 60 93 75 59 110 77 61 109 78 62 95 79 63 110 77 61 94 80 64 95 79 63 96 51 35 111 81 65 56 48 66 52 48 67 48 48 68 103 66 50 107 74 58 111 81 65 49 0 21 65 4 23 64 1 16 50 3 22 66 6 24 65 4 23 51 5 21 67 8 23 66 6 24 52 7 10 68 10 16 67 8 23 53 9 25 69 12 27 68 10 16 54 11 26 70 14 28 69 12 27 55 13 21 71 16 23 70 14 24 56 15 10 72 18 16 71 16 23 57 17 25 73 20 27 72 18 16 58 19 26 74 22 28 73 20 27 59 21 25 75 24 27 74 22 28 60 23 10 76 26 16 75 24 27 61 25 21 77 28 23 76 26 16 62 27 22 78 30 24 77 28 23 63 29 25 79 31 27 78 30 28 48 2 10 64 1 16 79 31 27 65 4 23 81 33 30 80 32 29 66 6 24 82 34 31 81 33 30 66 6 24 67 8 23 83 35 30 68 10 16 84 36 29 83 35 30 69 12 27 85 37 32 84 36 29 70 14 28 86 38 33 85 37 32 70 14 24 71 16 23 87 39 30 72 18 16 88 40 29 87 39 30 73 20 27 89 41 32 88 40 29 74 22 28 90 42 33 89 41 32 74 22 28 75 24 27 91 43 32 76 26 16 92 44 29 91 43 32 77 28 23 93 45 30 92 44 29 78 30 24 94 46 31 93 45 30 78 30 28 79 31 27 95 47 32 64 1 16 80 32 29 95 47 32 81 50 34 97 54 38 96 51 35 81 50 34 82 56 40 98 53 37 83 55 39 99 58 42 98 53 37 83 55 39 84 60 44 100 57 41 85 59 43 101 62 46 100 57 41 85 59 43 86 64 48 102 61 45 87 63 47 103 66 50 102 61 45 87 63 47 88 68 52 104 65 49 89 67 51 105 70 54 104 65 49 89 67 51 90 72 56 106 69 53 91 71 55 107 74 58 106 69 53 91 71 55 92 76 60 108 73 57 93 75 59 109 78 62 108 73 57 93 75 59 94 80 64 110 77 61 95 79 63 111 81 65 110 77 61 95 79 63 80 52 36 96 51 35 48 48 68 63 48 119 62 48 120 62 48 120 61 48 121 60 48 122 60 48 122 59 48 123 58 48 124 58 48 124 57 48 125 56 48 66 56 48 66 55 48 126 54 48 127 54 48 127 53 48 128 52 48 67 52 48 67 51 48 129 50 48 130 50 48 130 49 48 131 48 48 68 48 48 68 62 48 120 60 48 122 60 48 122 58 48 124 56 48 66 56 48 66 54 48 127 52 48 67 52 48 67 50 48 130 48 48 68 48 48 68 60 48 122 56 48 66 111 81 65 96 51 35 97 54 38 97 54 38 98 53 37 99 58 42 99 58 42 100 57 41 101 62 46 101 62 46 102 61 45 103 66 50 103 66 50 104 65 49 105 70 54 105 70 54 106 69 53 107 74 58 107 74 58 108 73 57 109 78 62 109 78 62 110 77 61 111 81 65 111 81 65 97 54 38 99 58 42 99 58 42 101 62 46 103 66 50 103 66 50 105 70 54 107 74 58 107 74 58 109 78 62 111 81 65 111 81 65 99 58 42 103 66 50</p>
+        </triangles>
+        <triangles material="neonarcade_amber-material" count="12">
+          <input semantic="VERTEX" source="#NeonArcade_Beacon-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#NeonArcade_Beacon-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#NeonArcade_Beacon-mesh-map-0" offset="2" set="0"/>
+          <p>113 23 69 116 23 70 112 23 71 114 2 72 117 2 73 113 2 74 115 7 71 118 7 75 114 7 69 112 15 74 119 15 76 115 15 72 114 48 77 112 48 78 115 48 79 117 49 80 119 49 79 116 49 78 113 23 69 117 23 75 116 23 70 114 2 72 118 2 76 117 2 73 115 7 71 119 7 70 118 7 75 112 15 74 116 15 73 119 15 76 114 48 77 113 48 80 112 48 78 117 49 80 118 49 77 119 49 79</p>
+        </triangles>
+        <triangles material="neonarcade_white-material" count="12">
+          <input semantic="VERTEX" source="#NeonArcade_Beacon-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#NeonArcade_Beacon-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#NeonArcade_Beacon-mesh-map-0" offset="2" set="0"/>
+          <p>121 23 81 124 23 82 120 23 83 122 2 84 125 2 85 121 2 86 123 7 83 126 7 87 122 7 81 120 15 86 127 15 88 123 15 84 122 48 89 120 48 90 123 48 91 125 49 92 127 49 91 124 49 90 121 23 81 125 23 87 124 23 82 122 2 84 126 2 88 125 2 85 123 7 83 127 7 82 126 7 87 120 15 86 124 15 85 127 15 88 122 48 89 121 48 92 120 48 90 125 49 92 126 49 89 127 49 91</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="NeonArcade_Beacon" name="NeonArcade_Beacon" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#NeonArcade_Beacon-mesh" name="NeonArcade_Beacon">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="neonarcade_dark-material" target="#neonarcade_dark-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="neonarcade_holo_amber-material" target="#neonarcade_holo_amber-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="neonarcade_amber-material" target="#neonarcade_amber-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="neonarcade_white-material" target="#neonarcade_white-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

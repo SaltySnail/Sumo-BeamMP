@@ -1,0 +1,302 @@
+{
+ "parts": [
+  {
+   "type": "slide",
+   "model": "sumo_na_toppusher",
+   "position": [
+    -106.7,
+    268.1,
+    440.245
+   ],
+   "heading": 270,
+   "travel": 7.0,
+   "wait": 2.5,
+   "move": 4.5,
+   "phase": 0,
+   "deck": true,
+   "reach": 12
+  },
+  {
+   "type": "slide",
+   "model": "sumo_na_midpusher",
+   "position": [
+    -106.7,
+    249.6,
+    438.245
+   ],
+   "heading": 270,
+   "travel": 7.0,
+   "wait": 2.5,
+   "move": 4.5,
+   "phase": 7.0,
+   "deck": true,
+   "reach": 14
+  },
+  {
+   "type": "turntable",
+   "model": "sumo_na_wheel",
+   "position": [
+    -106.7,
+    206.6,
+    435.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.25,
+   "speedEnd": 0.4,
+   "speedUpTime": 120,
+   "reach": 10,
+   "deck": true
+  },
+  {
+   "type": "snap",
+   "model": "sumo_na_claw",
+   "position": [
+    -90.7,
+    240.6,
+    446.4
+   ],
+   "heading": 0,
+   "from": 55,
+   "to": -40,
+   "windup": 6,
+   "phase": 0,
+   "warnSound": "alarm",
+   "hitSound": "punch",
+   "reach": 12,
+   "wait": 4.0,
+   "warn": 1.2,
+   "out": 2.4,
+   "hold": 0.8,
+   "back": 5.0
+  },
+  {
+   "type": "lift",
+   "model": "sumo_na_lift",
+   "position": [
+    -122.2,
+    227.055,
+    435.0
+   ],
+   "travel": 2.0,
+   "wait": 3.5,
+   "move": 3.0,
+   "phase": 0,
+   "reach": 6
+  },
+  {
+   "type": "roll",
+   "position": [
+    -116.7,
+    280.0,
+    459.2
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": 1.3,
+   "speedEnd": 1.3,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_ReelA.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -106.7,
+    280.0,
+    459.2
+   ],
+   "heading": 0,
+   "startAngle": 30,
+   "speedStart": -1.1,
+   "speedEnd": -1.1,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_ReelB.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -96.7,
+    280.0,
+    459.2
+   ],
+   "heading": 0,
+   "startAngle": 60,
+   "speedStart": 1.45,
+   "speedEnd": 1.45,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_ReelC.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    281.6,
+    474.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.9,
+   "speedEnd": 0.9,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_BigCoin.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -151.4,
+    206.1,
+    439.0
+   ],
+   "startAngle": 0,
+   "speedStart": -1.1,
+   "speedEnd": -1.1,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_ChuteCoin.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -151.4,
+    206.1,
+    446.0
+   ],
+   "startAngle": 40,
+   "speedStart": -1.4000000000000001,
+   "speedEnd": -1.4000000000000001,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_ChuteCoin.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -149.2,
+    203.1,
+    454.8
+   ],
+   "startAngle": 0,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_Beacon.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -62.0,
+    206.1,
+    439.0
+   ],
+   "startAngle": 0,
+   "speedStart": 1.1,
+   "speedEnd": 1.1,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_ChuteCoin.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -62.0,
+    206.1,
+    446.0
+   ],
+   "startAngle": 40,
+   "speedStart": 1.4000000000000001,
+   "speedEnd": 1.4000000000000001,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_ChuteCoin.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -64.2,
+    203.1,
+    454.8
+   ],
+   "startAngle": 90,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_Beacon.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    204.1,
+    449.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.5,
+   "speedEnd": 0.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_MirrorBall.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    236.6,
+    475.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.09,
+   "speedEnd": 0.09,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_Flyers.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    236.6,
+    489.0
+   ],
+   "startAngle": 40,
+   "speedStart": -0.11,
+   "speedEnd": -0.11,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_Flyers.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -154.7,
+    200.6,
+    451.0
+   ],
+   "heading": 90,
+   "travel": 60,
+   "wait": 2.5,
+   "move": 13,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_Drone.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -58.7,
+    285.6,
+    457.0
+   ],
+   "heading": 270,
+   "travel": 60,
+   "wait": 2.5,
+   "move": 13,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonArcade_Drone.dae"
+  }
+ ]
+}
