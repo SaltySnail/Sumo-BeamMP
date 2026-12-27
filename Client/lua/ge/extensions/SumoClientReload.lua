@@ -1,6 +1,6 @@
 -- Gets the new client mod after a deploy on the local test server without anyone clicking anything: deploy.ps1
 -- writes Data/clientReload.json when client zips changed, and the server sends "sumoReloadClient"
--- (Server/Sumo/SumoClientReload.lua). A game connected to a server on this PC then rejoins by itself, which is
+-- (Server/Sumo/SumoClientReload.lua). A game that connects from the server's PC then rejoins by itself, which is
 -- how BeamMP hands out mods: joining downloads the changed zips and reloads Lua.
 -- A game connected to a server elsewhere only shows a message.
 --
@@ -38,7 +38,10 @@ end
 
 function M.sumoReloadClient(data) -- JSON from the server: {"zips": [...], "build": "..."}
 	local current = MPCoreNetwork and MPCoreNetwork.getCurrentServer and MPCoreNetwork.getCurrentServer()
-	if not M.isLocalServer(current) then
+	local ok, request = pcall(jsonDecode, data or "")
+	-- the server knows whether we connect from its own PC, whichever of its addresses we used
+	local fromThisPC = ok and type(request) == "table" and request.rejoin == true
+	if not current or not (fromThisPC or M.isLocalServer(current)) then
 		say("a new version is on the server: rejoin to get it")
 		return
 	end

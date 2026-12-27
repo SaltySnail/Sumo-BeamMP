@@ -1,6 +1,6 @@
 -- New client mod after a deploy on the local test server: deploy.ps1 writes Data/clientReload.json when client zips
 -- changed. This file sees that the file changed and tells the clients (lua/ge/extensions/SumoClientReload.lua):
--- games connected through this PC rejoin by themselves, the others show a message.
+-- players connecting from this PC (loopback or one of its addresses) rejoin by themselves, the others see a message.
 -- BeamMP loads every top-level .lua file of the plugin into one state.
 
 SumoClientReload = {}
@@ -22,8 +22,25 @@ function sumoClientReloadCheck()
 	local contents = read()
 	if not contents or contents == lastContents then return end
 	lastContents = contents
+	local request = Util.JsonDecode(contents) or {}
 	print("clientReload.json changed, telling the clients to reload Sumo")
-	MP.TriggerClientEvent(-1, "sumoReloadClient", contents)
+	for playerID, name in pairs(MP.GetPlayers() or {}) do
+		local ip = (MP.GetPlayerIdentifiers(playerID) or {}).ip
+		request.rejoin = SumoClientReload.isThisPC(ip, request.hosts)
+		print("  " .. tostring(name) .. " (" .. tostring(ip) .. ")" .. (request.rejoin and ": rejoins" or ": asked to rejoin"))
+		MP.TriggerClientEvent(playerID, "sumoReloadClient", Util.JsonEncode(request))
+	end
+end
+
+-- A player who connects from the server's own PC: loopback, or one of the PC's addresses that deploy.ps1 listed
+function SumoClientReload.isThisPC(ip, hosts)
+	if type(ip) ~= "string" then return false end
+	ip = ip:lower():gsub("^::ffff:", ""):gsub("^%[(.*)%]$", "%1")
+	if ip == "127.0.0.1" or ip == "::1" or ip:match("^127%.") then return true end
+	for _, host in ipairs(type(hosts) == "table" and hosts or {}) do
+		if tostring(host):lower() == ip then return true end
+	end
+	return false
 end
 
 -- a client has reloaded Sumo and lost what joining gave it

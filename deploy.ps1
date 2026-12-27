@@ -209,7 +209,10 @@ if (-not $Restart -and $serverRunning) {
                 # SumoClientReload (server and client): games connected through this PC rejoin by themselves and so
                 # get the new zips; players elsewhere are told to rejoin.
                 $zipNames = @($changedClientZips | ForEach-Object { Split-Path -Leaf $_ })
-                $request = @{ zips = $zipNames; build = (Get-Date).ToString('HH:mm:ss') } | ConvertTo-Json -Compress
+                # this PC's addresses, so the server can tell a player who joined through one of them from a remote one
+                $hosts = @([System.Net.Dns]::GetHostAddresses([System.Net.Dns]::GetHostName()) |
+                    ForEach-Object { ($_.IPAddressToString -replace '%.*$', '').ToLower() })
+                $request = @{ zips = $zipNames; build = (Get-Date).ToString('HH:mm:ss'); hosts = $hosts } | ConvertTo-Json -Compress
                 [IO.File]::WriteAllText((Join-Path $resourcesPath 'Server\Sumo\Data\clientReload.json'), $request)
                 Write-Host 'Games on this PC rejoin by themselves to get them; players elsewhere are asked to rejoin.'
             } else {
