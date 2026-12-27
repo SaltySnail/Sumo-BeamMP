@@ -13,7 +13,6 @@
 """
 import json
 import os
-import re
 import sys
 import time
 from math import radians
@@ -24,6 +23,7 @@ sys.path[:0] = [str(ROOT / "tools/halloweenPack"), str(ROOT / "tools/carousel")]
 import bpy  # noqa: E402
 import build_arenas as base  # noqa: E402
 import build_parts as props  # noqa: E402
+from dae import slim  # noqa: E402,F401  kit.slim, used by the generators
 import meshes  # noqa: E402
 import numpy as np  # noqa: E402
 from build_arenas import Arena, at  # noqa: E402,F401
@@ -69,36 +69,6 @@ def floor_cells(m, size, deep, mat, cell=2.4, x=0.0, y=0.0, top=0.0):
         faces.append((v(*a, 0), v(*b, 0), v(*b, 1), v(*a, 1)))
     faces.append(tuple(v(*a, 0) for a in reversed(rim)))
     m.add(verts, faces, mat)
-
-
-def slim(file):
-    """Makes an exported .dae a lot smaller: fewer digits, and every normal and place in a texture only once"""
-    text = file.read_text(encoding="utf-8")
-
-    def block(found):
-        part = found[0]
-        remap = []
-        for name, digits, wide in (("positions", 3, 3), ("normals", 2, 3), ("map-0", 3, 2)):
-            array = re.search(r'(<float_array id="[^"]*-' + name + r'-array" count=")(\d+)(">)([^<]*)(</float_array>)', part)
-            if not array:
-                remap.append(None)
-                continue
-            values = array[4].split()
-            seen, index = {}, []
-            for i in range(0, len(values), wide):
-                key = " ".join(f"{round(float(q), digits) + 0.0:.{digits}f}".rstrip("0").rstrip(".") for q in values[i:i + wide])
-                index.append(seen.setdefault(key, len(seen)))
-            remap.append(index)
-            part = part[:array.start()] + array[1] + str(len(seen) * wide) + array[3] + " ".join(seen) + array[5] + part[array.end():]
-            part = re.sub(r'(<accessor source="#[^"]*-' + name + r'-array" count=")\d+', lambda q: q[1] + str(len(seen)), part)
-
-        def indices(q):
-            count = part[:q.start()].rfind("<triangles")
-            inputs = part[count:q.start()].count("<input")
-            numbers = q[1].split()
-            return "<p>" + " ".join(str(remap[i % inputs][int(n)]) for i, n in enumerate(numbers)) + "</p>"
-        return re.sub(r"<p>([^<]*)</p>", indices, part)
-    file.write_text(re.sub(r"<geometry .*?</geometry>", block, text, flags=re.S), encoding="utf-8", newline="\n")
 
 
 class Kit:
