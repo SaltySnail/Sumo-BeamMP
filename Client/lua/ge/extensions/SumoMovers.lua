@@ -3,6 +3,7 @@
 -- they belong at the server's time. BeamMP must not know about them, or they would become a player's cars.
 -- Called by spawnSumoObstacles and removeSumoObstacles in Sumo.lua. Tests: tests/movers_test.lua
 local M = {}
+package.loaded["sumoMoverPath"] = nil -- the game keeps the old one when the server sends a new version of the mod
 local path = require("sumoMoverPath")
 local socket = require("socket")
 

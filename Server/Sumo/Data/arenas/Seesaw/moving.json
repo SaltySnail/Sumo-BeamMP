@@ -1,0 +1,7 @@
+{ "parts": [
+  {"type": "swing", "model": "sumo_seesaw_roller", "position": [-106.7, 248.1, 435.0], "heading": 0, "angle": 13, "period": 11, "phase": 2.75},
+  {"type": "swing", "model": "sumo_seesaw_roller", "position": [-106.7, 230.6, 435.0], "heading": 0, "angle": 16, "period": 8, "phase": 2},
+  {"type": "swing", "model": "sumo_seesaw_roller", "position": [-106.7, 213.1, 435.0], "heading": 0, "angle": 13, "period": 11, "phase": 8.25},
+  {"type": "swing", "model": "sumo_seesaw_deck", "position": [-144.2, 240.6, 435.0], "heading": 90, "angle": 5, "period": 10, "phase": 2.5},
+  {"type": "swing", "model": "sumo_seesaw_deck", "position": [-69.2, 220.6, 435.0], "heading": 90, "angle": 5, "period": 10, "phase": 7.5}
+] }

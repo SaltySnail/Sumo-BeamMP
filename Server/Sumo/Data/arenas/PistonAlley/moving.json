@@ -1,0 +1,7 @@
+{ "parts": [
+  {"type": "slide", "model": "sumo_piston_ram", "position": [-122.7, 234.6, 435.0], "heading": 90, "travel": 5.5, "wait": 2.5, "move": 1.2, "phase": 0.0},
+  {"type": "slide", "model": "sumo_piston_ram", "position": [-106.7, 234.6, 435.0], "heading": 90, "travel": 5.5, "wait": 2.5, "move": 1.2, "phase": 4.9333},
+  {"type": "slide", "model": "sumo_piston_ram", "position": [-90.7, 234.6, 435.0], "heading": 90, "travel": 5.5, "wait": 2.5, "move": 1.2, "phase": 2.4667},
+  {"type": "slide", "model": "sumo_piston_ram", "position": [-98.7, 226.6, 435.0], "heading": -90, "travel": 5.5, "wait": 2.5, "move": 1.2, "phase": 3.7},
+  {"type": "slide", "model": "sumo_piston_ram", "position": [-114.7, 226.6, 435.0], "heading": -90, "travel": 5.5, "wait": 2.5, "move": 1.2, "phase": 1.2333}
+] }

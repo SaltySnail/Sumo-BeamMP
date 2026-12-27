@@ -1,0 +1,6 @@
+{ "parts": [
+  {"type": "slide", "model": "sumo_ferry_deck", "position": [-100.7, 246.6, 435.0], "heading": 180, "travel": 12.0, "wait": 4, "move": 5.5, "phase": 0},
+  {"type": "slide", "model": "sumo_ferry_deck", "position": [-122.7, 236.6, 435.0], "heading": 270, "travel": 12.0, "wait": 4, "move": 5.5, "phase": 0},
+  {"type": "slide", "model": "sumo_ferry_deck", "position": [-112.7, 214.6, 435.0], "heading": 0, "travel": 12.0, "wait": 4, "move": 5.5, "phase": 0},
+  {"type": "slide", "model": "sumo_ferry_deck", "position": [-90.7, 224.6, 435.0], "heading": 90, "travel": 12.0, "wait": 4, "move": 5.5, "phase": 0}
+] }

@@ -1,0 +1,7 @@
+{
+ "Name": "Sumo equalizer bar 2",
+ "Brand": "Sumo",
+ "Type": "Prop",
+ "default_pc": "base",
+ "isAuxiliary": true
+}

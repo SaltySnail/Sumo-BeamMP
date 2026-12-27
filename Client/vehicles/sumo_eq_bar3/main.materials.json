@@ -1,0 +1,65 @@
+{
+ "sumo_eq_3_edge": {
+  "name": "sumo_eq_3_edge",
+  "mapTo": "sumo_eq_3_edge",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.78,
+     0.864,
+     0.608,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "sumo_eq_3_side": {
+  "name": "sumo_eq_3_side",
+  "mapTo": "sumo_eq_3_side",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.225,
+     0.33,
+     0.01,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "sumo_eq_3_top": {
+  "name": "sumo_eq_3_top",
+  "mapTo": "sumo_eq_3_top",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.45,
+     0.66,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ }
+}
