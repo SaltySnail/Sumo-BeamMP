@@ -10,7 +10,7 @@ Run from the repo root: blender -b --factory-startup --python tools/moving/hover
     A   [ sled ]          [      ]    B      B  boulevard, joins them in the east: the long way without any part
     A S S S S S S S S S S S S S S S S B      Y  service yard, floor at -3
          \\ \\ \\ Y Y Y Y / / /                 c  the mail crane
-Everything that stands still and joins is one floor in the shape of an E, only the roads and the parts have joints.
+Everything that stands still and joins is one floor with the beds of the express and the sled as holes, only the roads and the parts have joints.
 Five moving parts:
     express    (punch)      waits beside the crossing, sounds the alarm, shoots over it and comes back slower: sweeps cars into its bed
     sled       (slide)      a freight sled as wide as its track: a bridge at two stops, in between a ride, and a trap for who is halfway
@@ -27,8 +27,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit  # noqa: E402
 import looks  # noqa: E402
 import neon  # noqa: E402
-from kit import Mesh, R, T  # noqa: E402
+from kit import Mesh, R, T, Vector  # noqa: E402
 from looks import rbox  # noqa: E402
+from mathutils.geometry import tessellate_polygon  # noqa: E402
 from neon import COLORS, DOCK, LAP, rect  # noqa: E402
 
 A = "HoverStation_"
@@ -39,7 +40,9 @@ WEST, EAST, BOULEVARD = -53.0, 42.0, 52.0  # x: the west end, where the platform
 NORTH, MIDDLE, SOUTH = (24.0, 38.0), (-6.0, 10.0), (-38.0, -24.0)  # y from, to of the platforms
 APRON = -41.0  # x of its east edge
 TABLE, TABLE_R, SLIT = (-47.0, 2.0), 11.0, 0.06  # the turntable, m between its edge and the platforms
+COLLAR = 15.2  # radius of the floor around it, from apron to apron: no notch between them where a nose drops in
 CROSS = 5.5  # m from the middle of the crossing to its sides
+POST = 0.2  # m from the edges to the middle of the posts beside the crossing, half of one is 0.25: they stand against it
 BED = (MIDDLE[1] + NORTH[0]) / 2  # y of the middle of the express track
 TRAIN, TRAIN_W, TRAIN_H, HOVER, RUN = 7.5, 3.25, 4.6, 0.33, 20.0  # m: half its length and width, its top, its bottom, and from 0 to where it waits
 SLED, SLED_STOP = (20.0, SOUTH[1] * -1 + MIDDLE[0] - 2 * DOCK), 18.0
@@ -48,7 +51,8 @@ UPPER, HALL = 3.5, (-30.0, 14.0, 44.0, 56.0)  # the concourse
 LIFT_X, LIFT = -20.0, (9.0, HALL[2] - NORTH[1] - 2 * DOCK)
 YARD, PIT = -3.0, (-12.0, 12.0, -54.0, -41.0)
 CRANE, PIVOT, HANG = (-17.0, 2.0), 13.0, 12.58  # the pivot of the mail crane, and m from there to the bottom of the container
-RIBS, ROOF_R, ROOF_H, ROOF_LOW = (-49, -35, -21, -7, 7, 21, 35, 49), 70.0, 35.0, -8.0
+TRUSSES, RIBS, ROOF_R, ROOF_H, ROOF_LOW = (-49, -35, -21, -7, 7, 21, 35, 49), (-49, -35, 35, 49), 70.0, 35.0, -8.0
+SIGN = (-6.0, 62.0, 15.0)
 CLOCK = (57.0, 2.0, 21.5)
 LOOP = ((90.0, 1, "orange"), (97.0, -1, "teal"))  # radius, way and color of the trains around the station
 LOOP_Z = 12.0
@@ -63,9 +67,8 @@ def arc(r, a0, a1, x, y, step=4.0):
     return [(x + r * cos(d(a0 + (a1 - a0) * i / n)), y + r * sin(d(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
 
 
-def towards(x=None, y=None, side=1):
-    """The angle on the edge around the turntable where it crosses that x (side: north or south) or that y (always east)"""
-    r = TABLE_R + SLIT
+def towards(x=None, y=None, side=1, r=TABLE_R + SLIT):
+    """The angle on the edge around the turntable, or the circle r, where it crosses that x (side: north or south) or that y (always east)"""
     if x is not None:
         return atan2(side * sqrt(r * r - (x - TABLE[0]) ** 2), x - TABLE[0]) / pi * 180
     return atan2(y - TABLE[1], sqrt(r * r - (y - TABLE[1]) ** 2)) / pi * 180
@@ -171,16 +174,52 @@ def outline():
     r = TABLE_R + SLIT
     x, y = TABLE
     return [(BOULEVARD - 4, SOUTH[0]), (BOULEVARD, SOUTH[0] + 4), (BOULEVARD, 52), (BOULEVARD - 3, 55), (40, 55), (40, NORTH[1]), (WEST + 4, NORTH[1]), (WEST, NORTH[1] - 4),
-            *arc(r, towards(x=WEST), towards(x=APRON), x, y), (APRON, NORTH[0]), (EAST, NORTH[0]), (EAST, MIDDLE[1]),
-            *arc(r, towards(y=MIDDLE[1]), towards(y=MIDDLE[0]), x, y), (EAST, MIDDLE[0]), (EAST, SOUTH[1]), (APRON, SOUTH[1]),
-            *arc(r, towards(x=APRON, side=-1), towards(x=WEST, side=-1), x, y), (WEST, SOUTH[0] + 4), (WEST + 4, SOUTH[0]),
+            *arc(r, towards(x=WEST), towards(x=WEST, side=-1), x, y), (WEST, SOUTH[0] + 4), (WEST + 4, SOUTH[0]),
             (-40, SOUTH[0]), (-40, -53), (-28, -53), (-28, SOUTH[0]), (28, SOUTH[0]), (28, -53), (40, -53), (40, SOUTH[0])]
 
 
+def beds():
+    """The holes in the floor, clockwise: where the express and the sled go. In the west they end at the collar around the turntable"""
+    x, y, r = *TABLE, COLLAR
+    return [[(APRON, NORTH[0]), (EAST, NORTH[0]), (EAST, MIDDLE[1]), *arc(r, towards(y=MIDDLE[1], r=r), towards(x=APRON, r=r), x, y)],
+            [(EAST, MIDDLE[0]), (EAST, SOUTH[1]), (APRON, SOUTH[1]), *arc(r, towards(x=APRON, side=-1, r=r), towards(y=MIDDLE[0], r=r), x, y)]]
+
+
+def pierced(c, rings, layers, mats):
+    """looks.plate with holes. rings: the outline counterclockwise, the holes clockwise. layers: (m inwards, z) from below to the top, mats: of the bottom, between the layers, of the top"""
+    verts, faces, names, caps = [], [], [], []
+    for n, (inwards, z) in enumerate(layers):
+        starts = []
+        for ring in rings:
+            starts.append(len(verts))
+            verts += [(*p, z) for p in (looks.inset(ring, inwards) if inwards else ring)]
+        caps.append(starts)
+    for a, b, mat in zip(caps, caps[1:], mats[1:]):
+        for ring, s0, s1 in zip(rings, a, b):
+            for i in range(len(ring)):
+                j = (i + 1) % len(ring)
+                faces.append((s0 + i, s0 + j, s1 + j, s1 + i))
+                names.append(mat)
+    size = sum(len(ring) for ring in rings)
+    for start, up, mat in ((0, False, mats[0]), (caps[-1][0], True, mats[-1])):
+        flat, at = [], start
+        for ring in rings:
+            flat.append([Vector((*verts[at + i][:2], 0)) for i in range(len(ring))])
+            at += len(ring)
+        for t in tessellate_polygon(flat):
+            p, q, r = (verts[start + i] for i in t)
+            turn = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+            if abs(turn) > 1e-9:
+                faces.append(tuple(start + i for i in (t if (turn > 0) == up else t[::-1])))
+                names.append(mat)
+    assert len(verts) == size * len(layers)
+    c.add(verts, faces, names, uv=6.0)
+
+
 def lamp(v, s, x, y, turn, z=0.0, color="cyan"):
-    """A lamp post on a bracket outside an edge, turn: where the floor is"""
+    """A lamp post against an edge, turn: where the floor is"""
     at = T((x, y, z)) @ R(d(turn), 4, "Z")
-    v.box((0.25, 0, -0.7), (0.9, 0.5, 0.4), m["dark"], matrix=at)
+    v.box((0.25, 0, -0.74), (0.9, 0.5, 0.4), m["dark"], matrix=at)
     v.tube([(0, 0, -0.9), (0, 0, 4.6), (0.4, 0, 5.4), (1.5, 0, 5.7)], [0.16, 0.12, 0.1, 0.08], m["steel"], n=6, matrix=at)
     v.box((1.7, 0, 5.62), (1.3, 0.42, 0.14), m[color], matrix=at)
     v.box((0, 0, 1.2), (0.34, 0.34, 0.5), m["dark"], matrix=at)
@@ -188,10 +227,10 @@ def lamp(v, s, x, y, turn, z=0.0, color="cyan"):
 
 
 def kiosk(v, s, x, y, turn, z, color, text):
-    """A stall on brackets outside an edge, its counter to the floor (turn: where that is)"""
+    """A stall on brackets against an edge, 5 cm into it so nothing falls between, its counter to the floor (turn: where that is)"""
     at = T((x, y, z)) @ R(d(turn), 4, "Z")
     s.box((0, 0, 1.2), (2.2, 5.0, 3.6), m["dark"], matrix=at)
-    rbox(v, (0, 0, -0.3), (2.2, 5.0, 0.6), m["dark"], matrix=at)
+    rbox(v, (0, 0, -0.33), (2.2, 5.0, 0.6), m["dark"], matrix=at)
     rbox(v, (-0.95, 0, 1.4), (0.3, 5.0, 2.9), m["teal"], matrix=at)
     for q in (-1, 1):
         rbox(v, (0, q * 2.36, 1.4), (2.2, 0.28, 2.9), m["teal"], matrix=at)
@@ -216,7 +255,10 @@ def thruster(v, x, y, top, r):
 
 def floor():
     v, s = Mesh(), Mesh()
-    neon.deck(k, v, s, outline(), 0, 2.2, "tile")
+    rings, deep = [outline(), *beds()], 2.2  # the same looks as neon.deck
+    pierced(v, rings, [(0, -deep), (0, -0.3), (0, 0), (0.35, 0)], [m[q] for q in ("dark", "dark", "cyan", "cyan", "tile")])
+    pierced(s, rings, [(0, -deep), (0, 0)], [m["tile"]] * 3)
+    pierced(v, [looks.inset(ring, 0.55) for ring in rings], [(0, -deep - 1.25), (0, -deep + 0.05)], [m["dark"]] * 3)
     neon.road(k, v, s, (0, MIDDLE[1], 0), (0, NORTH[0], 0), 2 * CROSS, "asphalt")
     # the concourse, the yard and the ramps to them
     neon.deck(k, v, s, rect(*HALL), UPPER, 4.7, "tile", side="facade", uv=8.0)
@@ -279,7 +321,7 @@ def below():
             v.box((x, y, z - 0.85), (0.6, 2 * half, 0.4), m["steel"])
         for i in range(8):  # cross beams that hold it
             v.box((-38 + 11 * i, y, z - 1.5), (0.8, 24 if y > 0 else 28, 0.7), m["dark"])
-    for x in RIBS:  # what the arches of the roof stand on, right through under the station
+    for x in TRUSSES:  # what carries the station, the arches of the roof stand on four of them
         v.tube([(x, -ROOF_R, ROOF_LOW), (x, ROOF_R, ROOF_LOW)], 0.6, m["steel"], n=6)
         for y in (-31, 2, 31):
             if hypot(x - TABLE[0], y - TABLE[1]) > 9 or y != 2:
@@ -315,47 +357,53 @@ def arch(y):
 
 
 def roof():
-    """Only ribs: 27 m high, so the floor stays in sight"""
+    """A hall of light: two arches at both ends, open sky in between so the floor stays in sight, one rail along the ridge"""
     v, far = Mesh(), Mesh()
-    n = 26
+    n = 32
     for x in RIBS:
-        ends = x in (RIBS[0], RIBS[-1])
         curve = [(x, ROOF_R * -cos(pi * i / n), ROOF_LOW + ROOF_H * sin(pi * i / n)) for i in range(n + 1)]
-        inner = [(x, y * 0.965, ROOF_LOW + (z - ROOF_LOW) * 0.945) for _, y, z in curve]
-        v.tube(curve, 0.42, m["armor"], n=6)
-        far.tube(curve[::2], 0.6, m["armor"], n=4)
-        v.tube(inner, 0.2, m["steel"], n=5)
-        v.tube([(x, y * 0.99, ROOF_LOW + (z - ROOF_LOW) * 0.985) for _, y, z in curve[2:-2]], 0.26, m["cyan" if ends else "blue"], n=5)
-        for i in range(1, n, 1):
-            v.tube([curve[i], inner[i + (1 if i % 2 else -1)]], 0.1, m["steel"], n=4)
+        v.tube(curve, 0.6, m["armor"], n=8)
+        far.tube(curve[::2], 0.7, m["cyan"], n=4)
+        out = 1 if x > 0 else -1
+        for q in (-1, 1):  # light along both of its sides
+            v.tube([(x + 0.52 * q, y, z) for _, y, z in curve[1:-1]], 0.17, m["cyan" if q == out else "blue"], n=5)
+        for i in range(2, n - 1, 2):
+            looks.revolve(v, [(0.55, -0.3), (0.74, -0.3), (0.74, 0.3), (0.55, 0.3)], m["dark"], n=8, matrix=T(curve[i]) @ (Vector(curve[i + 1]) - Vector(curve[i - 1])).to_track_quat("Z", "Y").to_matrix().to_4x4())
         for q in (-1, 1):  # its foot stands on an engine
             v.lathe([(1.0, ROOF_LOW - 1.5), (1.7, ROOF_LOW - 0.8), (1.5, ROOF_LOW + 1.0), (0.6, ROOF_LOW + 2.2)], [m[e] for e in ("steel", "dark", "dark", "dark", "dark")], n=12, matrix=T((x, q * ROOF_R, 0)))
             v.lathe([(0.2, ROOF_LOW - 4), (1.2, ROOF_LOW - 1.45)], m["holo_cyan"], n=12, matrix=T((x, q * ROOF_R, 0)))
-    for i in (4, 7, 10, 13, 16, 19, 22):
+    for i in (4, 9, 23, 28):  # beams between the two arches of an end
         y, z = ROOF_R * -cos(pi * i / n), ROOF_LOW + ROOF_H * sin(pi * i / n)
-        v.tube([(RIBS[0] - 3, y, z), (RIBS[-1] + 3, y, z)], 0.24 if i != 13 else 0.45, m["steel"], n=6)
-        far.tube([(RIBS[0] - 3, y, z), (RIBS[-1] + 3, y, z)], 0.4, m["steel"], n=4)
-        for x in (RIBS[0] - 3, RIBS[-1] + 3):
-            v.ball((x, y, z), 0.5, m["red"], n=8)
-    for i in range(7):  # lamps that hang in the hall
-        for y in (-31, 31):
-            x = -42 + 14 * i
-            z = arch(y) - 1.4
-            v.tube([(x, y, z), (x, y, z - 5)], 0.05, m["rubber"], n=4)
-            v.lathe([(0.9, z - 5.7), (0.8, z - 5.4), (0.2, z - 5)], m["dark"], n=10, matrix=T((x, y, 0)))
-            v.lathe([(0.75, z - 5.8), (0.75, z - 5.68)], m["white"], n=10, matrix=T((x, y, 0)))
-    v.box((0, 0, ROOF_LOW + ROOF_H + 3.45), (47, 0.4, 5.2), m["black"])  # between the two sides: else one reads the back one mirrored through it
+        for a, b in (RIBS[:2], RIBS[2:]):
+            v.tube([(a - 1.5, y, z), (b + 1.5, y, z)], 0.24, m["steel"], n=6)
+            for x in (a - 1.5, b + 1.5):
+                v.ball((x, y, z), 0.42, m["red"], n=8)
+    ridge = ROOF_LOW + ROOF_H
+    v.tube([(RIBS[0] - 3, 0, ridge), (RIBS[-1] + 3, 0, ridge)], 0.32, m["steel"], n=6)
+    far.tube([(RIBS[0] - 3, 0, ridge), (RIBS[-1] + 3, 0, ridge)], 0.4, m["steel"], n=4)
+    for x, y in ((RIBS[0], -31), (RIBS[0], 31), (RIBS[1], 31), (RIBS[2], -31), (RIBS[-1], -31), (RIBS[-1], 31)):  # lamps that hang from the arches
+        z = arch(y) - 0.5
+        v.tube([(x, y, z), (x, y, z - 6)], 0.05, m["rubber"], n=4)
+        v.lathe([(0.9, z - 6.7), (0.8, z - 6.4), (0.2, z - 6)], m["dark"], n=10, matrix=T((x, y, 0)))
+        v.lathe([(0.75, z - 6.8), (0.75, z - 6.68)], m["white"], n=10, matrix=T((x, y, 0)))
+    # the name of the station, behind the concourse on its own masts
+    x, y, z = SIGN
+    v.box((x, y, z), (47, 0.4, 5.6), m["black"])  # between the two sides: else one reads the back one mirrored through it
     for q, turn in ((-1, 0), (1, 180)):
-        looks.letters(v, "MAGLEV STATION", 4.2, 0.5, m["cyan"], T((0, q * 0.5, ROOF_LOW + ROOF_H + 3.4)) @ R(d(turn), 4, "Z"))
-    for z in (1.0, 5.9):
-        v.tube([(-23, 0, ROOF_LOW + ROOF_H + z), (23, 0, ROOF_LOW + ROOF_H + z)], 0.14, m["magenta"], n=6)
-    for i in range(9):
-        v.tube([(-22 + 5.5 * i, 0, ROOF_LOW + ROOF_H), (-22 + 5.5 * i, 0, ROOF_LOW + ROOF_H + 5.9)], 0.12, m["steel"], n=5)
+        looks.letters(v, "MAGLEV STATION", 4.2, 0.5, m["cyan"], T((x, y + q * 0.5, z)) @ R(d(turn), 4, "Z"))
+    for e in (-3.0, 3.0):
+        v.tube([(x - 24, y, z + e), (x + 24, y, z + e)], 0.2, m["magenta"], n=6)
+    for q in (-1, 1):
+        rbox(v, (x + q * 23.8, y, z), (0.9, 0.9, 6.6), m["dark"], r=0.15)
+        v.tube([(x + q * 23.8, y, z - 3), (x + q * 23.8, y, ROOF_LOW)], 0.45, m["steel"], n=8)
+        v.tube([(x + q * 23.8, y, ROOF_LOW + 1), (x + q * 12, y, z - 3)], 0.2, m["steel"], n=6)
+        v.lathe([(0.3, ROOF_LOW - 3.4), (1.2, ROOF_LOW - 0.9)], m["holo_cyan"], n=12, matrix=T((x + q * 23.8, y, 0)))
+        v.lathe([(0.9, ROOF_LOW - 1), (1.6, ROOF_LOW - 0.4), (1.4, ROOF_LOW + 0.8), (0.5, ROOF_LOW + 1.6)], m["dark"], n=12, matrix=T((x + q * 23.8, y, 0)))
     # the beam the mail crane hangs from
     x, y = CRANE
     top = arch(y) - 1.6
     for q in (-1, 1):
-        v.tube([(-21, y + q * 0.9, top), (-7, y + q * 0.9, top)], 0.3, m["orange"], n=6)
+        v.tube([(x + q * 2.6, y, top), (x + q * 2.6, 0, ROOF_LOW + ROOF_H)], 0.22, m["orange"], n=6)
         v.tube([(x + 2.9 * q, y, top), (x + 2.9 * q, y, PIVOT - 0.2)], 0.34, m["orange"], n=8)
         v.tube([(x + 2.9 * q, y - 2.8, top), (x + 2.9 * q, y, PIVOT + 1.6)], 0.16, m["steel"], n=6)
         v.tube([(x + 2.9 * q, y + 2.8, top), (x + 2.9 * q, y, PIVOT + 1.6)], 0.16, m["steel"], n=6)
@@ -389,25 +437,24 @@ def board(v, matrix, w, h, title):
 
 def dressing():
     v, s = Mesh(), Mesh()
-    # the crossing: posts of the booms in the bed beside it, see boom()
+    # the crossing: posts of the booms in the corners beside it, against both edges, see boom()
     for q in (-1, 1):
-        for y, face in ((MIDDLE[1] + 0.7, -1), (NORTH[0] - 0.7, 1)):
-            x = q * (CROSS + 0.95)
+        for y, face in ((MIDDLE[1] + POST, -1), (NORTH[0] - POST, 1)):
+            x = q * (CROSS + POST)
             rbox(v, (x, y, 1.0), (0.5, 0.5, 5.6), m["dark"], r=0.08)
             s.box((x, y, 1.0), (0.5, 0.5, 5.6), m["dark"])
-            v.box((x, y + face * 0.45, -0.9), (0.4, 0.6, 0.5), m["steel"])
             for i in range(4):
                 v.box((x, y, 0.4 + 0.9 * i), (0.54, 0.54, 0.3), m["amber"])
             v.ball((x, y, 4.0), 0.3, m["red"], n=10)
-            sign = T((x + q * 0.3, y + face * 0.32, 2.5)) @ R(d(0 if face < 0 else 180), 4, "Z")
+            sign = T((x + q * 0.3, y + face * 0.32, 2.75)) @ R(d(0 if face < 0 else 180), 4, "Z")
             for turn in (45, -45):  # the cross that every level crossing has
                 v.box((0, 0, 0), (1.7, 0.08 + 0.02 * (turn > 0), 0.28), m["white"], matrix=sign @ R(d(turn), 4, "Y"))
-    for x, y, turn in ((-34, -38.6, 90), (52.6, -22, 180), (52.6, 12, 180), (52.6, 38, 180), (-53.6, -31, 0), (-53.6, 31, 0), (22, -38.6, 90)):
+    for x, y, turn in ((-40.1, -46, 0), (52.1, -22, 180), (52.1, 12, 180), (52.1, 38, 180), (-53.1, -31, 0), (-53.1, 31, 0), (22, -38.1, 90)):
         lamp(v, s, x, y, turn)
-    for x, y, turn, z in ((-30.6, 47, 0, UPPER), (-12, 56.6, -90, UPPER), (10, 56.6, -90, UPPER), (-6, -54.6, 90, YARD), (6, -54.6, 90, YARD)):
+    for x, y, turn, z in ((-30.1, 47, 0, UPPER), (-12, 56.1, -90, UPPER), (10, 56.1, -90, UPPER), (-6, -54.1, 90, YARD), (6, -54.1, 90, YARD)):
         lamp(v, s, x, y, turn, z, "magenta")
-    for args in ((53.5, -8, 180, 0, "magenta", "NOODLES"), (53.5, 24, 180, 0, "green", "TICKETS"), (-12, -39.5, 90, 0, "amber", "COFFEE"), (-22, 57.5, -90, UPPER, "magenta", "SNACKS"),
-                 (0, 57.5, -90, UPPER, "cyan", "LOUNGE"), (-34, -54.5, 90, 0, "cyan", "TOOLS")):
+    for args in ((53.05, -8, 180, 0, "magenta", "NOODLES"), (53.05, 24, 180, 0, "green", "TICKETS"), (-12, -39.05, 90, 0, "amber", "COFFEE"), (-22, 57.05, -90, UPPER, "magenta", "SNACKS"),
+                 (0, 57.05, -90, UPPER, "cyan", "LOUNGE"), (-34, -54.05, 90, 0, "cyan", "TOOLS")):
         kiosk(v, s, *args)
     # the big board and the clock over the boulevard, boards over the platforms
     west = R(d(-90), 4, "Z")  # turns what faces -y to -x
@@ -423,7 +470,7 @@ def dressing():
     for q in (-1, 1):
         v.tube([(x + 1.0, y + q * 9, -8), (x + 1.0, y + q * 9, 14), (x + 1.0, y + q * 5.5, 19)], 0.5, m["steel"], n=8)
         v.tube([(49, y + q * 9, -8), (x + 1.0, y + q * 9, -8)], 0.5, m["steel"], n=6)
-    for x, y, title in ((14, 31, "PLATFORM 1"), (-14, -31, "PLATFORM 3")):
+    for x, y, title in ((RIBS[2], 31, "PLATFORM 1"), (RIBS[1], -31, "PLATFORM 3")):
         for turn in (90, -90):
             board(v, T((x + (0.36 if turn == 90 else -0.36), y, 9.6)) @ R(d(turn), 4, "Z"), 9, 3.6, title)
         for q in (-1, 1):
@@ -521,7 +568,7 @@ def turntable():
             v.box((q * 3.1, e * 0.9, 1.45), (0.12, 0.5, 0.25), m["white" if q > 0 else "red"])
         v.box((q * 3.22, 0, 0.55), (0.1, 2.5, 0.7), m["hazard"])
         v.box((0, q * 1.36, 1.2), (5.6, 0.06, 0.1), m["cyan"])
-    rings = [(3.0, 0, 8), (5.8, 0, 14), (8.5, 0, 22), (r + SLIT + 0.07, 0.008, 36), (r + SLIT + 0.16, -0.05, 36), (r - 1.2, -1.3, 12)]
+    rings = [(3.0, 0, 8), (5.8, 0, 14), (8.5, 0, 22), (r + SLIT + 0.07, 0.008, 36), (r + SLIT + 0.16, -0.012, 36), (r - 1.2, -1.3, 12)]
     verts, faces, starts = [], [], []
     for radius, z, count in rings:
         starts.append(len(verts))
@@ -734,8 +781,8 @@ down = dict(warn=0.8, out=1.0, hold=beat["warn"] - 1.0 + beat["out"] + beat["hol
 down["wait"] = round(period - sum(down.values()), 3)
 early = beat["wait"] - down["wait"] - down["warn"]
 for q in (-1, 1):
-    for y in (MIDDLE[1] + 0.7, NORTH[0] - 0.7):
-        parts.append(kit.decor(A + "Boom", type="snap", position=kit.world(q * (CROSS + 0.95), y, 3.55), heading=90 * q, **{"from": 78, "to": 0}, windup=4, phase=round((START - early) % period, 3), warnSound="bell", **down))
+    for y in (MIDDLE[1] + POST, NORTH[0] - POST):
+        parts.append(kit.decor(A + "Boom", type="snap", position=kit.world(q * (CROSS + POST), y, 3.55), heading=90 * q, **{"from": 78, "to": 0}, windup=4, phase=round((START - early) % period, 3), warnSound="bell", **down))
 # chevrons over the crossing that run ahead of the train: before it comes back, and back again before it goes
 run = 2.2
 ahead = dict(warn=1.0, out=run, hold=beat["back"] + beat["wait"] + beat["warn"] - 1.0 - run, back=run)
