@@ -2,8 +2,10 @@
 // joining the next round, spectating and the rules. Lua sends everything in one 'sumoMenuState' event
 // (Sumo.lua setSumoMenuSettings), again on every game state update while the menu is open. The scoreboard comes from
 // the SumoScores extension in 'sumoScoreboardState', whenever the server sends new scores.
+// A controller works it too (SumoGamepad extension): its d-pad moves the highlight over everything marked data-pad,
+// A/Cross clicks it ('sumoPadKey'), and the footer shows the buttons while the controller is in use ('sumoPadState').
 angular.module('beamng.stuff')
-.directive('sumomenu', [function () {
+.directive('sumomenu', ['$timeout', function ($timeout) {
   return {
     template: `
     <div class="sm-root">
@@ -91,6 +93,11 @@ angular.module('beamng.stuff')
 
         .sm-foot { padding:10px 18px 14px; border-top:1px solid rgba(255,255,255,0.08); }
         .sm-hint { font-size:12px; opacity:0.55; text-align:center; }
+        .sm-pad-focus { outline:3px solid #fff; outline-offset:-3px; }
+        .sm-pad-hint { display:flex; justify-content:center; flex-wrap:wrap; gap:4px 14px; font-size:12px; opacity:0.85; }
+        .sm-pad-hint span { white-space:nowrap; }
+        .sm-pad-key { display:inline-block; min-width:20px; height:20px; line-height:20px; padding:0 5px; margin-right:4px; border-radius:10px;
+          background:rgba(255,255,255,0.9); color:#111; font-weight:900; font-size:11px; text-align:center; }
       </style>
 
       <div class="sm-head">
@@ -107,8 +114,8 @@ angular.module('beamng.stuff')
           <div class="sm-prompt-title">Want to play?</div>
           <div class="sm-prompt-text">{{ promptText() }}</div>
           <div class="sm-prompt-buttons">
-            <button class="sm-button main" ng-click="answerPrompt(true)">Join next round</button>
-            <button class="sm-button" ng-click="answerPrompt(false)">Just watch</button>
+            <button class="sm-button main" data-pad="prompt-join" ng-class="{'sm-pad-focus': padOn('prompt-join')}" ng-click="answerPrompt(true)">Join next round</button>
+            <button class="sm-button" data-pad="prompt-watch" ng-class="{'sm-pad-focus': padOn('prompt-watch')}" ng-click="answerPrompt(false)">Just watch</button>
           </div>
         </div>
 
@@ -135,7 +142,7 @@ angular.module('beamng.stuff')
         <!-- Joining -->
         <div class="sm-sec" ng-if="!s.pickToJoin">
           <div class="sm-sec-title">Playing</div>
-          <div class="sm-toggle" ng-class="{on: s.joinNextRound}" ng-click="toggleJoinNextRound()">
+          <div class="sm-toggle" data-pad="join" ng-class="{on: s.joinNextRound, 'sm-pad-focus': padOn('join')}" ng-click="toggleJoinNextRound()">
             <div class="sm-toggle-text">
               <div class="sm-toggle-name">Join next round</div>
               <div class="sm-toggle-desc">{{ joinDesc() }}</div>
@@ -163,7 +170,7 @@ angular.module('beamng.stuff')
               </div>
             </div>
           </div>
-          <button class="sm-link" ng-if="board.rows.length > SCORES_SHOWN" ng-click="ui.allScores = !ui.allScores">
+          <button class="sm-link" data-pad="scores" ng-class="{'sm-pad-focus': padOn('scores')}" ng-if="board.rows.length > SCORES_SHOWN" ng-click="ui.allScores = !ui.allScores">
             {{ ui.allScores ? 'Show the top ' + SCORES_SHOWN : 'Show all ' + board.rows.length }}
           </button>
         </div>
@@ -173,18 +180,18 @@ angular.module('beamng.stuff')
           <div class="sm-sec-title">Spectate</div>
           <div ng-if="canSpectate()">
             <div class="sm-spec-row">
-              <button class="sm-arrow" ng-disabled="!s.alive.length" ng-click="cycle(-1)">&#x276E;</button>
+              <button class="sm-arrow" data-pad="spec-prev" ng-class="{'sm-pad-focus': padOn('spec-prev')}" ng-disabled="!s.alive.length" ng-click="cycle(-1)">&#x276E;</button>
               <div class="sm-spec-name">{{ s.target || 'Free camera' }}</div>
-              <button class="sm-arrow" ng-disabled="!s.alive.length" ng-click="cycle(1)">&#x276F;</button>
+              <button class="sm-arrow" data-pad="spec-next" ng-class="{'sm-pad-focus': padOn('spec-next')}" ng-disabled="!s.alive.length" ng-click="cycle(1)">&#x276F;</button>
             </div>
             <div class="sm-players" ng-if="s.alive.length">
-              <span class="sm-player" ng-repeat="name in s.alive" ng-class="{on: name === s.target}" ng-click="spectate(name)">{{ name }}</span>
+              <span class="sm-player" ng-repeat="name in s.alive" data-pad="player:{{name}}" ng-class="{on: name === s.target, 'sm-pad-focus': padOn('player:' + name)}" ng-click="spectate(name)">{{ name }}</span>
             </div>
             <div class="sm-empty" ng-if="!s.alive.length">Nobody is left to spectate.</div>
-            <button class="sm-button" ng-if="s.target" ng-click="freeCam()">Back to free camera</button>
+            <button class="sm-button" data-pad="freecam" ng-class="{'sm-pad-focus': padOn('freecam')}" ng-if="s.target" ng-click="freeCam()">Back to free camera</button>
           </div>
           <div class="sm-empty" ng-if="!canSpectate()">{{ spectateUnavailable() }}</div>
-          <div class="sm-toggle" ng-class="{on: s.autoSpectate}" ng-click="toggleAutoSpectate()">
+          <div class="sm-toggle" data-pad="auto" ng-class="{on: s.autoSpectate, 'sm-pad-focus': padOn('auto')}" ng-click="toggleAutoSpectate()">
             <div class="sm-toggle-text">
               <div class="sm-toggle-name">Auto spectate</div>
               <div class="sm-toggle-desc">Follow a player that is still alive a few seconds after you are eliminated.</div>
@@ -195,7 +202,7 @@ angular.module('beamng.stuff')
 
         <!-- Rules -->
         <div class="sm-sec">
-          <div class="sm-rules-head" ng-click="ui.rules = !ui.rules">
+          <div class="sm-rules-head" data-pad="rules" ng-class="{'sm-pad-focus': padOn('rules')}" ng-click="ui.rules = !ui.rules">
             <div class="sm-sec-title">How to play</div>
             <span class="sm-caret" ng-if="ui.rules">&#x25B2;</span>
             <span class="sm-caret" ng-if="!ui.rules">&#x25BC;</span>
@@ -211,13 +218,19 @@ angular.module('beamng.stuff')
       </div>
 
       <div class="sm-foot">
-        <button class="sm-button main" ng-if="s.admin" ng-click="openAdmin()">Admin menu</button>
-        <div class="sm-hint">Press ctrl+s to close{{ s.admin ? ', ctrl+shift+s for the admin menu' : '' }}</div>
+        <button class="sm-button main" data-pad="admin" ng-class="{'sm-pad-focus': padOn('admin')}" ng-if="s.admin" ng-click="openAdmin()">Admin menu</button>
+        <div class="sm-pad-hint" ng-if="pad.active">
+          <span><span class="sm-pad-key">&#x271A;</span>Move</span>
+          <span><span class="sm-pad-key">{{ padButton('select') }}</span>{{ padSelectText() }}</span>
+          <span><span class="sm-pad-key">{{ padButton('back') }}</span>Close</span>
+          <span><span class="sm-pad-key">L3</span>Menu</span>
+        </div>
+        <div class="sm-hint" ng-if="!pad.active">Press ctrl+s to close{{ s.admin ? ', ctrl+shift+s for the admin menu' : '' }}</div>
       </div>
     </div>
     `,
     restrict: 'E',
-    link: function (scope) {
+    link: function (scope, element) {
       scope.ui = {rules: false, allScores: false};
       scope.board = {loaded: false, rows: []};
       scope.SCORES_SHOWN = 10;
@@ -359,7 +372,115 @@ angular.module('beamng.stuff')
         bngApi.engineLua('extensions.Sumo.closeSumoMenu()');
       };
 
+      // Controller ---------------------------------------------------------------------------------------------------
+      scope.pad = {active: false, style: 'xbox', focus: null}; // focus: the data-pad of the highlighted item
+      const PAD_BUTTONS = {xbox: {select: 'A', back: 'B'}, playstation: {select: '\u2715', back: '\u25CB'}};
+
+      scope.padOn = function (key) { return scope.pad.active && scope.pad.focus === key; };
+      scope.padButton = function (name) { return (PAD_BUTTONS[scope.pad.style] || PAD_BUTTONS.xbox)[name]; };
+      scope.padSelectText = function () {
+        const focus = scope.pad.focus || '';
+        if (focus.indexOf('player:') === 0) return 'Spectate';
+        if (focus === 'freecam') return 'Free camera';
+        return 'Select';
+      };
+
+      function padItems() { // everything the d-pad can reach, top to bottom
+        return Array.from(element[0].querySelectorAll('[data-pad]'))
+          .filter(el => !el.disabled && el.getBoundingClientRect().width > 0);
+      }
+
+      // The player you spectate, else the first one, so A right away follows somebody
+      function defaultFocus(keys) {
+        const target = 'player:' + (scope.s.target || '');
+        if (keys.includes('prompt-join')) return 'prompt-join';
+        if (scope.s.target && keys.includes(target)) return target;
+        return keys.find(key => key.indexOf('player:') === 0) || (keys.includes('spec-next') ? 'spec-next' : keys[0]) || null;
+      }
+
+      // The item next to items[from]: next and previous go through them in order, left and right to the closest one in
+      // the same row, up and down to the closest one in the next row. From itself at the edge.
+      function nextItem(items, from, key) {
+        if (key === 'next') return Math.min(items.length - 1, from + 1);
+        if (key === 'previous') return Math.max(0, from - 1);
+        const rects = items.map(el => el.getBoundingClientRect());
+        const cur = rects[from];
+        const centerX = r => r.left + r.width / 2, centerY = r => r.top + r.height / 2;
+        const closest = list => list.reduce((best, i) => Math.abs(centerX(rects[i]) - centerX(cur)) < Math.abs(centerX(rects[best]) - centerX(cur)) ? i : best);
+        const all = rects.map((_, i) => i).filter(i => i !== from);
+        if (key === 'left' || key === 'right') {
+          const side = all.filter(i => Math.abs(centerY(rects[i]) - centerY(cur)) < cur.height / 2
+            && (key === 'right' ? centerX(rects[i]) > centerX(cur) : centerX(rects[i]) < centerX(cur)));
+          return side.length ? closest(side) : from;
+        }
+        const down = key === 'down';
+        const edge = i => down ? rects[i].top : -(rects[i].top + rects[i].height);
+        const curEdge = down ? cur.top + cur.height : -cur.top;
+        const beyond = all.filter(i => edge(i) >= curEdge - 2);
+        if (!beyond.length) return from;
+        const rowEdge = Math.min(...beyond.map(edge));
+        return closest(beyond.filter(i => edge(i) - rowEdge < 8));
+      }
+
+      function showFocus() {
+        const el = padItems().find(item => item.getAttribute('data-pad') === scope.pad.focus);
+        if (el && el.scrollIntoView) el.scrollIntoView({block: 'nearest'});
+      }
+
+      // Keeps a highlight while the controller is in use, also when the highlighted item went away (picked a camera)
+      function ensureFocus() {
+        if (!scope.pad.active) return;
+        const keys = padItems().map(el => el.getAttribute('data-pad'));
+        if (!keys.includes(scope.pad.focus)) scope.pad.focus = defaultFocus(keys);
+        showFocus();
+      }
+      function ensureFocusLater() { $timeout(ensureFocus, 0); } // after the new state is on the screen
+
+      function onPadKey(key) {
+        scope.pad.active = true;
+        const items = padItems();
+        const keys = items.map(el => el.getAttribute('data-pad'));
+        const at = keys.indexOf(scope.pad.focus);
+        if (at < 0) { // the first press only shows the highlight
+          scope.pad.focus = defaultFocus(keys);
+        } else if (key === 'select') {
+          $timeout(() => items[at].click(), 0, false); // outside this digest, ng-click starts its own
+          ensureFocusLater();
+          return;
+        } else {
+          scope.pad.focus = keys[nextItem(items, at, key)];
+        }
+        showFocus();
+      }
+
+      scope.$on('sumoPadKey', function (_, key) {
+        scope.$evalAsync(function () { onPadKey(key); });
+      });
+
+      scope.$on('sumoPadState', function (_, data) {
+        scope.$evalAsync(function () {
+          data = data || {};
+          scope.pad.active = data.active === true;
+          scope.pad.style = data.style === 'playstation' ? 'playstation' : 'xbox';
+          ensureFocusLater();
+        });
+      });
+
+      scope.$on('sumoMenuState', function () { if (scope.pad.active) ensureFocusLater(); });
+
+      // Moving the mouse hides the highlight and the button hints again (no digest for every move otherwise)
+      element[0].addEventListener('mousemove', function () {
+        if (!scope.pad.active) return;
+        scope.$evalAsync(function () { scope.pad.active = false; });
+        bngApi.engineLua('if extensions.SumoGamepad then extensions.SumoGamepad.setMouseUsed() end');
+      });
+
+      scope.$on('$destroy', function () {
+        bngApi.engineLua('if extensions.SumoGamepad then extensions.SumoGamepad.setMenuShown(false) end');
+      });
+
       bngApi.engineLua('extensions.Sumo.getSumoMenuState()');
+      bngApi.engineLua('if extensions.SumoGamepad then extensions.SumoGamepad.setMenuShown(true) end');
       bngApi.engineLua('if extensions.SumoScores then extensions.SumoScores.requestState() end');
     }
   };
