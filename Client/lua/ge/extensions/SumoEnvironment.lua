@@ -25,11 +25,6 @@ M.LIGHT_WINDOWS = {
 	on = {start = "0.99999", ["end"] = "0.99998"}, -- wraps around midnight and covers the whole day but a moment
 	off = {start = "0.5", ["end"] = "0.5"}, -- an empty window
 }
--- Pictures of arenas at night are taken at dusk instead, with little fog and the arena lights on (unless they are off),
--- so they show the arena and still look dark.
-local DARK_FROM, DARK_TO = 0.25, 0.75 -- times that count as night
-local PICTURE_DUSK = 0.25 -- just after sunset
-local PICTURE_MAX_FOG = 0.002
 
 M.THEMES = {
 	day = {time = 0.08, clouds = 0.15, fog = 0.001, snow = false, lights = "auto"}, -- just after noon, so there are some shadows
@@ -158,34 +153,6 @@ function M.applyArena(arena, data) -- data: the arena's entry of arenas.json, by
 	if data == nil then data = arenaData[arena] end
 	M.apply(M.forArena(arena, data))
 	log('I', logTag, "Arena " .. tostring(arena) .. " gets the " .. current.theme .. " environment")
-end
-
-local function isDark(time)
-	time = (tonumber(time) or 0) % 1
-	return time > DARK_FROM and time < DARK_TO
-end
-
--- The environment a picture of an arena is taken in: the same, except at night, which becomes dusk with the lights on
--- (unless the arena has them off).
-function M.forPicture(environment)
-	local picture = {}
-	for key, value in pairs(environment) do picture[key] = value end
-	if isDark(environment.time) then
-		picture.time = PICTURE_DUSK
-		picture.fog = math.min(tonumber(environment.fog) or 0, PICTURE_MAX_FOG)
-		if picture.lights ~= "off" then picture.lights = "on" end
-		picture.relit = true
-	end
-	return picture
-end
-
--- Shows the arena's saved environment as forPicture changes it. True when it did, the camera then needs longer to adjust
--- to the light. keep() or restore() bring back the real one.
-function M.applyForPicture(arena)
-	local picture = M.forPicture(M.forArena(arena, arenaData[arena]))
-	picture.preview = true -- not replaced when the server sends the arenas during the picture
-	M.apply(picture)
-	return picture.relit == true
 end
 
 function M.setArenaData(data) -- the server sent arenas.json, which may have a new environment for the arena that is shown

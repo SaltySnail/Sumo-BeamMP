@@ -188,32 +188,18 @@ assert(sent[1].data.arena == "Grid" and sent[1].data.environment.theme == "spook
 assert(sent[2].data.environment == false and sent[3].data.environment == false, "back to the theme")
 E.setArenaData(nil)
 
--- pictures: night arenas at dusk with little fog and their lights on, everything else as it is
+-- a picture keeps the arena's real time, fog and lights, and what was shown comes back exactly
 resetGame()
-E.setArenaData({Grid = {}, Graveyard = {}, StarCarrier = {environment = {snow = true}}})
+E.setArenaData({Graveyard = {}, Christmas = {}})
 levelInfo.fields = {nightLightsNightStart = "0.3"} -- the level's own
-assert(E.applyForPicture("Grid") == false, "day arenas need nothing special")
-assert(env.time == E.THEMES.day.time and env.fog == E.THEMES.day.fog and levelInfo.fields.nightLightsNightEnd == nil, "a day arena as it is")
-levelInfo.order = {}
-assert(E.applyForPicture("Graveyard") == true, "a night arena is lit for its picture")
-assert(env.time == 0.25 and env.fog <= 0.002 and env.clouds == E.THEMES.spooky.clouds, "at dusk with thin fog")
-assert(levelInfo.fields.nightLightsNightStart == E.LIGHT_WINDOWS.on.start and levelInfo.fields.nightLightsNightEnd == E.LIGHT_WINDOWS.on["end"], "the lights burn at dusk")
-assert(E.forPicture(E.forArena("Graveyard", {environment = {lights = "off"}})).lights == "off", "lights that are off stay off in the picture")
-assert(levelInfo.order[1] ~= "time" and levelInfo.order[#levelInfo.order] == "time", "the window is widened before the time switches the lights")
-assert(E.forPicture(E.forArena("StarCarrier", {environment = {snow = true}})).snow == true, "snow stays in the picture")
-assert(E.forPicture(E.forArena("VolcanoClimb")).time == E.THEMES.sunset.time, "a sunset stays a sunset")
-E.setArenaData({Grid = {}, Graveyard = {environment = {fog = 0.03}}})
-assert(env.time == 0.25, "the picture isn't replaced when the arenas come in")
-E.restore()
-assert(env.time == 0.3 and env.fog == 0.004, "the level's own environment comes back")
-assert(levelInfo.fields.nightLightsNightStart == "0.3" and levelInfo.fields.nightLightsNightEnd == "", "the level's own night window comes back")
-
 E.applyArena("Graveyard") -- the arena of the round is shown
 local real = {time = env.time, fog = env.fog, clouds = env.clouds}
 back = E.keep()
-E.applyForPicture("Graveyard")
+E.applyArena("Christmas") -- a picture of another arena, see takeOfShownArena in SumoPictures.lua
+assert(env.time == E.THEMES.christmas.time and env.fog == E.THEMES.christmas.fog, "the picture's arena in its own weather")
+assert(levelInfo.fields.nightLightsNightStart == E.LIGHT_WINDOWS.on.start, "with its own lights")
 back()
-assert(env.time == real.time and env.fog == real.fog and env.clouds == real.clouds, "the arena's real weather comes back exactly")
+assert(env.time == real.time and env.fog == real.fog and env.clouds == real.clouds and env.time == 0.5, "the real night comes back exactly")
 assert(levelInfo.fields.nightLightsNightStart == "0.3", "and the night window")
 E.restore()
 E.setArenaData(nil)
