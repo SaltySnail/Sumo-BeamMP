@@ -5,13 +5,14 @@
     "tasks": [
         {
             "label": "Compress client",
+            "detail": "Core zip plus asset packs (tools/assetPacks.json) straight into the server's Resources/Client",
             "type": "shell",
-            "command": "zip -r C:/Users/Julian/Desktop/beammp_Server/windows/Resources/Client/SumoGamemode.zip art levels lua scripts ui settings vehicles LICENSE",
+            "command": "python3 tools/build_packs.py --out C:/Users/Julian/Desktop/beammp_Server/windows/Resources/Client",
             "windows": {
-                "command": "7z a -tzip C:/Users/Julian/Desktop/beammp_Server/windows/Resources/Client/SumoGamemode.zip art levels lua scripts ui settings vehicles LICENSE -aoa -r"
+                "command": "python tools/build_packs.py --out C:/Users/Julian/Desktop/beammp_Server/windows/Resources/Client"
             },
             "options": {
-                "cwd": "Client"
+                "cwd": "${workspaceFolder}"
             }
         },
         {
@@ -27,13 +28,14 @@
         },
         {
             "label": "Compress Release",
+            "detail": "export/Client: SumoGamemode.zip + SumoAssets_*.zip (each under 100 MB); export/BeamMP-Sumo.zip: those plus Server",
             "type": "shell",
-            "command": "rm -f Client && rm -f BeamMP-Sumo.zip && cd ../Client && zip -r Client/SumoGamemode.zip && cd ../export && ../Client && zip -r BeamMP-Sumo.zip Client ../Server",
+            "command": "python3 tools/build_packs.py --out export/Client && cd export && rm -f BeamMP-Sumo.zip && zip -r -0 BeamMP-Sumo.zip Client/*.zip ../Server",
             "windows": {
-                "command": "Remove-Item -Path Client -Force -Recurse -ErrorAction SilentlyContinue ; Remove-Item -Path BeamMP-Sumo.zip -Force -ErrorAction SilentlyContinue ; Set-Location -Path ../Client ; 7z a -tzip ../export/Client/SumoGamemode.zip . -aoa -r ; Set-Location -Path ../export ; 7z a -tzip BeamMP-Sumo.zip Client ../Server -aoa -r"
+                "command": "python tools/build_packs.py --out export/Client ; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } ; Set-Location -Path export ; Remove-Item -Path BeamMP-Sumo.zip -Force -ErrorAction SilentlyContinue ; 7z a -tzip -mx0 BeamMP-Sumo.zip Client\\*.zip ../Server -aoa -r"
             },
             "options": {
-                "cwd": "export"
+                "cwd": "${workspaceFolder}"
             }
         },
         {

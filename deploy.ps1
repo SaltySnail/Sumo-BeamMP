@@ -35,21 +35,22 @@ if (-not $PackagePath) {
         if (-not $sevenZip) {
             throw '7z was not found on PATH; it is required to build the release package.'
         }
+        $python = Get-Command python -ErrorAction SilentlyContinue
+        if (-not $python) {
+            throw 'python was not found on PATH; it builds the client zips (tools/build_packs.py).'
+        }
         $exportPath = Join-Path $PSScriptRoot 'export'
         New-Item -ItemType Directory -Force -Path $exportPath | Out-Null
-        Remove-Item -LiteralPath (Join-Path $exportPath 'Client') -Force -Recurse -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath $PackagePath -Force -ErrorAction SilentlyContinue
 
-        Push-Location (Join-Path $PSScriptRoot 'Client')
-        try {
-            & $sevenZip.Source a -tzip ..\export\Client\SumoGamemode.zip . -aoa -r | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "7z failed building the client zip (exit code $LASTEXITCODE)." }
-        } finally {
-            Pop-Location
-        }
+        # The client mod is a core zip (SumoGamemode.zip) plus asset packs (SumoAssets_*.zip), each under the
+        # event server's 100 MB upload limit; see tools/assetPacks.json. Packs whose files did not change are kept.
+        & $python.Source (Join-Path $PSScriptRoot 'tools\build_packs.py') --out (Join-Path $exportPath 'Client')
+        if ($LASTEXITCODE -ne 0) { throw "Building the client zips failed (exit code $LASTEXITCODE)." }
         Push-Location $exportPath
         try {
-            & $sevenZip.Source a -tzip BeamMP-Sumo.zip Client ..\Server -aoa -r | Out-Null
+            # -mx0: the client zips are compressed already
+            & $sevenZip.Source a -tzip -mx0 BeamMP-Sumo.zip Client\*.zip ..\Server -aoa -r | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "7z failed building the release zip (exit code $LASTEXITCODE)." }
         } finally {
             Pop-Location
@@ -85,6 +86,7 @@ Write-Host "Deployed $($package.Name) to $resourcesPath"
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $keptServerFiles = 0
+$packagedClientZips = @{}
 $archive = [System.IO.Compression.ZipFile]::OpenRead($destinationPath)
 try {
     foreach ($entry in $archive.Entries) {
@@ -94,6 +96,9 @@ try {
         }
         if (-not $entry.Name) {
             continue
+        }
+        if ($relativePath -ilike 'Client\*.zip') {
+            $packagedClientZips[$entry.Name.ToLowerInvariant()] = $true
         }
 
         $resourcePath = Join-Path $resourcesPath $relativePath
@@ -118,6 +123,18 @@ try {
     $archive.Dispose()
 }
 Write-Host "Unpacked Client and Server resources for BeamMP."
+
+# The server sends every zip in Resources/Client to the players, so a pack that is no longer part of the mod
+# (or the 168 MB all-in-one SumoGamemode.zip of older builds, now replaced by the core zip) would load twice.
+$clientResources = Join-Path $resourcesPath 'Client'
+foreach ($name in @('SumoGamemode.zip', 'SumoAssets_*.zip')) {
+    Get-ChildItem -LiteralPath $clientResources -Filter $name -File -ErrorAction SilentlyContinue |
+        Where-Object { -not $packagedClientZips.ContainsKey($_.Name.ToLowerInvariant()) } |
+        ForEach-Object {
+            Remove-Item -LiteralPath $_.FullName -Force
+            Write-Host "Removed $($_.Name) from Resources\Client: it is not part of this build."
+        }
+}
 if ($keptServerFiles -gt 0) {
     Write-Host "Kept $keptServerFiles server data file(s) (arenas, scores, car stats, vehicle classes) already on the server; pass -OverwriteData to replace them."
 }

@@ -36,6 +36,15 @@ Meme Pack (class `Meme Pack`, see [docs/meme-pack-balance.md](docs/meme-pack-bal
   - Everyone sees a label and hears the boost. A shove moves light cars further than heavy ones. Only Meme Pack cars can shove during a round.
   - `deploy.ps1` never changes the `allowedConfigs.json` of an existing server: copy its `Meme Pack` entry by hand. The configs and pictures in `Data/vehicles/{autobello,pigeon,fullsize,van}/` are only copied when the server doesn't have them yet.
 
+## Installing on a server
+The client mod comes as several zips, each under 100 MB so they fit hosting panels with an upload limit:
+  - `SumoGamemode.zip`: the code, menus, sounds and cars. Every release changes it.
+  - `SumoAssets_<Pack>.zip`: the arena models and textures (Classic, Christmas, Halloween, Spring, Sky, Moving, and Materials for textures several packs share). They change only when their arenas do.
+
+Upload **all** of them to the server's `Resources/Client` folder, next to each other, and the `Server/Sumo` folder to `Resources/Server`. A pack that is missing leaves its arenas without models. When updating, you only need to upload the zips whose size or date changed. Older releases had one big `SumoGamemode.zip`: the new one of the same name replaces it, so nothing loads twice.
+
+Building: `python tools/build_packs.py` (or the "Compress Release" VS Code task, or `deploy.ps1`) writes the zips to `export/Client`. It only rebuilds packs whose files changed, and gives the same zip for the same files, so players' launchers don't download an unchanged pack again. Which folder goes in which pack is set in [tools/assetPacks.json](tools/assetPacks.json); a new themed art folder needs an entry there. `python tests/assetPacks_test.py` fails when a zip is 100 MB or more or when an asset an arena uses is in no zip, and `python tools/build_packs.py --unused` lists models and textures nothing uses.
+
 ## Tests in the admin menu
 The **Tests** tab of the admin menu (ctrl+shift+s) checks arenas and cars in the game, for example by putting every car on every spawn. The results are also saved to `testResults.json` in the server's Data folder.
 
