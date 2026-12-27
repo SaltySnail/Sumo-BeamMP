@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-27T23:10:25</created>
+    <modified>2026-12-27T23:10:25</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="idolthief_beam-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="idolthief_beam-material" name="idolthief_beam">
+      <instance_effect url="#idolthief_beam-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="IdolThief_Beam-mesh" name="IdolThief_Beam">
+      <mesh>
+        <source id="IdolThief_Beam-mesh-positions">
+          <float_array id="IdolThief_Beam-mesh-positions-array" count="144">2.6 0 0 2.511 0.673 0 2.252 1.3 0 1.839 1.839 0 1.3 2.252 0 0.673 2.511 0 0 2.6 0 -0.673 2.511 0 -1.3 2.252 0 -1.839 1.839 0 -2.252 1.3 0 -2.511 0.673 0 -2.6 0 0 -2.511 -0.673 0 -2.252 -1.3 0 -1.839 -1.839 0 -1.3 -2.252 0 -0.673 -2.511 0 0 -2.6 0 0.673 -2.511 0 1.3 -2.252 0 1.839 -1.839 0 2.252 -1.3 0 2.511 -0.673 0 6.5 0 40 6.279 1.682 40 5.629 3.25 40 4.596 4.596 40 3.25 5.629 40 1.682 6.279 40 0 6.5 40 -1.682 6.279 40 -3.25 5.629 40 -4.596 4.596 40 -5.629 3.25 40 -6.279 1.682 40 -6.5 0 40 -6.279 -1.682 40 -5.629 -3.25 40 -4.596 -4.596 40 -3.25 -5.629 40 -1.682 -6.279 40 0 -6.5 40 1.682 -6.279 40 3.25 -5.629 40 4.596 -4.596 40 5.629 -3.25 40 6.279 -1.682 40</float_array>
+          <technique_common>
+            <accessor source="#IdolThief_Beam-mesh-positions-array" count="48" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="IdolThief_Beam-mesh-normals">
+          <float_array id="IdolThief_Beam-mesh-normals-array" count="78">1 0 -0.1 0.96 0.26 -0.1 0.86 0.5 -0.1 0.7 0.7 -0.1 0.5 0.86 -0.1 0.26 0.96 -0.1 0 1 -0.1 -0.26 0.96 -0.1 -0.5 0.86 -0.1 -0.7 0.7 -0.1 -0.86 0.5 -0.1 -0.96 0.26 -0.1 -1 0 -0.1 -0.96 -0.26 -0.1 -0.86 -0.5 -0.1 -0.7 -0.7 -0.1 -0.5 -0.86 -0.1 -0.26 -0.96 -0.1 0 -1 -0.1 0.26 -0.96 -0.1 0.5 -0.86 -0.1 0.7 -0.7 -0.1 0.86 -0.5 -0.1 0.96 -0.26 -0.1 0 0 -1 0 0 1</float_array>
+          <technique_common>
+            <accessor source="#IdolThief_Beam-mesh-normals-array" count="26" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="IdolThief_Beam-mesh-map-0">
+          <float_array id="IdolThief_Beam-mesh-map-0-array" count="124">0 0 0.841 20 0 20 0.65 0 0.337 0 0.919 0 1.625 20 2.298 20 -0.841 20 -0.65 0 -0.337 0 -0.919 0 -1.625 20 -2.298 20 -0.65 -1.126 -0.65 1.126 1.3 0 -0.841 3.139 -2.298 -2.298 3.139 -0.841 1.256 -0.337 1.126 -0.65 0.919 -0.919 0.65 -1.126 0.337 -1.256 0 -1.3 -0.337 -1.256 -0.919 -0.919 -1.126 -0.65 -1.256 -0.337 -1.3 0 -1.256 0.337 -1.126 0.65 -0.919 0.919 -0.337 1.256 0 1.3 0.337 1.256 0.65 1.126 0.919 0.919 1.126 0.65 1.256 0.337 3.25 0 3.139 0.841 2.815 1.625 2.298 2.298 1.625 2.815 0.841 3.139 0 3.25 -1.625 2.815 -2.298 2.298 -2.815 1.625 -3.139 0.841 -3.25 0 -3.139 -0.841 -2.815 -1.625 -1.625 -2.815 -0.841 -3.139 0 -3.25 0.841 -3.139 1.625 -2.815 2.298 -2.298 2.815 -1.625</float_array>
+          <technique_common>
+            <accessor source="#IdolThief_Beam-mesh-map-0-array" count="62" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="IdolThief_Beam-mesh-vertices">
+          <input semantic="POSITION" source="#IdolThief_Beam-mesh-positions"/>
+        </vertices>
+        <triangles material="idolthief_beam-material" count="92">
+          <input semantic="VERTEX" source="#IdolThief_Beam-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#IdolThief_Beam-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#IdolThief_Beam-mesh-map-0" offset="2" set="0"/>
+          <p>0 0 0 25 1 1 24 0 2 2 2 3 25 1 1 1 1 4 3 3 5 26 2 6 2 2 3 4 4 3 27 3 7 3 3 5 5 5 4 28 4 6 4 4 3 6 6 0 29 5 1 5 5 4 6 6 0 31 7 8 30 6 2 8 8 9 31 7 8 7 7 10 9 9 11 32 8 12 8 8 9 10 10 3 33 9 7 9 9 5 11 11 4 34 10 6 10 10 3 12 12 0 35 11 1 11 11 4 12 12 0 37 13 8 36 12 2 14 14 9 37 13 8 13 13 10 15 15 11 38 14 12 14 14 9 16 16 9 39 15 13 15 15 11 17 17 10 40 16 12 16 16 9 18 18 0 41 17 8 17 17 10 18 18 0 43 19 1 42 18 2 20 20 3 43 19 1 19 19 4 21 21 5 44 20 6 20 20 3 22 22 9 45 21 13 21 21 11 23 23 10 46 22 12 22 22 9 0 0 0 47 23 8 23 23 10 16 24 14 8 24 15 0 24 16 31 25 17 39 25 18 47 25 19 0 0 0 1 1 4 25 1 1 2 2 3 26 2 6 25 1 1 3 3 5 27 3 7 26 2 6 4 4 3 28 4 6 27 3 7 5 5 4 29 5 1 28 4 6 6 6 0 30 6 2 29 5 1 6 6 0 7 7 10 31 7 8 8 8 9 32 8 12 31 7 8 9 9 11 33 9 13 32 8 12 10 10 3 34 10 6 33 9 7 11 11 4 35 11 1 34 10 6 12 12 0 36 12 2 35 11 1 12 12 0 13 13 10 37 13 8 14 14 9 38 14 12 37 13 8 15 15 11 39 15 13 38 14 12 16 16 9 40 16 12 39 15 13 17 17 10 41 17 8 40 16 12 18 18 0 42 18 2 41 17 8 18 18 0 19 19 4 43 19 1 20 20 3 44 20 6 43 19 1 21 21 5 45 21 7 44 20 6 22 22 9 46 22 12 45 21 13 23 23 10 47 23 8 46 22 12 0 0 0 24 0 2 47 23 8 0 24 16 23 24 20 22 24 21 22 24 21 21 24 22 0 24 16 21 24 22 20 24 23 0 24 16 20 24 23 19 24 24 18 24 25 18 24 25 17 24 26 16 24 14 16 24 14 15 24 27 14 24 28 14 24 28 13 24 29 12 24 30 12 24 30 11 24 31 10 24 32 10 24 32 9 24 33 12 24 30 9 24 33 8 24 15 12 24 30 8 24 15 7 24 34 6 24 35 6 24 35 5 24 36 4 24 37 4 24 37 3 24 38 2 24 39 2 24 39 1 24 40 4 24 37 1 24 40 0 24 16 4 24 37 20 24 23 18 24 25 0 24 16 18 24 25 16 24 14 0 24 16 16 24 14 14 24 28 8 24 15 14 24 28 12 24 30 8 24 15 8 24 15 6 24 35 0 24 16 6 24 35 4 24 37 0 24 16 47 25 19 24 25 41 25 25 42 25 25 42 26 25 43 27 25 44 27 25 44 28 25 45 29 25 46 29 25 46 30 25 47 31 25 17 31 25 17 32 25 48 33 25 49 33 25 49 34 25 50 31 25 17 34 25 50 35 25 51 31 25 17 35 25 51 36 25 52 37 25 53 37 25 53 38 25 54 39 25 18 39 25 18 40 25 55 41 25 56 41 25 56 42 25 57 43 25 58 43 25 58 44 25 59 45 25 60 45 25 60 46 25 61 43 25 58 46 25 61 47 25 19 43 25 58 47 25 19 25 25 42 27 25 44 27 25 44 29 25 46 31 25 17 35 25 51 37 25 53 39 25 18 39 25 18 41 25 56 43 25 58 47 25 19 27 25 44 31 25 17 31 25 17 35 25 51 39 25 18 39 25 18 43 25 58 47 25 19</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="IdolThief_Beam" name="IdolThief_Beam" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#IdolThief_Beam-mesh" name="IdolThief_Beam">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="idolthief_beam-material" target="#idolthief_beam-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

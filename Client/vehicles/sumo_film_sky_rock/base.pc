@@ -1,0 +1,1 @@
+{"format": 2, "model": "sumo_film_sky_rock", "parts": {}, "vars": {}}

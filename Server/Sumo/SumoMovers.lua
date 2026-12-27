@@ -58,6 +58,7 @@ function SumoMovers.check(decoded)
 		end
 		if part.offset ~= nil and not (part.decor and isPlace(part.offset)) then return nil, "part " .. i .. " has no valid offset" end
 		if part.upright ~= nil and not (part.decor and type(part.upright) == "boolean") then return nil, "part " .. i .. " has no valid upright" end
+		if part.spin ~= nil and not (part.decor and part.type == "turntable" and isNumber(part.spin, -60, 60)) then return nil, "part " .. i .. " has no valid spin" end
 		local model = part.model
 		if not part.decor and (model ~= nil and not (type(model) == "string" and model:match("^sumo_[%w_]+$")) or not model and OWN_MODEL[part.type]) then
 			return nil, "part " .. i .. " has no valid model"
@@ -65,7 +66,7 @@ function SumoMovers.check(decoded)
 		if part.reach ~= nil and not (type(part.reach) == "number" and part.reach > 0 and part.reach <= 100) then return nil, "part " .. i .. " has no valid reach" end
 		local clean = {type = part.type, model = not part.decor and part.model or nil, reach = not part.decor and part.reach or nil, position = {p[1], p[2], p[3]}}
 		if part.decor then
-			clean.decor, clean.shape, clean.upright = true, part.shape, part.upright or nil
+			clean.decor, clean.shape, clean.upright, clean.spin = true, part.shape, part.upright or nil, part.spin
 			clean.offset = part.offset and {part.offset[1], part.offset[2], part.offset[3]}
 		end
 		for name, limits in pairs(fields) do

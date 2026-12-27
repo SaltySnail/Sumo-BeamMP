@@ -364,7 +364,7 @@ def check(arena):
             if i % 4 == 0:
                 swept.append((n, BVHTree.FromPolygons(now, faces)))
         print(f"{arena} part {n} {part['type']} {model}: {len(nodes)} nodes, closest to something fixed {min(nearest[0], 1):.2f} m, up to {fastest:.1f} m/s, cycle {length:.1f} s")
-        if nearest[0] < (SLIT if part["type"] in CLOSE else GAP):
+        if nearest[0] < (SLIT if part["type"] in CLOSE else part.get("joint", GAP)):  # joint: cars drive onto it, a wide gap there is worse
             problem(arena, f"part {n} {model} is {nearest[0]:.2f} m from something fixed at {nearest[1]}, {nearest[2]:.2f} s in its cycle")
 
     for i in range(240):  # parts that touch each other

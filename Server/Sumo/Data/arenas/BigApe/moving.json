@@ -1,0 +1,335 @@
+{
+ "parts": [
+  {
+   "type": "snap",
+   "model": "sumo_film_ape_fist",
+   "position": [
+    -107.7,
+    236.6,
+    456.5
+   ],
+   "heading": 0,
+   "from": 101.0,
+   "to": -62.172,
+   "windup": 4,
+   "phase": 3.0,
+   "warnSound": "roar",
+   "hitSound": "stomp",
+   "reach": 19,
+   "crush": {
+    "from": [
+     -109.9,
+     241.2622,
+     440.9
+    ],
+    "to": [
+     -105.5,
+     245.6622,
+     443.2
+    ]
+   },
+   "warn": 1.8,
+   "out": 4.2,
+   "hold": 0.8,
+   "back": 3.6,
+   "wait": 7.6
+  },
+  {
+   "type": "snap",
+   "model": "sumo_film_ape_fist",
+   "position": [
+    -107.7,
+    224.6,
+    456.5
+   ],
+   "heading": 180,
+   "from": 101.0,
+   "to": -62.172,
+   "windup": 4,
+   "phase": 12.0,
+   "warnSound": "roar",
+   "hitSound": "stomp",
+   "reach": 19,
+   "crush": {
+    "from": [
+     -109.9,
+     215.5378,
+     440.9
+    ],
+    "to": [
+     -105.5,
+     219.9378,
+     443.2
+    ]
+   },
+   "warn": 1.8,
+   "out": 4.2,
+   "hold": 0.8,
+   "back": 3.6,
+   "wait": 7.6
+  },
+  {
+   "type": "swing",
+   "model": "sumo_film_ape_plane",
+   "position": [
+    -135.7,
+    230.6,
+    477.2
+   ],
+   "heading": 0,
+   "angle": 28.0,
+   "period": 14.0,
+   "phase": 0.0,
+   "reach": 46.7
+  },
+  {
+   "type": "turntable",
+   "model": "sumo_film_ape_crane",
+   "position": [
+    -122.2,
+    230.6,
+    441.0
+   ],
+   "startAngle": 90,
+   "speedStart": 0.7,
+   "speedEnd": 1.05,
+   "speedUpTime": 150,
+   "reach": 8.0
+  },
+  {
+   "type": "lift",
+   "model": "sumo_film_ape_lift",
+   "position": [
+    -80.7,
+    230.6,
+    435.0
+   ],
+   "travel": 6.0,
+   "wait": 4.0,
+   "move": 7.0,
+   "phase": 0.0,
+   "reach": 6,
+   "joint": 0.03,
+   "deck": true
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    465.0
+   ],
+   "startAngle": 20,
+   "speedStart": 0.6981317007977318,
+   "speedEnd": 0.6981317007977318,
+   "speedUpTime": 60,
+   "offset": [
+    22.0,
+    0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Biplane.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    470.5
+   ],
+   "startAngle": 150,
+   "speedStart": 0.62,
+   "speedEnd": 0.62,
+   "speedUpTime": 60,
+   "offset": [
+    20.0,
+    0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Biplane.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    476.0
+   ],
+   "startAngle": 265,
+   "speedStart": 0.7,
+   "speedEnd": 0.7,
+   "speedUpTime": 60,
+   "offset": [
+    15.0,
+    0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Biplane.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -85.8,
+    245.5,
+    442.9
+   ],
+   "heading": 45,
+   "angle": 20,
+   "period": 9.0,
+   "phase": 2.6999999999999997,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Beam.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -127.6,
+    254.2,
+    442.9
+   ],
+   "heading": 135,
+   "angle": 20,
+   "period": 11.0,
+   "phase": 3.3,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Beam.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -127.6,
+    215.7,
+    442.9
+   ],
+   "heading": 225,
+   "angle": 20,
+   "period": 10.0,
+   "phase": 3.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Beam.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -85.8,
+    207.0,
+    442.9
+   ],
+   "heading": 315,
+   "angle": 20,
+   "period": 12.5,
+   "phase": 3.75,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Beam.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -109.3,
+    230.6,
+    492.2
+   ],
+   "startAngle": 0,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Beacon.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -109.3,
+    230.6,
+    457.0
+   ],
+   "startAngle": 40,
+   "speedStart": 0.22,
+   "speedEnd": 0.22,
+   "speedUpTime": 60,
+   "offset": [
+    36,
+    0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Birds.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -137.85,
+    223.2,
+    481.6
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": 5,
+   "speedEnd": 5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Propeller.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -137.85,
+    238.0,
+    481.6
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": 5,
+   "speedEnd": 5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Propeller.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -105.5,
+    230.6,
+    459.2
+   ],
+   "heading": 90,
+   "angle": 5,
+   "period": 9.0,
+   "phase": 5.65,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Head.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -105.5,
+    230.6,
+    459.2
+   ],
+   "heading": 90,
+   "angle": 7,
+   "period": 9.0,
+   "phase": 1.15,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Jaw.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -103.7,
+    230.6,
+    452.0
+   ],
+   "heading": 0,
+   "travel": 0.35,
+   "wait": 0.4,
+   "move": 1.7,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/BigApe_Chest.dae"
+  }
+ ]
+}

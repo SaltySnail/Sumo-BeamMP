@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-27T23:26:50</created>
+    <modified>2026-12-27T23:26:50</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="icebergahead_soot-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="icebergahead_spark-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="icebergahead_soot-material" name="icebergahead_soot">
+      <instance_effect url="#icebergahead_soot-effect"/>
+    </material>
+    <material id="icebergahead_spark-material" name="icebergahead_spark">
+      <instance_effect url="#icebergahead_spark-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="IcebergAhead_Cable-mesh" name="IcebergAhead_Cable">
+      <mesh>
+        <source id="IcebergAhead_Cable-mesh-positions">
+          <float_array id="IcebergAhead_Cable-mesh-positions-array" count="117">-0.064 -0.064 -0.006 -0.08 0.041 -0.008 0.014 0.089 0.001 0.088 0.014 0.009 0.041 -0.08 0.004 0.136 -0.064 -2 0.12 0.041 -2 0.214 0.089 -2 0.289 0.014 -2 0.241 -0.08 -2 -0.063 -0.064 -4.495 -0.08 0.041 -4.494 0.014 0.089 -4.501 0.089 0.014 -4.507 0.041 -0.08 -4.503 0.004 0 -4.8 0.002 0.004 -4.8 -0.002 0.004 -4.8 -0.004 0 -4.8 -0.002 -0.004 -4.8 0.002 -0.004 -4.8 0.173 0 -4.7 0.087 0.15 -4.7 -0.087 0.15 -4.7 -0.173 0 -4.7 -0.087 -0.15 -4.7 0.087 -0.15 -4.7 0.173 0 -4.5 0.087 0.15 -4.5 -0.087 0.15 -4.5 -0.173 0 -4.5 -0.087 -0.15 -4.5 0.087 -0.15 -4.5 0.004 0 -4.4 0.002 0.004 -4.4 -0.002 0.004 -4.4 -0.004 0 -4.4 -0.002 -0.004 -4.4 0.002 -0.004 -4.4</float_array>
+          <technique_common>
+            <accessor source="#IcebergAhead_Cable-mesh-positions-array" count="39" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="IcebergAhead_Cable-mesh-normals">
+          <float_array id="IcebergAhead_Cable-mesh-normals-array" count="141">-0.98 -0.15 -0.1 -0.99 -0.16 -0.01 -0.45 0.89 -0.05 -0.45 0.89 0 0.71 0.71 0.07 0.71 0.71 0.01 0.89 -0.46 0.09 0.89 -0.45 0.01 -0.16 -0.99 -0.02 -0.16 -0.99 0 -0.98 -0.16 0.08 -0.45 0.89 0.04 0.7 0.71 -0.06 0.89 -0.45 -0.07 -0.15 -0.99 0.01 -0.1 0 0.99 -0.08 0 -1 0.34 0 -0.94 0.25 0.44 -0.86 0.51 0 -0.86 0.17 0.3 -0.94 -0.25 0.44 -0.86 -0.34 0 -0.94 -0.17 0.3 -0.94 -0.25 -0.44 -0.86 -0.51 0 -0.86 -0.17 -0.3 -0.94 0.25 -0.44 -0.86 0.17 -0.3 -0.94 0.87 0.5 0 0 1 0 -0.87 0.5 0 -0.87 -0.5 0 0 -1 0 0.87 -0.5 0 0.25 0.44 0.86 0.34 0 0.94 0.51 0 0.86 -0.25 0.44 0.86 0.17 0.3 0.94 -0.34 0 0.94 -0.17 0.3 0.94 -0.25 -0.44 0.86 -0.51 0 0.86 0.25 -0.44 0.86 -0.17 -0.3 0.94 0.17 -0.3 0.94</float_array>
+          <technique_common>
+            <accessor source="#IcebergAhead_Cable-mesh-normals-array" count="47" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="IcebergAhead_Cable-mesh-map-0">
+          <float_array id="IcebergAhead_Cable-mesh-map-0-array" count="108">-0.032 -0.003 0.02 -1 -0.032 -1 0.007 0.001 0.06 -1 -0.04 -0.004 0.007 0.004 0.044 -1 0.044 0.001 -0.04 -1 0.007 -1 0.02 0.002 0.068 -1 0.12 -1 -0.032 -2.248 0.007 -2.251 -0.04 -2.247 0.107 -1 0.044 -2.253 0.007 -2.253 0.02 -2.252 0.044 0.007 0.007 0.044 -0.04 0.021 -0.04 0.02 0.002 0 0.043 0.075 0.087 0 0.001 0.002 -0.043 0.075 -0.002 0 -0.001 0.002 -0.043 -0.075 -0.087 0 -0.001 -0.002 0.043 -0.075 0.001 -0.002 0.075 -2.35 0 -2.25 0 -2.35 -0.043 -2.35 0.043 -2.25 0.043 -2.35 0.075 -2.25 -0.075 -2.35 -0.043 -2.25 -0.075 -2.25 0.021 -0.004 -0.04 0.002 0.02 -2.247 0.144 -1 -0.04 -2.252 -0.032 -0.032 0.02 -0.04</float_array>
+          <technique_common>
+            <accessor source="#IcebergAhead_Cable-mesh-map-0-array" count="54" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="IcebergAhead_Cable-mesh-vertices">
+          <input semantic="POSITION" source="#IcebergAhead_Cable-mesh-positions"/>
+        </vertices>
+        <triangles material="icebergahead_soot-material" count="26">
+          <input semantic="VERTEX" source="#IcebergAhead_Cable-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#IcebergAhead_Cable-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#IcebergAhead_Cable-mesh-map-0" offset="2" set="0"/>
+          <p>0 0 0 6 1 1 5 1 2 2 2 3 6 3 4 1 2 5 3 4 6 7 5 7 2 4 8 3 6 6 9 7 9 8 7 10 4 8 11 5 9 12 9 9 13 6 1 1 10 10 14 5 1 2 6 3 4 12 11 15 11 11 16 7 5 17 13 12 18 12 12 15 9 7 9 13 13 19 8 7 10 5 9 12 14 14 20 9 9 13 3 15 21 2 15 22 1 15 23 11 16 24 12 16 22 13 16 21 0 0 0 1 0 47 6 1 1 2 2 3 7 3 17 6 3 4 3 4 6 8 5 10 7 5 7 3 6 6 4 6 48 9 7 9 4 8 11 0 8 0 5 9 12 6 1 1 11 10 49 10 10 14 6 3 4 7 3 17 12 11 15 7 5 17 8 5 50 13 12 18 9 7 9 14 13 51 13 13 19 5 9 12 10 14 14 14 14 20 0 15 52 4 15 53 1 15 23 4 15 53 3 15 21 1 15 23 14 16 53 10 16 52 13 16 21 10 16 52 11 16 24 13 16 21</p>
+        </triangles>
+        <triangles material="icebergahead_spark-material" count="44">
+          <input semantic="VERTEX" source="#IcebergAhead_Cable-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#IcebergAhead_Cable-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#IcebergAhead_Cable-mesh-map-0" offset="2" set="0"/>
+          <p>15 17 25 22 18 26 21 19 27 16 20 28 23 21 29 22 18 26 18 22 30 23 21 29 17 23 31 18 22 30 25 24 32 24 25 33 19 26 34 26 27 35 25 24 32 15 17 25 26 27 35 20 28 36 22 29 37 27 29 38 21 29 39 23 30 40 28 30 41 22 30 42 24 31 39 29 31 43 23 31 37 25 32 44 30 32 38 24 32 39 26 33 42 31 33 45 25 33 40 21 34 39 32 34 46 26 34 44 28 35 26 33 36 25 27 37 27 29 38 29 34 39 28 28 35 26 29 38 29 36 40 30 35 41 31 31 42 32 36 40 30 30 43 33 32 44 35 37 45 34 31 42 32 32 44 35 33 36 25 38 46 36 19 26 34 17 23 31 15 17 25 34 39 28 36 40 30 38 46 36 15 17 25 16 20 28 22 18 26 16 20 28 17 23 31 23 21 29 18 22 30 24 25 33 23 21 29 18 22 30 19 26 34 25 24 32 19 26 34 20 28 36 26 27 35 15 17 25 21 19 27 26 27 35 22 29 37 28 29 43 27 29 38 23 30 40 29 30 45 28 30 41 24 31 39 30 31 38 29 31 43 25 32 44 31 32 46 30 32 38 26 33 42 32 33 41 31 33 45 21 34 39 27 34 38 32 34 46 28 35 26 34 39 28 33 36 25 29 38 29 35 41 31 34 39 28 29 38 29 30 43 33 36 40 30 31 42 32 37 45 34 36 40 30 32 44 35 38 46 36 37 45 34 32 44 35 27 37 27 33 36 25 15 17 25 20 28 36 19 26 34 19 26 34 18 22 30 17 23 31 17 23 31 16 20 28 15 17 25 38 46 36 33 36 25 34 39 28 34 39 28 35 41 31 36 40 30 36 40 30 37 45 34 38 46 36</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="IcebergAhead_Cable" name="IcebergAhead_Cable" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#IcebergAhead_Cable-mesh" name="IcebergAhead_Cable">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="icebergahead_soot-material" target="#icebergahead_soot-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="icebergahead_spark-material" target="#icebergahead_spark-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

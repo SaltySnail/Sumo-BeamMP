@@ -62,6 +62,23 @@ def sounds():
     yield "growl", dull(tone(62 + 14 * np.sin(2 * np.pi * 3 * t), t, saw) * (0.6 + 0.4 * np.sin(2 * np.pi * 27 * t)), 60) * np.minimum(1, t / 0.2) * np.minimum(1, (1.4 - t) / 0.4)
     yield "laugh", dull(tone(np.interp((t * 6) % 1, (0, 0.3, 1), (330, 420, 240)) * (1.15 - 0.25 * t), t, saw), 24) * np.clip(np.sin(np.pi * ((t * 6) % 1)) * 1.4 - 0.2, 0, 1)
     yield "bass", (tone(55, t) + 0.4 * tone(110, t)) * ((t * 4) % 1 < 0.6) * np.exp(-((t * 4) % 1) * 3)
+    # for the film arenas. New ones go at the end: the noise of the ones above stays the same then
+    t = time(1.3)
+    throat = tone(np.interp(t, (0, 0.25, 1.3), (70, 105, 48)) * (1 + 0.05 * np.sin(2 * np.pi * 31 * t)), t, saw)
+    yield "roar", dull(np.tanh(2.5 * (throat + 0.8 * hiss(t, 40))) * (0.65 + 0.35 * np.sin(2 * np.pi * 23 * t)), 26) * np.minimum(1, t / 0.12) * np.minimum(1, (1.3 - t) / 0.6)
+    t = time(1.6)
+    yield "foghorn", dull(tone(82, t, saw) + tone(123.5, t, saw) * 0.7, 70) * np.minimum(1, t / 0.1) * np.minimum(1, (1.6 - t) / 0.4)
+    yield "groan", dull(tone(58 + 16 * np.sin(2 * np.pi * 0.9 * t) + 5 * np.sin(2 * np.pi * 5.3 * t), t, saw) * (0.5 + 0.5 * hiss(t, 300)), 44) * np.minimum(1, t / 0.3) * np.minimum(1, (1.6 - t) / 0.4)
+    t = time(0.9)
+    yield "crack", hiss(t, 3) * (np.exp(-t / 0.03) + 0.6 * np.exp(-np.abs(t - 0.14) / 0.02) + 0.5 * np.exp(-np.abs(t - 0.31) / 0.03)) + 0.6 * thump(t, 40, 0.2)
+    yield "stomp", thump(t, 32, 0.28) + 0.35 * hiss(t, 90) * np.exp(-t / 0.18)
+    yield "zap", dull(np.sign(tone(100, t)) * (0.4 + 0.6 * (hiss(t, 200) > 0.05)) + 0.6 * hiss(t, 3) * (hiss(t, 260) > 0), 4) * np.minimum(1, (0.9 - t) / 0.3)
+    yield "train", dull(tone(311, t, saw) + tone(370, t, saw) + tone(466, t, saw), 14) * np.minimum(1, t / 0.04) * np.minimum(1, (0.9 - t) / 0.2)
+    t = time(1.2)
+    yield "phone", (tone(1040, t) + tone(1290, t)) * (0.55 + 0.45 * np.sign(tone(24, t))) * np.minimum(1, np.minimum(t, 1.2 - t) / 0.05)
+    beats = (t * 3.34) % 1 / 3.34
+    yield "drums", tone(70 + 60 * np.exp(-beats / 0.03), beats, np.sin) * np.exp(-beats / 0.1) + 0.2 * hiss(t, 8) * np.exp(-beats / 0.02)
+    yield "splash", hiss(t, 6) * np.minimum(1, t / 0.03) * np.exp(-t / 0.3) + 0.5 * hiss(t, 40) * np.exp(-t / 0.5)
 
 
 FOLDER.mkdir(parents=True, exist_ok=True)

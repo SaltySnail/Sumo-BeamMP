@@ -121,7 +121,7 @@ def part_matrix(part, t):  # the same as Client/lua/common/sumoMoverPath.lua
     if kind in ("arm", "turntable", "roll"):
         gain, faster = (part["speedEnd"] - part["speedStart"]) / part["speedUpTime"], min(t, part["speedUpTime"])
         turned = radians(part["startAngle"]) + part["speedStart"] * t + gain * faster * faster / 2 + gain * faster * (t - faster)
-        angle, tilt = (angle, turned) if kind == "roll" else (turned, 0)
+        angle, tilt = (angle, turned) if kind == "roll" else (turned, (turned - radians(part["startAngle"])) * part.get("spin", 0))
     elif kind in ("punch", "snap"):
         p = (t + part["phase"]) % sum(part[k] for k in ("wait", "warn", "out", "hold", "back"))
         way = part["travel"] if kind == "punch" else abs(part["to"] - part["from"])

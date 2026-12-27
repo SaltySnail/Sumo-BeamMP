@@ -15,7 +15,7 @@ import json
 import os
 import sys
 import time
-from math import cos, pi, radians, sqrt
+from math import cos, pi, radians, sqrt, tan
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,8 +49,43 @@ def world(x, y, z=0.0):
 
 def decor(name, **motion):
     """A part of moving.json for a shape made with Kit.decor: the same motion fields as any other part of that type, plus
-    offset (where on the part the shape hangs) and upright (it keeps its heading, like a gondola)"""
+    offset (where on the part the shape hangs), upright (it keeps its heading, like a gondola) and spin (on a turntable: it rolls around
+    its own x axis too. A ball of radius r at offset (q, 0, 0) rolls over the floor with spin=-q / r)"""
     return dict(motion, decor=True, shape=f"{base.ART}{name}.dae")
+
+
+def gravity(arena, center, size, strength, push=None, guide=None, name="gravityTrigger"):
+    """A box (center and size in arena coordinates) in which cars weigh less: strength -9.81 is normal, -3.5 the moon, 0 floats.
+    push and guide: see onSumoGravityTrigger in Sumo.lua. Several boxes need their own name. A box that covers everything one drives on
+    is best, 260 x 260 x 90 at (0, 0, 20): cars on an edge of it change weight halfway"""
+    call = f"onSumoGravityTrigger(data, {strength}" + (f", {push}" if push is not None or guide else "")
+    call += ", {" + ", ".join(str(v) for v in guide) + "}" if guide else ""
+    arena.lines.insert(1, {"name": name, "class": "BeamNGTrigger", "__parent": "SimGroup_", "position": arena.world(*center),
+                           "luaFunction": f"local function zoneGravity(data)\n\t{call})\nend\n\nzoneGravity", "scale": list(size),
+                           "triggerMode": "Overlaps", "triggerTestType": "Bounding box"})
+
+
+SEAM = 0.04  # m between a fixed floor and a part that cars drive onto. Give that part joint=JOINT in moving.json, check.py allows it then
+JOINT = 0.03
+
+
+def hinged_floor(m, length, width, deep, lean, mat, cell=2.5, seam=SEAM):
+    """A floor that tilts at its hinge and joins a fixed floor there without a step, for a swing or snap: the hinge is the model's x axis
+    at the height of the floor, right at the edge of the fixed floor, and the floor reaches from there to +y (length) and is width wide.
+    lean: a little more than the most degrees it tilts, its underside slopes away that much so it never touches the fixed floor.
+    For the collision, and good enough for the visual too. At most 170 corners: 28 x 20 m with cells of 2.5"""
+    nx, ny = max(1, round(width / cell)), max(1, round((length - seam) / cell))
+    xs, ys = [width * (i / nx - 0.5) for i in range(nx + 1)], [seam + (length - seam) * j / ny for j in range(ny + 1)]
+    low = [-min(deep, 0.08 + (y - seam) / tan(radians(lean))) for y in ys]
+    verts = [(x, y, 0.0) for y in ys for x in xs] + [(x, y, z) for y, z in zip(ys, low) for x in (xs[0], xs[-1])]
+    row, below = nx + 1, (nx + 1) * (ny + 1)
+    faces = [(j * row + i, j * row + i + 1, (j + 1) * row + i + 1, (j + 1) * row + i) for j in range(ny) for i in range(nx)]
+    for j in range(ny):
+        a, b = below + 2 * j, below + 2 * j + 2
+        faces += [(a, b, b + 1, a + 1), (j * row, (j + 1) * row, b, a), (j * row + nx, a + 1, b + 1, (j + 1) * row + nx)]
+    faces.append((below, below + 1, *[i for i in range(nx, -1, -1)]))
+    faces.append((below + 2 * ny + 1, below + 2 * ny, *[ny * row + i for i in range(nx + 1)]))
+    m.add(verts, faces, mat)
 
 
 def floor_cells(m, size, deep, mat, cell=2.4, x=0.0, y=0.0, top=0.0):
@@ -150,9 +185,10 @@ class Kit:
         n = np.dstack([-dx, dy, np.ones_like(height)])
         return self.texture(name + "_nm", n / np.linalg.norm(n, axis=2, keepdims=True) * 0.5 + 0.5)
 
-    def material(self, name, color=(1, 1, 1), texture=None, normal=None, rough=0.6, metal=0.0, glow=None, glowmap=None, opacity=None, ground="ASPHALT"):
+    def material(self, name, color=(1, 1, 1), texture=None, normal=None, rough=0.6, metal=0.0, glow=None, glowmap=None, opacity=None, ground="ASPHALT", scroll=None):
         """color: 0..1 linear, also tints the texture. texture, normal, glowmap: file names in Client/art/SumoMaterials (hw_*, sk_*, ... exist).
-        glow: a color it shines in by itself. Returns the full name, that is what Mesh wants"""
+        glow: a color it shines in by itself. ground: ASPHALT, ASPHALT_WET, DIRT, ICE, ... how fixed floors grip.
+        scroll: (x, y, speed), the texture slides that way: water, waterfalls, clouds, code. Costs nothing, but render.py shows it still. Returns the full name, that is what Mesh wants"""
         full = self.prefix + name
         stage = {"baseColorFactor": [*color, opacity or 1], "roughnessFactor": rough, "metallicFactor": metal, "useAnisotropic": True}
         for key, file in (("baseColorMap", texture), ("normalMap", normal), ("emissiveMap", glowmap)):
@@ -161,6 +197,8 @@ class Kit:
                 stage[key] = "/art/SumoMaterials/" + file
         if glow or glowmap:
             stage["emissiveFactor"] = list(glow or (1, 1, 1))
+        if scroll:
+            stage.update(animFlags=1, scrollDir=list(scroll[:2]), scrollSpeed=scroll[2])
         entry = {"name": full, "mapTo": full, "class": "Material", "Stages": [stage, {}, {}, {}], "translucentBlendOp": "None", "version": 1.5, "groundType": ground}
         if opacity:
             stage["opacityFactor"] = opacity

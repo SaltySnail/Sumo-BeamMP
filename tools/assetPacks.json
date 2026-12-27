@@ -52,6 +52,18 @@
       ]
     },
     {
+      "zip": "SumoAssets_Movies.zip",
+      "files": [
+        "art/MovingPackAssets/IcebergAhead_*", "levels/*/main/MissionGroup/moving_IcebergAhead/**",
+        "art/MovingPackAssets/IdolThief_*", "levels/*/main/MissionGroup/moving_IdolThief/**",
+        "art/MovingPackAssets/BigApe_*", "levels/*/main/MissionGroup/moving_BigApe/**",
+        "art/MovingPackAssets/CodeRain_*", "levels/*/main/MissionGroup/moving_CodeRain/**",
+        "art/MovingPackAssets/BalloonHouse_*", "levels/*/main/MissionGroup/moving_BalloonHouse/**",
+        "art/MovingPackAssets/DinoGate_*", "levels/*/main/MissionGroup/moving_DinoGate/**",
+        "vehicles/sumo_film_*/**"
+      ]
+    },
+    {
       "zip": "SumoAssets_Moving.zip",
       "files": [
         "art/MovingPackAssets/**", "levels/*/main/MissionGroup/movingPack/**",

@@ -1,0 +1,363 @@
+{
+ "parts": [
+  {
+   "type": "turntable",
+   "startAngle": 190,
+   "speedStart": 0.15,
+   "speedEnd": 0.24,
+   "speedUpTime": 120,
+   "model": "sumo_film_idol_boulder",
+   "position": [
+    -106.7,
+    230.6,
+    435.0
+   ],
+   "reach": 42
+  },
+  {
+   "type": "swing",
+   "model": "sumo_film_idol_axe",
+   "position": [
+    -81.3,
+    230.6,
+    446.6
+   ],
+   "heading": 0,
+   "angle": 42,
+   "period": 5.6,
+   "phase": 0.0,
+   "reach": 11
+  },
+  {
+   "type": "swing",
+   "model": "sumo_film_idol_axe",
+   "position": [
+    -132.1,
+    230.6,
+    446.6
+   ],
+   "heading": 180,
+   "angle": 42,
+   "period": 6.2,
+   "phase": 1.5,
+   "reach": 11
+  },
+  {
+   "type": "punch",
+   "model": "sumo_film_idol_serpent",
+   "heading": 45.0,
+   "travel": 10.4,
+   "windup": 0.35,
+   "phase": 0.0,
+   "warnSound": "creak",
+   "hitSound": "crack",
+   "reach": 4,
+   "position": [
+    -102.9523,
+    237.0347,
+    438.05
+   ],
+   "wait": 2.6,
+   "warn": 1.4,
+   "out": 1.7,
+   "hold": 0.5,
+   "back": 2.6
+  },
+  {
+   "type": "punch",
+   "model": "sumo_film_idol_serpent",
+   "heading": 225.0,
+   "travel": 10.4,
+   "windup": 0.35,
+   "phase": 4.4,
+   "warnSound": "creak",
+   "hitSound": "crack",
+   "reach": 4,
+   "position": [
+    -110.4477,
+    224.1653,
+    438.05
+   ],
+   "wait": 2.6,
+   "warn": 1.4,
+   "out": 1.7,
+   "hold": 0.5,
+   "back": 2.6
+  },
+  {
+   "type": "turntable",
+   "startAngle": 190,
+   "speedStart": 0.15,
+   "speedEnd": 0.24,
+   "speedUpTime": 120,
+   "position": [
+    -106.7,
+    230.6,
+    439.65
+   ],
+   "offset": [
+    36.0,
+    0,
+    0
+   ],
+   "spin": -7.8261,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Boulder.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    443.7
+   ],
+   "startAngle": 0,
+   "speedStart": 0.35,
+   "speedEnd": 0.35,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Signs.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -106.7,
+    295.4,
+    443.4
+   ],
+   "travel": 2.6,
+   "wait": 1.6,
+   "move": 2.2,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Jaw.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -107.3,
+    295.6,
+    455.9
+   ],
+   "heading": 0,
+   "travel": 1.2,
+   "wait": 1.8,
+   "move": 0.9,
+   "phase": 0.7,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Eyes.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -106.7,
+    324.6,
+    481.0
+   ],
+   "heading": -90,
+   "startAngle": 0,
+   "speedStart": 0.3,
+   "speedEnd": 0.3,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Sun.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    452.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.3,
+   "speedEnd": 0.3,
+   "speedUpTime": 60,
+   "offset": [
+    27,
+    0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Parrots.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    456.0
+   ],
+   "startAngle": 130,
+   "speedStart": 0.2,
+   "speedEnd": 0.2,
+   "speedUpTime": 60,
+   "offset": [
+    47,
+    0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Parrots.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    459.0
+   ],
+   "startAngle": 260,
+   "speedStart": 0.42,
+   "speedEnd": 0.42,
+   "speedUpTime": 60,
+   "offset": [
+    13,
+    0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Parrots.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -80.4812,
+    242.2733,
+    445.8
+   ],
+   "heading": 24,
+   "angle": 13,
+   "period": 4.1,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Liana.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -53.35,
+    230.6,
+    439.1
+   ],
+   "heading": -90,
+   "angle": 9,
+   "period": 2.0,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Flames.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -118.3733,
+    256.8188,
+    445.8
+   ],
+   "heading": 114,
+   "angle": 13,
+   "period": 4.5,
+   "phase": 1,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Liana.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -106.7,
+    283.95,
+    439.1
+   ],
+   "heading": 0,
+   "angle": 9,
+   "period": 2.17,
+   "phase": 0.4,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Flames.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -132.9188,
+    218.9267,
+    445.8
+   ],
+   "heading": 204,
+   "angle": 13,
+   "period": 4.9,
+   "phase": 2,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Liana.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -160.05,
+    230.6,
+    439.1
+   ],
+   "heading": 90,
+   "angle": 9,
+   "period": 2.34,
+   "phase": 0.8,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Flames.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -95.0267,
+    204.3812,
+    445.8
+   ],
+   "heading": 294,
+   "angle": 13,
+   "period": 5.3,
+   "phase": 3,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Liana.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -106.7,
+    177.25,
+    439.1
+   ],
+   "heading": 180,
+   "angle": 9,
+   "period": 2.51,
+   "phase": 1.2000000000000002,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Flames.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -130.7,
+    296.0,
+    444.0
+   ],
+   "travel": 8,
+   "wait": 1.0,
+   "move": 4.0,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Weight.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -82.7,
+    296.0,
+    444.0
+   ],
+   "travel": 8,
+   "wait": 1.0,
+   "move": 4.0,
+   "phase": 5.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/IdolThief_Weight.dae"
+  }
+ ]
+}
