@@ -11,11 +11,11 @@ The light cars reach the zone first and get shoved out easily, the heavy cars ar
 | Getting away | quickest | quick | average | slow |
 | Tyres | sport, wide at the back | race, narrow | rally | heavy duty |
 | Brakes (strongest possible) | 18 m/s² | 13 m/s² | 13 m/s² | 11 m/s² |
-| Boost | Turbo Sneeze: 9 m/s forward | Giant Boing: 8 m/s up, a 3.3 m jump of 1.6 s | Horn of Doom: shove 7.5 m/s, reach 9 m | Belly Flop: hop 5, slam 7, shove 10 m/s, reach 8 m |
+| Boost | Turbo Sneeze: 8 m/s forward | Giant Boing: 8 m/s up, a 3.3 m jump of 1.6 s | Horn of Doom: shove 7.5 m/s, reach 9 m | Belly Flop: hop 5, slam 7, shove 8.5 m/s, reach 8 m |
 | Charges | 3, starts with 1 | 2, starts with 1 | 1, first after 5 s | 1, first after 6 s |
 | Refill | 6 s of driving or 3 s of drifting | 7 s of driving, 5 s of drifting or 4 s in the air | 7 s, also standing still | 9 s, also standing still |
 | Horn from 4 m away | 6.7 m/s | 6.7 m/s | can't hit itself | 2.3 m/s |
-| Belly Flop from 4 m away | 8 m/s | 8 m/s | 4.1 m/s | can't hit itself |
+| Belly Flop from 4 m away | 6.8 m/s | 6.8 m/s | 3.5 m/s | can't hit itself |
 
 These numbers are calculated from the game's part files, not measured in the game. For the unmodified versions of these
 cars the same calculation is within 9% of the weight and 14% of the power the game lists, and the table is corrected for
@@ -32,6 +32,9 @@ that. Top speeds are rough, an arena is too small to reach them. Brakes are limi
 - **Belly Flop slams at 7 m/s**, not the 12 of the first plan. The van then lands at 8.6 m/s, like a drop of 3.8 m. With 12
   it would be 8.6 m and the van would wreck itself. The shove doesn't depend on how hard it lands.
 - **Horn of Doom is a bit weaker than first planned** (7.5 instead of 8 m/s), because it works instantly and on all sides.
+- **Every boost that pushes moves a car about as far** (2.0 m for a 1500 kg car 4.5 m away, the measure of
+  docs/superhero-pack-balance.md), a quarter more than a Superhero Pack power. Turbo Sneeze went from 9 to 8 m/s and
+  Belly Flop's shove from 10 to 8.5 m/s for that; before, both moved a car 2.5 m against the horn's 2.0 m.
 
 ## Who beats whom
 

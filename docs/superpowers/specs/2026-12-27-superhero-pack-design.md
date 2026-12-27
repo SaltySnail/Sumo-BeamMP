@@ -1,7 +1,7 @@
 # Superhero Pack: design and state (2026-12-27)
 
 **Built, not yet tried in the game.** Cars, powers, art, sounds, the class in `allowedConfigs.json` and the tests are in;
-the numbers and the Meme Pack proposal are in `docs/superhero-pack-balance.md`. The list at the bottom is what was left
+the numbers and the evened-out Meme Pack are in `docs/superhero-pack-balance.md`. The list at the bottom is what was left
 when the first part stopped; all of it is done.
 
 ## Heroes
