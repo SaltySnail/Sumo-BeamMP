@@ -1,4 +1,4 @@
-angular.module('beamng.stuff')
+angular.module('beamng.apps')
 .directive('sumoadmin', ['$interval', '$timeout', function ($interval, $timeout) {
   return {
     template: `

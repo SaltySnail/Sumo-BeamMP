@@ -1,0 +1,155 @@
+{
+ "sumo_dinogate_darkwood": {
+  "name": "sumo_dinogate_darkwood",
+  "mapTo": "sumo_dinogate_darkwood",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.45,
+     0.36,
+     0.28,
+     1
+    ],
+    "roughnessFactor": 0.85,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_planks.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_planks_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_dinogate_trim": {
+  "name": "sumo_dinogate_trim",
+  "mapTo": "sumo_dinogate_trim",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.68,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.22,
+     0.14,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_dinogate_wood": {
+  "name": "sumo_dinogate_wood",
+  "mapTo": "sumo_dinogate_wood",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.9,
+     0.85,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_dinogate_planks.png",
+    "normalMap": "/art/SumoMaterials/mv_dinogate_planks_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_dinogate_steel": {
+  "name": "sumo_dinogate_steel",
+  "mapTo": "sumo_dinogate_steel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.24,
+     0.25,
+     0.27,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.7,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_dinogate_leather": {
+  "name": "sumo_dinogate_leather",
+  "mapTo": "sumo_dinogate_leather",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.32,
+     0.18,
+     0.09,
+     1
+    ],
+    "roughnessFactor": 0.7,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_dinogate_brass": {
+  "name": "sumo_dinogate_brass",
+  "mapTo": "sumo_dinogate_brass",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.62,
+     0.22,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

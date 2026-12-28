@@ -5,7 +5,7 @@ Run from the repo root: blender -b --factory-startup --python tools/moving/mech_
     G = = = = H = = = = G      H  head with the visor          G  gantry walkways, 8 m wide, with bridges to the head, both thumbs and
     G         |         G      C  chest, O the reactor            both feet: the long way around, without any moving part
     G  P = C C C C = P  G      P  shoulders                    Everything is at 0, only the foot and shin of the right leg are at 2
-    G  |   C O O C   s  G      s  left arm, a seesaw
+    G  |   C O O C   s  G      s  left arm, slides sideways
     G  |   C C C C   s  G      r  the waist, the ram crosses it
     G= f      r<<<   F =G      f  right hand, closes     F  left hand, only blinks
     G      V V V V V    G      V  pelvis
@@ -15,7 +15,8 @@ Run from the repo root: blender -b --factory-startup --python tools/moving/mech_
 (It lies on its back: its right side is on the left.) Five moving parts:
     reactor  (turntable) in the chest, carries cars around
     hand     (snap) the fingers wind up, then close over the palm: whoever is under them is out. The goal lies right beside their reach
-    arm      (swing) rocks on its elbow: the short way from the left shoulder to the left hand
+    arm      (slide) out of its joint, shifts sideways on two rails: the short way from the left shoulder to the left hand. Both ends stay
+             at the floors all the time, only the open sides come and go
     knee     (lift) from the thigh up to the shin, and back
     ram      (punch) a repair arm with a plasma torch strikes across the waist, off its open side
 Decor: a ring of light that scans the head, welding arms, a crane, drones, beacons, pistons in the joints, blinking fingertips, traffic.
@@ -43,7 +44,10 @@ ARM = 31.0  # x of the shoulders, arms and hands
 LEG = 13.0  # x of the legs
 RAISED = 2.0  # the right shin and foot
 KNEE = (-38.0, -29.0)  # y between which the lift goes
-ELBOW = (-6.0, 14.5)  # y between which the left arm rocks
+ELBOW = (-6.0, 14.5)  # y between which the left arm slides
+FOREARM, SHIFT = 8.0, 5.0  # m, its width and how far it goes: together the width of the shoulder and the palm, so its ends never leave them
+PALM_END = -22.1  # y of the palms, their floor goes on under the knuckles
+KNUCKLES = -20.25  # y where those begin
 WALK = (43.0, 51.0)  # x of the walkways
 WAIST = (-8.0, 0.0)  # y of the open waist
 HINGE = (-21.0, 0.9)  # y, z of the knuckles
@@ -188,13 +192,14 @@ def head():
         paint(v, [(q * 4.2 + x, 44.4 + y) for x, y in ((-2.2, -0.45), (2.2, -0.45), (2.2 if q < 0 else 1.6, 0.45), (-1.6 if q < 0 else -2.2, 0.45))], "white", up=0.023)
         paint(v, [(q * 3.0 - 0.9, 48.6), (q * 3.0 + 0.9, 48.6), (q * 2.6 + 0.8, 54.9), (q * 2.6 - 0.8, 54.9)], "orange")
         paint(v, [(p[0], p[1]) for p in ([(-7.9, 40.3), (-5.4, 36.0), (-3.6, 36.0), (-5.6, 40.3)] if q < 0 else [(5.6, 40.3), (3.6, 36.0), (5.4, 36.0), (7.9, 40.3)])], "orange")
-        # an aerial beside the crown
-        at = T((q * 10.2, 51.4, -1.0)) @ R(radians(q * 24), 4, "Y")
+        # an aerial beside the crown, on an arm from below: 4 m from the head and from the bridge
+        at = T((q * 13.4, 55.0, -2.4)) @ R(radians(q * 24), 4, "Y")
         for mesh, name in ((v, "shell"), (s, "shell")):
             mesh.loft([[(x, y, z) for x, y in ((-w, -l), (w, -l), (w, l), (-w, l))] for w, l, z in ((0.45, 1.7, 0), (0.4, 1.5, 4.0), (0.15, 0.5, 10.0))], m[name], matrix=at)
         v.box((q * 0.46, 0, 3), (0.1, 0.35, 5.5), m["orange"], matrix=at)
         v.ball((0, 0, 10.1), 0.3, m["red"], n=8, matrix=at)
-        v.box((q * 9.4, 51.4, -1.6), (2.4, 2.6, 1.2), m["dark"])
+        rbox(v, (q * 13.4, 55.0, -2.9), (2.2, 4.0, 1.2), m["dark"], r=0.2)
+        truss(v, (q * 5.5, 50.5, -3.6), (q * 13.2, 54.9, -3.1), 0.9, "steel", 0.1)
         v.lathe([(2.6, 8.7), (2.6, 9.9), (2.0, 10.5)], [m["dark"], m["orange"], m["orange"], m["steel"]], n=20, matrix=T((0, 45, -3.6)) @ R(pi / 2 * q, 4, "Y"))  # ears, under the bridges
     for i in range(5):
         paint(v, rect(-2.2 + 0.24 * abs(i - 2), 2.2 - 0.24 * abs(i - 2), 38.0 + 0.55 * i, 38.25 + 0.55 * i), "dark")
@@ -317,6 +322,7 @@ def finger(v, s, x, long, glow, matrix):
 
 
 FINGERS = ((-4.8, 0.86), (-1.6, 0.98), (1.6, 1.0), (4.8, 0.92))
+RAILS = 6.0  # m from the middle of the left forearm to the rails under it
 RELAXED = T((ARM, *HINGE)) @ R(radians(68), 4, "X")
 
 
@@ -326,24 +332,29 @@ def arms():
     for q in (-1, 1):
         x = q * ARM
         pad = chamfer(x - 6.5, x + 6.5, 14.5, 27.5, 2.0)
+        palm = [(x - 6.5, PALM_END), (x + 6.5, PALM_END), (x + 6.5, -7.5), (x + 5, -6), (x - 5, -6), (x - 6.5, -7.5)]
+        if q > 0:  # straight over the full width where the forearm slides along
+            pad = rect(x - 6.5, x + 6.5, 14.5, 25.5)[:3] + pad[4:6] + [(x - 6.5, 25.5)]
+            palm = rect(x - 6.5, x + 6.5, PALM_END, ELBOW[0])
         body(v, s, pad, low=-6, belly="orange")
         paint(v, scaled(pad, 0.78), "orange")
         paint(v, scaled(pad, 0.66), "shell", up=0.0175)
         write_flat(v, "07", x, 21, 3.6, "dark", 0.0175)
         bolts(v, [(x + a * 5.6, 21 + b * 3.6) for a in (-1, 1) for b in (-1, 1)] + [(x + a * 3.6, 21 + b * 5.8) for a in (-1, 1) for b in (-1, 1)])
-        palm = chamfer(x - 6.5, x + 6.5, -20, -6, 1.5)
         body(v, s, palm, low=-4.5)
         road(c, v, s, (x + q * 6.5, -11.2, 0), (q * WALK[0], -11.2, 0), 7, floor="tile")  # the thumb
         rbox(v, (x + q * 8.6, -11.2, -1.75), (3.6, 5.6, 1.9), m["orange"], r=0.4)
         joint(v, (x + q * 6.6, -11.2, -1.8), "y", 6.0, 0.9)
-        # what the fingers hinge in
-        rbox(v, (x, -21.0, -1.5), (12.6, 2.2, 1.3), m["dark"], r=0.3)
-        for a in (-6.55, -3.2, 0, 3.2, 6.55):
-            rbox(v, (x + a, -21.0, 0.0), (0.42, 1.5, 2.5), m["steel"], r=0.12)
+        # what the fingers hinge in, on the palm. At the resting hand a wall closes it, at the other one the fingers do that themselves
+        for a, wide in ((-6.3, 0.3), (-3.2, 0.42), (0, 0.42), (3.2, 0.42), (6.3, 0.3)):
+            rbox(v, (x + a, -21.0, 0.6), (wide, 1.56, 1.6), m["steel"], r=0.06)
+            s.box((x + a, -21.0, 0.6), (wide, 1.56, 1.6), m["steel"])
         if q > 0:
-            s.box((x, -21.35, -0.35), (13.5, 1.3, 2.4), m["dark"])
-        for i in range(4):
-            v.box((x - 4.8 + 3.2 * i, -20.05, -0.75), (1.6, 0.25, 0.5), m["red" if q < 0 else "cyan"])
+            at, size = (x, (KNUCKLES - 21.9) / 2, 0.4), (12.7, 21.9 + KNUCKLES, 1.2)
+            rbox(v, at, size, m["orange"], r=0.06)
+            s.box(at, size, m["dark"])
+            for i in range(4):
+                v.box((x - 4.8 + 3.2 * i, KNUCKLES, 0.5), (1.9, 0.03, 0.4), m["cyan"])
     # the right arm, whole
     x = -ARM
     fore = chamfer(x - 5, x + 5, -2.5, 11, 1.0)
@@ -356,21 +367,24 @@ def arms():
         road(c, v, s, (x, y0, 0), (x, y1, 0), 7.5)
         joint(v, (x, (y0 + y1) / 2, -2.2), "x", 9.0, 1.3)
         cables(v, (x + 4.9, y0 + 0.6, -1.0), (x + 4.9, y1 - 0.6, -1.0), 3, 0.7, 0.35)
-    danger(c, v, x - 6.0, x + 6.0, HINGE[0] + 1.5, HINGE[0] + FINGER + 0.35, 0.006)  # also over the end of the thumb
+    danger(c, v, x - 6.0, x + 6.0, KNUCKLES + 0.1, HINGE[0] + FINGER + 0.35, 0.006)  # also over the end of the thumb
     # the left palm: a light in it, and fingers that rest
     x = ARM
     looks.annulus(v, 2.3, 2.7, -0.03, 0.012, m["magenta"], n=40, matrix=T((x, -13, 0)))
     looks.annulus(v, 3.3, 3.5, -0.03, 0.012, m["violet"], n=40, matrix=T((x, -13, 0)))
     for a, long in FINGERS:
         finger(v, s, a, long, "violet", RELAXED)
-    # the elbow the left arm rocks on
+    # the rails the left arm slides on, and the cylinder that pushes it
     y = sum(ELBOW) / 2
-    for sx in (-1, 1):
-        joint(v, (x + sx * 5.5, y, -2.1), "x", 1.6, 1.7)
-        v.box((x + sx * 5.5, y, -5.2), (1.0, 2.2, 4.4), m["steel"])
-        v.box((x + sx * 6.02, y, -5.2), (0.06, 1.6, 3.6), m["hazard"])
-    v.lathe([(0.7, -5.4), (0.7, 5.4)], m["steel"], n=16, matrix=T((x, y, -2.7)) @ R(pi / 2, 4, "Y"))
-    v.box((x, y, -7.6), (13, 4, 1.0), m["dark"])
+    truss(v, (x, 16, -9.5), (x, -13, -9.5), 2.0, "steel", 0.18)
+    for sy in (-1, 1):
+        v.box((x, y + sy * RAILS, -2.35), (14.0, 0.7, 0.5), m["steel"])
+        for k in (-1, 1):
+            v.box((x, y + sy * RAILS + k * 0.37, -2.35), (13.6, 0.05, 0.14), m["amber"])
+            v.box((x + k * 7.0, y + sy * RAILS, -2.2), (0.4, 1.2, 1.2), m["hazard"], uv=2.0)
+            v.tube([(x + k * 0.8, y + sy * RAILS, -8.6), (x + k * 5.0, y + sy * RAILS, -2.5)], 0.3, m["orange"], n=8)
+    v.lathe([(0.45, 4.4), (0.62, 4.6), (0.62, 10.6), (0.4, 11.0)], [m[k] for k in ("dark", "dark", "orange", "dark", "dark")], n=18, matrix=T((x, y, -2.1)) @ R(pi / 2, 4, "Y"))
+    v.box((x + 12.4, y, -2.3), (3.4, 1.6, 1.5), m["dark"])
     neon.arrow(c, v, x, ELBOW[1] + 1.4, 0.0115, -90, 1.5)  # over the paint of the shoulder
     neon.arrow(c, v, x, ELBOW[0] - 1.4, 0, 90, 1.5)
     c.static(A + "Arms", v, s)
@@ -398,25 +412,31 @@ def walkways():
         for y0, y1 in ((16.6, 29.4), (-37.4, -28.6)):  # a bay: yellow lines
             for y in (y0, y1):
                 paint(v, rect(*sorted((q * 51.4, q * 54.6)), y - 0.12, y + 0.12), "hazard", uv=3.0)
-        # workshop on brackets outside the bays
-        for y, kind in ((18.5, 0), (27.5, 1), (-36, 1), (-30.5, 0)):
-            x = q * (59.0 if y > 0 else 58.4)
-            v.box((x - q * 0.6, y, -1.5), (4.6, 3.4, 0.5), m["dark"])
-            v.box((x, y, -3.0), (0.6, 0.6, 3.0), m["steel"])
+        # workshop on brackets outside the bays: everything stands against the edge
+        for y, kind in ((18.3, 0), (28.0, 1), (-36.2, 1), (-29.9, 0)):
+            edge = 56.0 if y > 0 else 55.5
+            v.box((q * (edge + 1.0), y, -1.65), (3.2, 3.4, 0.5), m["dark"])
+            v.box((q * (edge + 1.2), y, -3.0), (0.6, 0.6, 3.0), m["steel"])
             if kind:  # a cabinet with drawers and a screen above it
-                rbox(v, (x, y, 0.4), (2.0, 3.4, 3.4), m["orange"], r=0.12)
+                x = q * (edge + 1.13)
+                rbox(v, (x, y, 0.35), (2.0, 3.4, 3.5), m["orange"], r=0.12)
+                s.box((x, y, 0.35), (2.0, 3.4, 3.5), m["dark"])
                 for i in range(4):
                     v.box((x - q * 1.02, y, -0.7 + 0.75 * i), (0.08, 2.9, 0.6), m["steel"])
                     v.box((x - q * 1.08, y, -0.5 + 0.75 * i), (0.06, 1.2, 0.08), m["white"])
                 v.box((x, y, 3.6), (0.1, 3.4, 2.2), m["holo_cyan"])
                 v.box((x, y, 2.3), (0.4, 1.0, 0.4), m["cyan"])
             else:  # a tank with rings, and a pump
-                v.lathe([(0.9, -1.3), (1.15, -1.0), (1.15, 2.4), (0.8, 2.9), (0.25, 3.1)], m["teal"], n=20, matrix=T((x, y, 0)))
+                x, side = q * (edge + 1.25), -1.6 if y > 0 else 1.6
+                tank = [(0.9, -1.4), (1.15, -1.0), (1.15, 2.4), (0.8, 2.9), (0.25, 3.1)]
+                v.lathe(tank, m["teal"], n=20, matrix=T((x, y, 0)))
+                s.lathe(tank, m["teal"], n=20, matrix=T((x, y, 0)))
                 for z in (-0.4, 0.8, 2.0):
                     looks.annulus(v, 1.1, 1.22, z, z + 0.14, m["magenta"], n=20, matrix=T((x, y, 0)))
-                rbox(v, (x, y - 1.6, -0.6), (1.4, 1.0, 1.3), m["steel"], r=0.1)
+                at = (q * (edge + 0.75), y + side, -0.35)
+                rbox(v, at, (1.4, 1.0, 2.1), m["steel"], r=0.1)
+                s.box(at, (1.4, 1.0, 2.1), m["steel"])
                 v.tube([(x, y, 3.0), (x, y, 3.6), (x + q * 1.5, y, 3.8), (x + q * 2.2, y, -4)], 0.16, m["rubber"], n=8)
-            s.box((x, y, 0.5), (2.2, 3.4, 4.4), m["dark"])
     c.static(A + "Walkways", v, s)
 
 
@@ -466,23 +486,23 @@ def gantry():
 
 
 def ram_stand():
-    """The repair arm that carries the ram, beside the waist: an open sleeve on two links that come up from the cradle"""
+    """The repair arm that carries the ram, beside the waist: an open sleeve on two links that come up from the cradle. Narrow: 3 m to chest and pelvis"""
     v, s = Mesh(), Mesh()
     x0, x1, y = 9.0, 20.5, sum(WAIST) / 2
     for sy in (-1, 1):
-        rbox(v, ((x0 + x1) / 2, y + sy * 1.15, 1.25), (x1 - x0, 0.4, 1.7), m["orange"], r=0.1)
-        s.box(((x0 + x1) / 2, y + sy * 1.15, 1.25), (x1 - x0, 0.4, 1.7), m["orange"])
-        v.box(((x0 + x1) / 2, y + sy * 1.38, 1.6), (x1 - x0 - 0.8, 0.08, 0.25), m["red"])
-        v.box(((x0 + x1) / 2, y + sy * 1.38, 0.8), (x1 - x0 - 0.8, 0.06, 0.6), m["hazard"], uv=3.0)
+        rbox(v, ((x0 + x1) / 2, y + sy * 0.85, 1.25), (x1 - x0, 0.26, 1.7), m["orange"], r=0.1)
+        s.box(((x0 + x1) / 2, y + sy * 0.85, 1.25), (x1 - x0, 0.26, 1.7), m["orange"])
+        v.box(((x0 + x1) / 2, y + sy * 0.97, 1.6), (x1 - x0 - 0.8, 0.08, 0.25), m["red"])
+        v.box(((x0 + x1) / 2, y + sy * 0.97, 0.8), (x1 - x0 - 0.8, 0.06, 0.6), m["hazard"], uv=3.0)
     for x in (x0 + 0.8, 14.5, x1 - 0.8):  # clamps around it
         for z in (-0.05, 2.5):
-            v.box((x, y, z), (1.1, 2.8, 0.35), m["dark"])
-            s.box((x, y, z), (1.1, 2.8, 0.35), m["dark"])
-    v.lathe([(1.5, -1.9), (1.5, 1.9)], m["dark"], n=20, matrix=T((15, y, -1.3)) @ R(pi / 2, 4, "X"))
-    v.lathe([(0.9, -2.0), (0.9, 2.0)], m["amber"], n=20, matrix=T((15, y, -1.3)) @ R(pi / 2, 4, "X"))
+            v.box((x, y, z), (1.1, 1.98, 0.35), m["dark"])
+            s.box((x, y, z), (1.1, 1.98, 0.35), m["dark"])
+    v.lathe([(1.5, -0.96), (1.5, 0.96)], m["dark"], n=20, matrix=T((15, y, -1.3)) @ R(pi / 2, 4, "X"))
+    v.lathe([(0.9, -1.03), (0.9, 1.03)], m["amber"], n=20, matrix=T((15, y, -1.3)) @ R(pi / 2, 4, "X"))
     for sy in (-1, 1):  # upper and lower link
-        v.loft([[(x, y + sy * 1.7 + d, z) for x, z, d in ((a - w, b, -0.25), (a + w, b, -0.25), (a + w, b, 0.25), (a - w, b, 0.25))] for a, b, w in ((21.0, -7.5, 1.3), (15.0, -1.3, 1.0))], m["orange"])
-    joint(v, (21.0, y, -7.5), "y", 4.6, 1.5)
+        v.loft([[(x, y + sy * 1.25 + d, z) for x, z, d in ((a - w, b, -0.25), (a + w, b, -0.25), (a + w, b, 0.25), (a - w, b, 0.25))] for a, b, w in ((21.0, -7.5, 1.3), (15.0, -1.3, 1.0))], m["orange"])
+    joint(v, (21.0, y, -7.5), "y", 3.6, 1.5)
     v.loft([[(21 + sx * w, y + sy * w, z) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for w, z in ((2.0, -12.0), (1.0, -7.5))], m["steel"])
     truss(v, (21, -13, -11), (21, 16, -11), 2.0, "steel", 0.2)
     looks.rope(v, (20, y + 1, 1.0), (21.5, y + 1, -10), -1.0, 0.2, m["rubber"])
@@ -490,12 +510,12 @@ def ram_stand():
     c.static(A + "RamStand", v, s)
 
 
-POSTS = ((-39.2, -19.0), (-6.4, -38.6), (24.2, 4.25))  # the other warning beacons: hand, knee, arm
+POSTS = ((-39.2, -19.0), (-6.4, -38.6), (19.5, 4.25))  # the other warning beacons: hand, knee, arm
 
 
 def posts():
     v, s = Mesh(), Mesh()
-    for (x, y), (bx, by, bz) in zip(POSTS, ((-37.2, -18.2, -1.5), (-8.0, -39.5, -1.0), (25.5, 4.25, -5.5))):
+    for (x, y), (bx, by, bz) in zip(POSTS, ((-37.2, -18.2, -1.5), (-8.0, -39.5, -1.0), (12.0, 4.25, -2.6))):
         v.tube([(bx, by, bz), (x, y, bz), (x, y, 3.0)], 0.2, m["steel"], n=8)
         v.lathe([(0.45, 2.7), (0.45, 3.02)], m["dark"], n=12, matrix=T((x, y, 0)))
         v.box((x, y, 1.6), (0.46, 0.46, 1.0), m["hazard"], uv=2.0)
@@ -560,32 +580,33 @@ def reactor():
 
 def hand():
     v, s = Mesh(), Mesh()
-    v.lathe([(0.34, -6.3), (0.34, 6.3)], m["chrome"], n=14, matrix=R(pi / 2, 4, "Y"))
+    v.lathe([(0.34, -6.2), (0.34, 6.2)], m["chrome"], n=14, matrix=R(pi / 2, 4, "Y"))
     for a, long in FINGERS:
         finger(v, s, a, long, "red", kit.M())
     c.prop("sumo_mb_hand", "Mech Bay hand", v, s, ground="metal", friction=0.4)
 
 
 def forearm():
-    """A seesaw around its origin: thin at both ends, so those don't swing out"""
+    """Slides along x, its top at 0: level and against both floors at any time"""
     v, s = Mesh(), Mesh()
-    half, w = (ELBOW[1] - ELBOW[0]) / 2 - DOCK, 4.4
-    ys = [half * i / 5 for i in range(-5, 6)]
-    deep = lambda y: 0.36 + 1.25 * (1 - (abs(y) / half) ** 1.4)  # noqa: E731
-    xs = [-w, -w / 2, 0, w / 2, w]
-    s.loft([[(x, y, 0) for x in xs] + [(x, y, -deep(y)) for x in (w, -w)] for y in ys], m["ride"])
-    xs = [-w, -w + 0.45, w - 0.45, w]
-    v.loft([[(x, y, 0) for x in xs] + [(w, y, -min(0.33, deep(y) * 0.9)), (w - 0.1, y, -deep(y)), (0.1 - w, y, -deep(y)), (-w, y, -min(0.33, deep(y) * 0.9))] for y in ys],
-           [m[n] for n in ("amber", "ride", "amber", "amber", "orange", "dark", "orange", "amber")], uv=5.0)
+    w, long = FOREARM / 2, ELBOW[1] - ELBOW[0] - 2 * DOCK
+    neon.ride(c, v, s, (FOREARM, long), deep=1.3)
     for q in (-1, 1):
-        paint(v, rect(-w + 0.45, w - 0.45, *sorted((q * (half - 0.4), q * half))), "amber", up=0.006)
-        paint(v, [(x * q, y * q) for x, y in ((-2.7, 2.6), (2.7, 2.6), (2.2, 8.6), (-2.2, 8.6))], "shell")
-        paint(v, [(x * q, y * q) for x, y in ((-1.7, 3.3), (1.7, 3.3), (1.4, 7.9), (-1.4, 7.9))], "orange", up=0.0175)
-        for x in (-3.4, 3.4):
+        paint(v, [(x * q, y * q) for x, y in ((-2.4, 2.6), (2.4, 2.6), (2.0, 8.6), (-2.0, 8.6))], "shell")
+        paint(v, [(x * q, y * q) for x, y in ((-1.5, 3.3), (1.5, 3.3), (1.2, 7.9), (-1.2, 7.9))], "orange", up=0.0175)
+        for x in (-3.0, 3.0):
             paint(v, rect(x - 0.12, x + 0.12, *sorted((q * 2.0, q * 9.0))), "dark")
-        v.lathe([(1.2, q * (w - 0.1) - 0.15), (1.2, q * (w - 0.1) + 0.15)], m["steel"], n=20, matrix=T((0, 0, -0.9)) @ R(pi / 2, 4, "Y") @ kit.M.Scale(0.6, 4, (1, 0, 0)))
-    paint(v, rect(-3.6, 3.6, -1.6, 1.6), "dark")  # the elbow
-    paint(v, rect(-3.3, 3.3, -0.2, 0.2), "amber", up=0.0175)
+        for sx in (-1, 1):
+            v.box((sx * (w + 0.02), q * 5.6, -0.75), (0.1, 7.0, 0.5), m["orange"])
+            for sy in (-1, 1):  # shoes that hold on to the rails
+                v.box((sx * 2.9, q * RAILS + sy * 0.55, -1.85), (1.3, 0.2, 1.3), m["dark"])
+        looks.plate(v, rect(-3.4, 3.4, *sorted((q * 1.0, q * 9.4))), -1.25, 0.45, m["orange"])
+    v.lathe([(1.1, -w - 0.1), (1.1, w + 0.1)], m["steel"], n=20, matrix=T((0, 0, -0.95)) @ R(pi / 2, 4, "Y") @ kit.M.Scale(0.6, 4, (1, 0, 0)))
+    v.lathe([(0.3, 0.6), (0.3, 7.6)], m["chrome"], n=14, matrix=T((0, 0, -2.1)) @ R(pi / 2, 4, "Y"))  # the rod in the cylinder
+    v.box((0.6, 0, -1.8), (1.0, 1.4, 1.4), m["dark"])
+    paint(v, rect(-3.3, 3.3, -1.6, 1.6), "dark")  # the elbow, and where it goes
+    for q in (-1, 1):
+        neon.arrow(c, v, q * 1.7, 0, 0.0055, 0 if q > 0 else 180, 1.8, "amber")
     c.prop("sumo_mb_forearm", "Mech Bay forearm", v, s, ground="asphalt", friction=0.9)
 
 
@@ -682,6 +703,7 @@ def decor():
         v.tube([(-24 + s, 0, RAIL + 0.4), (-24 + s, 0, 16.4)], 0.07, m["steel"], n=5)
     rbox(v, (-24, 0, 16.0), (2.0, 1.0, 1.0), m["orange"], r=0.15)
     v.tube([(-24, 0, 15.6), (-24, 0, 14.6), (-23.2, 0, 14.0), (-22.6, 0, 14.7)], 0.2, m["steel"], n=8)
+    v.bm.transform(R(-pi / 2, 4, "Z"))  # it runs along its own x
     c.decor(A + "Crane", v)
     for name, color, lamp in (("FlyerA", "rose", "cyan"), ("FlyerB", "teal", "magenta")):
         v = Mesh()
@@ -724,10 +746,10 @@ def moving():
     parts = [
         dict(type="turntable", model="sumo_mb_reactor", position=w(*CORE), startAngle=0, speedStart=0.25, speedEnd=0.45, speedUpTime=90, reach=9),
         dict(type="snap", model="sumo_mb_hand", position=w(-ARM, *HINGE), heading=0, **{"from": 128, "to": 0}, windup=9, wait=3.4, warn=1.4, out=2.5, hold=0.7, back=2.6, phase=0,
-             warnSound="alarm", hitSound="gong", reach=10, crush={"from": w(-ARM - 6.0, HINGE[0] + 1.4, -0.5), "to": w(-ARM + 6.0, HINGE[0] + FINGER, 2.6)}),
-        dict(type="swing", model="sumo_mb_forearm", position=w(ARM, sum(ELBOW) / 2), heading=0, angle=5, period=9, phase=0, reach=11),
+             warnSound="alarm", hitSound="gong", reach=10, crush={"from": w(-ARM - 6.0, KNUCKLES + 0.1, -0.5), "to": w(-ARM + 6.0, HINGE[0] + FINGER, 2.6)}),
+        dict(type="slide", model="sumo_mb_forearm", position=w(ARM - SHIFT / 2, sum(ELBOW) / 2), heading=0, travel=SHIFT, wait=1.5, move=3.6, phase=0, reach=11),
         dict(type="lift", model="sumo_mb_knee", position=w(-LEG, sum(KNEE) / 2), travel=RAISED, wait=2.6, move=3.2, phase=0, reach=8),
-        dict(type="punch", model="sumo_mb_ram", position=w(RAM, sum(WAIST) / 2, 1.3), heading=180, travel=STROKE, windup=0.5, wait=2.8, warn=1.2, out=1.75, hold=0.4, back=2.2, phase=1.5,
+        dict(type="punch", model="sumo_mb_ram", position=w(RAM, sum(WAIST) / 2, 1.3), heading=180, travel=STROKE, windup=0.5, wait=1.8, warn=1.2, out=1.75, hold=0.4, back=4.0, phase=1.5,
              warnSound="steam", hitSound="punch", reach=5)]
     d = kit.decor
     parts.append(d(A + "Scanner", type="lift", position=w(0, 45, 5.5), travel=6, wait=0.6, move=4.5, phase=0))
@@ -740,7 +762,7 @@ def moving():
     for i, (x, y) in enumerate(((-6.0, 32.5), (6.0, 32.5), (-9.2, -4), (-10.8, -4), (-18.0, -22.5), (18.0, -22.5))):
         parts.append(d(A + "Piston", type="slide", position=w(x, y - 0.7, -1.2), heading=90, travel=1.4, wait=0.15, move=0.9 + 0.13 * i, phase=0.7 * i))
     parts.append(d(A + "Tips", type="lift", position=w(ARM, *HINGE), travel=0.6, wait=0.3, move=1.0, phase=0))
-    parts.append(d(A + "Crane", type="slide", position=w(0, -28, 0), heading=90, travel=36, wait=3, move=16, phase=0))
+    parts.append(d(A + "Crane", type="slide", position=w(0, -4, 0), heading=90, travel=58, wait=5, move=22, phase=0))
     for i, (r, z, speed) in enumerate(((88, 38, 0.17), (93, 44, 0.13), (84, 50, 0.2), (92, -17, 0.15))):
         parts.append(d(A + ("FlyerA", "FlyerB")[i % 2], type="turntable", position=w(0, 6, z), startAngle=80 * i, speedStart=speed, speedEnd=speed, speedUpTime=60, offset=[0, -r, 0]))
     return parts

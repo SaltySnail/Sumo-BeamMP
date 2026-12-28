@@ -159,7 +159,8 @@ end
 -- so on SpiralTree it watches from outside the spiral, not from above the tree. The spot eases around the car
 -- instead of jumping, so the picture moves smoothly. A teleport is the last resort.
 -- Spectating a car starts with the game's own camera on it, and the helicopter takes over from right where that
--- camera is, so it never flies in from the last car across the map.
+-- camera is. Switching to another car while the helicopter flies keeps it in the air: it glides over to that car,
+-- or the picture cuts to it when that is too far or a wall is in between.
 -- (Vectors are read by their x, y and z only, the tests stand in plain tables for vec3.)
 sumoHeli = {
 	DISTANCE = 25, -- m above or below the car, also the radius around it. Less when there is no room
@@ -182,6 +183,12 @@ sumoHeli = {
 	HANDOVER_TIME = 0.6, -- s, the game's camera shows the newly spectated car this long before the helicopter takes over
 	HANDOVER_NEAR = 30, -- m, the helicopter takes over only once the game's camera is this close to the car,
 	HANDOVER_WAIT = 2, -- s, or this much longer at most
+	GLIDE_SPEED = 45, -- m/s, average speed at which the helicopter glides to the next car, within these times:
+	GLIDE_MIN = 0.7, -- s
+	GLIDE_MAX = 1.6, -- s
+	GLIDE_FAR = 120, -- m, cut to the next car instead of gliding when its spot is further away
+	GLIDE_ROT_SMOOTHER = 4, -- the camera turns to the next car a bit quicker than it follows one
+	glide = nil, -- while gliding: time, duration, from (offset from the new car), last (offset in the last frame), fov (at the start)
 	pending = nil, -- vehicle id the game's camera shows, waiting for the helicopter
 	untilHandover = 0,
 	upsideDownCars = {}, -- by vehicle id, every car that is in a reverse gravity zone
@@ -229,6 +236,7 @@ function sumoHeli.place(pos)
 end
 
 function sumoHeli.spectate(vehID) -- the game's camera goes to the car now, the helicopter follows in waitForHandover
+	sumoHeli.endGlide()
 	sumoHeli.target = nil
 	sumoHeli.pending, sumoHeli.untilHandover = vehID, sumoHeli.HANDOVER_TIME
 	core_camera.setByName(0, "orbit")
@@ -253,7 +261,89 @@ function sumoHeli.waitForHandover(dt)
 	HeliCam.toggleUiRender(false)
 end
 
+-- Switches the flying helicopter to another car. Returns false when there is none, spectating then starts from the car.
+function sumoHeli.switchTo(vehID)
+	local vehicle = sumoHeli.target and core_camera.getActiveCamName(0) == "helicam" and getObjectByID(vehID)
+	if not vehicle then return false end
+	if vehID == sumoHeli.target then return true end
+	sumoHeli.endGlide()
+	local cam, old = core_camera.getPosition(), getObjectByID(sumoHeli.target)
+	cam = vec3(cam.x, cam.y, cam.z)
+	local fov = core_camera.getFovDeg()
+	local isAutoFov = old and math.abs(fov - sumoHeli.autoFov(cam, old:getPosition())) < 1 -- players can turn HeliCam's zoom off
+	HeliCam.setTarget(vehID)
+	sumoHeli.target = vehID
+	sumoHeli.below = sumoHeli.upsideDownCars[vehID] == true
+	sumoHeli.height = math.huge -- still tell HeliCam the height
+	sumoHeli.blocked, sumoHeli.untilUpdate = 0, sumoHeli.UPDATE_INTERVAL
+	sumoHeli.lastCam, sumoHeli.camVel = nil, nil -- carVel stays, it eases to the new car's
+	sumoHeli.update()
+
+	local pos, velocity = vehicle:getPosition(), vehicle:getVelocity()
+	local eye = vec3(pos.x, pos.y, pos.z + (sumoHeli.below and -1 or 1))
+	local dx, dy, dz = cam.x - eye.x, cam.y - eye.y, cam.z - eye.z
+	sumoHeli.angle, sumoHeli.radius, sumoHeli.spotHeight = sumoHeli.findSpot(eye, velocity, sumoHeli.height, math.atan2(dy, dx))
+	local goal = vec3(math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius, sumoHeli.spotHeight)
+	local gx, gy, gz = goal.x - dx, goal.y - dy, goal.z - dz
+	local distance = math.sqrt(gx * gx + gy * gy + gz * gz)
+	sumoHeli.assist = sumoHeli.ASSIST_TIME
+	if distance > sumoHeli.GLIDE_FAR or not sumoHeli.canSee(cam, eye.x + goal.x, eye.y + goal.y, eye.z + goal.z) then
+		sumoHeli.place(vec3(eye.x + goal.x, eye.y + goal.y, eye.z + goal.z))
+		core_camera:setRotation(quatFromDir(vec3(-goal.x, -goal.y, -goal.z):normalized(), vec3(0, 0, 1))) -- don't turn from where the last car was
+		sumoHeli.offset, sumoHeli.carVel = goal, vec3(velocity.x, velocity.y, velocity.z)
+		sumoHeli.vel = vec3(velocity.x, velocity.y, velocity.z)
+		HeliCam.setVelocity(sumoHeli.vel)
+		return true
+	end
+	local offset = vec3(dx, dy, dz)
+	sumoHeli.glide = {
+		time = 0,
+		duration = math.max(sumoHeli.GLIDE_MIN, math.min(sumoHeli.GLIDE_MAX, distance / sumoHeli.GLIDE_SPEED)),
+		from = offset,
+		last = offset,
+		fov = isAutoFov and fov or nil
+	}
+	if isAutoFov then HeliCam.toggleAutoFov(false) end -- it zooms by the distance to the car, which jumps now
+	if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.GLIDE_ROT_SMOOTHER) end
+	return true
+end
+
+function sumoHeli.autoFov(cam, pos) -- how far HeliCam zooms in by itself
+	local dx, dy, dz = cam.x - pos.x, cam.y - pos.y, cam.z - pos.z
+	return math.max(10, 40 - math.sqrt(dx * dx + dy * dy + dz * dz) / 200 * 40)
+end
+
+-- Flies from the last car to the spot at the new one: starts and ends gently, and goes along with the new car.
+function sumoHeli.glideOver(eye, pos, cam, dt)
+	local glide = sumoHeli.glide
+	glide.time = math.min(glide.duration, glide.time + dt)
+	local part = glide.time / glide.duration
+	part = part * part * (3 - 2 * part)
+	local goal = vec3(math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius, sumoHeli.spotHeight)
+	local offset, last, car = sumoHeli.ease(glide.from, goal, part), glide.last, sumoHeli.carVel
+	local function speed(axis) -- the car's, the glide's, and what brings it back where it should be by now
+		return car[axis] + (offset[axis] - last[axis]) / dt + (eye[axis] + last[axis] - cam[axis]) * 4
+	end
+	sumoHeli.vel = vec3(speed("x"), speed("y"), speed("z"))
+	HeliCam.setVelocity(sumoHeli.vel)
+	sumoHeli.offset, glide.last = offset, offset
+	if glide.fov then core_camera:setFOV(glide.fov + (sumoHeli.autoFov(cam, pos) - glide.fov) * part) end
+	if glide.time >= glide.duration then
+		sumoHeli.vel = vec3(car.x, car.y, car.z)
+		sumoHeli.endGlide()
+	end
+end
+
+function sumoHeli.endGlide()
+	local glide = sumoHeli.glide
+	if not glide then return end
+	sumoHeli.glide = nil
+	if glide.fov then HeliCam.toggleAutoFov(true) end
+	if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.ROT_SMOOTHER) end
+end
+
 function sumoHeli.stop()
+	sumoHeli.endGlide()
 	if sumoHeli.target then
 		HeliCam.setAltitude(sumoHeli.DISTANCE)
 		HeliCam.setRadius(sumoHeli.DISTANCE)
@@ -266,7 +356,9 @@ end
 
 function sumoHeli.setUpsideDown(vehID, state)
 	sumoHeli.upsideDownCars[vehID] = state or nil
-	if vehID == sumoHeli.target then sumoHeli.update() end
+	if vehID ~= sumoHeli.target then return end
+	if sumoHeli.glide and sumoHeli.below ~= (state == true) then sumoHeli.endGlide() end -- it has to go to the other side now
+	sumoHeli.update()
 end
 
 function sumoHeli.upSign(vehID) -- which way is up for this car: 1 normally, -1 in reverse gravity (the crown and the arrow use it)
@@ -421,7 +513,7 @@ function sumoHeli.tick(dt)
 	if sumoHeli.pending then return sumoHeli.waitForHandover(dt) end
 	if not sumoHeli.target then return end
 	sumoHeli.untilUpdate = sumoHeli.untilUpdate - dt
-	local isUpdate = sumoHeli.untilUpdate <= 0
+	local isUpdate = sumoHeli.untilUpdate <= 0 and not sumoHeli.glide
 	if isUpdate then
 		sumoHeli.untilUpdate = sumoHeli.UPDATE_INTERVAL
 		sumoHeli.update()
@@ -429,11 +521,13 @@ function sumoHeli.tick(dt)
 	local vehicle = getObjectByID(sumoHeli.target)
 	if not vehicle or core_camera.getActiveCamName(0) ~= "helicam" or dt <= 0 then
 		sumoHeli.lastCam = nil
+		if dt > 0 then sumoHeli.endGlide() end
 		return
 	end
 	local pos, cam = vehicle:getPosition(), core_camera.getPosition()
 	local velocity = sumoHeli.trackSpeeds(vehicle:getVelocity(), cam, dt)
 	local eye = vec3(pos.x, pos.y, pos.z + (sumoHeli.below and -1 or 1))
+	if sumoHeli.glide then return sumoHeli.glideOver(eye, pos, cam, dt) end
 	if isUpdate then
 		local dx, dy, dz = cam.x - eye.x, cam.y - eye.y, cam.z - eye.z
 		if dx * dx + dy * dy + dz * dz > sumoHeli.FAR * sumoHeli.FAR then return sumoHeli.jump(eye, velocity) end
@@ -460,7 +554,7 @@ end
 local function spectatePlayer(playername)
 	--updateAlivePlayers()
 	local activeCam = core_camera.getActiveCamName(0)
-	if spectatingPlayer == "" and activeCam ~= "external" and activeCam ~= "helicam" then -- switching players shows the orbit camera for a moment
+	if spectatingPlayer == "" and activeCam ~= "external" and activeCam ~= "helicam" then -- while spectating it can be the orbit camera, before the helicopter comes
 		ogCamBeforeSpectating = core_camera.getActiveCamName(0)
 	end
 	if HeliCam then
@@ -470,11 +564,14 @@ local function spectatePlayer(playername)
 			return
 		end 
 		for _, vehicleData in pairs(MPVehicleGE.getPlayerByName(playername).vehicles) do gameVehID = vehicleData.gameVehicleID break end
-		if spectatingPlayer ~= "" then
-			HeliCam.despawnHeli()
+		if spectatingPlayer == "" or not sumoHeli.switchTo(gameVehID) then
+			if spectatingPlayer ~= "" then
+				sumoHeli.endGlide() -- first, HeliCam ignores its settings without a helicopter
+				HeliCam.despawnHeli()
+			end
+			MPVehicleGE.focusCameraOnPlayer(playername)
+			sumoHeli.spectate(gameVehID)
 		end
-		MPVehicleGE.focusCameraOnPlayer(playername)
-		sumoHeli.spectate(gameVehID)
 	else
 		MPVehicleGE.focusCameraOnPlayer(playername)
 		core_camera.setByName(0,"external")
@@ -3407,7 +3504,9 @@ core_vehicles.removeCurrent = function() -- overwrite in-game function to not re
 end
 
 core_vehicles.removeAll = function()
-  if MPGameNetwork then
+	-- In a session only your own cars. While joining, BeamMP calls this before it connects, to remove every car left
+	-- from the previous session: none of those are known as yours anymore, so then all of them have to go.
+	if MPGameNetwork and MPGameNetwork.launcherConnected() then
 		for vehID, serverVeh in pairs(MPVehicleGE.getOwnMap()) do
 			local veh = be:getObjectByID(vehID)
 			if veh then

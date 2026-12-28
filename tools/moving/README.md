@@ -47,6 +47,8 @@ Cars drive straight through it, so `check.py` makes sure it never comes within 3
   `heading` and doesn't tilt, so a gondola stays level while its wheel turns (one part per gondola, with the wheel's motion).
 - A turntable turns around the vertical axis, a roll or swing around the horizontal one that points to `heading`: a decor part on a
   slanted axis can't be made.
+- `spin` (turntables only): the shape also turns around its own x axis, that many times as fast. A ball of radius r at offset
+  `[q, 0, 0]` with spin `-q / r` rolls over the floor. What cars bump into is a turntable part inside it, see `idol_thief.py`.
 - `crush` and `reach` are ignored, sounds still play. Made with `k.decor(name, visual, far=...)` and `kit.decor(name, type=..., ...)`.
 - What it saves: every physics part is a vehicle on every client, with its own physics at 2000 steps a second. A decor part is one
   transform a frame. The Carousel canopy was such a vehicle (128 nodes, 480 beams): now 6 physics parts and 16 decor parts there.
@@ -56,6 +58,10 @@ wrecks within it alone, so don't make it larger than needed. A swing also has to
 `heading`: 0 is +x, counterclockwise. The model's +x points there. A swing turns around the model's x axis, so a hammer hangs
 down from the origin (negative z) and swings along the model's y; a seesaw lies around the origin.
 A lift or slide takes `2 * (wait + move)` s per cycle, its top speed is `travel / 2 * pi / move`.
+
+`joint` (m): only for the checks, the game ignores it. A part that cars drive onto lies `kit.SEAM` (4 cm) from the fixed floor and says
+`joint=kit.JOINT`, otherwise check.py wants 15 cm there and joins.py finds that a wheel feels it. For a floor that tilts at such a
+seam there is `kit.hinged_floor`. Low gravity: `kit.gravity`. Moving water, code or clouds: `scroll` of `Kit.material`.
 
 ## Making it
 

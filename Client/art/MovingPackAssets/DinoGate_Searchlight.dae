@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-28T01:14:44</created>
+    <modified>2026-12-28T01:14:44</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="dinogate_steel-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="dinogate_lamp-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="dinogate_beam-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="dinogate_steel-material" name="dinogate_steel">
+      <instance_effect url="#dinogate_steel-effect"/>
+    </material>
+    <material id="dinogate_lamp-material" name="dinogate_lamp">
+      <instance_effect url="#dinogate_lamp-effect"/>
+    </material>
+    <material id="dinogate_beam-material" name="dinogate_beam">
+      <instance_effect url="#dinogate_beam-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="DinoGate_Searchlight-mesh" name="DinoGate_Searchlight">
+      <mesh>
+        <source id="DinoGate_Searchlight-mesh-positions">
+          <float_array id="DinoGate_Searchlight-mesh-positions-array" count="306">0.6 0 -0.5 0.52 0.3 -0.5 0.3 0.52 -0.5 0 0.6 -0.5 -0.3 0.52 -0.5 -0.52 0.3 -0.5 -0.6 0 -0.5 -0.52 -0.3 -0.5 -0.3 -0.52 -0.5 0 -0.6 -0.5 0.3 -0.52 -0.5 0.52 -0.3 -0.5 0.7 0 0.3 0.606 0.35 0.3 0.35 0.606 0.3 0 0.7 0.3 -0.35 0.606 0.3 -0.606 0.35 0.3 -0.7 0 0.3 -0.606 -0.35 0.3 -0.35 -0.606 0.3 0 -0.7 0.3 0.35 -0.606 0.3 0.606 -0.35 0.3 0.65 0 0.5 0.563 0.325 0.5 0.325 0.563 0.5 0 0.65 0.5 -0.325 0.563 0.5 -0.563 0.325 0.5 -0.65 0 0.5 -0.563 -0.325 0.5 -0.325 -0.563 0.5 0 -0.65 0.5 0.325 -0.563 0.5 0.563 -0.325 0.5 0.55 0 0.49 0.476 0.275 0.49 0.275 0.476 0.49 0 0.55 0.49 -0.275 0.476 0.49 -0.476 0.275 0.49 -0.55 0 0.49 -0.476 -0.275 0.49 -0.275 -0.476 0.49 0 -0.55 0.49 0.275 -0.476 0.49 0.476 -0.275 0.49 0.55 0 0.52 0.476 0.275 0.52 0.275 0.476 0.52 0 0.55 0.52 -0.275 0.476 0.52 -0.476 0.275 0.52 -0.55 0 0.52 -0.476 -0.275 0.52 -0.275 -0.476 0.52 0 -0.55 0.52 0.275 -0.476 0.52 0.476 -0.275 0.52 0.55 0 0.5 0.495 0.239 0.5 0.343 0.43 0.5 0.122 0.536 0.5 -0.122 0.536 0.5 -0.343 0.43 0.5 -0.495 0.239 0.5 -0.55 0 0.5 -0.495 -0.239 0.5 -0.343 -0.43 0.5 -0.122 -0.536 0.5 0.122 -0.536 0.5 0.343 -0.43 0.5 0.495 -0.239 0.5 1.9 0 14 1.712 0.824 14 1.185 1.486 14 0.423 1.852 14 -0.423 1.852 14 -1.185 1.486 14 -1.712 0.824 14 -1.9 0 14 -1.712 -0.824 14 -1.185 -1.486 14 -0.423 -1.852 14 0.423 -1.852 14 1.185 -1.486 14 1.712 -0.824 14 0.02 0 14.1 0.018 0.009 14.1 0.013 0.016 14.1 0.004 0.019 14.1 -0.004 0.019 14.1 -0.013 0.016 14.1 -0.018 0.009 14.1 -0.02 0 14.1 -0.018 -0.009 14.1 -0.013 -0.016 14.1 -0.004 -0.019 14.1 0.004 -0.019 14.1 0.013 -0.016 14.1 0.018 -0.009 14.1</float_array>
+          <technique_common>
+            <accessor source="#DinoGate_Searchlight-mesh-positions-array" count="102" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="DinoGate_Searchlight-mesh-normals">
+          <float_array id="DinoGate_Searchlight-mesh-normals-array" count="276">0.86 0.5 -0.12 1 0 0.06 0.99 0 -0.12 0.5 0.86 -0.12 0.86 0.5 0.06 0 0.99 -0.12 0.5 0.86 0.06 -0.5 0.86 -0.12 0 1 0.06 -0.86 0.5 -0.12 -0.5 0.86 0.06 -0.99 0 -0.12 -0.86 0.5 0.06 -0.86 -0.5 -0.12 -1 0 0.06 -0.5 -0.86 -0.12 -0.86 -0.5 0.06 0 -0.99 -0.12 -0.5 -0.86 0.06 0.5 -0.86 -0.12 0 -1 0.06 0.86 -0.5 -0.12 0.5 -0.86 0.06 0.86 -0.5 0.06 0.97 0 0.24 0.84 0.49 0.24 0.49 0.84 0.24 0 0.97 0.24 -0.49 0.84 0.24 -0.84 0.49 0.24 -0.97 0 0.24 -0.84 -0.49 0.24 -0.49 -0.84 0.24 0 -0.97 0.24 0.49 -0.84 0.24 0.84 -0.49 0.24 0 0 -1 0 0 1 0.87 0.5 0 1 0 0 0.5 0.87 0 0 1 0 -0.5 0.87 0 -0.87 0.5 0 -1 0 0 -0.87 -0.5 0 -0.5 -0.87 0 0 -1 0 0.5 -0.87 0 0.87 -0.5 0 0.9 0.43 -0.1 0.99 0 -0.1 0.62 0.78 -0.1 0.22 0.97 -0.1 -0.22 0.97 -0.1 -0.62 0.78 -0.1 -0.9 0.43 -0.1 -0.99 0 -0.1 -0.9 -0.43 -0.1 -0.62 -0.78 -0.1 -0.22 -0.97 -0.1 0.22 -0.97 -0.1 0.62 -0.78 -0.1 0.9 -0.43 -0.1 0.05 0.02 1 0.03 0 1 0.05 0 1 0.03 0.04 1 0.03 0.01 1 0.01 0.03 1 0.02 0.02 1 0.01 0.05 1 -0.01 0.03 1 -0.03 0.04 1 -0.01 0.05 1 -0.05 0.02 1 -0.02 0.02 1 -0.05 0 1 -0.03 0.01 1 -0.05 -0.02 1 -0.03 0 1 -0.03 -0.04 1 -0.03 -0.01 1 -0.01 -0.03 1 -0.02 -0.02 1 -0.01 -0.05 1 0.01 -0.03 1 0.03 -0.04 1 0.01 -0.05 1 0.05 -0.02 1 0.02 -0.02 1 0.03 -0.01 1</float_array>
+          <technique_common>
+            <accessor source="#DinoGate_Searchlight-mesh-normals-array" count="92" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="DinoGate_Searchlight-mesh-map-0">
+          <float_array id="DinoGate_Searchlight-mesh-map-0-array" count="236">0.15 -0.25 0 0.15 0 -0.25 0.26 -0.25 0.175 0.15 -0.15 -0.25 0.303 0.15 -0.26 -0.25 -0.175 0.15 -0.303 0.15 0 0.25 0.163 0.25 0.281 0.25 -0.163 0.25 -0.281 0.25 0.15 -0.26 -0.15 -0.26 -0.15 0.26 0 0.325 -0.281 -0.163 0.281 -0.163 0.138 0.245 0 0.26 0 0.245 0.238 0.245 0.138 0.26 -0.138 0.245 0.238 0.26 -0.238 0.245 -0.138 0.26 -0.238 0.26 -0.138 -0.238 -0.138 0.238 0.275 0 0 0.275 -0.238 -0.138 0.238 -0.138 0.119 0.25 0 7 0.215 0.25 0.412 7 0.172 0.25 0.211 7 0.592 7 -0.061 0.25 0.061 0.25 -0.592 7 -0.211 7 0.743 7 -0.119 0.25 -0.215 0.25 -0.412 7 -0.172 0.25 -0.743 7 0.856 0.412 0.01 0 0.95 0 0.592 0.743 0.009 0.004 0.002 0.01 0.006 0.008 0.211 0.926 -0.002 0.01 -0.592 0.743 -0.211 0.926 -0.856 0.412 -0.006 0.008 -0.95 0 -0.009 0.004 -0.856 -0.412 -0.01 0 -0.592 -0.743 -0.009 -0.004 -0.002 -0.01 -0.006 -0.008 -0.211 -0.926 0.002 -0.01 0.592 -0.743 0.211 -0.926 0.856 -0.412 0.006 -0.008 0.009 -0.004 -0.061 -0.268 -0.248 0.119 0.172 0.215 0.3 0 0.26 -0.15 0 -0.3 -0.26 -0.15 -0.3 0 -0.26 0.15 0 0.3 0.15 0.26 0.26 0.15 0.325 0 0.281 0.163 0.163 0.281 -0.163 0.281 -0.281 0.163 -0.325 0 -0.163 -0.281 0 -0.325 0.163 -0.281 0.138 -0.238 0 -0.275 -0.275 0 -0.238 0.138 0.138 0.238 0.238 0.138 0.248 -0.119 0.172 -0.215 0.061 -0.268 -0.172 -0.215 -0.248 -0.119 -0.172 0.215 -0.061 0.268 0.061 0.268 0.248 0.119</float_array>
+          <technique_common>
+            <accessor source="#DinoGate_Searchlight-mesh-map-0-array" count="118" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="DinoGate_Searchlight-mesh-vertices">
+          <input semantic="POSITION" source="#DinoGate_Searchlight-mesh-positions"/>
+        </vertices>
+        <triangles material="dinogate_steel-material" count="68">
+          <input semantic="VERTEX" source="#DinoGate_Searchlight-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#DinoGate_Searchlight-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#DinoGate_Searchlight-mesh-map-0" offset="2" set="0"/>
+          <p>1 0 0 12 1 1 0 2 2 2 3 3 13 4 4 1 0 0 3 5 2 14 6 4 2 3 0 4 7 5 15 8 1 3 5 2 5 9 0 16 10 6 4 7 3 6 11 2 17 12 4 5 9 0 7 13 5 18 14 1 6 11 2 8 15 7 19 16 8 7 13 5 9 17 2 20 18 8 8 15 5 10 19 0 21 20 1 9 17 2 11 21 5 22 22 9 10 19 7 0 2 2 23 23 8 11 21 5 13 4 4 24 24 10 12 1 1 14 6 6 25 25 11 13 4 4 15 8 1 26 26 11 14 6 4 16 10 8 27 27 10 15 8 1 17 12 4 28 28 12 16 10 6 18 14 1 29 29 11 17 12 4 19 16 8 30 30 10 18 14 1 20 18 9 31 31 13 19 16 8 21 20 1 32 32 13 20 18 8 22 22 4 33 33 10 21 20 1 23 23 8 34 34 14 22 22 9 12 1 1 35 35 13 23 23 8 10 36 15 8 36 16 4 36 17 27 37 18 31 37 19 35 37 20 1 0 0 13 4 4 12 1 1 2 3 3 14 6 6 13 4 4 3 5 2 15 8 1 14 6 4 4 7 5 16 10 8 15 8 1 5 9 0 17 12 4 16 10 6 6 11 2 18 14 1 17 12 4 7 13 5 19 16 8 18 14 1 8 15 7 20 18 9 19 16 8 9 17 2 21 20 1 20 18 8 10 19 0 22 22 4 21 20 1 11 21 5 23 23 8 22 22 9 0 2 2 12 1 1 23 23 8 13 4 4 25 25 11 24 24 10 14 6 6 26 26 12 25 25 11 15 8 1 27 27 10 26 26 11 16 10 8 28 28 13 27 27 10 17 12 4 29 29 11 28 28 12 18 14 1 30 30 10 29 29 11 19 16 8 31 31 13 30 30 10 20 18 9 32 32 14 31 31 13 21 20 1 33 33 10 32 32 13 22 22 4 34 34 11 33 33 10 23 23 8 35 35 13 34 34 14 12 1 1 24 24 10 35 35 13 0 36 85 11 36 86 10 36 15 10 36 15 9 36 87 8 36 16 8 36 16 7 36 88 6 36 89 6 36 89 5 36 90 8 36 16 5 36 90 4 36 17 8 36 16 4 36 17 3 36 91 2 36 92 2 36 92 1 36 93 4 36 17 1 36 93 0 36 85 4 36 17 0 36 85 10 36 15 4 36 17 35 37 20 24 37 94 27 37 18 24 37 94 25 37 95 27 37 18 25 37 95 26 37 96 27 37 18 27 37 18 28 37 97 29 37 98 29 37 98 30 37 99 27 37 18 30 37 99 31 37 19 27 37 18 31 37 19 32 37 100 35 37 20 32 37 100 33 37 101 35 37 20 33 37 101 34 37 102 35 37 20</p>
+        </triangles>
+        <triangles material="dinogate_lamp-material" count="44">
+          <input semantic="VERTEX" source="#DinoGate_Searchlight-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#DinoGate_Searchlight-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#DinoGate_Searchlight-mesh-map-0" offset="2" set="0"/>
+          <p>37 38 21 48 39 22 36 39 23 38 40 24 49 38 25 37 38 21 39 41 23 50 40 25 38 40 21 40 42 26 51 41 22 39 41 23 41 43 21 52 42 27 40 42 24 42 44 23 53 43 25 41 43 21 43 45 26 54 44 22 42 44 23 44 46 28 55 45 29 43 45 26 45 47 23 56 46 29 44 46 26 46 48 21 57 47 22 45 47 23 47 49 26 58 48 30 46 48 28 36 39 23 59 49 29 47 49 26 44 36 31 40 36 32 36 36 33 51 37 34 55 37 35 59 37 36 37 38 21 49 38 25 48 39 22 38 40 24 50 40 27 49 38 25 39 41 23 51 41 22 50 40 25 40 42 26 52 42 29 51 41 22 41 43 21 53 43 25 52 42 27 42 44 23 54 44 22 53 43 25 43 45 26 55 45 29 54 44 22 44 46 28 56 46 30 55 45 29 45 47 23 57 47 22 56 46 29 46 48 21 58 48 25 57 47 22 47 49 26 59 49 29 58 48 30 36 39 23 48 39 22 59 49 29 36 36 33 47 36 36 46 36 103 46 36 103 45 36 104 44 36 31 44 36 31 43 36 35 42 36 105 42 36 105 41 36 106 44 36 31 41 36 106 40 36 32 44 36 31 40 36 32 39 36 34 38 36 107 38 36 107 37 36 108 36 36 33 36 36 33 46 36 103 44 36 31 40 36 32 38 36 107 36 36 33 59 37 36 48 37 33 49 37 108 49 37 108 50 37 107 51 37 34 51 37 34 52 37 32 53 37 106 53 37 106 54 37 105 55 37 35 55 37 35 56 37 31 57 37 104 57 37 104 58 37 103 55 37 35 58 37 103 59 37 36 55 37 35 59 37 36 49 37 108 51 37 34 51 37 34 53 37 106 55 37 35</p>
+        </triangles>
+        <triangles material="dinogate_beam-material" count="80">
+          <input semantic="VERTEX" source="#DinoGate_Searchlight-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#DinoGate_Searchlight-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#DinoGate_Searchlight-mesh-map-0" offset="2" set="0"/>
+          <p>61 50 37 74 51 38 60 51 10 62 52 39 75 50 40 61 50 37 62 52 41 77 53 42 76 52 43 64 54 44 77 53 42 63 53 45 64 54 44 79 55 46 78 54 47 66 56 37 79 55 48 65 55 39 67 57 10 80 56 40 66 56 37 68 58 49 81 57 38 67 57 10 69 59 50 82 58 51 68 58 49 69 59 52 84 60 47 83 59 46 71 61 45 84 60 47 70 60 44 71 61 45 86 62 43 85 61 42 73 63 49 86 62 53 72 62 50 60 51 10 87 63 51 73 63 49 75 64 54 88 65 55 74 66 56 76 67 57 89 68 58 75 64 54 76 67 57 91 69 59 90 70 60 77 71 61 92 72 62 91 69 59 79 73 63 92 72 62 78 74 64 80 75 65 93 76 66 79 73 63 81 77 67 94 78 68 80 75 65 82 79 69 95 80 70 81 77 67 83 81 71 96 82 72 82 79 69 83 81 71 98 83 73 97 84 74 84 85 75 99 86 76 98 83 73 86 87 77 99 86 76 85 88 78 87 89 79 100 90 80 86 87 77 74 66 56 101 91 81 87 89 79 70 36 82 66 36 83 62 36 84 101 91 81 91 69 59 95 80 70 61 50 37 75 50 40 74 51 38 62 52 39 76 52 48 75 50 40 62 52 41 63 53 45 77 53 42 64 54 44 78 54 47 77 53 42 64 54 44 65 55 52 79 55 46 66 56 37 80 56 40 79 55 48 67 57 10 81 57 38 80 56 40 68 58 49 82 58 51 81 57 38 69 59 50 83 59 53 82 58 51 69 59 52 70 60 44 84 60 47 71 61 45 85 61 42 84 60 47 71 61 45 72 62 41 86 62 43 73 63 49 87 63 51 86 62 53 60 51 10 74 51 38 87 63 51 75 64 54 89 68 58 88 65 55 76 67 57 90 70 60 89 68 58 76 67 57 77 71 61 91 69 59 77 71 61 78 74 64 92 72 62 79 73 63 93 76 66 92 72 62 80 75 65 94 78 68 93 76 66 81 77 67 95 80 70 94 78 68 82 79 69 96 82 72 95 80 70 83 81 71 97 84 74 96 82 72 83 81 71 84 85 75 98 83 73 84 85 75 85 88 78 99 86 76 86 87 77 100 90 80 99 86 76 87 89 79 101 91 81 100 90 80 74 66 56 88 65 55 101 91 81 60 36 33 73 36 109 72 36 110 72 36 110 71 36 111 70 36 82 70 36 82 69 36 112 68 36 113 68 36 113 67 36 105 66 36 83 66 36 83 65 36 114 62 36 84 65 36 114 64 36 115 62 36 84 64 36 115 63 36 116 62 36 84 62 36 84 61 36 117 60 36 33 60 36 33 72 36 110 62 36 84 72 36 110 70 36 82 62 36 84 70 36 82 68 36 113 66 36 83 101 91 81 88 65 55 91 69 59 88 65 55 89 68 58 91 69 59 89 68 58 90 70 60 91 69 59 91 69 59 92 72 62 95 80 70 92 72 62 93 76 66 95 80 70 93 76 66 94 78 68 95 80 70 95 80 70 96 82 72 97 84 74 97 84 74 98 83 73 95 80 70 98 83 73 99 86 76 95 80 70 99 86 76 100 90 80 101 91 81 99 86 76 101 91 81 95 80 70</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="DinoGate_Searchlight" name="DinoGate_Searchlight" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#DinoGate_Searchlight-mesh" name="DinoGate_Searchlight">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="dinogate_steel-material" target="#dinogate_steel-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="dinogate_lamp-material" target="#dinogate_lamp-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="dinogate_beam-material" target="#dinogate_beam-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>
