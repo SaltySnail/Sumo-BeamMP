@@ -11,6 +11,7 @@ local function newVehicle(model, x, y, z)
 	function veh:getID() return id end
 	function veh:getJBeamFilename() return model end
 	function veh:getPosition() return {x = x, y = y, z = z} end
+	function veh:getDirectionVector() return {x = 0, y = 1, z = 0} end
 	function veh:queueLuaCommand(code) table.insert(self.told, code) end
 	function veh:delete() vehicles[id] = nil SumoMovers.onVehicleDestroyed(id) end
 	vehicles[id] = veh
@@ -134,19 +135,26 @@ vector.__sub = function(a, b) return vec3(a.x - b.x, a.y - b.y, a.z - b.z) end
 vector.__mul = function(a, k) return vec3(a.x * k, a.y * k, a.z * k) end
 function vector:dot(b) return self.x * b.x + self.y * b.y + self.z * b.z end
 function vector:normalized() return self * (1 / math.sqrt(self:dot(self))) end
-local floor, put
-castRayStatic = function(from, _, distance) return floor and floor <= from.z and math.min(distance, from.z - floor) or distance end
+local floor, put, wall -- wall: {x1, x2}, solid between them
+castRayStatic = function(from, way, distance)
+	if way.z < -0.9 then return floor and floor <= from.z and math.min(distance, from.z - floor) or distance end
+	for _, x in ipairs(wall or {}) do
+		local d = math.abs(way.x) > 1e-6 and (x - from.x) / way.x or -1
+		if d >= 0 and d < distance then distance = d end
+	end
+	return distance
+end
 SumoUpsideDown = {
 	centerOf = function(veh) return vec3(veh:getPosition()), vec3(1, 2.3, 0.7) end,
 	put = function(_, center, forward, up) put = {center = center, forward = forward, up = up} end,
 }
-local function reset(x, y, z, fixedFloor)
+local function reset(x, y, z, fixedFloor, isByPlayer)
 	local id, veh = newVehicle("covet", x, y, z)
 	function veh:getDirectionVector() return vec3(0, 1, 0) end
 	function veh:getDirectionVectorUp() return vec3(0, 0, -1) end
 	floor, put = fixedFloor, nil
 	now = now + 10
-	local done = SumoMovers.recover(id)
+	local done = SumoMovers.recover(id, isByPlayer)
 	vehicles[id] = nil
 	return done
 end
@@ -155,6 +163,27 @@ assert(reset(at[1] + 1, at[2], top + 1) and put.center.x == at[1] + 1 and math.a
 assert(reset(60, 60, 441, 439) and math.abs(put.center.z - 439.85) < 1e-6, "on fixed floor")
 assert(not reset(60, 60, 441) and not put, "over nothing: up to the game")
 assert(not reset(at[1], at[2], top + 9), "far above the lift")
+
+-- stuck in something: right beside it. Else it stays where it is
+local function moved(x, y) return math.sqrt((put.center.x - x) ^ 2 + (put.center.y - y) ^ 2) end
+local near = newVehicle("covet", 61, 60, 439.7)
+assert(reset(60, 60, 440, 439) and moved(60, 60) > 1 and moved(60, 60) < 4 and math.abs(put.center.z - 439.85) < 1e-6, "out of another car")
+assert(math.abs(put.center.x - 61) > 2.3 or math.abs(put.center.y - 60) > 4.9, "all the way out of it")
+assert(reset(57, 60, 440, 439) and moved(57, 60) < 1e-6, "close to a car, but not in it")
+assert(reset(60, 60, 446, 445) and moved(60, 60) < 1e-6, "high above a car")
+vehicles[near] = nil
+wall = {60.5, 62.5}
+assert(reset(60, 60, 440, 439) and put.center.x < 59.5 + 1e-6 and moved(60, 60) < 4, "out of a wall, on its own side")
+assert(reset(58, 60, 440, 439) and moved(58, 60) < 1e-6, "beside a wall")
+wall = nil
+SumoMovers.show({parts = {{type = "slide", model = "sumo_ram", position = {60, 60, 439}, heading = 0, travel = 0, wait = 1, move = 1, phase = 0}}})
+SumoMovers.wantsSolid(find("sumo_ram"), 0, {-1, -1, 0}, {1, 1, 2})
+assert(reset(60, 61, 440, 439, true) and moved(60, 61) > 1 and moved(60, 61) < 5, "the player gets out of a moving part")
+assert(reset(60, 61, 440, 439) and moved(60, 61) < 1e-6, "the game putting a car there doesn't")
+SumoMovers.show({parts = parts})
+for id, part in pairs(vehicles) do -- they tell their size again
+	if part.model == "sumo_lift" then SumoMovers.wantsSolid(id, 0, {-4.7, -4.7, -5}, {4.7, 4.7, 0}) end
+end
 
 -- the game's own reset goes through its spawn.safeTeleport, also outside a round: its ray for the ground misses our parts
 local byGame, byReset = 0, 0

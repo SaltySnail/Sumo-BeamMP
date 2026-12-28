@@ -1485,7 +1485,7 @@ local function updateResetHold()
 end
 
 function M.recoverSumoCar(vehID) -- the reset button was held long enough, called by lua/vehicle/extensions/auto/Sumo.lua
-	if SumoUpsideDown.reset(vehID) or SumoMovers and SumoMovers.recover(vehID) then return end
+	if SumoUpsideDown.reset(vehID) or SumoMovers and SumoMovers.recover(vehID, true) then return end
 	local vehicle = getObjectByID(vehID)
 	if vehicle then vehicle:queueLuaCommand("recovery.recoverInPlace()") end -- don't allow for rewinds when gameIsRunning
 end
