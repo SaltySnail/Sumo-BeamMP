@@ -51,7 +51,7 @@ end
 
 -- a client has reloaded Sumo and lost what joining gave it
 function sumoClientReloaded(playerID)
-	print("sumo: " .. tostring(MP.GetPlayerName(playerID)) .. " reloaded the Sumo client")
+	print(tostring(MP.GetPlayerName(playerID)) .. " reloaded the Sumo client")
 	if onPlayerJoin then onPlayerJoin(playerID) end
 end
 

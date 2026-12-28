@@ -1,4 +1,9 @@
 --Sumo by Julianstap, 2023
+if print ~= sumoPrint then -- every line in the server log says that it is ours, also those of the other files in this folder
+	local plainPrint = print
+	function sumoPrint(first, ...) plainPrint("[Sumo] " .. tostring(first), ...) end
+	print = sumoPrint
+end
 local useDB = (os.getenv("SUMO_USE_DB") and (os.getenv("SUMO_USE_DB"):lower() == "true")) or false
 if useDB then
 	db = require("mariadb")
@@ -629,7 +634,7 @@ function onInit()
 	MP.RegisterEvent("sumoVoteArena", "sumoVoteArena")
 	MP.RegisterEvent("sumoRoundReady", "sumoRoundReady")
 
-	print("--------------Sumo Loaded------------------")
+	print("Sumo Loaded") -- deploy.ps1 waits for this
 	loadSettings()
 	loadSumoArenas()
 	syncBannedPlayers()
@@ -872,7 +877,6 @@ end
 function sumoRoundReady(playerID)
 	local name = playerID and MP.GetPlayerName(playerID)
 	if name and gameState.gameRunning and gameState.players and gameState.players[name] and not waitingForVehiclesToSpawn then
-		if not early.ready[name] then print(name .. " has loaded the round, game time " .. tostring(gameState.time)) end
 		early.ready[name] = true
 	end
 end
@@ -1023,16 +1027,13 @@ function spawnSumoGoal()
 	gameState.goalScale = 0.7 ^ (gameState.safezoneEndTime / DEFAULT_SAFEZONE_TIME)
 
 	local goalIndexList = {}
-	print('SpawnSumoGoal called ' .. goalPrefabCount)
 	for i=1, goalPrefabCount do
 		if i ~= goalID then
 			table.insert(goalIndexList, i)
 		end
 	end
 	if #goalIndexList == 0 then table.insert(goalIndexList, 1) end -- an arena with a single goal
-	print('goalIndexList: ' .. dump(goalIndexList) .. " size " .. #goalIndexList)
 	goalID = goalIndexList[rand(1,#goalIndexList)]
-	print("Chosen goal: art/goal" .. goalID .. ".prefab.json")
 	local goals = arenaData[arena] and arenaData[arena].goals or {}
 	refereeZone = SumoReferee.zone(goals[goalID] or goals[#goals], shownScale)
 	MP.TriggerClientEvent(-1, "spawnSumoGoal", "art/goal" .. goalID .. ".prefab.json")
@@ -1044,8 +1045,6 @@ function onSumoArenaChange()
 		if arenaName == requestedArena then
 			arena = arenaName
 			foundArena = true
-		else
-			print("Arena: " .. arenaName .. " doesn\'t match requested arena: " .. requestedArena)
 		end
 	end
 	if arena == "" or not foundArena then
@@ -1058,9 +1057,8 @@ function onSumoArenaChange()
 	end
 	if arena and arenaData and arenaData[arena] and arenaData[arena].spawnLocations then
 		amountOfSpawnsOnArena[arena] = #arenaData[arena].spawnLocations
-		print('SET THE AMOUNT OF SPAWNS!!!!!')
 	else
-		print('No freaking spawns on arena ' .. arena .. " Look for yourself: " .. dump(arenaData))
+		print("Arena " .. tostring(arena) .. " has no spawn locations in arenas.json")
 	end
 	if arenaData[arena] and arenaData[arena].goals and #arenaData[arena].goals > 0 then
 		goalPrefabCount = #arenaData[arena].goals
@@ -1139,7 +1137,6 @@ function sumoGameSetup()
 				if not gameState then gameState = {} end
 				if not gameState.players then gameState.players = {} end
 				if not gameState.players[Name] then gameState.players[Name] = {} end
-				print("Chosen class: " .. class)
 				local configPath = vehicleChoices[Name] -- picked in the vehicle selection
 				local chosenConfig
 				if not configPath then
@@ -1213,6 +1210,11 @@ function sumoGameSetup()
 	updateSumoClients()
 	spawnSumoGoal()
 
+	local names = {}
+	for name in pairs(gameState.players) do table.insert(names, name) end
+	table.sort(names)
+	print("Round starting in " .. tostring(arena) .. (randomVehicles and ", " .. tostring(class) or "") .. ", " .. #names .. " player(s): " .. table.concat(names, ", ")) -- tools/movertestbed/run-test.ps1 looks for this
+
 	MP.TriggerClientEventJson(-1, "receiveSumoGameState", gameState)
 	setSumoStage("round", {arena = arena, class = randomVehicles and class or nil})
 	sendSumoCrowns(-1)
@@ -1257,6 +1259,14 @@ function sumoGameEnd(reason)
 			end
 		end
 	end
+	if next(gameState.players or {}) then
+		local winners = {}
+		for name, player in pairs(gameState.players) do
+			if type(player) == "table" and player.isRoundWinner then table.insert(winners, name) end
+		end
+		table.sort(winners)
+		print("Round over after " .. tostring(gameState.time) .. "s (" .. tostring(reason or "stopped") .. "), winner(s): " .. (winners[1] and table.concat(winners, ", ") or "nobody"))
+	end
 	-- recorded before the scoring below resets roundScore, shown on the scoreboard
 	local learnOk, learnError = pcall(learnRefereeStats, reason)
 	if not learnOk then print("Recording referee stats failed: " .. tostring(learnError)) end
@@ -1292,7 +1302,6 @@ function sumoGameEnd(reason)
 		local data = { players = {}, bestCar = bestCarText, scoresLocked = locked }
 		for playername, player in pairs(gameState.players) do
 			if not totalScore then totalScore = {} end
-			print(totalScore[playername])
 			if not totalScore[playername] then 
 				if useDB and not locked then 
 					db.execute_query("INSERT INTO scores (playername, score) VALUES (?, 0)", playername); 
@@ -1726,7 +1735,6 @@ function sumoGameRunningLoop()
 			end
 			gameState.safezoneEndTime = gameState.time + gameState.safezoneLength
 			spawnSumoGoal()
-			print("It's time to blow some stuff up " .. dump(vehiclesToExplode))
 		end
 		-- print("TEST: " .. tostring(randomVehicles) .. " and (" .. tostring(not waitingForVehiclesToSpawn) .. " or " .. tostring(gameState.time < randomVehicleStartWaitTime + 3) .. ")")
 		if randomVehicles and (not waitingForVehiclesToSpawn or gameState.time < randomVehicleStartWaitTime + 3) then
@@ -1838,7 +1846,6 @@ end
 --called whenever a player has fully joined the session
 function onPlayerJoin(playerID)
 	-- MP.TriggerClientEvent(-1, "requestSumoLevelName", "nil") --TODO: fix this when changing levels somehow - EDIT: is this even an issue anymore?
-	print("sumo: onPlayerJoin called")
 	local contents = loadSumoArenas()
 	if not contents then return end
 	MP.TriggerClientEvent(playerID, "setSumoArenasData", Util.JsonMinify(contents))
@@ -1916,7 +1923,6 @@ end
 
 --called whenever a player spawns a vehicle.
 function onVehicleSpawn(playerID, vehID, data)
-	print('onVehicleSpawn called')
 	if SumoMovers.isPart(data) then -- a client could not hide it from BeamMP, probably because of a BeamMP update
 		if SumoMovers.report(tostring(MP.GetPlayerName(playerID)), MP.GetPlayerCount()) then
 			print("A moving arena part arrived as a car of " .. tostring(MP.GetPlayerName(playerID)) .. ": arenas with moving parts are off until the server restarts")
@@ -2017,8 +2023,8 @@ end
 function onSumoPlayerExplode(playerID)
 	local playerName = MP.GetPlayerName(playerID)
 	local player = gameState and gameState.players and gameState.players[playerName]
-	if not player then print('No player in onSumoPlayerExplode ' .. tostring(playerName)) return end
-	if player.dead then return end
+	if not player or player.dead then return end
+	print(playerName .. " is out after " .. tostring(gameState.time) .. "s")
 	player.diedAt = gameState.time -- for the car stats survival time
 	player.dead = true
 	local state = refereeStates[playerName]
@@ -2267,7 +2273,7 @@ function judgeSumoSafezone() -- the safezone timer ran out
 			end
 		end
 	end
-	print("[referee " .. refereeMode .. "] safezone in " .. arena .. ": agreed with " .. agreed .. " client(s), differed from " .. differed)
+	if differed > 0 then print("[referee " .. refereeMode .. "] safezone in " .. arena .. ": agreed with " .. agreed .. " client(s), differed from " .. differed) end
 end
 
 -- With random vehicles everyone has to spawn the car they got. The whole config is compared (SumoReferee.configDiff),
@@ -2317,7 +2323,6 @@ function selectRandomArena()
 		requestedArena = possibleArenas[chosenIndex]
 		table.remove(possibleArenas, chosenIndex)
 	end
-	print("selectRandomArena: " .. requestedArena)
 	onSumoArenaChange()
 end
 
@@ -2568,11 +2573,11 @@ function aqcuireFileLock(lockFileName) --blocking
 			while(os.time() - timeNow < 3) do end -- wait three seconds to lower the chance of two threads waiting and thinking they aqcuired the lock at the same time
 		else
 			waitingForLock = false
-			print('Aqcuired lock: ' .. lockFileName)
+			print(lockFileName .. ' is free again')
 		end
 	end		
 	local newFileLock = io.open(path, 'w')
-	if not newFileLock then print('making the file lock didnt work') return end
+	if not newFileLock then print("Could not make " .. path) return end
 	newFileLock:write('locked')
 	newFileLock:close()
 end
@@ -3508,7 +3513,7 @@ function setSumoList(playerID, data)
 end
 
 function setSumoJoinNextRound(playerID, state)
-	print("" .. MP.GetPlayerName(playerID) .. "changed state to " .. state)
+	print(MP.GetPlayerName(playerID) .. (state == "true" and " joins the next round" or " doesn't join the next round"))
 	if state == "true" then
 		playerJoinsNextRound[MP.GetPlayerName(playerID)] = true
 	else
@@ -3517,7 +3522,7 @@ function setSumoJoinNextRound(playerID, state)
 end
 
 function banPlayer(name)
-	print(name .. " " .. dump(bannedPlayers))
+	print(name .. " is banned")
 	bannedPlayers[name] = true
 	for ID,Player in pairs(MP.GetPlayers()) do
 		if bannedPlayers[Player] == true then
