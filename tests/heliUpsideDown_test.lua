@@ -159,24 +159,47 @@ assert(sumoHeli.glide and sumoHeli.target == 3 and orbited == 0, "turns around w
 Sumo.sumoStopSpectating()
 assert(autoFov and not sumoHeli.glide, "stopping on the way puts HeliCam's zoom back")
 
--- the next car is upside down, or behind a wall: cut to it, looking at it
+-- the next car is behind a wall: it still flies there, higher on the way
 cam = vec3(100, 75, 60)
 spectate("a")
 camName, cam = "helicam", vec3(100, 75, 76)
 orbited, despawned, jumpedTo, aimedAt = 0, 0, nil, nil
-wall = true
-local castWithWall = castRayStatic
-castRayStatic = castRayStatic, function(from, dir, distance) return math.abs(dir.z) == 1 and distance or (from.x == 100 and from.y == 75) and 1 or distance end
+local castWithWall, ceiling = castRayStatic, 1000
+function castRayStatic(from, dir, distance) -- the wall is seen from the helicopter only
+	if dir.z == 1 then return math.min(ceiling, distance) end
+	return math.abs(dir.z) < 1 and from.x == 100 and from.y == 75 and 1 or distance
+end
+velocity = vec3(0, 0, 0)
 Sumo.spectatePlayer("c")
+assert(sumoHeli.glide and sumoHeli.glide.lift > 10, "flies over what is in between")
+local highest = 0
+local jerk = 0
+for _ = 1, 160 do jerk = math.max(jerk, (fly(1 / 60))) highest = math.max(highest, cam.z) end
+assert(not jumpedTo and orbited == 0 and despawned == 0, "without cutting to a car behind a wall")
+assert(highest > 85 and jerk < 8, "gently, not " .. highest .. " " .. jerk)
+assert(not sumoHeli.glide and math.abs(cam.x - 160) < 30 and cam.z < 78, "and comes down at the car")
+Sumo.sumoStopSpectating()
+camName, cam = "orbit", vec3(100, 80, 60)
+spectate("a")
+camName, cam, ceiling = "helicam", vec3(100, 75, 76), 5
+Sumo.spectatePlayer("c")
+assert(sumoHeli.glide and sumoHeli.glide.lift <= 3, "not through a roof")
 castRayStatic = castWithWall
-assert(jumpedTo and not sumoHeli.glide, "cuts to a car behind a wall")
-assert(aimedAt and aimedAt.x * (160 - jumpedTo.x) + aimedAt.y * (100 - jumpedTo.y) > 0 and aimedAt.z < 0, "looking at it straight away")
-assert(orbited == 0 and despawned == 0, "still without the game's camera")
+Sumo.sumoStopSpectating()
+camName, cam = "orbit", vec3(100, 80, 60)
+spectate("a")
 open()
+camName, cam, jumpedTo, orbited = "helicam", vec3(100, 75, 76), nil, 0
 others[2] = vec3(400, 100, 50)
-jumpedTo = nil
+velocity = vec3(0, 0, 0)
 Sumo.spectatePlayer("b")
-assert(jumpedTo and not sumoHeli.glide and orbited == 0, "and to one that is far away")
+assert(sumoHeli.glide, "flies to a car on the other side of a big arena too")
+fly(sumoHeli.GLIDE_MAX + 0.1)
+assert(not jumpedTo and orbited == 0 and math.abs(cam.x - 400) < 35, "all the way")
+others[3] = vec3(2000, 100, 50)
+Sumo.spectatePlayer("c")
+assert(jumpedTo and not sumoHeli.glide and orbited == 0, "cuts only to a car that is nowhere near")
+assert(aimedAt and aimedAt.x * (2000 - jumpedTo.x) + aimedAt.y * (100 - jumpedTo.y) > 0 and aimedAt.z < 0, "looking at it straight away")
 
 -- back to the first car while the game's camera still shows it: that starts over
 Sumo.sumoStopSpectating()

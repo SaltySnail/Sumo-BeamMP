@@ -160,7 +160,7 @@ end
 -- instead of jumping, so the picture moves smoothly. A teleport is the last resort.
 -- Spectating a car starts with the game's own camera on it, and the helicopter takes over from right where that
 -- camera is. Switching to another car while the helicopter flies keeps it in the air: it glides over to that car,
--- or the picture cuts to it when that is too far or a wall is in between.
+-- higher on the way when something is in between.
 -- The player can turn it around the car with whatever normally turns the camera (the right stick of a controller), to
 -- look past something. It stays where they leave it, until a wall gets in between or they go to another car.
 -- (Vectors are read by their x, y and z only, the tests stand in plain tables for vec3.)
@@ -187,8 +187,9 @@ sumoHeli = {
 	HANDOVER_WAIT = 2, -- s, or this much longer at most
 	GLIDE_SPEED = 45, -- m/s, average speed at which the helicopter glides to the next car, within these times:
 	GLIDE_MIN = 0.7, -- s
-	GLIDE_MAX = 1.6, -- s
-	GLIDE_FAR = 120, -- m, cut to the next car instead of gliding when its spot is further away
+	GLIDE_MAX = 2.5, -- s
+	GLIDE_LIFT = 20, -- m, at most this much higher halfway when something is in between
+	GLIDE_FAR = 500, -- m, cut to the next car only when it is nowhere near the arena
 	GLIDE_ROT_SMOOTHER = 4, -- the camera turns to the next car a bit quicker than it follows one
 	STICK_DEAD = 0.05, -- less than this is a stick that doesn't rest exactly in the middle
 	STICK_TURN = 1.7, -- rad/s around the car with the stick all the way over
@@ -300,7 +301,7 @@ function sumoHeli.switchTo(vehID)
 	local gx, gy, gz = goal.x - dx, goal.y - dy, goal.z - dz
 	local distance = math.sqrt(gx * gx + gy * gy + gz * gz)
 	sumoHeli.assist = sumoHeli.ASSIST_TIME
-	if distance > sumoHeli.GLIDE_FAR or not sumoHeli.canSee(cam, eye.x + goal.x, eye.y + goal.y, eye.z + goal.z) then
+	if distance > sumoHeli.GLIDE_FAR then
 		sumoHeli.place(vec3(eye.x + goal.x, eye.y + goal.y, eye.z + goal.z))
 		core_camera:setRotation(quatFromDir(vec3(-goal.x, -goal.y, -goal.z):normalized(), vec3(0, 0, 1))) -- don't turn from where the last car was
 		sumoHeli.offset, sumoHeli.carVel = goal, vec3(velocity.x, velocity.y, velocity.z)
@@ -308,8 +309,14 @@ function sumoHeli.switchTo(vehID)
 		HeliCam.setVelocity(sumoHeli.vel)
 		return true
 	end
+	local lift = 0
+	if goal.z > 0 and not sumoHeli.canSee(cam, eye.x + goal.x, eye.y + goal.y, eye.z + goal.z) then
+		lift = math.min(sumoHeli.GLIDE_LIFT, distance * 0.3)
+		lift = math.max(0, math.min(lift, castRayStatic(cam, vec3(0, 0, 1), lift + 2, true) - 2)) -- not through a roof
+	end
 	local offset = vec3(dx, dy, dz)
 	sumoHeli.glide = {
+		lift = lift,
 		time = 0,
 		duration = math.max(sumoHeli.GLIDE_MIN, math.min(sumoHeli.GLIDE_MAX, distance / sumoHeli.GLIDE_SPEED)),
 		from = offset,
@@ -343,6 +350,7 @@ function sumoHeli.glideOver(eye, pos, cam, dt)
 	part = part * part * (3 - 2 * part)
 	local goal = vec3(math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius, sumoHeli.spotHeight)
 	local offset, car = sumoHeli.ease(glide.from, goal, part), sumoHeli.carVel
+	offset.z = offset.z + glide.lift * 4 * part * (1 - part)
 	sumoHeli.vel = sumoHeli.pathVelocity(eye, cam, glide.last, offset, dt)
 	HeliCam.setVelocity(sumoHeli.vel)
 	sumoHeli.offset, glide.last = offset, offset
