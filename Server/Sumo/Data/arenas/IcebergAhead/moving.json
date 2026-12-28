@@ -19,7 +19,7 @@
    "joint": 0.03,
    "deck": true,
    "wait": 7.0,
-   "warn": 2.0,
+   "warn": 3.0,
    "out": 5.0,
    "hold": 3.0,
    "back": 5.0
@@ -43,7 +43,7 @@
    "joint": 0.03,
    "deck": true,
    "wait": 7.0,
-   "warn": 2.0,
+   "warn": 3.0,
    "out": 5.0,
    "hold": 3.0,
    "back": 5.0
@@ -113,8 +113,8 @@
   {
    "type": "punch",
    "position": [
-    -94.7,
-    247.6,
+    -91.2,
+    249.1,
     433.0
    ],
    "heading": 0,

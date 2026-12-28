@@ -30,7 +30,8 @@ from looks import X, Y, cloud, noise, rbox, tint  # noqa: E402
 A = "IcebergAhead_"
 k = kit.Kit("IcebergAhead")
 MX, MY = 16.0, 15.0  # the boat deck reaches from -MX to MX and -MY to MY, floor at 0
-END, END_W = 28.0, 20.0  # m, how far bow and stern reach from their hinge, and how wide they are there
+END, END_W = 28.0, 20.0  # m, how far the stern reaches from its hinge, and how wide bow and stern are there
+BOW_LEN = 25.0  # m, the bow: its tip stays 6 m from the floes, no slot a car wedges in
 LEAN, BOW_DIP, STERN_RISE, WIND = 20.0, 16.0, 18.0, 2.0  # degrees: the underside, how far they tilt, and the other way first
 HULL = 16.0  # m from the deck down to the keel
 SEA = -15.0  # the water
@@ -222,14 +223,14 @@ def floe_dressing(v):
 def end_width(y, stern):
     if stern:
         return END_W if y <= 20 else END_W * sqrt(max(0.05, 1 - ((y - 20) / 9.2) ** 2))
-    return END_W if y <= 14 else END_W - (END_W - 6.0) * ((y - 14) / (END - 14)) ** 1.6
+    return END_W if y <= 14 else END_W - (END_W - 6.0) * ((y - 14) / (BOW_LEN - 14)) ** 1.6
 
 
-def tilting_floor(m, wfun, deep, mat, cell=2.5, seam=kit.SEAM):
+def tilting_floor(m, wfun, deep, mat, cell=2.5, seam=kit.SEAM, length=END):
     """kit.hinged_floor, but as wide as wfun(y) at y: the hinge is the model's x axis at the height of the floor"""
     w0 = wfun(seam)
-    nx, ny = max(1, round(w0 / cell)), max(1, round((END - seam) / cell))
-    us, ys = [i / nx - 0.5 for i in range(nx + 1)], [seam + (END - seam) * j / ny for j in range(ny + 1)]
+    nx, ny = max(1, round(w0 / cell)), max(1, round((length - seam) / cell))
+    us, ys = [i / nx - 0.5 for i in range(nx + 1)], [seam + (length - seam) * j / ny for j in range(ny + 1)]
     # below only three rows of corners: the underside and the sides may have long triangles, the deck may not
     rows = [0, 1, ny]
     verts = [(u * wfun(y), y, 0.0) for y in ys for u in us] + [(u * wfun(ys[j]), ys[j], -min(deep, 0.01 + (ys[j] - seam) / tan(d(LEAN)))) for j in rows for u in (us[0], us[-1])]
@@ -289,12 +290,13 @@ def add_uv(m, verts, faces, mats, uv=4.0, top_uv=5.0):
 
 def hull(v, stern, floor_mat):
     """The deck and the hull of bow or stern, from the hinge (y = SEAM) to its end. Under the hinge it leans away like the floor"""
-    ys = [kit.SEAM, 0.5, 1.2, 2.2, 3.4, 4.8] + [4.8 + (END - 4.8) * i / 12 for i in range(1, 13)]
+    end = END if stern else BOW_LEN
+    ys = [kit.SEAM, 0.5, 1.2, 2.2, 3.4, 4.8] + [4.8 + (end - 4.8) * i / 12 for i in range(1, 13)]
     rings = []
     for y in ys:
         h, dd = end_width(y, stern) / 2, min(HULL, 0.01 + (y - kit.SEAM) / tan(d(LEAN)))
-        if not stern and y > 22:
-            dd = min(dd, HULL - (y - 22) * 0.9)
+        if not stern and y > BOW_LEN - 6:
+            dd = min(dd, HULL - (y - BOW_LEN + 6) * 0.9)
         if stern and y > 18.5:
             dd = min(dd, HULL - (y - 18.5) * 1.0)
         low = [max(zz, -dd) for zz in (-BAND, -1.8, min(-1.8, -dd + 3.0), -dd)]
@@ -312,7 +314,7 @@ def hull(v, stern, floor_mat):
     mats += [inside, black]
     add_uv(v, verts, faces, mats)
     # portholes in two rows along both sides, lit
-    for y in np.arange(5.5, END - 3, 1.6):
+    for y in np.arange(5.5, end - 3, 1.6):
         h = end_width(y, stern) / 2
         for zz in (-2.6, -4.1, -5.6):
             for s in (-1, 1):
@@ -420,12 +422,18 @@ def funnel(v, c, x, y, base, coarse, sides=6, stays=True):
 def end_part(stern):
     v, c = Mesh(), Mesh()
     floor_mat = frost
-    tilting_floor(c, lambda y: end_width(y, stern), 2.0, floor_mat)
+    tilting_floor(c, lambda y: end_width(y, stern), 2.0, floor_mat, length=END if stern else BOW_LEN)
     hull(v, stern, floor_mat)
     fy, house = 8.6, (-3.2, 3.2, 5.0, 14.0)
     funnel(v, None, 0, fy, 2.6, None, stays=False)
     x0, x1, y0, y1 = house
     cell_box(c, house, -0.1, 2.7, white)
+    yb, out = (y1, 3.2) if stern else (y0, -3.2)  # the stern throws cars back to the hinge, the bow towards its tip
+    wedge = [(x0, yb), (x1, yb), (x1 / 2, yb + out / 2), (0, yb + out), (x0 / 2, yb + out / 2)]
+    c.add(*prism_outline(wedge, -0.1, 2.7), white)
+    inner = [(x0 + 0.02, yb - 0.02 * out / abs(out)), (x1 - 0.02, yb - 0.02 * out / abs(out))] + wedge[2:]
+    v.add(*prism_outline(inner, -0.05, 2.5), white)
+    v.add(*prism_outline([(x * 0.8, yb + (y - yb) * 0.8 - 0.02 * out / abs(out)) for x, y in inner], 2.49, 2.62), gold)
     c.lathe([(F_R, 2.6), (F_R, 2.6 + F_H)], buff, n=5, matrix=T((0, fy, 0)))
     cabin(v, house, 0, 2.6, doors=(("W", 7.0), ("E", 11.0), ("S", 0.0)))
     for s in (-1, 1):
@@ -434,7 +442,7 @@ def end_part(stern):
         looks.plate(v, looks.circle(0.9, 16, s * 6.5, 16.5), 0.008, 0.05, brass)  # hatches, flush with the deck
         for y in (5.0, 14.0):  # lifeboats on their davits
             davit_boat(v, T((s * END_W / 2, y, 0)) @ R(d(-90 * s), 4, "Z"))
-        ys = np.linspace(18.4, 27.4 if not stern else 20.6, 6 if not stern else 2)
+        ys = np.linspace(18.4 if stern else 16.6, BOW_LEN - 0.6 if not stern else 20.6, 6 if not stern else 2)
         for q, (ya, yb) in enumerate(zip(ys + 0.2, ys[1:] - 0.2)):  # the railing, torn and bent
             bent_rail(v, (s * end_width(ya, stern) / 2, ya), (s * end_width(yb, stern) / 2, yb), (s, 0), 300 + q + 10 * s)
         bent_rail(v, (s * END_W / 2, 8.6), (s * END_W / 2, 10.4), (s, 0), 330 + s)
@@ -460,11 +468,11 @@ def end_part(stern):
             v.tube([(s * 3.2, 13.0, 1.9), (s * 5.6, 13.0, 2.85)], 0.1, white, n=6)
             v.ball((s * 9.3, 13.0, 5.45), 0.22, lamp if s > 0 else flame, n=8)
         top = Vector((0, fy + 0.5, 2.6 + F_H - 1.5))
-        end = Vector((0, 22.0, 20.0))
+        end = Vector((0, BOW_LEN - 6.0, 20.0))
     looks.rope(v, top, end, 1.6, 0.04, rope, parts=10)  # a string of lights from the funnel
     looks.bulbs(v, [top.lerp(end, q / 11) - Vector((0, 0, 6.4 * q / 11 * (1 - q / 11) + 0.15)) for q in range(1, 11)], 0.16, lamp)
     if not stern:
-        my = 22.0  # the foremast with its crow's nest, on a mast house
+        my = BOW_LEN - 6.0  # the foremast with its crow's nest, on a mast house
         rbox(v, (0, my, 1.25), (2.4, 2.4, 2.5), white, r=0.15)
         c.box((0, my, 1.25), (2.4, 2.4, 2.6), white)
         v.tube([(0, my, 2.4), (0, my, 24.0)], 0.32, buff, n=10)
@@ -476,10 +484,10 @@ def end_part(stern):
         for s in (-1, 1):  # anchor chains, flush, from the windlass to the hawse pipes
             for i in range(10):
                 t = i / 9
-                v.box((s * (1.0 + 2.2 * t), 20.5 + 5.0 * t, 0.0), (0.25, 0.4, 0.016), iron)
+                v.box((s * (1.0 + 2.2 * t), my - 1.5 + 5.0 * t, 0.0), (0.25, 0.4, 0.016), iron)
         for s in (-1, 1):
-            looks.plate(v, looks.circle(0.8, 16, s * 1.0, 22.5 - 2.5), 0.008, 0.05, brass)  # the windlass, flush
-            anchor = T((s * (end_width(25.5, False) / 2 + 0.15), 25.5, -2.6)) @ R(d(90 * s), 4, "Z")
+            looks.plate(v, looks.circle(0.8, 16, s * 1.0, my - 2.0), 0.008, 0.05, brass)  # the windlass, flush
+            anchor = T((s * (end_width(BOW_LEN - 2.5, False) / 2 + 0.15), BOW_LEN - 2.5, -2.6)) @ R(d(90 * s), 4, "Z")
             v.tube([(0, 0, 0.8), (0, 0, -1.6)], 0.16, iron, n=6, matrix=anchor)
             v.tube([(-1.0, 0, -1.3), (0, 0, -1.8), (1.0, 0, -1.3)], 0.14, iron, n=6, matrix=anchor)
         k.prop("sumo_film_ice_bow", "Iceberg Ahead bow", v, c, ground="ice", friction=0.6)
@@ -975,7 +983,7 @@ def sea_disc():
     v = Mesh()
     foam_ring(v, [(-MX + 0.8, -MY + 0.3), (MX - 0.8, -MY + 0.3), (MX - 0.8, MY - 0.3), (-MX + 0.8, MY - 0.3)], 1)
     for s in (-1, 1):
-        half = [(y, end_width(y, s > 0) / 2 * 0.85) for y in (4.5, 10, 16, 21, 24.5, 26.5)]
+        half = [(y, end_width(y, s > 0) / 2 * 0.85) for y in (q * (1 if s > 0 else BOW_LEN / END) for q in (4.5, 10, 16, 21, 24.5, 26.5))]
         ring = [(s * (MX + y), -s * h) for y, h in half] + [(s * (MX + y), s * h) for y, h in half[::-1]]
         foam_ring(v, ring, 3 + s, wide=3.2, lift=0.02)
     f = 0.94  # how far down the skirts of the floors the water stands
@@ -1100,7 +1108,7 @@ road_ice()
 wreck()
 sea_disc()
 decor_shapes()
-end_beat = dict(wait=7.0, warn=2.0, out=5.0, hold=3.0, back=5.0)
+end_beat = dict(wait=7.0, warn=3.0, out=5.0, hold=3.0, back=5.0)  # 3 s to get off before it starts to tilt
 cycle = sum(end_beat.values())
 for name, tilt in (("bow", BOW_DIP), ("stern", STERN_RISE)):
     way = d(tilt + WIND)
@@ -1116,7 +1124,7 @@ parts = [
          warnSound="creak", hitSound="crack", reach=19, crush={"from": kit.world(FALL_X - F_R - 0.3, -MY - 1.0, -0.5), "to": kit.world(FALL_X + F_R + 0.3, -F_R - 0.5, 3.0)}, **fall),
     dict(type="swing", model="sumo_film_ice_boat", position=kit.world(*BOAT), heading=90, angle=50, period=7.0, phase=0, reach=14),
     kit.decor(A + "Smoke", type="turntable", position=kit.world(STAY_X, 0, F_H + 0.5), startAngle=0, speedStart=0.25, speedEnd=0.25, speedUpTime=60),
-    kit.decor(A + "Rocket", type="punch", position=kit.world(12.0, MY + 2.0, -2.0), heading=0, pitch=90, travel=30, wait=8.0, warn=0.8, out=3.2, hold=4.0, back=6.0, windup=0.5,
+    kit.decor(A + "Rocket", type="punch", position=kit.world(15.5, 18.5, -2.0), heading=0, pitch=90, travel=30, wait=8.0, warn=0.8, out=3.2, hold=4.0, back=6.0, windup=0.5,
               phase=0, warnSound="whoosh", hitSound="crack"),
     kit.decor(A + "Rocket", type="punch", position=kit.world(-12.0, -MY - 2.0, -2.0), heading=0, pitch=90, travel=28, wait=9.0, warn=0.8, out=3.2, hold=4.0, back=6.0, windup=0.5,
               phase=11.0, warnSound="whoosh", hitSound="crack"),
