@@ -231,23 +231,27 @@ def tilting_floor(m, wfun, deep, mat, cell=2.5, seam=kit.SEAM, length=END):
     w0 = wfun(seam)
     nx, ny = max(1, round(w0 / cell)), max(1, round((length - seam) / cell))
     us, ys = [i / nx - 0.5 for i in range(nx + 1)], [seam + (length - seam) * j / ny for j in range(ny + 1)]
-    # below only three rows of corners: the underside and the sides may have long triangles, the deck may not
-    rows = [0, 1, ny]
+    # below only a few rows of corners: the underside and the sides may have long triangles, the deck may not
+    rows = [0, 1, ny // 2, ny]
     verts = [(u * wfun(y), y, 0.0) for y in ys for u in us] + [(u * wfun(ys[j]), ys[j], -min(deep, 0.01 + (ys[j] - seam) / tan(d(LEAN)))) for j in rows for u in (us[0], us[-1])]
     row, below = nx + 1, (nx + 1) * (ny + 1)
     faces = [(j * row + i, j * row + i + 1, (j + 1) * row + i + 1, (j + 1) * row + i) for j in range(ny) for i in range(nx)]
-    for a in (below, below + 2):
+    for q in range(len(rows) - 1):
+        a = below + 2 * q
         faces.append((a, a + 2, a + 3, a + 1))
-    half = (ny + 1) // 2
-    for side, turn in ((0, 1), (1, -1)):  # west, and east the other way round
+    for side, turn in ((0, 1), (1, -1)):  # west, and east the other way round: every edge once each way, a closed shape
         def t(j):
             return j * row + side * nx
-        l0, l1, l2 = (below + 2 * q + side for q in range(3))
-        fan = [(t(0), t(1), l1, l0), (t(half), l2, l1)]
-        fan += [(t(j), t(j + 1), l1 if j < half else l2) for j in range(1, ny)]
+        fan = []
+        for q in range(len(rows) - 1):
+            ra, rb = rows[q], rows[q + 1]
+            la, lb, split = below + 2 * q + side, below + 2 * q + 2 + side, (ra + rb) // 2
+            fan += [(t(j), t(j + 1), la if j < split else lb) for j in range(ra, rb)]
+            fan.append((t(split), lb, la))
         faces += [f[::turn] for f in fan]
+    last = len(rows) - 1
     faces.append((below, below + 1, *range(nx, -1, -1)))
-    faces.append((below + 5, below + 4, *(ny * row + i for i in range(nx + 1))))
+    faces.append((below + 2 * last + 1, below + 2 * last, *(ny * row + i for i in range(nx + 1))))
     m.add(verts, faces, mat)
 
 
@@ -427,10 +431,11 @@ def end_part(stern):
     fy, house = 8.6, (-3.2, 3.2, 5.0, 14.0)
     funnel(v, None, 0, fy, 2.6, None, stays=False)
     x0, x1, y0, y1 = house
-    cell_box(c, house, -0.1, 2.7, white)
     yb, out = (y1, 3.2) if stern else (y0, -3.2)  # the stern throws cars back to the hinge, the bow towards its tip
     wedge = [(x0, yb), (x1, yb), (x1 / 2, yb + out / 2), (0, yb + out), (x0 / 2, yb + out / 2)]
-    c.add(*prism_outline(wedge, -0.1, 2.7), white)
+    ya = y0 if stern else y1  # the house and its pointed end as one closed block, corners at most 3 m apart along its walls
+    ring = [(x0, ya), (0, ya), (x1, ya)] + [(x1, ya + (yb - ya) * q / 3) for q in (1, 2)] + [(x1, yb), (x1 / 2, yb + out / 2), (0, yb + out), (x0 / 2, yb + out / 2), (x0, yb)] + [(x0, ya + (yb - ya) * q / 3) for q in (2, 1)]
+    c.add(*prism_outline(ring, -0.1, 2.7), white)
     inner = [(x0 + 0.02, yb - 0.02 * out / abs(out)), (x1 - 0.02, yb - 0.02 * out / abs(out))] + wedge[2:]
     v.add(*prism_outline(inner, -0.05, 2.5), white)
     v.add(*prism_outline([(x * 0.8, yb + (y - yb) * 0.8 - 0.02 * out / abs(out)) for x, y in inner], 2.49, 2.62), gold)
