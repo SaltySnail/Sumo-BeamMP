@@ -3,30 +3,32 @@
   {
    "type": "slide",
    "model": "sumo_film_dino_leaf",
-   "travel": 4.5,
+   "travel": 3.75,
    "wait": 3.0,
    "move": 4.0,
    "phase": 0,
    "reach": 8.0,
+   "joint": 0.03,
    "position": [
-    -104.2,
+    -103.45,
     230.6,
-    435.4
+    435.08
    ],
    "heading": 0
   },
   {
    "type": "slide",
    "model": "sumo_film_dino_leaf",
-   "travel": 4.5,
+   "travel": 3.75,
    "wait": 3.0,
    "move": 4.0,
    "phase": 0,
    "reach": 8.0,
+   "joint": 0.03,
    "position": [
-    -109.2,
+    -109.95,
     230.6,
-    435.4
+    435.08
    ],
    "heading": 180
   },
@@ -39,7 +41,7 @@
     447.5
    ],
    "heading": 0,
-   "from": -60,
+   "from": -38,
    "to": 0,
    "windup": 6,
    "wait": 3.2,
@@ -205,14 +207,14 @@
    "position": [
     -106.7,
     236.6,
-    462.0
+    459.0
    ],
    "startAngle": 0,
-   "speedStart": 0.22,
-   "speedEnd": 0.22,
+   "speedStart": 0.24,
+   "speedEnd": 0.24,
    "speedUpTime": 10,
    "offset": [
-    34.0,
+    30.0,
     0,
     0
    ],
@@ -224,14 +226,14 @@
    "position": [
     -106.7,
     236.6,
-    467.0
+    463.0
    ],
    "startAngle": 120,
-   "speedStart": -0.17,
-   "speedEnd": -0.17,
+   "speedStart": -0.19,
+   "speedEnd": -0.19,
    "speedUpTime": 10,
    "offset": [
-    -42.0,
+    -36.0,
     0,
     0
    ],
@@ -243,14 +245,14 @@
    "position": [
     -106.7,
     236.6,
-    470.0
+    466.0
    ],
    "startAngle": 240,
-   "speedStart": 0.26,
-   "speedEnd": 0.26,
+   "speedStart": 0.28,
+   "speedEnd": 0.28,
    "speedUpTime": 10,
    "offset": [
-    28.0,
+    24.0,
     0,
     0
    ],
@@ -262,14 +264,14 @@
    "position": [
     -106.7,
     236.6,
-    469.0
+    464.0
    ],
    "startAngle": 60,
-   "speedStart": 0.11,
-   "speedEnd": 0.11,
+   "speedStart": 0.13,
+   "speedEnd": 0.13,
    "speedUpTime": 10,
    "offset": [
-    52,
+    40,
     0,
     0
    ],
