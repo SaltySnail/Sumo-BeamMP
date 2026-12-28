@@ -2,7 +2,7 @@
 // joining the next round, spectating and the rules. Lua sends everything in one 'sumoMenuState' event
 // (Sumo.lua setSumoMenuSettings), again on every game state update while the menu is open. The scoreboard comes from
 // the SumoScores extension in 'sumoScoreboardState', whenever the server sends new scores.
-angular.module('beamng.stuff')
+angular.module('beamng.apps')
 .directive('sumomenu', [function () {
   return {
     template: `

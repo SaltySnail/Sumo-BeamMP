@@ -3504,7 +3504,9 @@ core_vehicles.removeCurrent = function() -- overwrite in-game function to not re
 end
 
 core_vehicles.removeAll = function()
-  if MPGameNetwork then
+	-- In a session only your own cars. While joining, BeamMP calls this before it connects, to remove every car left
+	-- from the previous session: none of those are known as yours anymore, so then all of them have to go.
+	if MPGameNetwork and MPGameNetwork.launcherConnected() then
 		for vehID, serverVeh in pairs(MPVehicleGE.getOwnMap()) do
 			local veh = be:getObjectByID(vehID)
 			if veh then
