@@ -3476,11 +3476,12 @@ end
 
 -- New players are asked once whether they want to join the next round, in the ctrl+s menu.
 -- Skipped when they already signed up, are already in the round or have another Sumo menu open.
--- Not needed when the vehicle selection asks everyone before each round.
+-- Not needed when the vehicle selection asks everyone before each round, or for who joins halfway a round without a car: they
+-- spectate right away, and the spectator bar has the same switch.
 showSumoJoinPrompt = function()
-	if sumoPickToJoin then return end
 	if joinPromptShown then return end
 	joinPromptShown = true
+	if sumoPickToJoin or safezoneTimer.watching and next(MPVehicleGE.getOwnMap()) == nil then return end
 	local me = MPConfig.getNickname()
 	if joinNextRound or sumoAdminMenuOpen then return end
 	if gamestate.gameRunning and gamestate.players and gamestate.players[me] then return end
@@ -3492,7 +3493,7 @@ showSumoJoinPrompt = function()
 	end
 end
 
--- The circle is part of the sumo app layout. Wait for the welcome screen, the join prompt and any other Sumo menu to close first.
+-- The circle is part of the sumo app layout. Wait for the welcome screen and any Sumo menu to close first.
 function safezoneTimer.showWatchLayout()
 	if safezoneTimer.layoutShown or not joinPromptShown or sumoMenuOpen or sumoAdminMenuOpen or stageLayoutActive then return end
 	safezoneTimer.layoutShown = true
