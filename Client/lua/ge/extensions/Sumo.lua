@@ -161,6 +161,8 @@ end
 -- Spectating a car starts with the game's own camera on it, and the helicopter takes over from right where that
 -- camera is. Switching to another car while the helicopter flies keeps it in the air: it glides over to that car,
 -- or the picture cuts to it when that is too far or a wall is in between.
+-- The player can turn it around the car with whatever normally turns the camera (the right stick of a controller), to
+-- look past something. It stays where they leave it, until a wall gets in between or they go to another car.
 -- (Vectors are read by their x, y and z only, the tests stand in plain tables for vec3.)
 sumoHeli = {
 	DISTANCE = 25, -- m above or below the car, also the radius around it. Less when there is no room
@@ -188,6 +190,15 @@ sumoHeli = {
 	GLIDE_MAX = 1.6, -- s
 	GLIDE_FAR = 120, -- m, cut to the next car instead of gliding when its spot is further away
 	GLIDE_ROT_SMOOTHER = 4, -- the camera turns to the next car a bit quicker than it follows one
+	STICK_DEAD = 0.05, -- less than this is a stick that doesn't rest exactly in the middle
+	STICK_TURN = 1.7, -- rad/s around the car with the stick all the way over
+	STICK_TILT = 0.8, -- rad/s higher or lower
+	STICK_TIME = 0.15, -- s, how gently that starts and stops
+	STICK_LOW = math.rad(8), -- the lowest and highest the player can go, seen from the car
+	STICK_HIGH = math.rad(75),
+	STICK_ROT_SMOOTHER = 9, -- the camera has to keep up while turning around the car
+	STICK_BLOCKED = 1, -- s, a wall in between this long and it finds its own spot again
+	manual = nil, -- where the player steered it: angle, tilt and distance from the car, turn and rise (rad/s), last (offset)
 	glide = nil, -- while gliding: time, duration, from (offset from the new car), last (offset in the last frame), fov (at the start)
 	pending = nil, -- vehicle id the game's camera shows, waiting for the helicopter
 	untilHandover = 0,
@@ -212,6 +223,7 @@ sumoHeli = {
 -- The helicopter was just spawned above this car. from: put it right there (where the game's camera was),
 -- without from it jumps to a free spot, HeliCam spawns it 20 m up, which can be above the roof.
 function sumoHeli.follow(vehID, from)
+	sumoHeli.manual = nil
 	sumoHeli.target = vehID
 	sumoHeli.below = from and sumoHeli.upsideDownCars[vehID] == true or nil -- nil: always place it
 	sumoHeli.height = from and math.huge or sumoHeli.DISTANCE -- still tell HeliCam the height
@@ -267,6 +279,7 @@ function sumoHeli.switchTo(vehID)
 	if not vehicle then return false end
 	if vehID == sumoHeli.target then return true end
 	sumoHeli.endGlide()
+	sumoHeli.letGo()
 	local cam, old = core_camera.getPosition(), getObjectByID(sumoHeli.target)
 	cam = vec3(cam.x, cam.y, cam.z)
 	local fov = core_camera.getFovDeg()
@@ -313,6 +326,15 @@ function sumoHeli.autoFov(cam, pos) -- how far HeliCam zooms in by itself
 	return math.max(10, 40 - math.sqrt(dx * dx + dy * dy + dz * dz) / 200 * 40)
 end
 
+-- The velocity that follows a path around the car: the car's, the path's, and what brings it back where it should be by now
+function sumoHeli.pathVelocity(eye, cam, last, offset, dt)
+	local car = sumoHeli.carVel
+	local function speed(axis)
+		return car[axis] + (offset[axis] - last[axis]) / dt + (eye[axis] + last[axis] - cam[axis]) * 4
+	end
+	return vec3(speed("x"), speed("y"), speed("z"))
+end
+
 -- Flies from the last car to the spot at the new one: starts and ends gently, and goes along with the new car.
 function sumoHeli.glideOver(eye, pos, cam, dt)
 	local glide = sumoHeli.glide
@@ -320,11 +342,8 @@ function sumoHeli.glideOver(eye, pos, cam, dt)
 	local part = glide.time / glide.duration
 	part = part * part * (3 - 2 * part)
 	local goal = vec3(math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius, sumoHeli.spotHeight)
-	local offset, last, car = sumoHeli.ease(glide.from, goal, part), glide.last, sumoHeli.carVel
-	local function speed(axis) -- the car's, the glide's, and what brings it back where it should be by now
-		return car[axis] + (offset[axis] - last[axis]) / dt + (eye[axis] + last[axis] - cam[axis]) * 4
-	end
-	sumoHeli.vel = vec3(speed("x"), speed("y"), speed("z"))
+	local offset, car = sumoHeli.ease(glide.from, goal, part), sumoHeli.carVel
+	sumoHeli.vel = sumoHeli.pathVelocity(eye, cam, glide.last, offset, dt)
 	HeliCam.setVelocity(sumoHeli.vel)
 	sumoHeli.offset, glide.last = offset, offset
 	if glide.fov then core_camera:setFOV(glide.fov + (sumoHeli.autoFov(cam, pos) - glide.fov) * part) end
@@ -344,6 +363,7 @@ end
 
 function sumoHeli.stop()
 	sumoHeli.endGlide()
+	sumoHeli.letGo()
 	if sumoHeli.target then
 		HeliCam.setAltitude(sumoHeli.DISTANCE)
 		HeliCam.setRadius(sumoHeli.DISTANCE)
@@ -465,6 +485,7 @@ function sumoHeli.jump(eye, velocity)
 	if now - sumoHeli.lastJump < sumoHeli.JUMP_COOLDOWN then return end
 	sumoHeli.lastJump = now
 	sumoHeli.blocked = 0
+	sumoHeli.letGo()
 	local cam = core_camera.getPosition()
 	sumoHeli.angle, sumoHeli.radius, sumoHeli.spotHeight = sumoHeli.findSpot(eye, velocity, sumoHeli.height, math.atan2(cam.y - eye.y, cam.x - eye.x))
 	local x, y = math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius
@@ -509,6 +530,68 @@ function sumoHeli.steer(eye, cam, dt)
 	HeliCam.setVelocity(sumoHeli.vel)
 end
 
+-- What the player does with the camera controls: turning right and looking up, both -1 to 1. They do nothing else here,
+-- HeliCam aims the camera itself.
+function sumoHeli.stick()
+	local move = MoveManager
+	if type(move) ~= "table" then return 0, 0 end
+	local function axis(up, down)
+		local value = (tonumber(move[up]) or 0) - (tonumber(move[down]) or 0)
+		return math.abs(value) > sumoHeli.STICK_DEAD and math.max(-1, math.min(1, value)) or 0
+	end
+	return axis("yawRight", "yawLeft"), axis("pitchUp", "pitchDown")
+end
+
+-- Turns the helicopter around the car the way the game's orbit camera turns. Returns false while it finds its own spot.
+function sumoHeli.steerByHand(eye, cam, dt)
+	local right, up = sumoHeli.stick()
+	local isSteering = right ~= 0 or up ~= 0
+	local manual = sumoHeli.manual
+	if not manual then
+		if not isSteering then return false end
+		local dx, dy, dz = cam.x - eye.x, cam.y - eye.y, cam.z - eye.z -- from where it is now
+		local flat = math.sqrt(dx * dx + dy * dy)
+		manual = { angle = math.atan2(dy, dx), tilt = math.atan2(dz, flat), distance = math.sqrt(flat * flat + dz * dz),
+			turn = 0, rise = 0, last = vec3(dx, dy, dz) }
+		sumoHeli.manual = manual
+	end
+	manual.isSteering = isSteering
+	if isSteering then sumoHeli.blocked = 0 end
+	local gently = 1 - math.exp(-dt / sumoHeli.STICK_TIME)
+	manual.turn = manual.turn + (-right * sumoHeli.STICK_TURN - manual.turn) * gently
+	manual.rise = manual.rise + (-up * sumoHeli.STICK_TILT - manual.rise) * gently
+	manual.angle = sumoHeli.wrap(manual.angle + manual.turn * dt)
+	-- as far away as it would be by itself, within the room there is above (or below) the car
+	local room = math.abs(sumoHeli.height)
+	local distance = math.sqrt(room * room + math.min(sumoHeli.DISTANCE, math.max(8, room * 1.2)) ^ 2)
+	manual.distance = manual.distance + (distance - manual.distance) * (1 - math.exp(-dt))
+	local side = sumoHeli.below and -1 or 1
+	local high = math.min(sumoHeli.STICK_HIGH, math.asin(math.min(1, room / math.max(manual.distance, 0.1))))
+	local tilt = math.max(sumoHeli.STICK_LOW, math.min(math.max(high, sumoHeli.STICK_LOW), side * (manual.tilt + manual.rise * dt))) * side
+	manual.tilt = manual.tilt + math.max(-dt, math.min(dt, tilt - manual.tilt)) -- eases in when it started outside the limits
+	local flat = math.cos(manual.tilt) * manual.distance
+	local offset = vec3(math.cos(manual.angle) * flat, math.sin(manual.angle) * flat, math.sin(manual.tilt) * manual.distance)
+	local wanted = sumoHeli.pathVelocity(eye, cam, manual.last, offset, dt)
+	sumoHeli.vel = sumoHeli.ease(sumoHeli.vel or sumoHeli.camVel or sumoHeli.carVel, wanted, 1 - math.exp(-dt / 0.1))
+	HeliCam.setVelocity(sumoHeli.vel)
+	manual.last = offset
+	-- where its own flying goes on from
+	sumoHeli.angle, sumoHeli.radius, sumoHeli.spotHeight, sumoHeli.offset = manual.angle, flat, offset.z, offset
+	sumoHeli.assist = sumoHeli.ASSIST_TIME
+	local isTurning = isSteering or math.abs(manual.turn) + math.abs(manual.rise) > 0.02
+	if isTurning ~= manual.isTurning then
+		manual.isTurning = isTurning
+		if HeliCam.setRotSmoother then HeliCam.setRotSmoother(isTurning and sumoHeli.STICK_ROT_SMOOTHER or sumoHeli.ROT_SMOOTHER) end
+	end
+	return true
+end
+
+function sumoHeli.letGo() -- it finds its own spot again
+	if not sumoHeli.manual then return end
+	sumoHeli.manual = nil
+	if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.ROT_SMOOTHER) end
+end
+
 function sumoHeli.tick(dt)
 	if sumoHeli.pending then return sumoHeli.waitForHandover(dt) end
 	if not sumoHeli.target then return end
@@ -534,10 +617,11 @@ function sumoHeli.tick(dt)
 		local seen = sumoHeli.canSee(eye, cam.x, cam.y, cam.z)
 		sumoHeli.blocked = seen and 0 or sumoHeli.blocked + sumoHeli.UPDATE_INTERVAL
 		if not seen or math.abs(sumoHeli.height) < sumoHeli.DISTANCE or (sumoHeli.FLY_OUTSIDE and sumoHeli.centre()) then -- hidden, under a roof, or in an arena
-			if sumoHeli.assist <= 0 then sumoHeli.takeOver(eye, cam) end
+			if sumoHeli.assist <= 0 and not sumoHeli.manual then sumoHeli.takeOver(eye, cam) end
 			sumoHeli.assist = sumoHeli.ASSIST_TIME
 		end
-		if sumoHeli.assist > 0 then
+		if sumoHeli.manual and not sumoHeli.manual.isSteering and sumoHeli.blocked >= sumoHeli.STICK_BLOCKED then sumoHeli.letGo() end
+		if sumoHeli.assist > 0 and not sumoHeli.manual then
 			local angle, radius, height = sumoHeli.findSpot(eye, velocity, sumoHeli.height, sumoHeli.angle)
 			local most = sumoHeli.TURN_RATE * sumoHeli.UPDATE_INTERVAL -- eases around the car, doesn't cross over it
 			sumoHeli.angle = sumoHeli.angle + math.max(-most, math.min(most, sumoHeli.wrap(angle - sumoHeli.angle)))
@@ -545,6 +629,7 @@ function sumoHeli.tick(dt)
 		end
 		if sumoHeli.blocked >= sumoHeli.MAX_BLOCKED then return sumoHeli.jump(eye, velocity) end
 	end
+	if sumoHeli.steerByHand(eye, cam, dt) then return end
 	if sumoHeli.assist > 0 then
 		sumoHeli.assist = sumoHeli.assist - dt
 		sumoHeli.steer(eye, cam, dt)
