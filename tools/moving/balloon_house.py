@@ -17,7 +17,7 @@ Run from the repo root: blender -b --factory-startup --python tools/moving/ballo
                                                           A  the airship, its flat back a road; cups: its anemometer
 Low gravity, -5.5. Five parts that cars touch: the lift, the ferry, the rocking garden, the anemometer (turntable, it sweeps
 over the airship's road) and the party horn (punch, honks before it strikes, towards the open south edge of the garden).
-Decor: the big bunch above the chimney and smaller ones over every patch, loose balloons, clouds, the bird's wings, a kite,
+Decor: the big bunch tied to a frame on the ridge and smaller ones over every patch, loose balloons, clouds, the bird's wings, a kite,
 the weather vane and the airship's propeller.
 """
 import struct
@@ -47,7 +47,7 @@ DECK = (-51.0, 51.0, -47.5, -36.5)  # the airship's back
 GANG = (9.0, 16.0)  # x of the gangway from the garden down to the airship
 SIDE_RAMP = (41.5, 48.5)  # |x| of the ramps from W and E down to the airship
 HOUSE = (-7.5, 7.5, -9.0, 3.0)
-TURRET = (6.2, -8.2, 2.7)  # x, y of its middle, its radius
+FRAME_UP = 19.6  # m, the ring on the frame on the ridge where the strings of the big bunch are tied
 DOOR = (-3.9, -1.1, 3.0)  # x0, x1 and height of the door the horn comes out of
 HORN_X, HORN_Z, HORN_Y, HORN_LONG, HORN_R, HORN_TRAVEL = -2.5, 1.45, -9.3, 9.0, 1.1, 7.0
 LIFT = (11.0, 18.0, 12.0, 11.92)  # x, y of its middle, its size along x and y
@@ -56,10 +56,10 @@ FERRY = (22.54, -12.0, 11.0, 11.0)  # x, y of its middle when it lies at the gar
 FERRY_TRAVEL = EAST[0] - kit.SEAM - FERRY[2] / 2 - FERRY[0]
 ROCK = (-17.0, -11.0, 13.0, 12.0)  # x, y of its hinge, how far it reaches to the west, how wide
 ROCK_ANGLE, ROCK_PERIOD = 8.0, 10.0
-CUPS = (-24.0, -49.1)  # the anemometer's axis, beside the airship's road
+CUPS = (-24.0, -48.64)  # the anemometer's axis, beside the airship's road
 CUP_ARM, CUP_R, CUP_Z = 7.0, 1.2, 1.62
 HULL_Z, HULL_R, HULL_L = AZ - 0.2 - 5.5, 5.5, 58.0  # the axis of the airship, its radius and half its length
-CHIMNEY, CHIMNEY_TOP = (3.4, 0.2), 19.2  # before the house is made crooked
+CHIMNEY, CHIMNEY_TOP = (3.4, 0.2), 18.2  # before the house is made crooked
 KNOT_UP, ROCK_KNOT = 12.0, ROCK[2] * 0.7  # m above a patch where the ropes of its bunch meet, m from the rocking garden's hinge
 BEDS = ((-16.1, 7.9, 1), (-16.1, 3.85, 1), (0.0, 11.2, 0), (16.1, 8.8, 1), (16.1, 4.75, 1), (-11.4, -17.15, 0), (-47.6, -6.75, 0), (-43.55, -6.75, 0), (47.6, -6.75, 0),
         (43.55, -6.75, 0))  # raised flower beds: x, y, along y
@@ -535,11 +535,13 @@ def merge(m, other):
     other.bm.free()
 
 
-def carried(v, corners, knot):
-    """The ropes of a patch that hangs from a bunch"""
-    for p in corners:
-        v.tube([Vector(p), Vector(knot)], 0.045, rope, n=3)
-        v.tube([Vector(p) - Vector((0, 0, 0.8)), Vector(p) + Vector((0, 0, 0.35))], 0.11, wood, n=5)
+RISE = 3.6  # m: the ropes go straight up outside the edge to here, only above it do they lean in over the floor
+
+
+def carried(v, anchors, knot):
+    """The ropes of a patch that hangs from a bunch: from below the floor just outside its edge, straight up, then to the knot"""
+    for x, y in anchors:
+        v.tube([Vector((x, y, -0.7)), Vector((x, y, RISE)), Vector(knot)], 0.045, rope, n=3)
     v.ball(knot, 0.22, trim_red, n=6)
 
 
@@ -587,7 +589,7 @@ def fence_panel():
 
 def chimney_at(z):
     """The middle of the chimney at a height: it leans the other way than the house"""
-    return Vector((CHIMNEY[0] + 0.012 * (z - 11) ** 2, CHIMNEY[1] + 0.03 * (z - 11), z))
+    return Vector((CHIMNEY[0], CHIMNEY[1], z))
 
 
 def picket_fence(v, c, a, b, every=2.4):
@@ -653,9 +655,8 @@ def ground():
         knot = Vector(((box[0] + box[1]) / 2, (box[2] + box[3]) / 2, KNOT_UP))
         for x in box[:2]:  # the strings of its bunch, from stakes under its corners
             for y in box[2:]:
-                stake = Vector((x + 0.25 * (1 if x > knot.x else -1), y + 0.25 * (1 if y > knot.y else -1), -0.5))
-                v.tube([stake, knot], 0.04, rope, n=3)
-                v.tube([stake - Vector((0, 0, 0.6)), stake + Vector((0, 0, 0.1))], 0.1, wood, n=5)
+                sx, sy = x + 0.3 * (1 if x > knot.x else -1), y + 0.3 * (1 if y > knot.y else -1)
+                v.tube([Vector((sx, sy, -0.7)), Vector((sx, sy, RISE)), knot], 0.04, rope, n=3)
     # the party horn's path: red and yellow chevrons, flush
     for q in range(6):
         y = HORN_Y - 0.9 - 1.15 * q
@@ -748,17 +749,11 @@ def house():
     floor1, floor2, top = 4.98, 9.3, 16.4  # m, where the upper floor and the gable begin, and the ridge
     ux0, ux1, uy0, uy1 = x0 - 0.35, x1 + 0.35, y0 - 0.45, y1 + 0.35  # the upper floor sticks out
     eave_x, eave_z = ux1 + 0.95, 8.35
-    tx, ty, tr = TURRET
-
-    def octagon(r, z):
-        return [(tx + r * cos(d(22.5 + 45 * i)), ty + r * sin(d(22.5 + 45 * i)), z) for i in range(8)]
     blocks = (((x0, dx0), (y0, y1), (0, floor1)), ((dx1, x1), (y0, y1), (0, floor1)), ((dx0, dx1), (y0, y1), (dz, floor1)), ((dx0, dx1), (0.5, y1), (0, dz)))
     # ---- collision: the walls around the passage of the horn, the floors above, the turret and the porch roof
     for xs, ys, zs in (*blocks, ((ux0, ux1), (uy0, uy1), (floor1, floor2)), ((x0 - 0.4, 2.9), (-11.4, y0), (3.8, 4.55))):
         cbox(c, xs, ys, zs, siding)  # the porch roof's top stays well below the upper floor: no step a wheel could catch on
     c.loft([[(-eave_x, y, eave_z), (eave_x, y, eave_z), (0, y, top + 0.2)] for y in (uy0 - 0.8, uy1 + 0.6)], shingle)
-    c.loft([octagon(tr, z) for z in (0, 11.3)], lilac)
-    c.loft([octagon(tr + 0.7, 11.2), octagon(0.3, 18.0)], shingle)
     # ---- the ground floor: blue siding on a stone foundation
     for (xs, ys, zs) in blocks:
         cbox(v, xs, ys, (max(zs[0], 0.7) if xs != (dx0, dx1) else zs[0], zs[1]), siding)
@@ -780,16 +775,14 @@ def house():
     looks.plate(v, rect(dx0 - 0.3, dx1 + 0.3, y0 - 0.95, y0 - 0.17), 0.01, 0.03, wood)  # porch boards, flush
     for x in (x0, x1):  # corner boards
         for y in (y0, y1):
-            if (x, y) != (x1, y0):
-                cbox(v, (x - 0.16, x + 0.16), (y - 0.16, y + 0.16), (0.6, floor1 - 0.1), white)
-    # ---- the upper floor in yellow, with a white band and brackets below it
-    cbox(v, (ux0, ux1), (uy0, uy1), (5.0, 8.75), butter)
-    cbox(far, (ux0, ux1), (uy0, uy1), (5.0, 8.75), butter)
+            cbox(v, (x - 0.16, x + 0.16), (y - 0.16, y + 0.16), (0.6, floor1 - 0.1), white)
+    # ---- the upper floor in the same blue, with a white band and brackets below it
+    cbox(v, (ux0, ux1), (uy0, uy1), (5.0, 8.75), siding)
+    cbox(far, (ux0, ux1), (uy0, uy1), (5.0, 8.75), siding)
     cbox(v, (ux0 - 0.1, ux1 + 0.1), (uy0 - 0.1, uy1 + 0.1), (floor1 - 0.22, floor1 + 0.16), white)
     for x in (ux0, ux1):
         for y in (uy0, uy1):
-            if (x, y) != (ux1, uy0):
-                cbox(v, (x - 0.16, x + 0.16), (y - 0.16, y + 0.16), (5.08, 8.6), white)
+            cbox(v, (x - 0.16, x + 0.16), (y - 0.16, y + 0.16), (5.08, 8.6), white)
     # ---- the gable, front and back, with round shingles in two pinks
     for m_ in (v, far):
         m_.loft([[(ux0, y, 8.72), (ux1, y, 8.72), (0, y, top - 0.55)] for y in (uy0 + 0.03, uy1 - 0.03)], coral, uv=1.5)
@@ -811,72 +804,56 @@ def house():
     for s in (-1, 1):
         along, out = Vector((s * eave_x, 0, eave_z - top)) / long, Vector((s * (top - eave_z), 0, eave_x)) / long
         for m_ in (v, far):
-            for xa, xb, ya in ((0, 4.4, ry0), (4.4, eave_x, ry0 if s < 0 else ty)):  # the lower half begins at the turret
+            for xa, xb, ya in ((0, 4.4, ry0), (4.4, eave_x, ry0)):
                 za, zb = top - (top - eave_z) * xa / eave_x, top - (top - eave_z) * xb / eave_x
                 m_.loft([[(s * xa, y, za), (s * xb, y, zb), (s * xb, y, zb - 0.28), (s * xa, y, za - 0.4)] for y in (ya, ry1)], shingle, uv=2.0)
         rows = 9
         for q in range(rows):
             step = long / rows
-            scallops(v, lambda u, t, o: Vector((0, u, top)) + along * t + out * o, (ty if s > 0 and q > 3 else ry0) + 0.05, ry1 - 0.05, step * q, step * (q + 1) + 0.12 if q < rows - 1 else long + 0.1, 9 if s > 0 and q > 3 else 11,
+            scallops(v, lambda u, t, o: Vector((0, u, top)) + along * t + out * o, ry0 + 0.05, ry1 - 0.05, step * q, step * (q + 1) + 0.12 if q < rows - 1 else long + 0.1, 11,
                      0.03, 0.17, shingle if q % 2 else shingle2)
         for y in (ry0 - 0.02, ry1 + 0.02):
-            cut = 0.42 if s > 0 and y < 0 else 1.0  # up to the turret
+            cut = 1.0
             v.tube([Vector((0, y, top + 0.05)), Vector((0, y, top + 0.05)).lerp(Vector((s * eave_x, y, eave_z - 0.05)), cut)], 0.2, white, n=5)
             for q in range(1, 7 if cut == 1 else 3):  # wooden lace under the boards
                 p = Vector((0, y, top)) + along * (long * q / 7) - out * 0.42
                 v.ball(p, 0.24, trim_red if q % 2 else white, n=6, scale=(1, 0.4, 1))
-        v.tube([(s * eave_x, ry0 if s < 0 else ty, eave_z - 0.15), (s * eave_x, ry1, eave_z - 0.15)], 0.16, white, n=5)
+        v.tube([(s * eave_x, ry0, eave_z - 0.15), (s * eave_x, ry1, eave_z - 0.15)], 0.16, white, n=5)
     v.tube([(0, ry0 - 0.1, top + 0.14), (0, ry1 + 0.1, top + 0.14)], 0.22, red, n=6)
     for y in (ry0 - 0.1, ry1 + 0.1):
         v.lathe([(0.14, 0.0), (0.3, 0.35), (0.12, 0.6), (0.02, 1.5)], brass, n=8, matrix=T((0, y, top + 0.1)))
     # a dormer on each slope with its own little roof
     for s, y in ((-1, -4.6), (1, -2.9)):
         dorm = T((s * 5.1, y, 11.55)) @ R(d(90 if s > 0 else -90), 4, "Z") @ T((0, 0.3, 0))
-        v.box((0, 0.6, 0), (2.5, 3.4, 2.4), butter if s < 0 else mint, matrix=dorm)
+        v.box((0, 0.6, 0), (2.5, 3.4, 2.4), siding, matrix=dorm)
         v.loft([[(-1.7, yy, 1.05), (1.7, yy, 1.05), (0, yy, 2.7)] for yy in (-1.5, 2.4)], shingle2, matrix=dorm)
         for q in (-1, 1):
             v.tube([(q * 1.75, -1.52, 1.05), (0, -1.52, 2.75)], 0.13, white, n=4, matrix=dorm)
         window_at(v, dorm @ T((0, -1.1, 0.05)) @ R(d(-90), 4, "Z"), 1.3, 1.4)
-    # ---- the turret at the corner: a bay window of two floors in lilac, its own pointed roof
-    v.loft([octagon(tr, z) for z in (0.0, 4.9, 5.0, 11.3)], lilac, uv=1.5)
-    far.loft([octagon(tr, 0), octagon(tr, 11.3)], lilac)
-    far.loft([octagon(tr + 0.7, 11.2), octagon(0.05, 18.0)], teal)
-    v.loft([octagon(tr + 0.14, -0.1), octagon(tr + 0.14, 0.7)], stone)
-    for z, r, high in ((4.75, 0.2, 0.4), (9.15, 0.16, 0.3), (11.0, 0.3, 0.45)):
-        v.loft([octagon(tr + r, z), octagon(tr + r, z + high)], white)
-    flat_r = tr * cos(d(22.5))
-    for facing in (-135, -90, -45, 0):
-        for z, h in ((2.7, 2.6), (7.1, 2.4)):
-            p = Vector((tx + flat_r * cos(d(facing)), ty + flat_r * sin(d(facing)), z))
-            if z < 5 or facing != -135:
-                window(v, p, facing, 1.1, h, shutter=None, box=False)
-                v.box((0.05, 0, -h / 2 - 0.62), (0.12, 1.5, 0.6), mint, matrix=T(p) @ R(d(facing), 4, "Z"))
-    for q in range(16):
-        a = d(22.5 * q + 11)
-        v.ball((tx + (tr + 0.2) * cos(a), ty + (tr + 0.2) * sin(a), 10.35), 0.2, trim_yellow if q % 2 else trim_pink, n=5)
-    rows, rr, zt = 7, tr + 0.95, 18.0
-    v.lathe([(rr - 0.35, 11.3), (0.05, zt)], teal, n=16, matrix=T((tx, ty, 0)))
-    for q in range(rows):
-        za, zb = 11.15 + (zt - 11.15) * q / rows, 11.15 + (zt - 11.15) * (q + 1) / rows + 0.1
-        ra, rb = rr * (1 - q / rows) + 0.06, max(0.04, rr * (1 - (q + 1) / rows) - 0.02)
-        v.lathe([(max(0.03, ra - 0.12), za), (ra, za), (rb, zb)], teal if q % 2 else tealdark, n=32,
-                wave=lambda j, a, r, z: (r, z + (0.34 * (abs(sin(a * 4)) < 0.5) if j < 2 else 0)), matrix=T((tx, ty, 0)))
-    v.lathe([(0.14, zt - 0.4), (0.26, zt), (0.1, zt + 0.25), (0.05, zt + 1.3)], brass, n=8, matrix=T((tx, ty, 0)))
-    # ---- the chimney, wide and crooked: all strings come out of it
+    # ---- a frame on the middle of the ridge: the strings of the big bunch are tied to its ring
+    fy = (ry0 + ry1) / 2
+    for q in (-1, 1):
+        v.tube([(0, fy + q * 2.2, top - 0.2), (0, fy + q * 0.15, FRAME_UP - 0.2)], 0.17, wood, n=6)
+        v.tube([(q * 1.4, fy, top - 0.4), (q * 0.12, fy, FRAME_UP - 0.25)], 0.12, wood, n=6)
+    looks.annulus(v, 0.35, 0.55, -0.12, 0.12, brass, n=12, matrix=T((0, fy, FRAME_UP)))
+    v.tube([(0, fy - 1.15, (top + FRAME_UP) / 2 - 0.2), (0, fy + 1.15, (top + FRAME_UP) / 2 - 0.2)], 0.1, wood, n=5)
+    # ---- the chimney, straight brick
     cx, cy = CHIMNEY
     zc = CHIMNEY_TOP
     for q in range(8):  # courses of bricks, a little out of line
         z = 10.6 + (zc - 0.9 - 10.6) * q / 8
-        rbox(v, chimney_at(z + (zc - 11.5) / 16) + Vector((0.05 * sin(q * 2.3), 0.05 * cos(q * 3.1), 0)), (2.1, 2.1, (zc - 11.5) / 8 - 0.04), brick if q % 2 else brick2, r=0.07)
-    rbox(v, chimney_at(zc - 0.72), (2.6, 2.6, 0.4), white, r=0.08)
-    rbox(v, chimney_at(zc - 0.3), (2.3, 2.3, 0.44), brick, r=0.08)
-    v.box(chimney_at(zc - 0.06), (1.7, 1.7, 0.08), dark)
+        rbox(v, chimney_at(z + (zc - 11.5) / 16), (1.7, 1.7, (zc - 11.5) / 8 - 0.04), brick if q % 2 else brick2, r=0.03)
+    rbox(v, chimney_at(zc - 0.72), (2.1, 2.1, 0.4), stone, r=0.05)
+    rbox(v, chimney_at(zc - 0.3), (1.8, 1.8, 0.44), brick, r=0.05)
+    v.box(chimney_at(zc - 0.06), (1.3, 1.3, 0.08), dark)
     far.box((cx, cy, 14.8), (2.2, 2.2, zc - 10.8), brick)
     c.loft([[(p.x + a, p.y + b, p.z) for a, b in ((-1.1, -1.1), (1.1, -1.1), (1.1, 1.1), (-1.1, 1.1))] for p in (chimney_at(12.0), chimney_at(15.5), chimney_at(zc - 0.1))], brick)
     # ---- windows with shutters: front, east, west, north
     for x in (-4.9, -0.6):
         window(v, (x, uy0, 7.1), -90, 1.4, 2.1, shutter=teal)
     window(v, (1.3, y0, 2.5), -90, 1.3, 2.0, shutter=pink)
+    window(v, (5.2, y0, 2.5), -90, 1.3, 2.0, shutter=pink)
+    window(v, (4.4, uy0, 7.1), -90, 1.4, 2.1, shutter=teal)
     for y in (-6.0, -0.6):
         window(v, (x0, y, 2.9), 180, 1.4, 2.0)
         window(v, (ux0, y, 7.1), 180, 1.4, 2.0, shutter=teal, box=False)
@@ -925,8 +902,6 @@ def mailbox():
     v.prism([(-0.42, 0.0), (0.42, 0.0), (0.42, 0.4), (0.28, 0.65), (0.0, 0.76), (-0.28, 0.65), (-0.42, 0.4)], 1.1, red, matrix=T(p + Vector((0, 0, 1.2))))
     v.box(p + Vector((0.46, 0.2, 1.75)), (0.06, 0.1, 0.7), yellow)
     v.box(p + Vector((0.46, 0.38, 2.0)), (0.05, 0.3, 0.22), yellow)
-    for q in range(2):  # the handprints of whoever lives there, in paint
-        looks.plate(v, looks.circle(0.13, 7), 0.02, 0.03, yellow if q else BALLOON[4], matrix=T(p + Vector((-0.15 + 0.3 * q, -0.56, 1.55))) @ R(d(90), 4, "X"))
     c.box(p + Vector((0, 0, 1.0)), (1.0, 1.1, 2.0), wood)
     static("Mailbox", v, c)
 
@@ -1114,8 +1089,8 @@ def patch_visual(v, size, deep, floor, trim, seed, below=6.0, roots=6):
 def lift():
     v, c = Mesh(), Mesh()
     patch_visual(v, LIFT[2:], LIFT_DEEP, patch, trim_cyan, 41, roots=8)
-    sx, sy = LIFT[2] / 2 - 0.18, LIFT[3] / 2 - 0.18
-    carried(v, [(a * sx, b * sy, 0) for a in (-1, 1) for b in (-1, 1)], (0, 0, KNOT_UP))
+    sx, sy = LIFT[2] / 2 + 0.3, LIFT[3] / 2 - 0.6  # outside its open sides: the garden and the ledge lie against the others
+    carried(v, [(a * sx, b * sy) for a in (-1, 1) for b in (-1, 1)], (0, 0, KNOT_UP))
     flower_ring(v, 0, 0, 3.2)
     kit.floor_cells(c, LIFT[2:], LIFT_DEEP, patch, cell=2.4)
     prop("lift", "garden lift", v, c, ground="asphalt", friction=0.9)
@@ -1124,8 +1099,8 @@ def lift():
 def ferry():
     v, c = Mesh(), Mesh()
     patch_visual(v, FERRY[2:], 3.0, patch, trim_cyan, 42, roots=8)
-    sx, sy = FERRY[2] / 2 - 0.18, FERRY[3] / 2 - 0.18
-    carried(v, [(a * sx, b * sy, 0) for a in (-1, 1) for b in (-1, 1)], (0, 0, KNOT_UP))
+    sx, sy = FERRY[2] / 2 - 0.6, FERRY[3] / 2 + 0.3  # outside its open sides, it docks with the others
+    carried(v, [(a * sx, b * sy) for a in (-1, 1) for b in (-1, 1)], (0, 0, KNOT_UP))
     flower_ring(v, 0, 0, 2.9)
     kit.floor_cells(c, FERRY[2:], 3.0, patch, cell=2.4)
     prop("ferry", "drifting garden", v, c, ground="asphalt", friction=0.9)
@@ -1161,8 +1136,8 @@ def rocker():
         looks.plate(v, rect(s * width / 2 - 0.35 * (s > 0), s * width / 2 + 0.35 * (s < 0), 0.6, length), 0.01, 0.03, trim_cyan)
     looks.plate(v, rect(-width / 2 + 0.36, width / 2 - 0.36, length - 0.35, length), 0.01, 0.03, trim_cyan)
     chunk(v, (-width / 2 + 1, width / 2 - 1, 4.0, length - 0.5), -2.3, 6.0, soil, 43, n=24, roots=8)
-    w = width / 2 - 0.18
-    carried(v, [(s * w, y, 0) for s in (-1, 1) for y in (length * 0.4, length - 0.18)], (0, ROCK_KNOT, KNOT_UP))
+    w = width / 2 + 0.3
+    carried(v, [(s * w, y) for s in (-1, 1) for y in (length * 0.4, length - 0.6)], (0, ROCK_KNOT, KNOT_UP))
     flower_ring(v, 0, length * 0.55, 3.0)
     prop("rock", "rocking garden", v, c, ground="asphalt", friction=0.9)
 
@@ -1173,9 +1148,6 @@ def horn():
     looks.barber(v, (-HORN_LONG, 0, 0), (-1.2, 0, 0), 0.92, [trim_pink, trim_yellow, trim_cyan], turns=4.0, n=18)
     v.lathe([(0.92, -1.25), (HORN_R, -0.35), (HORN_R * 0.98, -0.28)], brass, n=24, matrix=UP_X)
     looks.cushion(v, (-0.18, 0, 0), (0.42, 2 * HORN_R - 0.05, 2 * HORN_R - 0.05), trim_red, round_=3, n=20, rings=8)
-    for q in range(12):  # a fringe of paper around the mouth
-        a = 2 * pi * q / 12
-        v.box((0, 0, 0), (0.5, 0.06, 0.22), BALLOON[q % 8], matrix=R(a, 4, "X") @ T((-0.55, 0, 1.0)))
     c.lathe([(0.92, -HORN_LONG), (0.92, -6.8), (0.92, -4.6), (0.92, -2.4), (HORN_R, -0.8), (HORN_R, 0.0)], red, n=8, matrix=UP_X)
     prop("horn", "party horn", v, c, ground="rubber", friction=0.5)
 
@@ -1333,7 +1305,7 @@ parts = [
          wait=3.0, warn=1.2, out=1.0, hold=0.8, back=1.9, phase=0.0, warnSound="honk", hitSound="boing", reach=10),
 ]
 parts += [
-    kit.decor(A + "BunchBig", type="swing", position=kit.world(*warp(chimney_at(CHIMNEY_TOP - 0.05))), heading=0, angle=2.5, period=11.0, phase=0.0),
+    kit.decor(A + "BunchBig", type="swing", position=kit.world(*warp((0.0, (HOUSE[2] + HOUSE[3]) / 2 + 0.1, FRAME_UP))), heading=0, angle=2.5, period=11.0, phase=0.0),
     kit.decor(A + "Bunch", type="lift", position=kit.world(LIFT[0], LIFT[1], KNOT_UP), **lift_motion),
     kit.decor(A + "Bunch", type="slide", position=kit.world(FERRY[0], FERRY[1], KNOT_UP), **ferry_motion),
     kit.decor(A + "Bunch", type="swing", position=kit.world(ROCK[0], ROCK[1], 0.0), offset=[0, ROCK_KNOT, KNOT_UP], **rock_motion),
@@ -1347,7 +1319,7 @@ for (x, y, z), heading, phase in (((-48, 22, -14), 0, 0.0), ((70, 10, -14), 180,
 for side, heading in ((1, 270), (-1, 90)):
     parts.append(kit.decor(A + "Wing", type="swing", position=kit.world(BIRD[0] + side * 0.95, BIRD[1] - 0.2, MZ + 3.7), heading=heading, angle=28, period=2.4, phase=0.0))
 parts.append(kit.decor(A + "Kite", type="swing", position=kit.world(-36, 60, 22), heading=0, angle=12, period=5.0, phase=0.0))
-parts.append(kit.decor(A + "Vane", type="turntable", position=kit.world(*warp((TURRET[0], TURRET[1], 19.35))), startAngle=0, speedStart=0.3,
+parts.append(kit.decor(A + "Vane", type="turntable", position=kit.world(*warp((0.0, HOUSE[3] + 1.1, 18.15))), startAngle=0, speedStart=0.3,
                        speedEnd=0.3, speedUpTime=60))
 parts.append(kit.decor(A + "Propeller", type="roll", position=kit.world(61.5, (DECK[2] + DECK[3]) / 2, HULL_Z), heading=0, startAngle=0, speedStart=2.0,
                        speedEnd=2.0, speedUpTime=60))

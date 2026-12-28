@@ -140,32 +140,6 @@
   "version": 1.5,
   "groundType": "ASPHALT"
  },
- "sumo_balloonhouse_wood": {
-  "name": "sumo_balloonhouse_wood",
-  "mapTo": "sumo_balloonhouse_wood",
-  "class": "Material",
-  "Stages": [
-   {
-    "baseColorFactor": [
-     0.42,
-     0.25,
-     0.12,
-     1
-    ],
-    "roughnessFactor": 0.7,
-    "metallicFactor": 0.0,
-    "useAnisotropic": true,
-    "baseColorMap": "/art/SumoMaterials/mv_balloonhouse_planks.png",
-    "normalMap": "/art/SumoMaterials/mv_balloonhouse_planks_nm.png"
-   },
-   {},
-   {},
-   {}
-  ],
-  "translucentBlendOp": "None",
-  "version": 1.5,
-  "groundType": "ASPHALT"
- },
  "sumo_balloonhouse_trimred": {
   "name": "sumo_balloonhouse_trimred",
   "mapTo": "sumo_balloonhouse_trimred",
