@@ -256,7 +256,7 @@ end
 local function getEnabledArenaNames()
 	local enabled = {}
 	for _, name in pairs(arenaNames) do
-		if not disabledArenas[name] then table.insert(enabled, name) end
+		if not disabledArenas[name] and not (SumoMovers.broken and readDataFile("arenas/" .. name .. "/moving.json")) then table.insert(enabled, name) end
 	end
 	if #enabled == 0 then
 		for _, name in pairs(arenaNames) do table.insert(enabled, name) end
@@ -418,6 +418,15 @@ local function readSumoObstacles(arenaName)
 	return contents
 end
 
+-- The moving parts of an arena, nil when it has none. A file with a mistake is the same as no parts, plus a line in the log.
+local function readSumoMovers(arenaName)
+	local contents = isValidArenaName(arenaName) and readDataFile("arenas/" .. arenaName .. "/moving.json")
+	if not contents then return nil end
+	local parts, problem = SumoMovers.check(decodeJson(contents))
+	if not parts then print("moving.json of arena " .. arenaName .. " is not used: " .. problem) end
+	return parts
+end
+
 -- eventName is spawnSumoObstacles (always spawn) or updateSumoObstacles (only respawn on clients showing that arena)
 function sendSumoObstacles(playerID, arenaName, eventName, editorName)
 	local contents = readSumoObstacles(arenaName)
@@ -425,7 +434,8 @@ function sendSumoObstacles(playerID, arenaName, eventName, editorName)
 		print("No obstacles found for arena " .. tostring(arenaName) .. " at " .. sumoObstaclesPath(tostring(arenaName)))
 		return
 	end
-	MP.TriggerClientEvent(playerID, eventName or "spawnSumoObstacles", Util.JsonEncode({arena = arenaName, prefab = contents, editor = editorName or ""}))
+	MP.TriggerClientEvent(playerID, eventName or "spawnSumoObstacles", Util.JsonEncode({arena = arenaName, prefab = contents, editor = editorName or "",
+		movers = SumoMovers.message(readSumoMovers(arenaName), gameState.gameRunning and arenaName == arena, arenaData[arenaName] and arenaData[arenaName].motion)}))
 end
 
 local function cleanSafezoneTime(value) -- whole seconds within the limits, or nil when it isn't a number
@@ -558,6 +568,8 @@ function onInit()
 	MP.RegisterEvent("unmarkSumoVehicleToExplode", "unmarkSumoVehicleToExplode")
 	MP.RegisterEvent("onSumoPlayerExplode", "onSumoPlayerExplode")
 	MP.RegisterEvent("sumoWitness", "sumoWitness")
+	MP.RegisterEvent("sumoMoverPing", "sumoMoverPing")
+	MP.RegisterEvent("sumoMemeBoost", "sumoMemeBoost")
 	MP.RegisterEvent("onConsoleInput", "onSumoConsoleInput")
 	MP.RegisterEvent("onPlayerFirstAuth", "onPlayerFirstAuth")
 	MP.RegisterEvent("onPlayerAuth", "onPlayerAuth")
@@ -575,6 +587,7 @@ function onInit()
 	MP.RegisterEvent("sumoSaveArena", "sumoSaveArena")
 	MP.RegisterEvent("sumoSaveObstacles", "sumoSaveObstacles")
 	MP.RegisterEvent("sumoSaveArenaEnvironment", "sumoSaveArenaEnvironment")
+	MP.RegisterEvent("sumoSaveArenaMotion", "sumoSaveArenaMotion")
 	MP.RegisterEvent("sumoSaveArenaPicture", "sumoSaveArenaPicture")
 	MP.RegisterEvent("requestSumoArenaPicture", "requestSumoArenaPicture")
 	MP.RegisterEvent("requestSumoPictureObstacles", "requestSumoPictureObstacles")
@@ -604,6 +617,12 @@ function onInit()
 	loadSumoArenas()
 	syncBannedPlayers()
 	math.randomseed(os.time())
+	-- BeamMP reloads the whole plugin when one of its files changes, which is how a deploy between rounds
+	-- brings new server code without kicking anyone. Players already on the server don't join again, so
+	-- give them what onPlayerJoin would. At server start nobody is connected yet.
+	for playerID in pairs(MP.GetPlayers() or {}) do
+		onPlayerJoin(playerID)
+	end
 end
 
 function sumoGameStarting()
@@ -1117,6 +1136,7 @@ function sumoGameSetup()
 	gameState.safezoneEndAlarm = safezoneEndAlarm
 
 	startSumoReferee()
+	SumoMovers.newRound(readSumoMovers(arena), arenaData[arena] and arenaData[arena].motion)
 	sendSumoObstacles(-1, arena)
 	updateSumoClients()
 	spawnSumoGoal()
@@ -1548,6 +1568,7 @@ function sumoGameRunningLoop()
 	elseif gameState.time == 0 then
 		sumoGameStarting()
 	end
+	SumoMovers.tick(gameState.time)
 
 	if gameState.time < -3 and gameState.time > -10 then
 		local possibleSpawns = {}
@@ -1817,6 +1838,16 @@ end
 --called whenever a player spawns a vehicle.
 function onVehicleSpawn(playerID, vehID, data)
 	print('onVehicleSpawn called')
+	if SumoMovers.isPart(data) then -- a client could not hide it from BeamMP, probably because of a BeamMP update
+		if SumoMovers.report(tostring(MP.GetPlayerName(playerID)), MP.GetPlayerCount()) then
+			print("A moving arena part arrived as a car of " .. tostring(MP.GetPlayerName(playerID)) .. ": arenas with moving parts are off until the server restarts")
+			for ID in pairs(MP.GetPlayers()) do
+				if isSumoAdmin(ID) then replySumo(ID, "This BeamMP version can't handle moving arena parts, those arenas are off until the server restarts.", "error") end
+			end
+			if gameState.gameRunning and not gameState.gameEnding and readSumoMovers(arena) then sumoGameEnd("manual") end
+		end
+		return 1
+	end
 	if (not randomVehicles and gameState and gameState.gameRunning) 
 		or (randomVehicles and gameState and gameState.gameRunning and gameState.time and gameState.randomVehicleStartWaitTime 
 		and gameState.time > (gameState.randomVehicleStartWaitTime + 20)) then -- 20 seconds to allow slower PC's to spawn a car
@@ -1995,14 +2026,16 @@ function sumoRefereeTick(clientID)
 			if state.confirmDeath then
 				local result = SumoReferee.confirmDeath(state)
 				if result then state.confirmDeath = nil end
-				if result == "unseen" then
+				if result == "unseen" and not SumoMovers.canCrush(state.pos or {}) then
 					local p = state.pos or {}
 					refereeLog(name, "early death", string.format("reported their own death, but the server didn't see them out of bounds (car %.1f %.1f %.1f)",
 						p.x or 0, p.y or 0, p.z or 0))
 				end
 			end
 			if player.dead then
-				if SumoReferee.isDrivingWhileDead(state) then
+				if position and SumoMovers.canPush(position) then
+					state.deadDriving = 0
+				elseif SumoReferee.isDrivingWhileDead(state) then
 					refereeLog(name, "dead driving", "keeps driving after dying")
 					if refereeMode == "enforce" then MP.RemoveVehicle(playerID, state.vehID) end
 				end
@@ -2036,6 +2069,12 @@ function loadRefereeStats()
 		refereeCheats.stats = type(data) == "table" and data or {}
 	end
 	return refereeCheats.stats
+end
+
+-- The car class a player got this round, nil outside a round (for SumoMemeBoost.lua)
+function sumoPlayerCarClass(playerID)
+	local player = gameState.gameRunning and gameState.players[MP.GetPlayerName(playerID) or ""]
+	return player and player.carClass or nil
 end
 
 function checkSumoMotion(name, player, state, position, dt)
@@ -2580,6 +2619,7 @@ function sumoSaveArena(playerID, data)
 	data.name = nil
 	data.safezoneTime = jsonTable[arenaName] and jsonTable[arenaName].safezoneTime -- set separately, see setSumoSafezoneTime
 	data.environment = jsonTable[arenaName] and jsonTable[arenaName].environment -- set separately, see sumoSaveArenaEnvironment
+	data.motion = jsonTable[arenaName] and jsonTable[arenaName].motion -- set separately, see sumoSaveArenaMotion
 	jsonTable[arenaName] = data
 	file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
 	if not file then
@@ -2691,6 +2731,39 @@ function sumoSaveArenaEnvironment(playerID, data) -- from the arena editor of th
 	print(MP.GetPlayerName(playerID) .. " saved the weather of arena " .. arenaName)
 	replySumo(playerID, environment and ("Saved the weather and time of day of " .. arenaName .. ".")
 		or (arenaName .. " has the weather and time of day of its theme again."))
+end
+
+-- From the arena editor of the admin menu: {arena, motion}, when its moving parts move, see SumoMovers.cleanMotion. "always" is
+-- the default and leaves the field out. Shown right away where the arena is shown, unless its round is being played.
+function sumoSaveArenaMotion(playerID, data)
+	if not canEditSumoArenas(playerID) then return end
+	local decoded = type(data) == "string" and decodeJson(data)
+	if type(decoded) ~= "table" or type(decoded.arena) ~= "string" then return end
+	local arenaName, motion = decoded.arena, SumoMovers.cleanMotion(decoded.motion)
+	local contents = readDataFile("arenas.json")
+	local arenas = contents and decodeJson(contents)
+	if not arenas then
+		replySumo(playerID, "Couldn't read arenas.json on the server, nothing saved.", "error")
+		return
+	end
+	if not arenas[arenaName] then
+		replySumo(playerID, "There is no arena called " .. arenaName .. ", save its goals and spawns first.", "error")
+		return
+	end
+	arenas[arenaName].motion = motion ~= "always" and motion or nil
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
+	if not file then
+		replySumo(playerID, "Couldn't write arenas.json on the server.", "error")
+		return
+	end
+	file:write(Util.JsonPrettify(Util.JsonEncode(arenas)))
+	file:close()
+	broadcastSumoArenas()
+	local playing = gameState.gameRunning and arenaName == arena
+	if not playing and readSumoMovers(arenaName) then sendSumoObstacles(-1, arenaName, "updateSumoObstacles") end
+	print(MP.GetPlayerName(playerID) .. " set the moving parts of arena " .. arenaName .. " to " .. motion)
+	local words = {always = "always move", round = "only move during rounds", off = "stand still"}
+	replySumo(playerID, "The moving parts of " .. arenaName .. " " .. words[motion] .. (playing and " from the next round on." or " now."))
 end
 
 function setSumoSafezoneTime(playerID, arenaName, value)

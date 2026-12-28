@@ -1,0 +1,1218 @@
+{
+ "clownbite_face": {
+  "name": "clownbite_face",
+  "mapTo": "clownbite_face",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_face.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_back": {
+  "name": "clownbite_back",
+  "mapTo": "clownbite_back",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.72,
+     0.65,
+     0.53,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_white": {
+  "name": "clownbite_white",
+  "mapTo": "clownbite_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.88,
+     0.84,
+     0.76,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_glove_white": {
+  "name": "clownbite_glove_white",
+  "mapTo": "clownbite_glove_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.93,
+     0.9,
+     0.88,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_clownbite_cloth_nm.png",
+    "emissiveFactor": [
+     0.03,
+     0.03,
+     0.045
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_lip": {
+  "name": "clownbite_lip",
+  "mapTo": "clownbite_lip",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.72,
+     0.012,
+     0.025,
+     1
+    ],
+    "roughnessFactor": 0.16,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0,
+     0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_nose": {
+  "name": "clownbite_nose",
+  "mapTo": "clownbite_nose",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.02,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.12,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.75,
+     0.02,
+     0.015
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_tongue": {
+  "name": "clownbite_tongue",
+  "mapTo": "clownbite_tongue",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.92,
+     0.16,
+     0.24,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_flesh.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_flesh_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_tongue_dark": {
+  "name": "clownbite_tongue_dark",
+  "mapTo": "clownbite_tongue_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5,
+     0.04,
+     0.1,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_flesh.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_flesh_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_gum": {
+  "name": "clownbite_gum",
+  "mapTo": "clownbite_gum",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.12,
+     0.2,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_flesh.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_flesh_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_gum_dark": {
+  "name": "clownbite_gum_dark",
+  "mapTo": "clownbite_gum_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.32,
+     0.02,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_flesh.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_flesh_nm.png",
+    "emissiveFactor": [
+     0.03,
+     0,
+     0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_tooth": {
+  "name": "clownbite_tooth",
+  "mapTo": "clownbite_tooth",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.88,
+     0.62,
+     1
+    ],
+    "roughnessFactor": 0.18,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.09,
+     0.08,
+     0.045
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_tooth_old": {
+  "name": "clownbite_tooth_old",
+  "mapTo": "clownbite_tooth_old",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.6,
+     0.28,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.035,
+     0.01
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_gold": {
+  "name": "clownbite_gold",
+  "mapTo": "clownbite_gold",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.58,
+     0.1,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.8,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.16,
+     0.08,
+     0.005
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_eyeball": {
+  "name": "clownbite_eyeball",
+  "mapTo": "clownbite_eyeball",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.93,
+     0.62,
+     1
+    ],
+    "roughnessFactor": 0.1,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.42,
+     0.36,
+     0.14
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_iris": {
+  "name": "clownbite_iris",
+  "mapTo": "clownbite_iris",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6,
+     1.0,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.1,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.5,
+     1.0,
+     0.03
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_iris_dark": {
+  "name": "clownbite_iris_dark",
+  "mapTo": "clownbite_iris_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.25,
+     0.0,
+     1
+    ],
+    "roughnessFactor": 0.1,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.9,
+     0.2,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_black": {
+  "name": "clownbite_black",
+  "mapTo": "clownbite_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.012,
+     0.008,
+     0.018,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_hair": {
+  "name": "clownbite_hair",
+  "mapTo": "clownbite_hair",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.12,
+     0.85,
+     0.08,
+     1
+    ],
+    "roughnessFactor": 0.75,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_curls.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_curls_nm.png",
+    "emissiveFactor": [
+     0.0,
+     0.05,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_hair_light": {
+  "name": "clownbite_hair_light",
+  "mapTo": "clownbite_hair_light",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.42,
+     1.0,
+     0.12,
+     1
+    ],
+    "roughnessFactor": 0.75,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_curls.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_curls_nm.png",
+    "emissiveFactor": [
+     0.01,
+     0.07,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_felt": {
+  "name": "clownbite_felt",
+  "mapTo": "clownbite_felt",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.21,
+     0.03,
+     0.34,
+     1
+    ],
+    "roughnessFactor": 0.85,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_clownbite_cloth_nm.png",
+    "emissiveFactor": [
+     0.015,
+     0,
+     0.03
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_violet": {
+  "name": "clownbite_violet",
+  "mapTo": "clownbite_violet",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3,
+     0.05,
+     0.5,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.03,
+     0.0,
+     0.06
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_orange": {
+  "name": "clownbite_orange",
+  "mapTo": "clownbite_orange",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.36,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.16,
+     0.05,
+     0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_teal": {
+  "name": "clownbite_teal",
+  "mapTo": "clownbite_teal",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.02,
+     0.45,
+     0.45,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0,
+     0.05,
+     0.05
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_cream": {
+  "name": "clownbite_cream",
+  "mapTo": "clownbite_cream",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.92,
+     0.84,
+     0.66,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.04,
+     0.035,
+     0.03
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_red": {
+  "name": "clownbite_red",
+  "mapTo": "clownbite_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.02,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.1,
+     0,
+     0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_trim": {
+  "name": "clownbite_trim",
+  "mapTo": "clownbite_trim",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.55,
+     0.08,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.85,
+     0.32,
+     0.02
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_ruff_a": {
+  "name": "clownbite_ruff_a",
+  "mapTo": "clownbite_ruff_a",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.9,
+     0.8,
+     1
+    ],
+    "roughnessFactor": 0.85,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_cloth.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_cloth_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_ruff_b": {
+  "name": "clownbite_ruff_b",
+  "mapTo": "clownbite_ruff_b",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.42,
+     0.1,
+     0.62,
+     1
+    ],
+    "roughnessFactor": 0.85,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_cloth.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_cloth_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_ruff_c": {
+  "name": "clownbite_ruff_c",
+  "mapTo": "clownbite_ruff_c",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.03,
+     0.55,
+     0.52,
+     1
+    ],
+    "roughnessFactor": 0.85,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_cloth.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_cloth_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_harlequin": {
+  "name": "clownbite_harlequin",
+  "mapTo": "clownbite_harlequin",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_harlequin.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_harlequin_dark": {
+  "name": "clownbite_harlequin_dark",
+  "mapTo": "clownbite_harlequin_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3,
+     0.28,
+     0.42,
+     1
+    ],
+    "roughnessFactor": 0.9,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_harlequin.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_spiral": {
+  "name": "clownbite_spiral",
+  "mapTo": "clownbite_spiral",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_spiral.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_tiles": {
+  "name": "clownbite_tiles",
+  "mapTo": "clownbite_tiles",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_tiles.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_wood": {
+  "name": "clownbite_wood",
+  "mapTo": "clownbite_wood",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.72,
+     0.5,
+     1
+    ],
+    "roughnessFactor": 0.7,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_plank.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_plank_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_wood_violet": {
+  "name": "clownbite_wood_violet",
+  "mapTo": "clownbite_wood_violet",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.36,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.65,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_plank.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_plank_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_wood_green": {
+  "name": "clownbite_wood_green",
+  "mapTo": "clownbite_wood_green",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5,
+     1.0,
+     0.34,
+     1
+    ],
+    "roughnessFactor": 0.65,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_plank.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_plank_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_wood_dark": {
+  "name": "clownbite_wood_dark",
+  "mapTo": "clownbite_wood_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.24,
+     0.15,
+     0.22,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_plank.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_plank_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_mirror": {
+  "name": "clownbite_mirror",
+  "mapTo": "clownbite_mirror",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4,
+     0.88,
+     0.95,
+     1
+    ],
+    "roughnessFactor": 0.05,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.03,
+     0.14,
+     0.17
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_ghost": {
+  "name": "clownbite_ghost",
+  "mapTo": "clownbite_ghost",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.06,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_ghost.png",
+    "emissiveMap": "/art/SumoMaterials/mv_clownbite_ghost.png",
+    "emissiveFactor": [
+     0.22,
+     0.24,
+     0.26
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_mirror_violet": {
+  "name": "clownbite_mirror_violet",
+  "mapTo": "clownbite_mirror_violet",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.45,
+     0.2,
+     0.75,
+     1
+    ],
+    "roughnessFactor": 0.08,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.09,
+     0.02,
+     0.17
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_steel": {
+  "name": "clownbite_steel",
+  "mapTo": "clownbite_steel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.55,
+     0.56,
+     0.62,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.8,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_bulb": {
+  "name": "clownbite_bulb",
+  "mapTo": "clownbite_bulb",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.8,
+     0.4,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.62,
+     0.2
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_bulb_red": {
+  "name": "clownbite_bulb_red",
+  "mapTo": "clownbite_bulb_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.15,
+     0.1,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.08,
+     0.04
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "clownbite_bulb_green": {
+  "name": "clownbite_bulb_green",
+  "mapTo": "clownbite_bulb_green",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4,
+     1,
+     0.2,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.25,
+     1.0,
+     0.08
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

@@ -1,0 +1,163 @@
+{
+ "sumo_clownbite_red": {
+  "name": "sumo_clownbite_red",
+  "mapTo": "sumo_clownbite_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.02,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.1,
+     0,
+     0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_clownbite_cream": {
+  "name": "sumo_clownbite_cream",
+  "mapTo": "sumo_clownbite_cream",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.92,
+     0.84,
+     0.66,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.04,
+     0.035,
+     0.03
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_clownbite_orange": {
+  "name": "sumo_clownbite_orange",
+  "mapTo": "sumo_clownbite_orange",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.36,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.16,
+     0.05,
+     0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_clownbite_black": {
+  "name": "sumo_clownbite_black",
+  "mapTo": "sumo_clownbite_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.012,
+     0.008,
+     0.018,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_clownbite_steel": {
+  "name": "sumo_clownbite_steel",
+  "mapTo": "sumo_clownbite_steel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.55,
+     0.56,
+     0.62,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.8,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_clownbite_wood_dark": {
+  "name": "sumo_clownbite_wood_dark",
+  "mapTo": "sumo_clownbite_wood_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.24,
+     0.15,
+     0.22,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_clownbite_plank.png",
+    "normalMap": "/art/SumoMaterials/mv_clownbite_plank_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

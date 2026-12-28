@@ -1,0 +1,11 @@
+{
+    "fullsize_skin_sumomeme": {
+        "information": {
+            "authors": "Sumo",
+            "name": "Meme Pack Livery",
+            "value": 1000
+        },
+        "slotType": "skin_sedan",
+        "globalSkin": "sumomeme"
+    }
+}

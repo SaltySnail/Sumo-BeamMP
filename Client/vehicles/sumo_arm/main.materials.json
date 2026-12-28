@@ -1,0 +1,44 @@
+{
+ "sumo_arm_dark": {
+  "name": "sumo_arm_dark",
+  "mapTo": "sumo_arm_dark",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.03,
+     0.03,
+     0.035,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "sumo_arm_orange": {
+  "name": "sumo_arm_orange",
+  "mapTo": "sumo_arm_orange",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.3,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ }
+}

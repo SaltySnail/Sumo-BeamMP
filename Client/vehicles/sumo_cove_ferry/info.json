@@ -1,0 +1,7 @@
+{
+ "Name": "Pirate cove ferry",
+ "Brand": "Sumo",
+ "Type": "Prop",
+ "default_pc": "base",
+ "isAuxiliary": true
+}

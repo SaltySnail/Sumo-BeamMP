@@ -56,6 +56,16 @@ local function reportSizes()
 	end
 end
 
+-- A moving arena part shoves cars around, so what it touches says nothing about the cars' own collisions
+local function touchesPart(object)
+	if SumoMovers and object and type(object.objectCollisions) == "table" then
+		for id in pairs(object.objectCollisions) do
+			if SumoMovers.isPart(id) then return true end
+		end
+	end
+	return false
+end
+
 -- map.objects has every car's velocity and the cars it touches (objectCollisions)
 local function checkGhosts(dt)
 	local objects = map and map.objects
@@ -73,6 +83,7 @@ local function checkGhosts(dt)
 	end
 	for otherId, contact in pairs(contacts) do
 		contact.time = contact.time + dt
+		if touchesPart(objects[contact.myId]) or touchesPart(objects[otherId]) then contact.judged = true end
 		if not contact.judged and contact.time >= GHOST_WAIT then
 			contact.judged = true
 			local me, other = objects[contact.myId], objects[otherId]

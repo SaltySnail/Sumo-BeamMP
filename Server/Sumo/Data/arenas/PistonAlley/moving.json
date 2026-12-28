@@ -1,0 +1,161 @@
+{
+ "parts": [
+  {
+   "type": "punch",
+   "model": "sumo_engine_pistons",
+   "position": [
+    -113.7,
+    246.75,
+    437.0
+   ],
+   "heading": -90,
+   "travel": 6.0,
+   "windup": 0.4,
+   "phase": 0,
+   "warnSound": "steam",
+   "hitSound": "punch",
+   "reach": 17,
+   "wait": 3.6,
+   "warn": 1.1,
+   "out": 0.95,
+   "hold": 0.5,
+   "back": 1.85
+  },
+  {
+   "type": "punch",
+   "model": "sumo_engine_pistons",
+   "position": [
+    -99.7,
+    214.45,
+    437.0
+   ],
+   "heading": 90,
+   "travel": 6.0,
+   "windup": 0.4,
+   "phase": 6,
+   "warnSound": "steam",
+   "hitSound": "punch",
+   "reach": 17,
+   "wait": 3.6,
+   "warn": 1.1,
+   "out": 0.95,
+   "hold": 0.5,
+   "back": 1.85
+  },
+  {
+   "type": "punch",
+   "model": "sumo_engine_pistons",
+   "position": [
+    -99.7,
+    246.75,
+    437.0
+   ],
+   "heading": -90,
+   "travel": 6.0,
+   "windup": 0.4,
+   "phase": 4,
+   "warnSound": "steam",
+   "hitSound": "punch",
+   "reach": 17,
+   "wait": 3.6,
+   "warn": 1.1,
+   "out": 0.95,
+   "hold": 0.5,
+   "back": 1.85
+  },
+  {
+   "type": "punch",
+   "model": "sumo_engine_pistons",
+   "position": [
+    -113.7,
+    214.45,
+    437.0
+   ],
+   "heading": 90,
+   "travel": 6.0,
+   "windup": 0.4,
+   "phase": 2,
+   "warnSound": "steam",
+   "hitSound": "punch",
+   "reach": 17,
+   "wait": 3.6,
+   "warn": 1.1,
+   "out": 0.95,
+   "hold": 0.5,
+   "back": 1.85
+  },
+  {
+   "type": "roll",
+   "position": [
+    -160.7,
+    230.6,
+    440.0
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": 1.3037037037037038,
+   "speedEnd": 1.3037037037037038,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/PistonAlley_PulleyTop.dae"
+  },
+  {
+   "type": "roll",
+   "position": [
+    -160.7,
+    230.6,
+    428.8
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": 1.1,
+   "speedEnd": 1.1,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/PistonAlley_PulleyBottom.dae"
+  },
+  {
+   "type": "roll",
+   "model": "sumo_engine_cam",
+   "position": [
+    -92.7,
+    230.6,
+    430.05
+   ],
+   "heading": 90,
+   "startAngle": 0,
+   "speedStart": 0.28,
+   "speedEnd": 0.42,
+   "speedUpTime": 120,
+   "reach": 8
+  },
+  {
+   "type": "turntable",
+   "model": "sumo_engine_fan",
+   "position": [
+    -60.7,
+    230.6,
+    435.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.48,
+   "speedEnd": 0.85,
+   "speedUpTime": 120,
+   "reach": 11
+  },
+  {
+   "type": "lift",
+   "model": "sumo_engine_valve",
+   "position": [
+    -138.7,
+    251.1,
+    435.0
+   ],
+   "travel": 5.0,
+   "wait": 2.5,
+   "move": 5.0,
+   "phase": 0,
+   "reach": 4
+  }
+ ]
+}

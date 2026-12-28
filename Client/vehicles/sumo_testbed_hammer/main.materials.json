@@ -1,0 +1,44 @@
+{
+ "sumo_testbed_red": {
+  "name": "sumo_testbed_red",
+  "mapTo": "sumo_testbed_red",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.06,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "sumo_testbed_steel": {
+  "name": "sumo_testbed_steel",
+  "mapTo": "sumo_testbed_steel",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3,
+     0.32,
+     0.35,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ }
+}

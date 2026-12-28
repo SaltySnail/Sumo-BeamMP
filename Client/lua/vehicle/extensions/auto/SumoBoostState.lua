@@ -12,6 +12,7 @@ local BOOST_BUTTON = "ab_controller" -- the id ab3.lua gives its ring button
 local found = false -- looked for a boost since the car was loaded
 local boostUpdate, upvalues -- the updateGFX of ab3 and where its locals are, nil on cars without it
 local nitrous -- the nitrousOxideInjection of the engine
+local memeName -- the name of a Meme Pack boost (controller/sumoMemeBoost.lua), shown instead of the kind
 local flame -- the color of the boost flames on the car: "cyan" for the material mat_ab_cyanzap, "slot1" for its paint
 local hiddenButtons = {}
 local timer, resendTimer, chargingTimer = 0, 0, 0
@@ -54,6 +55,8 @@ local function findBoost()
 		if upvalues.tunables and upvalues.tank and upvalues.heat and upvalues.abActive then
 			boostUpdate = boost.updateGFX
 			flame = findFlame()
+			local meme = controller.getController("sumoMemeBoost")
+			memeName = meme and meme.getName and meme.getName() or nil
 			hideButton(BOOST_BUTTON)
 		else
 			log("W", "SumoBoostState", "Can't read this version of ab3.lua, keeping its own button")
@@ -178,6 +181,7 @@ function M.updateGFX(dt)
 	local state = read(passed)
 	if state then
 		state.flame = flame
+		state.meme = memeName
 		for i, level in ipairs(state.cells) do state.cells[i] = round(level, 0.002) end
 		if state.timeLeft then state.timeLeft = round(state.timeLeft, 0.1) end
 	end

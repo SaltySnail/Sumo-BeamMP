@@ -27,6 +27,12 @@ for (const [state, name, charges] of kinds) {
   assert.strictEqual(describe(state).shape, name === 'Overheat' ? 'flame' : 'tank')
 }
 
+// a Meme Pack boost goes by its own name, but a blown up engine is still a blown up engine
+assert.strictEqual(describe(tank({ charges: 3, cells: [1, 0, 0], meme: 'Turbo Sneeze' })).name, 'Turbo Sneeze')
+assert.strictEqual(describe(tank({ charges: 3, cells: [1, 0, 0], meme: 'Turbo Sneeze' })).charges.length, 3)
+assert.strictEqual(describe(hot({ status: 'broken', meme: 'Belly Flop' })).name, 'Blown up')
+assert.strictEqual(describe(tank({ meme: 42 })).name, 'One shot')
+
 // charges in four stages
 assert.deepStrictEqual([0, 0.1, 0.25, 0.6, 0.75, 0.99, 1].map(level => describe(tank({ cells: [level] })).charges[0].stage), [0, 0, 1, 2, 3, 3, 4])
 assert.strictEqual(describe(tank({ cells: [7] })).charges[0].level, 1, 'never over the end')

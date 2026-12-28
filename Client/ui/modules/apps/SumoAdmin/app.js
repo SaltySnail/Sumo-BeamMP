@@ -526,6 +526,10 @@ angular.module('beamng.stuff')
                 <button class="sa-btn" ng-repeat="l in ['auto', 'on', 'off']" ng-class="{main: (env.lights || 'auto') === l}" ng-click="env.lights = l; envEdited()" title="{{ l === 'auto' ? 'On at night, like the lights of the map' : (l === 'on' ? 'Always on, also during the day' : 'Always off') }}">{{ l }}</button>
               </div>
               <div class="sa-row">
+                <span style="flex:0 0 70px;" title="Only for arenas with moving parts">Moving parts</span>
+                <button class="sa-btn" ng-repeat="m in motionChoices" ng-disabled="!isExisting(form.editArena)" ng-class="{main: (envArena().motion || 'always') === m.value}" ng-click="saveMotion(m.value)" title="{{ m.title }}">{{ m.label }}</button>
+              </div>
+              <div class="sa-row">
                 <button class="sa-btn main" ng-disabled="!isExisting(form.editArena)" ng-click="saveEnvironment()">Save weather to {{ form.editArena || '...' }}</button>
                 <button class="sa-btn" ng-disabled="!isExisting(form.editArena) || !envArena().environment" ng-click="resetEnvironment()">Back to {{ envArena().defaultTheme || 'theme' }} default</button>
                 <button class="sa-btn" ng-click="stopEnvPreview()">Stop preview</button>
@@ -867,6 +871,18 @@ angular.module('beamng.stuff')
         scope.ui.envEdited = false;
         scope.engineLua('extensions.SumoEnvironment.save(' + scope.luaStr(scope.form.editArena) + ', "null")');
         scope.env = envValues(scope.envArena().defaultTheme || 'day');
+      };
+      // when the moving parts of the edited arena move, saved right away (no preview): see Server/Sumo/SumoMovers.lua
+      scope.motionChoices = [
+        { value: 'always', label: 'always', title: 'Moving as soon as they are there: in the editor, the vote picture and between rounds too' },
+        { value: 'round', label: 'only during rounds', title: 'Standing still until GO' },
+        { value: 'off', label: 'off', title: 'Never moving' },
+      ];
+      scope.saveMotion = function (motion) {
+        const arena = scope.envArena();
+        if (!arena.name) return;
+        arena.motion = motion;
+        scope.engineLua('extensions.SumoMovers.saveMotion(' + scope.luaStr(arena.name) + ', ' + scope.luaStr(motion) + ')');
       };
       scope.stopEnvPreview = function () {
         scope.ui.envEdited = false;

@@ -233,4 +233,34 @@ do -- the weather and time of day of an arena, saved from the admin menu (the cl
 	sumoSaveArenaEnvironment(0, "not json")
 end
 
+do -- when the moving parts of an arena move, saved from the arena editor (the client's SumoMovers.saveMotion)
+	files["arenas/Slow/moving.json"] = encode({parts = {{type = "lift", position = {0, 0, 0}, travel = 4, wait = 3, move = 4, phase = 0}}})
+	files["arenas/Slow/obstacles.prefab.json"] = "{}"
+	local function shown() -- the parts that the clients showing Slow get now
+		for i = #events, 1, -1 do
+			local data = events[i].name == "updateSumoObstacles" and decode(events[i].data)
+			if data and data.arena == "Slow" then return data.movers end
+		end
+	end
+	events = {}
+	sumoSaveArenaMotion(1, encode({arena = "Slow", motion = "off"}))
+	equal(savedArenas().Slow.motion, nil, "only admins save it")
+	sumoSaveArenaMotion(0, encode({arena = "Slow", motion = "round"}))
+	equal(savedArenas().Slow.motion, "round", "only during rounds")
+	assert(shown() and shown().start == nil, "they stop right away where Slow is shown")
+	equal(savedArenas().Slow.environment, nil, "the weather is kept")
+	equal(#savedArenas().Slow.goals, 1, "the goals are kept")
+	sumoSaveArena(0, encode({name = "Slow", goals = {{x = 7}}, spawnLocations = {{x = 7}}}))
+	equal(savedArenas().Slow.motion, "round", "saving goals and spawns keeps it")
+	sumoSaveArenaMotion(0, encode({arena = "Slow", motion = "always"}))
+	equal(savedArenas().Slow.motion, nil, "always is the default, not written")
+	equal(shown().start, SumoMovers.IDLE_START, "moving on the idle clock outside a round")
+	sumoSaveArenaMotion(0, encode({arena = "Slow", motion = "spin"}))
+	equal(savedArenas().Slow.motion, nil, "unknown is always")
+	sumoSaveArenaMotion(0, encode({arena = "Nowhere", motion = "off"}))
+	equal(savedArenas().Nowhere, nil, "unknown arenas are not created")
+	sumoSaveArenaMotion(0, "not json")
+	files["arenas/Slow/moving.json"], files["arenas/Slow/obstacles.prefab.json"] = nil, nil
+end
+
 realPrint("all safezone time tests passed")

@@ -1,0 +1,11 @@
+{
+    "van_skin_sumomeme": {
+        "information": {
+            "authors": "Sumo",
+            "name": "Meme Pack Livery",
+            "value": 1000
+        },
+        "slotType": "paint_design",
+        "globalSkin": "sumomeme"
+    }
+}

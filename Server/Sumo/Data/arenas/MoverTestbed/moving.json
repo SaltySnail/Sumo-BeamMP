@@ -1,0 +1,8 @@
+{ "parts": [
+  {"type": "arm", "position": [-166.7, 270.6, 435.0], "startAngle": -90, "speedStart": 0.3, "speedEnd": 0.5, "speedUpTime": 120},
+  {"type": "lift", "position": [-106.7, 270.6, 435.0], "travel": 3, "wait": 2, "move": 3, "phase": 0},
+  {"type": "slide", "model": "sumo_testbed_slide", "reach": 7, "position": [-171.7, 190.6, 435.0], "heading": 0, "travel": 10, "wait": 2, "move": 10, "phase": 0},
+  {"type": "turntable", "model": "sumo_testbed_turntable", "reach": 5, "position": [-46.7, 270.6, 435.0], "startAngle": 0, "speedStart": 0.02, "speedEnd": 0.3, "speedUpTime": 10},
+  {"type": "swing", "model": "sumo_testbed_hammer", "reach": 10, "position": [-106.7, 190.6, 443.45], "heading": 0, "angle": 60, "period": 8, "phase": 2},
+  {"type": "swing", "model": "sumo_testbed_seesaw", "reach": 8, "position": [-46.7, 190.6, 435.0], "heading": 0, "angle": 7, "period": 12, "phase": 3}
+] }

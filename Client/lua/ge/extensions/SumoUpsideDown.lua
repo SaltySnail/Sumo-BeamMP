@@ -107,19 +107,28 @@ local function findSpot(vehID, center, heading, half)
 	return center, heading, DOWN
 end
 
-local function place(vehID)
-	local vehicle = getObjectByID(vehID)
-	if not vehicle then return end
+function M.centerOf(vehicle) -- the middle of the car, half its size
 	local half, ref = measure(vehicle)
-	local forward, up = vec3(vehicle:getDirectionVector()), vec3(vehicle:getDirectionVectorUp())
-	local center = vec3(vehicle:getPosition()) - refOffset(ref, forward, up)
-	local heading = flat(forward) or flat(up) or vec3(0, 1, 0)
-	center, forward, up = findSpot(vehID, center, heading, half)
-	local pos = center + refOffset(ref, forward, up)
-	local rot = quatFromDir(-forward, up)
+	return vec3(vehicle:getPosition()) - refOffset(ref, vec3(vehicle:getDirectionVector()), vec3(vehicle:getDirectionVectorUp())), half
+end
+
+function M.put(vehID, center, forward, up) -- places and repairs a car, also used by SumoMovers.lua
+	local vehicle = getObjectByID(vehID)
+	local _, ref = measure(vehicle)
+	local pos, rot = center + refOffset(ref, forward, up), quatFromDir(-forward, up)
 	vehicle:setPositionRotation(pos.x, pos.y, pos.z, rot.x, rot.y, rot.z, rot.w) -- also repairs it, except for its broken meshes
 	vehicle:resetBrokenFlexMesh()
 	be.nodeGrabber:clearVehicleFixedNodes(vehID)
+end
+
+local function place(vehID)
+	local vehicle = getObjectByID(vehID)
+	if not vehicle then return end
+	local center, half = M.centerOf(vehicle)
+	local forward, up = vec3(vehicle:getDirectionVector()), vec3(vehicle:getDirectionVectorUp())
+	local heading = flat(forward) or flat(up) or vec3(0, 1, 0)
+	center, forward, up = findSpot(vehID, center, heading, half)
+	M.put(vehID, center, forward, up)
 	vehicle:queueLuaCommand("obj:setGravity(9.81)")
 	cars[vehID].placedAt = now
 end

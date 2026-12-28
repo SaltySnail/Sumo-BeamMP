@@ -68,6 +68,19 @@ map.objects = {[1] = {vel = vec3(2, 0, 0), objectCollisions = {[2] = 1}}, [2] = 
 W.onUpdate(0.1) W.onUpdate(1)
 assert(not reports("ghost").ghost, "slow contact")
 
+-- shoved by the arm of a moving arena: the same crash as above says nothing
+SumoMovers = {isPart = function(id) return id == 77 end}
+W.setSumoWitness("on")
+sent = {}
+map.objects = {
+	[1] = {vel = vec3(10, 0, 0), objectCollisions = {[2] = 1}},
+	[2] = {vel = vec3(-15, 0, 0), objectCollisions = {}},
+}
+W.onUpdate(0.1)
+map.objects[1].vel, map.objects[1].objectCollisions = vec3(-6, 0, 0), {[77] = 1}
+W.onUpdate(0.3) W.onUpdate(0.3)
+assert(not reports("ghost").ghost, "touched the arm")
+
 W.setSumoWitness("off")
 sent = {}
 W.onUpdate(5)

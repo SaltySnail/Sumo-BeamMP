@@ -819,6 +819,7 @@ local function removeSumoObstacles()
 	obstaclesPrefabActive = false
 	obstaclesArena = nil
 	gravityZones.reset()
+	if SumoMovers then SumoMovers.clear() end
 	if SumoEnvironment then SumoEnvironment.restore() end -- the level's own weather and time of day
 	if sumoAdminOnObstaclesRemoved then sumoAdminOnObstaclesRemoved() end
 	be:reloadStaticCollision(true)
@@ -858,6 +859,7 @@ function spawnSumoObstacles(data)
 	obstaclesPrefabActive = true
 	obstaclesArena = data.arena
 	be:reloadStaticCollision(true)
+	if SumoMovers then SumoMovers.show(data.movers) end -- its moving parts
 	if sumoAdminOnObstaclesSpawned then sumoAdminOnObstaclesSpawned(data.arena) end
 end
 
@@ -952,6 +954,8 @@ function removeSumoPrefabs(type)
 		end
 		if obstaclesPrefabActive then
 			removeSumoObstacles()
+		elseif SumoMovers then
+			SumoMovers.clear() -- parts from before this extension was reloaded
 		end
 		local prefabPath = ""
 		local levelName = core_levels.getLevelName(getMissionFilename())
@@ -1160,7 +1164,7 @@ local function updateResetHold()
 end
 
 function M.recoverSumoCar(vehID) -- the reset button was held long enough, called by lua/vehicle/extensions/auto/Sumo.lua
-	if SumoUpsideDown.reset(vehID) then return end
+	if SumoUpsideDown.reset(vehID) or SumoMovers and SumoMovers.recover(vehID) then return end
 	local vehicle = getObjectByID(vehID)
 	if vehicle then vehicle:queueLuaCommand("recovery.recoverInPlace()") end -- don't allow for rewinds when gameIsRunning
 end
@@ -2673,7 +2677,7 @@ local function sendSumoAdminLocalState() -- what only this client knows: arena d
 	local arenas = {}
 	for name, data in pairs(mapData.arenaData or {}) do
 		table.insert(arenas, {name = name, goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0, safezoneTime = tonumber(data.safezoneTime) or 30,
-			environment = data.environment, defaultTheme = SumoEnvironment and SumoEnvironment.ARENA_THEMES[name] or "day"})
+			environment = data.environment, defaultTheme = SumoEnvironment and SumoEnvironment.ARENA_THEMES[name] or "day", motion = data.motion or "always"})
 	end
 	table.sort(arenas, function(a, b) return a.name:lower() < b.name:lower() end)
 	local myCarModel, myCarConfig = sumoAdminCurrentCar()

@@ -1,0 +1,65 @@
+{
+ "sumo_testbed_green": {
+  "name": "sumo_testbed_green",
+  "mapTo": "sumo_testbed_green",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.08,
+     0.62,
+     0.18,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "sumo_testbed_green_dark": {
+  "name": "sumo_testbed_green_dark",
+  "mapTo": "sumo_testbed_green_dark",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.02,
+     0.16,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "sumo_testbed_white": {
+  "name": "sumo_testbed_white",
+  "mapTo": "sumo_testbed_white",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.85,
+     0.88,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ }
+}

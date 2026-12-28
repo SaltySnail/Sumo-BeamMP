@@ -76,6 +76,12 @@
     "vehicles/vivace/space_shuttle_sumo.pc",
     "vehicles/sunburst2/space_rover_sumo.pc"
   ],
+  "Meme Pack": [
+    "vehicles/autobello/meme_sneezy_sumo.pc",
+    "vehicles/pigeon/meme_boing_sumo.pc",
+    "vehicles/fullsize/meme_honk_sumo.pc",
+    "vehicles/van/meme_chonk_sumo.pc"
+  ],
   "Stunt Ultra Light": [
     "vehicles/pigeon/Stuntigeon.pc",
     "vehicles/pigeon/StuntigeonBox.pc",
