@@ -185,10 +185,13 @@ SumoReferee.TOP_SPEED = 60 -- m/s (216 km/h), above the holiday boost's peak, un
 SumoReferee.MIN_TOP_SPEED = 30 -- m/s, a learned limit is never lower
 -- Classes whose boosts go beyond the normal limits, never lower than these, also once learned. The Meme Pack's boosts
 -- (SumoMemeBoost.lua) add up to 14 m/s at once: a sneeze on top of top speed, a shockwave hitting a light car (the
--- server only lets Meme Pack cars shove, so only Meme Pack cars get shoved in a round), and three sneezes in a row look
+-- server only lets a class shove with its own boosts, so only cars of that class get shoved in a round), and three sneezes in a row look
 -- like one long hard acceleration to a check every second.
 SumoReferee.CLASS_LIMITS = {
 	["Meme Pack"] = {topSpeed = 75, boostSeconds = 12},
+	-- The Superhero Pack's powers (same file) are about as strong: a 7.5 m/s dash on top of top speed, a pull or shove
+	-- of up to 6.2 m/s, an updraft that throws a car up 3.5 m/s.
+	["Superhero Pack"] = {topSpeed = 75, boostSeconds = 12},
 }
 SumoReferee.LEARN_SAMPLES = 30 -- player rounds of a class before its own limits are used
 SumoReferee.LEARN_KEEP = 300 -- player rounds kept per class, the oldest go first

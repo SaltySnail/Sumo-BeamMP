@@ -94,13 +94,14 @@ def game_zip(model):
     return zipfile.ZipFile(GAME / "content" / "vehicles" / f"{model}.zip")
 
 
-def load_mesh(model):
-    """{mesh name: (triangle points (n,3,3), triangle skin UVs (n,3,2))} of the car's main material."""
+def load_mesh(model, dae=None, material=None):
+    """{mesh name: (triangle points (n,3,3), triangle skin UVs (n,3,2))} of the car's main material.
+    dae and material: for cars that are not in CARS (tools/superheroPack)."""
     TMP.mkdir(parents=True, exist_ok=True)
-    cache = TMP / f"{model}_mesh.pkl"
+    cache = TMP / f"{material or model}_mesh.pkl"
     if cache.exists():
         return pickle.loads(cache.read_bytes())
-    root = ET.fromstring(game_zip(model).read(f"vehicles/{model}/{CARS[model]['dae']}"))
+    root = ET.fromstring(game_zip(model).read(f"vehicles/{model}/{dae or CARS[model]['dae']}"))
     materials = {m.get("id"): m.get("name") for m in root.iter(NS + "material")}
     geometries = {}
     for g in root.iter(NS + "geometry"):
@@ -155,7 +156,7 @@ def load_mesh(model):
             binds = {im.get("symbol"): materials.get(im.get("target")[1:], im.get("target")[1:])
                      for im in ig.iter(NS + "instance_material")}
             for symbol, points, uv in geometries.get(ig.get("url")[1:], []):
-                if binds.get(symbol, symbol) == model:
+                if binds.get(symbol, symbol) == (material or model):
                     flat = np.c_[points.reshape(-1, 3), np.ones(len(points) * 3)] @ matrix.T
                     found.setdefault(node.get("name"), []).append((flat[:, :3].reshape(-1, 3, 3), uv))
         for child in node.findall(NS + "node"):

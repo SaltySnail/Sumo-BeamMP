@@ -28,9 +28,9 @@ from kit import M, Mesh, R, T, Vector  # noqa: E402
 k = kit.Kit("FerryCrossing")
 SEA = -8.5  # m, the water. A car is out at -DEEP
 DEEP = 7.0
-DECK = 0.05  # m, piers and bridges lie this much higher than the islands and the quay
+DECK = 0.008  # m, piers and bridges lie this much higher than the islands and the quay
 AXIS, END = 26.0, 11.75  # the short ways run between two piers: their middle is at +-AXIS, +-AXIS, a pier ends END m from there
-FERRY, GAP = (9.0, 7.0), 0.35
+FERRY, GAP, SHUT = (9.0, 7.0), 0.35, 0.03  # SHUT: m between a ferry and its pier
 HINGE, REST = 19.0, 1.5  # m from the middle, m high: where a tentacle bends
 TERRACE = 2.0
 SHIP = (0, -57)
@@ -442,6 +442,7 @@ def slam():
 
 
 LOG = (2.75, 2 * END - 2 * 4.4 - 2 * GAP)
+LOG_Z = kit.drum_rise(LOG[0] - 0.03) - (LOG[0] - 0.03)  # m from the deck to its axle
 
 
 def log():
@@ -454,9 +455,9 @@ def log():
         z = -long / 2 + each * i
         n = 32
         staves = [mat if j % 8 else (white if mat == hull_red else teal) for j in range(n)]
-        rings = [[(q * cos(2 * pi * j / n), q * sin(2 * pi * j / n), z + each * h) for j in range(n)] for h, q in ((0.01, r - 0.22), (0.2, r - 0.06), (0.5, r), (0.8, r - 0.06), (0.99, r - 0.22))]
+        rings = [[(q * cos(2 * pi * j / n), q * sin(2 * pi * j / n), z + each * h) for j in range(n)] for h, q in ((0.01, r - 0.06), (0.2, r - 0.04), (0.5, r - 0.02), (0.8, r - 0.04), (0.99, r - 0.06))]
         v.loft(rings, staves, matrix=lie, uv=4)
-        for h, q in ((0.07, r - 0.13), (0.27, r - 0.01), (0.73, r - 0.01), (0.93, r - 0.13)):
+        for h, q in ((0.07, r - 0.05), (0.27, r - 0.04), (0.73, r - 0.04), (0.93, r - 0.05)):
             v.lathe([(q, z + each * h - 0.11), (q + 0.035, z + each * h - 0.08), (q + 0.035, z + each * h + 0.08), (q, z + each * h + 0.11)], iron, n=32, matrix=lie)
             for j in range(8):
                 a = 2 * pi * (j + 0.5) / 8
@@ -466,8 +467,8 @@ def log():
         L.revolve(v, [(r - 0.75, -0.03), (r - 0.45, -0.03), (r - 0.45, 0.03), (r - 0.75, 0.03)], trim, n=32, matrix=T((s * (long / 2 - 0.04), 0, 0)) @ lie)
         for j in range(4):
             L.rbox(v, (s * (long / 2 - 0.05), 0, 0), (0.1, 0.34, 2 * r - 1.6), plank_dark, matrix=R(pi * j / 4, 4, "X"), r=0.03)
-    c.lathe([(r - 0.05, -long / 2 + long * i / 6) for i in range(7)], plank, n=16, matrix=lie)
-    prop("sumo_cove_barrels", "Rolling rum barrels", v, c, ground="asphalt", friction=0.95, reach=12)
+    kit.drum(c, r - 0.03, -long / 2, long / 2, plank, n=32, rings=6)
+    prop("sumo_cove_barrels", "Rolling rum barrels", v, c, ground="asphalt_wet", friction=0.6, reach=12, rolls=True)
 
 
 def ram():
@@ -723,7 +724,7 @@ def north():
     danger(v, dice, -2.05, 2.05, 21.9, 33.2, 0.0)
     y0, y1 = 33.4, 41.75
     for m, mat in ((v, plank_dark), (c, plank)):
-        m.loft([[(x, y0, -0.4), (x, y0, 0.03), (x, y1, TERRACE + 0.05), (x, y1 + 0.8, TERRACE + 0.05), (x, y1 + 0.8, -0.4)] for x in (-4.6, 4.6)], mat)
+        m.loft([[(x, y0, -0.4), (x, y0, 0.0), (x, y1, TERRACE + 0.008), (x, y1 + 0.8, TERRACE + 0.008), (x, y1 + 0.8, -0.4)] for x in (-4.6, 4.6)], mat)
     lean = atan2(TERRACE, y1 - y0)
     for i in range(16):
         f = (i + 0.5) / 16
@@ -876,10 +877,13 @@ def islet():
 BRIDGE = (22.0, 6.0)
 
 
-def bridge():
-    """The long way round. Along x, its rail is on the +y side"""
+def bridge(name="Bridge", up=0.0, flat=2.4, longer=0.0):
+    """The long way round. Along x, its rail is on the +y side. up: m its -x end is higher, flat: m that both ends stay level, so they lie smoothly on what they meet"""
     v, c = Mesh(), Mesh()
-    long, wide = BRIDGE
+    long, wide = BRIDGE[0] + longer, BRIDGE[1]
+
+    def high(x):
+        return up * min(1, max(0, (long / 2 - flat - x) / (long - 2 * flat)))
     n = 27
     dice = random.Random(2)
     for i in range(n):
@@ -908,9 +912,13 @@ def bridge():
     lantern(v, 0, wide / 2 - 0.45, 1.75, 1.0)
     bit(v, (0, wide / 2 - 0.3, 1.78), (0.1, 0.5, 0.1), plank_dark, r=0.02)
     v.tube([(0, wide / 2 - 0.15, 1.2), (0, wide / 2 - 0.15, 1.85)], 0.1, bark, n=6)
-    c.box((0, 0, -0.35), (long, wide, 0.7), plank)
-    c.box((0, wide / 2 - 0.15, 0.55), (long - 2.2, 0.3, 1.3), plank)
-    static("Bridge", v, c)
+    bends = [-long / 2 + flat, long / 2 - flat] if up else []
+    for y, w, z0, z1, l in ((0, wide, -0.7, 0, long), (wide / 2 - 0.15, 0.3, -0.1, 1.2, long - 2.2)):
+        c.loft([[(x, y - w / 2, high(x) + z0), (x, y + w / 2, high(x) + z0), (x, y + w / 2, high(x) + z1), (x, y - w / 2, high(x) + z1)] for x in (-l / 2, *bends, l / 2)], plank)
+    if up:
+        for p in v.bm.verts:
+            p.co.z += high(p.co.x)
+    static(name, v, c)
 
 
 def pier(name, long, posts):
@@ -948,11 +956,11 @@ def pier(name, long, posts):
         v.lathe([(0.34, 3.7), (0.38, 4.05), (0.04, 4.9)], flame, n=7, matrix=T((x, y, 0)))
         c.box((x, y, 1.6), (1.15, 1.15, 3.6), bark)
     if posts:
-        bit(v, (-0.75, 0, DECK - LOG[0] - 0.07 + 0.0), (0.8, 7.6, 1.0), plank_dark, r=0.1)
+        bit(v, (-0.75, 0, LOG_Z - 0.12), (0.8, 7.6, 1.0), plank_dark, r=0.1)
         for y in (-1.5, 1.5):
             pile(v, -0.75, y, -2.9, 0.4)
-        v.lathe([(0.32, -0.9), (0.32, 0.42)], iron, n=12, matrix=T((0, 0, -LOG[0])) @ R(radians(90), 4, "Y"))
-        v.lathe([(0.7, -0.3), (0.7, -0.05)], iron, n=12, matrix=T((-0.05, 0, -LOG[0])) @ R(radians(90), 4, "Y"))
+        v.lathe([(0.32, -0.9), (0.32, 0.42)], iron, n=12, matrix=T((0, 0, LOG_Z)) @ R(radians(90), 4, "Y"))
+        v.lathe([(0.7, -0.3), (0.7, -0.05)], iron, n=12, matrix=T((-0.05, 0, LOG_Z)) @ R(radians(90), 4, "Y"))
         for i in range(3):
             arrow(v, -long + 0.9 + 1.2 * i, 0, 0.0, 0, red if i % 2 else white, 0.9)
     c.box((-long / 2, 0, -0.35), (long, wide, 0.7), plank)
@@ -993,8 +1001,8 @@ HOOK = 14.6  # m, where the anchor hangs
 def crane(far):
     """A harbour crane with a tread wheel. Its foot is at the origin, the hook far m to +x"""
     v, c = Mesh(), Mesh()
-    L.plate(v, L.rounded((5, 5), 0.5, x=0, y=0), DECK + 0.05, 0.4, plank_grey, plank_dark, trim=trim, width=0.25)
-    c.box((0, 0, -0.3), (5, 5, 0.75), plank)
+    L.plate(v, L.rounded((5, 5), 0.5, x=0, y=0), DECK + 0.005, 0.4, plank_grey, plank_dark, trim=trim, width=0.25)
+    c.box((0, 0, DECK - 0.37), (5, 5, 0.75), plank)
     for x in (-2, 2):
         for y in (-2, 2):
             pile(v, x, y, -0.2)
@@ -1317,15 +1325,16 @@ def layout():
             if name == "se":
                 e = END - 4.4
                 put("BarrelPier", x + way * e * c, y + way * e * s, DECK, turn=t if way < 0 else t + 180)
+                put("BarrelCradle", x + way * e * c, y + way * e * s, DECK, turn=t if way > 0 else t + 180)
     put("AnchorBridge", -AXIS, AXIS, DECK, turn=45)
     foot = (-39.6, 38.4)
     put("Crane", *foot, turn=degrees(atan2(AXIS - foot[1], -AXIS - foot[0])))
     # the long way round
     for s in (-1, 1):
         put("Bridge", 43 * s, -27.75, DECK, turn=-90 * s)
-        put("Bridge", 43 * s, 27.9, DECK, turn=-90 * s)
+        put("LongBridge", 43 * s, 28.4, DECK, turn=-90 * s)
         put("Bridge", 28.0 * s, -45, DECK, turn=180)
-        put("Bridge", 27.6 * s, 47, DECK + TERRACE / 2 + 0.01, tilt=-5.45 * s)
+        put("SlopeBridge" if s > 0 else "SlopeBridgeWest", 27.6 * s, 47, DECK if s > 0 else DECK + TERRACE)
         put("Lookout", 45 * s, -45, turn=40 + 90 * s)
         put("Lookout", 45 * s, 47, turn=-60 * s)
     for i, (x, y, t) in enumerate(((-47.5, 15.0, 130), (-33.0, -15.6, -60), (-24.2, 10.4, 20), (12.6, 40.6, 60), (-12.8, 41.0, 170), (45.6, 12.8, 40), (24.4, -15.0, -140), (49.8, 49.2, 60), (-50.0, -48.0, 200), (50.0, -47.8, -70))):
@@ -1367,7 +1376,7 @@ def layout():
         a.light(x, y, z, color, bright, radius)
 
     slam_beat = dict(wait=3.6, warn=1.4, out=1.5, hold=0.7, back=2.8)
-    travel = 2 * END - FERRY[0] - 2 * GAP
+    travel = 2 * END - FERRY[0] - 2 * SHUT
     half = travel / 2 / 2 ** 0.5
     parts = [
         dict(type="slide", model="sumo_cove_ferry", position=kit.world(AXIS + half, AXIS - half, DECK), heading=135, travel=travel, wait=2.6, move=5.6, phase=0, reach=6, deck=True),
@@ -1376,7 +1385,7 @@ def layout():
              crush={"from": kit.world(-1.1, 21, -0.5), "to": kit.world(1.1, 32.4, 2.2)}, **slam_beat),
         dict(type="snap", model="sumo_cove_tentacle", position=kit.world(-HINGE, 0, REST), heading=90, **{"from": 52, "to": 0}, windup=7, phase=5, warnSound="growl", hitSound="bite", reach=15,
              crush={"from": kit.world(-32.4, -1.1, -0.5), "to": kit.world(-21, 1.1, 2.2)}, **slam_beat),
-        dict(type="roll", model="sumo_cove_barrels", position=kit.world(AXIS, -AXIS, DECK - LOG[0]), heading=45, startAngle=0, speedStart=0.3, speedEnd=0.55, speedUpTime=120, reach=8),
+        dict(type="roll", model="sumo_cove_barrels", position=kit.world(AXIS, -AXIS, DECK + LOG_Z), heading=45, startAngle=0, speedStart=0.25, speedEnd=0.4, speedUpTime=120, reach=8),
         dict(type="punch", model="sumo_cove_ram", position=kit.world(0, SHIP[1] + 5.95, DECK + 1.85), heading=90, travel=9.6, windup=0.5, wait=2.6, warn=1.2, out=1.45, hold=0.4, back=3.0, phase=2.5,
              warnSound="creak", hitSound="punch", reach=3),
         dict(type="swing", model="sumo_cove_anchor", position=kit.world(-AXIS, AXIS, HOOK), heading=45, angle=48, period=7.2, phase=0, reach=14),
@@ -1400,8 +1409,12 @@ def main():
     quay()
     islet()
     bridge()
+    bridge("SlopeBridge", TERRACE)
+    bridge("SlopeBridgeWest", -TERRACE)
+    bridge("LongBridge", longer=1.8)
     pier("Pier", 6.6, False)
     pier("BarrelPier", 4.38, True)
+    static("BarrelCradle", *kit.cradle(LOG[0] - 0.03, GAP, plank, trim))
     anchor_bridge()
     crane(hypot(-AXIS + 39.6, AXIS - 38.4))
     ship()

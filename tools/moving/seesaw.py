@@ -13,7 +13,7 @@ Seen from above, +y is up. The north side is 2 m higher, everything else is at 0
 """
 import random
 import sys
-from math import atan2, cos, degrees, hypot, pi, radians, sin, sqrt
+from math import asin, atan2, cos, degrees, hypot, pi, radians, sin, sqrt
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -30,8 +30,8 @@ NORTH = 2.0  # m, how much higher the north side is
 IN, OUT, LOW, HIGH = 11.4, 37.8, 20.0, 46.4  # the four islands: from IN to OUT in x, from LOW to HIGH in y
 SIZE, MID, ROW = OUT - IN, (IN + OUT) / 2, (LOW + HIGH) / 2
 GAP = 0.35  # m between a part and the floor
-RULER, SKIRT, EDGE = (18.0, 5.0), 2.2, 18.35  # half its length and width, how deep its ends are, where its landings begin
-DRUM, SORTER = (-27.8, 10.4), (18.35, 37.35, 9.5)  # x and radius; x from, x to, half its width
+RULER, SKIRT, EDGE = (18.0, 5.0), 2.2, 18.055  # half its length and width, how deep its ends are, where its landings begin
+DRUM, SORTER = (-27.8, 10.4), (18.055, 37.35, 9.5)  # x and radius; x from, x to, half its width
 CRAYON = 2.7  # m, radius
 BELLOWS, WIDE = (-36.7, -14.2, 7.5), 3.7  # hinge x, y and how far they reach; half their width
 GLOVE = (34.9, -14.6, 2.55)  # its front at rest
@@ -238,9 +238,10 @@ def heart(size, n=8):
 
 def drum_outline(n=40, radius=DRUM[1]):
     """The drum with a straight edge towards the ruler. x and y in the arena, counterclockwise"""
-    half = sqrt(radius ** 2 - (EDGE + DRUM[0]) ** 2)
-    a = degrees(atan2(half, -EDGE - DRUM[0]))
-    return [(DRUM[0] + radius * cos(radians(q)), radius * sin(radians(q))) for q in (a + (360 - 2 * a) * i / n for i in range(n + 1))]
+    half = RULER[1] + 0.2 - (DRUM[1] - radius)
+    a = degrees(asin(half / radius))
+    circle = [(DRUM[0] + radius * cos(radians(q)), radius * sin(radians(q))) for q in (a + (360 - 2 * a) * i / n for i in range(n + 1))]
+    return [(-EDGE, half), *circle, (-EDGE, -half)]
 
 
 def drum_edge(x):
@@ -310,7 +311,7 @@ def half_xylophone(x):
 
 def xylophone():
     v, c = Mesh(), Mesh()
-    long, deep = 22.1, 1.7
+    long, deep = 2 * IN - 0.11, 1.7
     colors = (w_red, w_orange, w_yellow, w_green, w_teal, w_blue, w_purple)
     each = long / BARS
     for i in range(BARS):
@@ -326,7 +327,7 @@ def xylophone():
         text(v, "CDEFGABCDE"[i], 1.1, 0.05, white, flat((x0 + x1) / 2, 0, 0))
     for s in (-1, 1):  # the rails below the bars
         v.loft([[(x, s * (half_xylophone(x) - 1.35 + d), z) for d, z in ((-0.45, -1.2), (0.45, -1.2), (0.45, -0.4), (-0.45, -0.4))] for x in (-long / 2 + 0.04, long / 2 - 0.04)], brown)
-        L.rbox(v, (s * (long / 2 - 0.4), 0, -1.05), (0.72, 2 * half_xylophone(s * long / 2) - 1.0, 1.25), pale, r=0.1)
+        L.rbox(v, (s * (long / 2 - 0.5), 0, -1.05), (0.72, 2 * half_xylophone(s * long / 2) - 1.0, 1.25), pale, r=0.1)
         for y in (-1, 1):
             sheet(v, L.star(0.75, 0.33), side(s * (long / 2 - 0.05), y * 2, -1.0, 0 if s > 0 else 180), 0.02, red)
     # the half round block it rolls on
@@ -334,7 +335,8 @@ def xylophone():
     for x in (-3.52, 3.52):
         v.lathe([(1.2, -0.08), (1.2, 0.08)], gold, n=16, matrix=T((x, 0, -1.75)) @ LIE)
     stations = [-long / 2 + long * i / 9 for i in range(10)]
-    c.loft([[(x, y * half_xylophone(x), 0) for y in (1, 0.5, 0, -0.5, -1)] + [(x, -half_xylophone(x) + 0.75, -deep), (x, half_xylophone(x) - 0.75, -deep)] for x in stations], w_red)
+    c.loft([[(x, y * half_xylophone(x), 0) for y in (1, 0.5, 0, -0.5, -1)] + [(x, -half_xylophone(x) + 0.75, -z), (x, half_xylophone(x) - 0.75, -z)] for x, z in
+            zip(stations, [0.75] + [deep] * 8 + [0.75])], w_red)  # thin at its ends, those swing out
     lighter(v, 3)
     k.prop("sumo_toy_xylophone", "Toy xylophone", v, c, ground="snow_packed", friction=0.9, reach=17)
 
@@ -347,7 +349,7 @@ def crayon():
     n = 36
     v.lathe([(r - 0.16, -h), (r, -h + 0.16), (r, -h + 2.3)], w_orange, n=n, matrix=LIE, uv=5)
     v.lathe([(r, h - 2.3), (r, h - 0.16), (r - 0.2, h)], w_orange, n=n, matrix=LIE, uv=5)
-    v.lathe([(1.45, h - 0.1), (1.4, h + 0.5), (0.62, h + 3.4), (0.3, h + 3.6)], w_orange, n=20, matrix=LIE, uv=5)
+    v.lathe([(1.45, h - 0.1), (1.4, h + 0.15), (0.6, h + 0.25), (0.5, h + 2.6), (0.25, h + 2.8)], w_orange, n=20, matrix=LIE, uv=5)
     # the paper around it: dark ends with a wave, and the middle with a name
     v.lathe([(r + 0.0, -h + 2.2), (r + 0.045, -h + 2.25), (r + 0.045, h - 2.25), (r, h - 2.2)], c_gold, n=n, matrix=LIE, uv=4)
     for s in (-1, 1):
@@ -375,9 +377,11 @@ def crayon():
             sheet(stars, L.star(0.9, 0.4), T((x, 0, 0)), 0.025, red, low=-0.04)
         join(v, stars, bend)
         stars.bm.free()
-    c.lathe([(r, -h + long * i / 9) for i in range(10)] + [(1.45, h + 0.02), (0.5, h + 3.5)], w_orange, n=10, matrix=LIE)
+    kit.drum(c, r + 0.02, -h, h, w_orange, n=30, rings=6)
+    c.lathe([(0.6, h - 0.1), (0.5, h + 2.7)], w_orange, n=6, matrix=LIE)  # its tip
     lighter(v, 3)
-    k.prop("sumo_toy_crayon", "Toy crayon", v, c, ground="asphalt", friction=0.95, reach=19)
+    k.prop("sumo_toy_crayon", "Toy crayon", v, c, ground="asphalt_wet", friction=0.6, reach=19, rolls=True)
+    static("Cradle", *kit.cradle(r + 0.02, GAP, w_blue, c_gold, length=4.6))
 
 
 def bellows():
@@ -749,7 +753,7 @@ def stick_outline(long, wide, n=4):
     return [(long / 2 - r + r * cos(radians(-90 + 180 * i / n)), r * sin(radians(-90 + 180 * i / n))) for i in range(n + 1)] + [(-long / 2 + r + r * cos(radians(90 + 180 * i / n)), r * sin(radians(90 + 180 * i / n))) for i in range(n + 1)]
 
 
-RAMP = (8.1, LOW + 0.1)  # y from and to
+RAMP = (9.3, LOW + 0.04)  # y from and to
 RAMP_X = {-1: (-33.2, -23.0), 1: (22.4, 32.6)}
 
 
@@ -792,7 +796,7 @@ def bellows_bridge():
     v, c = Mesh(), Mesh()
     x0, x1 = -37.6, -24.6
     hole_x, y0, y1 = BELLOWS[0] + BELLOWS[2] + GAP, BELLOWS[1] - WIDE - 0.3, BELLOWS[1] + WIDE + 0.3
-    top = 0.03
+    top = 0.006
 
     def arc(a, b, n=6):  # the edge of the drum
         return [(a + (b - a) * i / n, -drum_edge(a + (b - a) * i / n) + 0.02) for i in range(n + 1)]
@@ -820,9 +824,9 @@ def bellows_bridge():
         cube(v, (x, -14.6, RUG + 3.0), 6.0, (w_red, w_teal, w_orange), " 8", turn=11, top=False, sides=(0, 270, 90), body=pale)
         cube(v, (x + 0.2, -14.4, RUG + 6.0 + 2.2), 4.4, (w_green, w_blue, w_yellow), " 42", turn=-16, top=False, sides=(0, 270, 90), body=pale)
         cube(v, (x, -14.6, RUG + 10.4 + 1.25), 2.5, (w_blue, w_purple, w_red), " 7", turn=9, top=False, sides=(0, 270, 90), body=pale)
-    c.box(((hole_x + x1) / 2, -LOW / 2 - 4, -0.5), (x1 - hole_x, LOW - 8 + 0.0, 1.06), wood)
-    c.box(((x0 + hole_x) / 2, (y1 - 5) / 2, -0.5), (hole_x - x0, -5 - y1, 1.06), wood)
-    c.box(((x0 + hole_x) / 2, (y0 - LOW) / 2, -0.5), (hole_x - x0, y0 + LOW, 1.06), wood)
+    c.box(((hole_x + x1) / 2, -LOW / 2 - 4, top - 0.53), (x1 - hole_x, LOW - 8 + 0.0, 1.06), wood)
+    c.box(((x0 + hole_x) / 2, (y1 - 5) / 2, top - 0.53), (hole_x - x0, -5 - y1, 1.06), wood)
+    c.box(((x0 + hole_x) / 2, (y0 - LOW) / 2, top - 0.53), (hole_x - x0, y0 + LOW, 1.06), wood)
     static("BellowsBridge", v, c)
 
 
@@ -1251,6 +1255,8 @@ def layout():
         put(name, 0, 0, solid=False)
     for name in ("Blocks", "Castle", "Puzzle", "Game", "Drum", "Sorter", "RampSticks", "RampBricks", "BellowsBridge", "GloveBridge", "JackBox"):
         put(name, 0, 0)
+    for s in (-1, 1):
+        put("Cradle", s * IN, -ROW, turn=90 - 90 * s)
     put("Teddy", 0, 66, RUG)
     put("RingTower", -61, 2, RUG, turn=20)
     put("Lamp", 60, 54, RUG, scale=0.88)
@@ -1288,7 +1294,7 @@ def layout():
     parts = [
         dict(type="swing", model="sumo_toy_ruler", position=kit.world(0, 0, 0), heading=90, angle=6, period=10, phase=2.5, reach=19),
         dict(type="swing", model="sumo_toy_xylophone", position=kit.world(0, ROW, NORTH), heading=0, angle=15, period=9, phase=0, reach=13),
-        dict(type="roll", model="sumo_toy_crayon", position=kit.world(0, -ROW, -CRAYON), heading=0, startAngle=0, speedStart=0.3, speedEnd=0.55, speedUpTime=120, reach=12),
+        dict(type="roll", model="sumo_toy_crayon", position=kit.world(0, -ROW, kit.drum_rise(CRAYON + 0.02) - CRAYON - 0.02), heading=0, startAngle=0, speedStart=0.25, speedEnd=0.4, speedUpTime=120, reach=12),
         dict(type="snap", model="sumo_toy_bellows", position=kit.world(BELLOWS[0], BELLOWS[1], 0), heading=-90, **{"from": 0, "to": 30}, windup=4, wait=3.2, warn=1.1, out=0.75, hold=0.8, back=2.4, phase=0,
              warnSound="creak", hitSound="boing", reach=9),
         dict(type="punch", model="sumo_toy_glove", position=kit.world(*GLOVE), heading=180, travel=11.2, windup=0.4, wait=2.6, warn=1.1, out=1.8, hold=0.4, back=2.8, phase=3,

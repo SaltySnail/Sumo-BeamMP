@@ -1,0 +1,97 @@
+{
+ "Clockwork": [
+  {
+   "kind": "gap",
+   "piece": "Clockwork_PusherTube",
+   "upto": 0.35,
+   "why": "the round tube of the button, nobody drives onto it"
+  }
+ ],
+ "ClownBite": [
+  {
+   "kind": "step",
+   "between": [
+    "ClownBite_Jaw",
+    "ClownBite_Jaw"
+   ],
+   "upto": 0.06,
+   "why": "the edge of the lip beside the way"
+  }
+ ],
+ "FerryCrossing": [
+  {
+   "kind": "gap",
+   "piece": "FerryCrossing_Cargo",
+   "upto": 0.65,
+   "why": "the top of the crates"
+  },
+  {
+   "kind": "gap",
+   "between": [
+    "FerryCrossing_FortIsle",
+    "FerryCrossing_FortIsle"
+   ],
+   "upto": 0.35,
+   "why": "the top of the fort's wall"
+  },
+  {
+   "kind": "step",
+   "between": [
+    "FerryCrossing_SkullBeach",
+    "FerryCrossing_SkullBeach"
+   ],
+   "upto": 0.35,
+   "why": "the side of the ramp to the terrace"
+  }
+ ],
+ "PistonAlley": [
+  {
+   "kind": "step",
+   "between": [
+    "sumo_engine_fan",
+    "sumo_engine_fan"
+   ],
+   "upto": 0.3,
+   "why": "the blades of the fan, an obstacle"
+  }
+ ],
+ "Seesaw": [
+  {
+   "kind": "step",
+   "piece": "Seesaw_JackBox",
+   "upto": 0.21,
+   "why": "the frame around the box of the glove"
+  }
+ ],
+ "Turntables": [
+  {
+   "kind": "step",
+   "between": [
+    "Turntables_Marble",
+    "Turntables_Marble"
+   ],
+   "upto": 0.35,
+   "why": "the side of the cheese that one jumps from"
+  }
+ ],
+ "WreckingYard": [
+  {
+   "kind": "step",
+   "between": [
+    "WreckingYard_Plane",
+    "WreckingYard_Plane"
+   ],
+   "upto": 0.36,
+   "why": "the rounded front of the wing"
+  },
+  {
+   "kind": "step",
+   "between": [
+    "WreckingYard_Containers",
+    "WreckingYard_East"
+   ],
+   "upto": 0.33,
+   "why": "the side of the ramp onto the containers"
+  }
+ ]
+}

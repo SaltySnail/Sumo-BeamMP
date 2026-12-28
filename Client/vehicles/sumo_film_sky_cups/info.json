@@ -1,0 +1,7 @@
+{
+ "Name": "Balloon House anemometer",
+ "Brand": "Sumo",
+ "Type": "Prop",
+ "default_pc": "base",
+ "isAuxiliary": true
+}

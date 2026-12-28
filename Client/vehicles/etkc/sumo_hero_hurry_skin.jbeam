@@ -1,0 +1,12 @@
+{
+    "etkc_skin_sumohero_hurry": {
+        "information": {
+            "authors": "Sumo",
+            "name": "Superhero Pack Livery: Captain Hurry",
+            "value": 1000
+        },
+        "slotType": "paint_design",
+        "skinType": "paint_design",
+        "globalSkin": "sumohero_hurry"
+    }
+}

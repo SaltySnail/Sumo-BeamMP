@@ -78,6 +78,12 @@ assert(x == 10 and y == 20 and z == 30 and math.abs(yaw - math.pi / 2) < 1e-9 an
 local gondola = {type = "roll", position = {0, 0, 0}, heading = 0, offset = {0, 13, 0}, upright = true}
 x, y, z, yaw, tilt = path.pose(gondola, math.pi / 2) -- a quarter turn: from +y to the top
 near(x, 0) near(y, 0) near(z, 13) near(yaw, 0) near(tilt, 0)
+-- a boulder rolls round a track: it stays on it, and turns 10 times around the line to the middle in one round
+local boulder = {type = "turntable", position = {1, 2, 4}, startAngle = 90, offset = {40, 0, 0}, spin = -10}
+x, y, z, yaw, tilt = path.pose(boulder, math.rad(90))
+near(x, 1) near(y, 42) near(z, 4) near(yaw, math.pi / 2) near(tilt, 0)
+x, y, z, yaw, tilt = path.pose(boulder, math.rad(180))
+near(x, -39) near(y, 2) near(z, 4) near(yaw, math.pi) near(tilt, -5 * math.pi)
 x, y, z, yaw = path.pose({type = "turntable", position = {0, 0, 1}, offset = {2, 0, 0}}, math.pi / 2)
 near(x, 0) near(y, 2) near(z, 1) near(yaw, math.pi / 2)
 x, y, z = path.pose({type = "lift", position = {0, 0, 1}}, 3)

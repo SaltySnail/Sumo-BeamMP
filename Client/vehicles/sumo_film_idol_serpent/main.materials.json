@@ -1,0 +1,244 @@
+{
+ "sumo_idolthief_granite": {
+  "name": "sumo_idolthief_granite",
+  "mapTo": "sumo_idolthief_granite",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.72,
+     0.62,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_idolthief_rock.png",
+    "normalMap": "/art/SumoMaterials/mv_idolthief_rock_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_idolthief_black": {
+  "name": "sumo_idolthief_black",
+  "mapTo": "sumo_idolthief_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.012,
+     0.01,
+     0.009,
+     1
+    ],
+    "roughnessFactor": 0.9,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_idolthief_red": {
+  "name": "sumo_idolthief_red",
+  "mapTo": "sumo_idolthief_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.05,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.12,
+     0.004,
+     0.002
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_idolthief_bone": {
+  "name": "sumo_idolthief_bone",
+  "mapTo": "sumo_idolthief_bone",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.88,
+     0.82,
+     0.66,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_idolthief_gold": {
+  "name": "sumo_idolthief_gold",
+  "mapTo": "sumo_idolthief_gold",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.66,
+     0.12,
+     1
+    ],
+    "roughnessFactor": 0.22,
+    "metallicFactor": 0.85,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.34,
+     0.19,
+     0.02
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_idolthief_ember": {
+  "name": "sumo_idolthief_ember",
+  "mapTo": "sumo_idolthief_ember",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.25,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.22,
+     0.02
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_idolthief_frieze": {
+  "name": "sumo_idolthief_frieze",
+  "mapTo": "sumo_idolthief_frieze",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.72,
+     0.42,
+     1
+    ],
+    "roughnessFactor": 0.7,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_idolthief_glyph.png",
+    "normalMap": "/art/SumoMaterials/mv_idolthief_glyph_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_idolthief_jade": {
+  "name": "sumo_idolthief_jade",
+  "mapTo": "sumo_idolthief_jade",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.75,
+     0.5,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.02,
+     0.4,
+     0.26
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_idolthief_slab": {
+  "name": "sumo_idolthief_slab",
+  "mapTo": "sumo_idolthief_slab",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.92,
+     0.75,
+     1
+    ],
+    "roughnessFactor": 0.75,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_idolthief_glyph.png",
+    "normalMap": "/art/SumoMaterials/mv_idolthief_glyph_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

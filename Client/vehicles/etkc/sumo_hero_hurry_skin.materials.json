@@ -1,0 +1,84 @@
+{
+  "etkc.skin.sumohero_hurry": {
+    "name": "etkc.skin.sumohero_hurry",
+    "mapTo": "etkc.skin.sumohero_hurry",
+    "class": "Material",
+    "Stages": [
+      {
+        "ambientOcclusionMap": "/vehicles/etkc/etkc_main_ao.data.png",
+        "baseColorMap": "/vehicles/etkc/etkc_main_b.color.png",
+        "metallicFactor": 1,
+        "metallicMap": "/vehicles/etkc/etkc_main_m.data.png",
+        "normalMap": "vehicles/etkc/etkc_main_n.normal.png",
+        "roughnessMap": "/vehicles/etkc/etkc_main_r.data.png"
+      },
+      {
+        "ambientOcclusionMap": "/vehicles/etkc/etkc_main_ao.data.png",
+        "baseColorMap": "/vehicles/etkc/sumo_hero_hurry_b.color.png",
+        "clearCoatFactor": 1,
+        "clearCoatMap": "/vehicles/etkc/etkc_main_cc.data.png",
+        "clearCoatRoughnessFactor": 0.0199999996,
+        "detailNormalMap": "/vehicles/common/orange_peel_n.normal.png",
+        "detailNormalMapStrength": 0.150000006,
+        "detailScale": [
+          128,
+          64
+        ],
+        "diffuseMapUseUV": 1,
+        "metallicFactor": 0.3,
+        "normalDetailMapUseUV": 1,
+        "normalMap": "/vehicles/etkc/etkc_main_n.normal.png",
+        "opacityMap": "/vehicles/etkc/etkc_main_c.data.png",
+        "roughnessFactor": 0.699999988
+      },
+      {},
+      {}
+    ],
+    "activeLayers": 2,
+    "dynamicCubemap": true,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "version": 1.5
+  },
+  "etkc_extra.skin.sumohero_hurry": {
+    "name": "etkc_extra.skin.sumohero_hurry",
+    "mapTo": "etkc_extra.skin.sumohero_hurry",
+    "class": "Material",
+    "Stages": [
+      {
+        "ambientOcclusionMap": "/vehicles/etkc/sport_custom/etkc_extra_ao.data.png",
+        "baseColorMap": "/vehicles/etkc/sport_custom/etkc_extra_b.color.png",
+        "metallicFactor": 1,
+        "metallicMap": "/vehicles/etkc/sport_custom/etkc_extra_m.data.png",
+        "normalMap": "/vehicles/etkc/sport_custom/etkc_extra_nm.normal.png",
+        "roughnessMap": "/vehicles/etkc/sport_custom/etkc_extra_r.data.png"
+      },
+      {
+        "ambientOcclusionMap": "/vehicles/etkc/sport_custom/etkc_extra_ao.data.png",
+        "baseColorMap": "/vehicles/etkc/sumo_hero_hurry_b.color.png",
+        "clearCoatFactor": 1,
+        "clearCoatMap": "/vehicles/etkc/sport_custom/etkc_extra_cc.data.png",
+        "clearCoatRoughnessFactor": 0.0199999996,
+        "detailNormalMap": "/vehicles/common/orange_peel_n.normal.png",
+        "detailNormalMapStrength": 0.3,
+        "detailScale": [
+          128,
+          64
+        ],
+        "diffuseMapUseUV": 1,
+        "metallicFactor": 0.3,
+        "normalDetailMapUseUV": 1,
+        "normalMap": "/vehicles/etkc/sport_custom/etkc_extra_nm.normal.png",
+        "opacityMap": "/vehicles/etkc/sport_custom/etkc_extra_c.data.png",
+        "roughnessFactor": 0.699999988
+      },
+      {},
+      {}
+    ],
+    "activeLayers": 2,
+    "dynamicCubemap": true,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "version": 1.5
+  }
+}

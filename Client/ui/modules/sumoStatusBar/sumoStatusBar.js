@@ -47,6 +47,8 @@
       }
       if (now - stateAt > STATE_MAX_AGE) return null
       if (state.ending) return { label: 'Arena closes', value: formatTime(state.endtime - state.time - 1) }
+      // until every game has loaded the cars; the clock then skips to the last seconds
+      if (state.time < -9) return { label: 'Loading cars', value: 'at most ' + formatTime(-state.time) }
       if (state.time < -3) return { label: 'Game starts in', value: formatTime(-state.time) }
       if (state.time < 0) return null // the big 3-2-1
       const left = state.roundLength - state.time

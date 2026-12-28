@@ -1,0 +1,64 @@
+{
+ "sumo_bigape_fur": {
+  "name": "sumo_bigape_fur",
+  "mapTo": "sumo_bigape_fur",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_bigape_fur.png",
+    "normalMap": "/art/SumoMaterials/mv_bigape_fur_nm.png",
+    "emissiveMap": "/art/SumoMaterials/mv_bigape_fur.png",
+    "emissiveFactor": [
+     0.14,
+     0.135,
+     0.16
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_bigape_skin": {
+  "name": "sumo_bigape_skin",
+  "mapTo": "sumo_bigape_skin",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.125,
+     0.115,
+     0.12,
+     1
+    ],
+    "roughnessFactor": 0.42,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_bigape_fur_nm.png",
+    "emissiveFactor": [
+     0.022,
+     0.02,
+     0.025
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

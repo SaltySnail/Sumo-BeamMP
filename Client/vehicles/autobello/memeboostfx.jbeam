@@ -16,7 +16,7 @@
                  "engBoostStrengthMax":0, "superBoost":false, "delayTime":0.1, "lockoutTime":0.75, "multitank":3, "startingTanks":1,
                  "startingPercent":0.05, "useTime":0.3, "chargePureTime":6, "chargePureMinSpeed":2, "chargeSlipAngle":30, "chargeSlipMinSpeed":2,
                  "chargeSlipMaxSpeed":7, "chargeSlipTime":3, "chargeAirTime":0, "soundVolume":1.2, "flameCount":1}],
-        ["sumoMemeBoost", {"kind":"sneeze", "push":9}],
+        ["sumoMemeBoost", {"kind":"sneeze", "push":8}],
     ],
 
     // The Autobello has no reverse lights of its own: two bulbs in the rear bumper, lit by the car's reverselight_filament

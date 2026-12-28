@@ -124,10 +124,10 @@ local floor = vim.json.decode(read("Client/vehicles/sumo_fair_floor/sumo_fair_fl
 local collision, top = true, 0
 for i, row in ipairs(floor.nodes) do
 	if i > 1 and row[1] == nil and row.collision ~= nil then collision = row.collision end
-	if i > 1 and row[1] and row[1]:find("^n") and row[4] == 0 then
+	if i > 1 and row[1] and row[1]:find("^n") and row[4] > -0.1 then
 		top = top + 1
 		assert(not collision, "a node on top of the merry-go-round floor collides")
 	end
 end
-assert(top >= 99, "the merry-go-round floor has " .. top .. " nodes on top")
+assert(top >= 148, "the merry-go-round floor has " .. top .. " nodes on top")
 print("moverCollision: ok, " .. #models .. " moving parts")

@@ -13,6 +13,8 @@ param(
 # Files the server changes while running. They are only copied when the server doesn't have them yet,
 # unless -OverwriteData is given. Use copyArenasFromServer.ps1 to bring live edits back into the repo.
 function Test-ServerOwnedPath([string]$relativePath) {
+    # changed in the admin menu, like automatic rounds and the admins. Settings it doesn't have yet get their default
+    $relativePath -ieq 'Server\Sumo\Data\settings.json' -or
     $relativePath -ieq 'Server\Sumo\Data\arenas.json' -or
     $relativePath -ieq 'Server\Sumo\Data\scores.json' -or
     $relativePath -ieq 'Server\Sumo\Data\scoresLock.json' -or
@@ -90,6 +92,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $keptServerFiles = 0
 $packagedClientZips = @{}
 $changedServerCode = @()
+$newServerCode = @()
 $changedClientZips = @()
 $serverLogPath = Join-Path $ServerRoot 'Server.log'
 $serverLogLinesBefore = @(Get-Content -LiteralPath $serverLogPath -ErrorAction SilentlyContinue).Count
@@ -121,7 +124,11 @@ try {
                 if ([Linq.Enumerable]::SequenceEqual([IO.File]::ReadAllBytes($resourcePath), $buffer.ToArray())) { continue }
             }
         }
-        if ($relativePath -like 'Server\*' -and -not ($relativePath -like 'Server\*\Data\*')) { $changedServerCode += $relativePath }
+        if ($relativePath -like 'Server\*' -and -not ($relativePath -like 'Server\*\Data\*')) {
+            $changedServerCode += $relativePath
+            # BeamMP's hot reload only watches the files it had at start: a new one needs a restart
+            if (-not (Test-Path -LiteralPath $resourcePath -PathType Leaf)) { $newServerCode += $relativePath }
+        }
         if ($relativePath -ilike 'Client\*.zip') { $changedClientZips += $relativePath }
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $resourcePath) | Out-Null
         $source = $entry.Open()
@@ -154,7 +161,7 @@ foreach ($name in @('SumoGamemode.zip', 'SumoAssets_*.zip')) {
         }
 }
 if ($keptServerFiles -gt 0) {
-    Write-Host "Kept $keptServerFiles server data file(s) (arenas, scores, car stats, vehicle classes) already on the server; pass -OverwriteData to replace them."
+    Write-Host "Kept $keptServerFiles server data file(s) (settings, arenas, scores, car stats, vehicle classes) already on the server; pass -OverwriteData to replace them."
 }
 
 # No restart, so nobody is kicked:
@@ -183,7 +190,10 @@ if (Test-Path -LiteralPath $hostStateFile) {
 $serverRunning = @(Get-Process -Name 'BeamMP-Server' -ErrorAction SilentlyContinue).Count -gt 0
 if (-not $Restart -and $serverRunning) {
     $noRestart = $true
-    if ($changedServerCode.Count -gt 0) {
+    if ($newServerCode.Count -gt 0) {
+        Write-Host "New server file(s), which BeamMP only loads at start: $($newServerCode -join ', ')"
+        $noRestart = $false
+    } elseif ($changedServerCode.Count -gt 0) {
         if (Wait-LogLine $serverLogPath $serverLogLinesBefore 'Sumo Loaded' 20) {
             Write-Host "The server reloaded the changed server code by itself ($($changedServerCode.Count) file(s))."
         } else {
@@ -197,7 +207,16 @@ if (-not $Restart -and $serverRunning) {
             $consoleLinesBefore = @(Get-Content -LiteralPath $consoleLog -ErrorAction SilentlyContinue).Count
             Add-Content -LiteralPath (Join-Path $ServerRoot 'server-commands.txt') -Value 'reloadmods'
             if (Wait-LogLine $consoleLog $consoleLinesBefore 'Mods reloaded' 20) {
-                Write-Host "Reloaded the client mods ($($changedClientZips.Count) changed zip(s)). Rejoin to get them."
+                Write-Host "Reloaded the client mods ($($changedClientZips.Count) changed zip(s))."
+                # SumoClientReload (server and client): games connected through this PC rejoin by themselves and so
+                # get the new zips; players elsewhere are told to rejoin.
+                $zipNames = @($changedClientZips | ForEach-Object { Split-Path -Leaf $_ })
+                # this PC's addresses, so the server can tell a player who joined through one of them from a remote one
+                $hosts = @([System.Net.Dns]::GetHostAddresses([System.Net.Dns]::GetHostName()) |
+                    ForEach-Object { ($_.IPAddressToString -replace '%.*$', '').ToLower() })
+                $request = @{ zips = $zipNames; build = (Get-Date).ToString('HH:mm:ss'); hosts = $hosts } | ConvertTo-Json -Compress
+                [IO.File]::WriteAllText((Join-Path $resourcesPath 'Server\Sumo\Data\clientReload.json'), $request)
+                Write-Host 'Games on this PC rejoin by themselves to get them; players elsewhere are asked to rejoin.'
             } else {
                 Write-Warning 'The server did not confirm reloadmods within 20 s.'
                 $noRestart = $false
@@ -256,6 +275,20 @@ if ($previousProcessIds.Count -gt 0) {
             Where-Object { $previousProcessIds -notcontains $_.Id } |
             Select-Object -First 1
     } while (-not $newServerProcess -and (Get-Date) -lt $deadline)
+}
+
+# Start it through the server host when that is installed, so the next deploy can reload mods without a restart
+$hostLauncher = Join-Path $ServerRoot 'BeamMP Server Host.cmd'
+if (-not $newServerProcess -and (Test-Path -LiteralPath $hostLauncher)) {
+    Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "`"$hostLauncher`"" -WorkingDirectory $ServerRoot | Out-Null
+    $deadline = (Get-Date).AddSeconds(20)
+    do {
+        Start-Sleep -Milliseconds 500
+        $newServerProcess = Get-TargetServerProcesses |
+            Where-Object { $previousProcessIds -notcontains $_.Id } |
+            Select-Object -First 1
+    } while (-not $newServerProcess -and (Get-Date) -lt $deadline)
+    if ($newServerProcess) { Write-Host 'Started the server through BeamMP Server Host.' }
 }
 
 if (-not $newServerProcess) {

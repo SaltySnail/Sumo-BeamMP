@@ -82,6 +82,13 @@
     "vehicles/fullsize/meme_honk_sumo.pc",
     "vehicles/van/meme_chonk_sumo.pc"
   ],
+  "Superhero Pack": [
+    "vehicles/vivace/hero_midnight_sumo.pc",
+    "vehicles/etkc/hero_hurry_sumo.pc",
+    "vehicles/etk800/hero_rivet_sumo.pc",
+    "vehicles/vivace/hero_gale_sumo.pc",
+    "vehicles/etk800/hero_boulder_sumo.pc"
+  ],
   "Stunt Ultra Light": [
     "vehicles/pigeon/Stuntigeon.pc",
     "vehicles/pigeon/StuntigeonBox.pc",

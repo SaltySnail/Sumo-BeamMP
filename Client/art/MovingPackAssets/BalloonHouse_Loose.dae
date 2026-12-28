@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <asset>
+    <contributor>
+      <author>Blender User</author>
+      <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
+    </contributor>
+    <created>2026-12-28T01:03:26</created>
+    <modified>2026-12-28T01:03:26</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="balloonhouse_balloona-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+    <effect id="balloonhouse_string-effect">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert>
+            <emission>
+              <color sid="emission">0 0 0 1</color>
+            </emission>
+            <diffuse>
+              <color sid="diffuse">0.8 0.8 0.8 1</color>
+            </diffuse>
+            <reflectivity>
+              <float sid="specular">0.5</float>
+            </reflectivity>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_images/>
+  <library_materials>
+    <material id="balloonhouse_balloona-material" name="balloonhouse_balloona">
+      <instance_effect url="#balloonhouse_balloona-effect"/>
+    </material>
+    <material id="balloonhouse_string-material" name="balloonhouse_string">
+      <instance_effect url="#balloonhouse_string-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="BalloonHouse_Loose-mesh" name="BalloonHouse_Loose">
+      <mesh>
+        <source id="BalloonHouse_Loose-mesh-positions">
+          <float_array id="BalloonHouse_Loose-mesh-positions-array" count="252">0.02 0 -1.18 0.02 0.01 -1.18 0.01 0.02 -1.18 -0.01 0.02 -1.18 -0.02 0.01 -1.18 -0.02 0 -1.18 -0.02 -0.01 -1.18 -0.01 -0.02 -1.18 0.01 -0.02 -1.18 0.02 -0.01 -1.18 0.59 0 -0.95 0.48 0.35 -0.95 0.18 0.56 -0.95 -0.18 0.56 -0.95 -0.48 0.35 -0.95 -0.59 0 -0.95 -0.48 -0.35 -0.95 -0.18 -0.56 -0.95 0.18 -0.56 -0.95 0.48 -0.35 -0.95 0.95 0 -0.36 0.77 0.56 -0.36 0.29 0.9 -0.36 -0.29 0.9 -0.36 -0.77 0.56 -0.36 -0.95 0 -0.36 -0.77 -0.56 -0.36 -0.29 -0.9 -0.36 0.29 -0.9 -0.36 0.77 -0.56 -0.36 0.95 0 0.36 0.77 0.56 0.36 0.29 0.9 0.36 -0.29 0.9 0.36 -0.77 0.56 0.36 -0.95 0 0.36 -0.77 -0.56 0.36 -0.29 -0.9 0.36 0.29 -0.9 0.36 0.77 -0.56 0.36 0.59 0 0.95 0.48 0.35 0.95 0.18 0.56 0.95 -0.18 0.56 0.95 -0.48 0.35 0.95 -0.59 0 0.95 -0.48 -0.35 0.95 -0.18 -0.56 0.95 0.18 -0.56 0.95 0.48 -0.35 0.95 0.02 0 1.18 0.02 0.01 1.18 0.01 0.02 1.18 -0.01 0.02 1.18 -0.02 0.01 1.18 -0.02 0 1.18 -0.02 -0.01 1.18 -0.01 -0.02 1.18 0.01 -0.02 1.18 0.02 -0.01 1.18 0.02 0 -1.36 0 0.02 -1.36 -0.02 0 -1.36 0 -0.02 -1.36 0.16 0 -1.26 0 0.16 -1.26 -0.16 0 -1.26 0 -0.16 -1.26 0.02 0 -1.12 0 0.02 -1.12 -0.02 0 -1.12 0 -0.02 -1.12 -0.02 -0.02 -1.3 -0.01 0.02 -1.3 0.02 -0.01 -1.3 0.18 -0.02 -2.5 0.19 0.02 -2.5 0.22 -0.01 -2.5 -0.12 -0.02 -3.6 -0.11 0.02 -3.6 -0.08 -0.01 -3.6 0.08 -0.02 -4.6 0.09 0.02 -4.6 0.12 -0.01 -4.6</float_array>
+          <technique_common>
+            <accessor source="#BalloonHouse_Loose-mesh-positions-array" count="84" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="BalloonHouse_Loose-mesh-normals">
+          <float_array id="BalloonHouse_Loose-mesh-normals-array" count="258">0.21 0.09 -0.97 0.68 0 -0.73 0.19 0 -0.98 0.08 0.21 -0.97 0.55 0.4 -0.73 -0.08 0.21 -0.97 0.2 0.65 -0.73 -0.55 0.4 -0.73 -0.2 0.65 -0.73 -0.21 0.09 -0.97 -0.68 0 -0.73 -0.21 -0.09 -0.97 -0.19 0 -0.98 -0.08 -0.21 -0.97 -0.55 -0.4 -0.73 0.08 -0.21 -0.97 -0.2 -0.65 -0.73 0.55 -0.4 -0.73 0.2 -0.65 -0.73 0.21 -0.09 -0.97 0.97 0 -0.26 0.29 0.92 -0.26 0.78 0.57 -0.26 -0.29 0.92 -0.26 -0.97 0 -0.26 -0.78 0.57 -0.26 -0.29 -0.92 -0.26 -0.78 -0.57 -0.26 0.29 -0.92 -0.26 0.78 -0.57 -0.26 0.97 0 0.26 0.78 0.57 0.26 0.29 0.92 0.26 -0.29 0.92 0.26 -0.78 0.57 0.26 -0.97 0 0.26 -0.78 -0.57 0.26 -0.29 -0.92 0.26 0.29 -0.92 0.26 0.78 -0.57 0.26 0.55 0.4 0.73 0.68 0 0.73 0.2 0.65 0.73 -0.55 0.4 0.73 -0.2 0.65 0.73 -0.55 -0.4 0.73 -0.68 0 0.73 -0.2 -0.65 0.73 0.55 -0.4 0.73 0.2 -0.65 0.73 0.21 0.09 0.97 0.19 0 0.98 0.08 0.21 0.97 -0.08 0.21 0.97 -0.21 0.09 0.97 -0.21 -0.09 0.97 -0.19 0 0.98 -0.08 -0.21 0.97 0.08 -0.21 0.97 0.21 -0.09 0.97 0 0.43 -0.9 1 0 -0.06 0.43 0 -0.9 -0.43 0 -0.9 0 1 -0.06 0 -0.43 -0.9 -1 0 -0.06 0 -1 -0.06 0.52 0 0.86 0 0.52 0.86 -0.52 0 0.86 0 -0.52 0.86 -0.96 0.24 -0.16 -0.97 0.24 0.05 0.7 0.7 0.12 0.71 0.71 -0.04 0.24 -0.97 0.04 0.24 -0.97 -0.01 -0.97 0.24 0.03 0.71 0.71 -0.03 0.71 0.71 -0.02 -0.73 0.18 -0.66 0.7 0.7 0.14 0.24 -0.97 0.05 0 0 1 0 0 -1</float_array>
+          <technique_common>
+            <accessor source="#BalloonHouse_Loose-mesh-normals-array" count="86" stride="3">
+              <param name="X" type="float"/>
+              <param name="Y" type="float"/>
+              <param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="BalloonHouse_Loose-mesh-map-0">
+          <float_array id="BalloonHouse_Loose-mesh-map-0-array" count="2">0 0</float_array>
+          <technique_common>
+            <accessor source="#BalloonHouse_Loose-mesh-map-0-array" count="1" stride="2">
+              <param name="S" type="float"/>
+              <param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="BalloonHouse_Loose-mesh-vertices">
+          <input semantic="POSITION" source="#BalloonHouse_Loose-mesh-positions"/>
+        </vertices>
+        <triangles material="balloonhouse_balloona-material" count="136">
+          <input semantic="VERTEX" source="#BalloonHouse_Loose-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#BalloonHouse_Loose-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#BalloonHouse_Loose-mesh-map-0" offset="2" set="0"/>
+          <p>1 0 0 10 1 0 0 2 0 2 3 0 11 4 0 1 0 0 3 5 0 12 6 0 2 3 0 3 5 0 14 7 0 13 8 0 4 9 0 15 10 0 14 7 0 6 11 0 15 10 0 5 12 0 7 13 0 16 14 0 6 11 0 8 15 0 17 16 0 7 13 0 8 15 0 19 17 0 18 18 0 9 19 0 10 1 0 19 17 0 11 4 0 20 20 0 10 1 0 11 4 0 22 21 0 21 22 0 13 8 0 22 21 0 12 6 0 14 7 0 23 23 0 13 8 0 14 7 0 25 24 0 24 25 0 16 14 0 25 24 0 15 10 0 16 14 0 27 26 0 26 27 0 18 18 0 27 26 0 17 16 0 19 17 0 28 28 0 18 18 0 19 17 0 20 20 0 29 29 0 21 22 0 30 30 0 20 20 0 22 21 0 31 31 0 21 22 0 23 23 0 32 32 0 22 21 0 24 25 0 33 33 0 23 23 0 25 24 0 34 34 0 24 25 0 26 27 0 35 35 0 25 24 0 27 26 0 36 36 0 26 27 0 28 28 0 37 37 0 27 26 0 29 29 0 38 38 0 28 28 0 20 20 0 39 39 0 29 29 0 30 30 0 41 40 0 40 41 0 32 32 0 41 40 0 31 31 0 33 33 0 42 42 0 32 32 0 33 33 0 44 43 0 43 44 0 35 35 0 44 43 0 34 34 0 35 35 0 46 45 0 45 46 0 37 37 0 46 45 0 36 36 0 38 38 0 47 47 0 37 37 0 38 38 0 49 48 0 48 49 0 30 30 0 49 48 0 39 39 0 40 41 0 51 50 0 50 51 0 41 40 0 52 52 0 51 50 0 43 44 0 52 52 0 42 42 0 44 43 0 53 53 0 43 44 0 45 46 0 54 54 0 44 43 0 45 46 0 56 55 0 55 56 0 46 45 0 57 57 0 56 55 0 48 49 0 57 57 0 47 47 0 49 48 0 58 58 0 48 49 0 40 41 0 59 59 0 49 48 0 3 5 0 2 3 0 0 2 0 57 57 0 50 51 0 55 56 0 61 60 0 64 61 0 60 62 0 62 63 0 65 64 0 61 60 0 63 65 0 66 66 0 62 63 0 60 62 0 67 67 0 63 65 0 65 64 0 68 68 0 64 61 0 66 66 0 69 69 0 65 64 0 67 67 0 70 70 0 66 66 0 64 61 0 71 71 0 67 67 0 62 63 0 60 62 0 63 65 0 69 69 0 71 71 0 68 68 0 1 0 0 11 4 0 10 1 0 2 3 0 12 6 0 11 4 0 3 5 0 13 8 0 12 6 0 3 5 0 4 9 0 14 7 0 4 9 0 5 12 0 15 10 0 6 11 0 16 14 0 15 10 0 7 13 0 17 16 0 16 14 0 8 15 0 18 18 0 17 16 0 8 15 0 9 19 0 19 17 0 9 19 0 0 2 0 10 1 0 11 4 0 21 22 0 20 20 0 11 4 0 12 6 0 22 21 0 13 8 0 23 23 0 22 21 0 14 7 0 24 25 0 23 23 0 14 7 0 15 10 0 25 24 0 16 14 0 26 27 0 25 24 0 16 14 0 17 16 0 27 26 0 18 18 0 28 28 0 27 26 0 19 17 0 29 29 0 28 28 0 19 17 0 10 1 0 20 20 0 21 22 0 31 31 0 30 30 0 22 21 0 32 32 0 31 31 0 23 23 0 33 33 0 32 32 0 24 25 0 34 34 0 33 33 0 25 24 0 35 35 0 34 34 0 26 27 0 36 36 0 35 35 0 27 26 0 37 37 0 36 36 0 28 28 0 38 38 0 37 37 0 29 29 0 39 39 0 38 38 0 20 20 0 30 30 0 39 39 0 30 30 0 31 31 0 41 40 0 32 32 0 42 42 0 41 40 0 33 33 0 43 44 0 42 42 0 33 33 0 34 34 0 44 43 0 35 35 0 45 46 0 44 43 0 35 35 0 36 36 0 46 45 0 37 37 0 47 47 0 46 45 0 38 38 0 48 49 0 47 47 0 38 38 0 39 39 0 49 48 0 30 30 0 40 41 0 49 48 0 40 41 0 41 40 0 51 50 0 41 40 0 42 42 0 52 52 0 43 44 0 53 53 0 52 52 0 44 43 0 54 54 0 53 53 0 45 46 0 55 56 0 54 54 0 45 46 0 46 45 0 56 55 0 46 45 0 47 47 0 57 57 0 48 49 0 58 58 0 57 57 0 49 48 0 59 59 0 58 58 0 40 41 0 50 51 0 59 59 0 0 2 0 9 19 0 8 15 0 8 15 0 7 13 0 5 12 0 7 13 0 6 11 0 5 12 0 5 12 0 4 9 0 3 5 0 1 0 0 0 2 0 2 3 0 0 2 0 8 15 0 5 12 0 3 5 0 0 2 0 5 12 0 59 59 0 50 51 0 58 58 0 50 51 0 51 50 0 52 52 0 53 53 0 50 51 0 52 52 0 53 53 0 54 54 0 55 56 0 55 56 0 56 55 0 57 57 0 57 57 0 58 58 0 50 51 0 50 51 0 53 53 0 55 56 0 61 60 0 65 64 0 64 61 0 62 63 0 66 66 0 65 64 0 63 65 0 67 67 0 66 66 0 60 62 0 64 61 0 67 67 0 65 64 0 69 69 0 68 68 0 66 66 0 70 70 0 69 69 0 67 67 0 71 71 0 70 70 0 64 61 0 68 68 0 71 71 0 62 63 0 61 60 0 60 62 0 69 69 0 70 70 0 71 71 0</p>
+        </triangles>
+        <triangles material="balloonhouse_string-material" count="20">
+          <input semantic="VERTEX" source="#BalloonHouse_Loose-mesh-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#BalloonHouse_Loose-mesh-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#BalloonHouse_Loose-mesh-map-0" offset="2" set="0"/>
+          <p>73 72 0 75 73 0 72 72 0 74 74 0 76 75 0 73 74 0 74 76 0 75 77 0 77 77 0 75 73 0 79 78 0 78 78 0 76 75 0 80 79 0 79 80 0 75 77 0 80 77 0 77 77 0 79 78 0 81 81 0 78 78 0 80 79 0 82 82 0 79 80 0 80 77 0 81 83 0 83 83 0 74 84 0 73 84 0 72 84 0 81 81 0 82 81 0 83 85 0 73 72 0 76 73 0 75 73 0 74 74 0 77 79 0 76 75 0 74 76 0 72 76 0 75 77 0 75 73 0 76 73 0 79 78 0 76 75 0 77 79 0 80 79 0 75 77 0 78 77 0 80 77 0 79 78 0 82 81 0 81 81 0 80 79 0 83 82 0 82 82 0 80 77 0 78 77 0 81 83 0</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="base00" name="base00" type="NODE">
+        <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+        <node id="start01" name="start01" type="NODE">
+          <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+          <node id="BalloonHouse_Loose" name="BalloonHouse_Loose" type="NODE">
+            <matrix sid="transform">1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1</matrix>
+            <instance_geometry url="#BalloonHouse_Loose-mesh" name="BalloonHouse_Loose">
+              <bind_material>
+                <technique_common>
+                  <instance_material symbol="balloonhouse_balloona-material" target="#balloonhouse_balloona-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                  <instance_material symbol="balloonhouse_string-material" target="#balloonhouse_string-material">
+                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+                  </instance_material>
+                </technique_common>
+              </bind_material>
+            </instance_geometry>
+          </node>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

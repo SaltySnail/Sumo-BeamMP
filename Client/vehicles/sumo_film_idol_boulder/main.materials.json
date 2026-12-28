@@ -1,0 +1,80 @@
+{
+ "sumo_idolthief_worn": {
+  "name": "sumo_idolthief_worn",
+  "mapTo": "sumo_idolthief_worn",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.52,
+     0.37,
+     0.24,
+     1
+    ],
+    "roughnessFactor": 0.7,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_idolthief_rock.png",
+    "normalMap": "/art/SumoMaterials/mv_idolthief_rock_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_idolthief_rocky": {
+  "name": "sumo_idolthief_rocky",
+  "mapTo": "sumo_idolthief_rocky",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.62,
+     0.56,
+     0.5,
+     1
+    ],
+    "roughnessFactor": 0.9,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_idolthief_rock.png",
+    "normalMap": "/art/SumoMaterials/mv_idolthief_rock_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_idolthief_granite": {
+  "name": "sumo_idolthief_granite",
+  "mapTo": "sumo_idolthief_granite",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.72,
+     0.62,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_idolthief_rock.png",
+    "normalMap": "/art/SumoMaterials/mv_idolthief_rock_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

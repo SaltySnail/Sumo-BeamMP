@@ -11,6 +11,7 @@ local function newVehicle(model, x, y, z)
 	function veh:getID() return id end
 	function veh:getJBeamFilename() return model end
 	function veh:getPosition() return {x = x, y = y, z = z} end
+	function veh:getDirectionVector() return {x = 0, y = 1, z = 0} end
 	function veh:queueLuaCommand(code) table.insert(self.told, code) end
 	function veh:delete() vehicles[id] = nil SumoMovers.onVehicleDestroyed(id) end
 	vehicles[id] = veh
@@ -134,19 +135,26 @@ vector.__sub = function(a, b) return vec3(a.x - b.x, a.y - b.y, a.z - b.z) end
 vector.__mul = function(a, k) return vec3(a.x * k, a.y * k, a.z * k) end
 function vector:dot(b) return self.x * b.x + self.y * b.y + self.z * b.z end
 function vector:normalized() return self * (1 / math.sqrt(self:dot(self))) end
-local floor, put
-castRayStatic = function(from, _, distance) return floor and floor <= from.z and math.min(distance, from.z - floor) or distance end
+local floor, put, wall -- wall: {x1, x2}, solid between them
+castRayStatic = function(from, way, distance)
+	if way.z < -0.9 then return floor and floor <= from.z and math.min(distance, from.z - floor) or distance end
+	for _, x in ipairs(wall or {}) do
+		local d = math.abs(way.x) > 1e-6 and (x - from.x) / way.x or -1
+		if d >= 0 and d < distance then distance = d end
+	end
+	return distance
+end
 SumoUpsideDown = {
 	centerOf = function(veh) return vec3(veh:getPosition()), vec3(1, 2.3, 0.7) end,
 	put = function(_, center, forward, up) put = {center = center, forward = forward, up = up} end,
 }
-local function reset(x, y, z, fixedFloor)
+local function reset(x, y, z, fixedFloor, isByPlayer)
 	local id, veh = newVehicle("covet", x, y, z)
 	function veh:getDirectionVector() return vec3(0, 1, 0) end
 	function veh:getDirectionVectorUp() return vec3(0, 0, -1) end
 	floor, put = fixedFloor, nil
 	now = now + 10
-	local done = SumoMovers.recover(id)
+	local done = SumoMovers.recover(id, isByPlayer)
 	vehicles[id] = nil
 	return done
 end
@@ -156,8 +164,74 @@ assert(reset(60, 60, 441, 439) and math.abs(put.center.z - 439.85) < 1e-6, "on f
 assert(not reset(60, 60, 441) and not put, "over nothing: up to the game")
 assert(not reset(at[1], at[2], top + 9), "far above the lift")
 
+-- stuck in something: right beside it. Else it stays where it is
+local function moved(x, y) return math.sqrt((put.center.x - x) ^ 2 + (put.center.y - y) ^ 2) end
+local near = newVehicle("covet", 61, 60, 439.7)
+assert(reset(60, 60, 440, 439) and moved(60, 60) > 1 and moved(60, 60) < 4 and math.abs(put.center.z - 439.85) < 1e-6, "out of another car")
+assert(math.abs(put.center.x - 61) > 2.3 or math.abs(put.center.y - 60) > 4.9, "all the way out of it")
+assert(reset(57, 60, 440, 439) and moved(57, 60) < 1e-6, "close to a car, but not in it")
+assert(reset(60, 60, 446, 445) and moved(60, 60) < 1e-6, "high above a car")
+vehicles[near] = nil
+wall = {60.5, 62.5}
+assert(reset(60, 60, 440, 439) and put.center.x < 59.5 + 1e-6 and moved(60, 60) < 4, "out of a wall, on its own side")
+assert(reset(58, 60, 440, 439) and moved(58, 60) < 1e-6, "beside a wall")
+wall = nil
+SumoMovers.show({parts = {{type = "slide", model = "sumo_ram", position = {60, 60, 439}, heading = 0, travel = 0, wait = 1, move = 1, phase = 0}}})
+SumoMovers.wantsSolid(find("sumo_ram"), 0, {-1, -1, 0}, {1, 1, 2})
+assert(reset(60, 61, 440, 439, true) and moved(60, 61) > 1 and moved(60, 61) < 5, "the player gets out of a moving part")
+assert(reset(60, 61, 440, 439) and moved(60, 61) < 1e-6, "the game putting a car there doesn't")
+SumoMovers.show({parts = parts})
+for id, part in pairs(vehicles) do -- they tell their size again
+	if part.model == "sumo_lift" then SumoMovers.wantsSolid(id, 0, {-4.7, -4.7, -5}, {4.7, 4.7, 0}) end
+end
+
+-- the game's own reset goes through its spawn.safeTeleport, also outside a round: its ray for the ground misses our parts
+local byGame, byReset = 0, 0
+spawn = {safeTeleport = function() byGame = byGame + 1 end, safeReset = function() byReset = byReset + 1 end}
+quat = function(...) return setmetatable({...}, {__mul = function(a, b) return getmetatable(b) == vector and vec3(0, 1, 0) or a end}) end
+SumoMovers.show({parts = {{type = "turntable", model = "sumo_disc", position = {100, 100, 435}, startAngle = 90, speedStart = 0.2, speedEnd = 0.3, speedUpTime = 9,
+	deck = true, things = {{0, 0, 3}, {7, 0, 1.8}}}}})
+local wrapped = spawn.safeTeleport
+SumoMovers.show(SumoMovers.partOf(find("sumo_disc")) and {parts = {SumoMovers.partOf(find("sumo_disc"))}})
+assert(spawn.safeTeleport == wrapped, "wrapped once")
+SumoMovers.wantsSolid(find("sumo_disc"), math.pi / 2, {-13, -13, -1.2}, {13, 13, 2.9})
+local function teleport(x, y, z, toX, toY, toZ, fixedFloor)
+	local id, veh = newVehicle("covet", x, y, z)
+	function veh:getDirectionVector() return vec3(1, 0, 0) end
+	function veh:getDirectionVectorUp() return vec3(0, 0, 1) end
+	function veh:getOriginalPosition() return vec3(toX, toY, toZ) end
+	function veh:getOriginalRotation() return quat(0, 0, 0, 1) end
+	floor, put, byGame, byReset = fixedFloor, nil, 0, 0
+	now = now + 10
+	spawn.safeTeleport(veh, vec3(toX, toY, toZ), quat(0, 0, 0, 1), nil, nil, nil, nil, true)
+	vehicles[id] = nil
+	return veh
+end
+teleport(110, 100, 435.6, 110, 100, 435.6, 426)
+assert(byGame == 0 and put.center.x == 110 and math.abs(put.center.z - 435.85) < 1e-6 and put.forward.x == 1, "on the disc, not on the table below it")
+teleport(60, 60, 426.5, 110, 100, 435.6, 426)
+assert(byGame == 0 and put.center.x == 110 and math.abs(put.center.z - 435.85) < 1e-6 and put.forward.y == 1, "a rewind back onto the disc")
+teleport(110, 100, 435.6, 60, 60, 435.6, 435)
+assert(byGame == 1 and not put, "to a spawn on fixed floor: the game")
+teleport(60, 60, 435.6, 60, 60, 435.6, 435)
+assert(byGame == 0 and math.abs(put.center.z - 435.85) < 1e-6, "on the spot on fixed floor, the game would move it away from the parts")
+teleport(60, 60, 435.6, 60, 60, 435.6)
+assert(byGame == 1 and not put, "over nothing: up to the game")
+local home = teleport(110, 100, 435.6, 110, 100, 435.6, 426)
+vehicles[home:getID()], put, now = home, nil, now + 10
+spawn.safeReset(home)
+vehicles[home:getID()] = nil
+assert(byReset == 0 and put.center.x == 110 and math.abs(put.center.z - 435.85) < 1e-6, "the reset to where it started")
+teleport(100.5, 100, 438.5, 100.5, 100, 438.5, 426)
+assert(math.abs(put.center.x - 104.15) < 1e-6 and math.abs(put.forward.y) == 1, "beside the thing in the middle it lay on, not in it")
+teleport(100, 107.5, 437, 100, 107.5, 437, 426) -- the disc is turned by 90 degrees
+assert(math.abs(put.center.y - 109.95) < 1e-6 and math.abs(put.forward.x) == 1, "beside the other thing")
+SumoMovers.show({parts = parts})
+
 SumoMovers.clear()
 assert(count("sumo_arm") + count("sumo_lift") == 0 and count("covet") == 1)
+spawn.safeTeleport(vehicles[car], vec3(1, 1, 1))
+assert(byGame == 1, "without parts everything is up to the game")
 local before = pings
 SumoMovers.onUpdate(60)
 assert(pings == before, "no pings without parts")
@@ -186,6 +260,27 @@ for i = 1, 700 do
 	SumoMovers.onUpdate(0.01)
 end
 assert(#out == 1 and out[1] == inJaw and other, "crushed once")
+-- a jaw with a row of teeth along x: only a car that they come down through. The car is 2 x 4.6 m
+local function bittenAt(x, y, dx, dy)
+	SumoMovers.clear()
+	local id, veh = newVehicle("covet", x, y, 436)
+	function veh:getDirectionVector() return {x = dx, y = dy, z = 0} end
+	MPVehicleGE = {getOwnMap = function() return {[id] = {}} end}
+	SumoUpsideDown = {centerOf = function(v) return v:getPosition(), {x = 1, y = 2.3, z = 0.7} end}
+	out = {}
+	SumoMovers.show({start = now, parts = {{type = "snap", model = "sumo_jaw", position = {0, 0, 435}, heading = 0, from = 50, to = 0, windup = 4, wait = 1, warn = 1, out = 0.5, hold = 1,
+		back = 1, phase = 0, crush = {from = {-6, -4, 434}, to = {6, 4, 438}, row = {{-4, 0}, {0, -0.3}, {4, 0}}}}}})
+	for i = 1, 400 do
+		now = now + 0.01
+		SumoMovers.onUpdate(0.01)
+	end
+	vehicles[id] = nil
+	return #out == 1
+end
+assert(bittenAt(0, 0, 0, 1) and bittenAt(2, 1.8, 0, 1) and bittenAt(-3, 0.5, 1, 0), "under the teeth")
+assert(not bittenAt(0, 2.9, 0, 1) and not bittenAt(0, -3.2, 0, 1), "with its bumper against the closed teeth")
+assert(not bittenAt(0, 1.8, 1, 0) and not bittenAt(5.5, 0, 0, 1), "beside them, across or at the still teeth")
+SumoUpsideDown = {centerOf = function(veh) return veh:getPosition() end}
 
 -- decor: a TSStatic without collision that is moved every frame, no vehicle. The fake game turns shapes for a quaternion
 -- like the real one may: the usual way or the other way round, the extension finds that out

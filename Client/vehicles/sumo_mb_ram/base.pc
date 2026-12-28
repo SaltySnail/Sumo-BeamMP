@@ -1,0 +1,1 @@
+{"format": 2, "model": "sumo_mb_ram", "parts": {}, "vars": {}}

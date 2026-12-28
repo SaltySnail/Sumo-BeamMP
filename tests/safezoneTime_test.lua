@@ -56,8 +56,8 @@ os.remove = function(path) -- the lock files around the scores
 	files[path] = nil
 	return true
 end
-local realPrint = print
-print = function() end
+local realPrint, log = print, {}
+print = function(...) table.insert(log, table.concat(vim.tbl_map(tostring, {...}), "\t")) end
 for _, file in ipairs(vim.fn.glob("Server/Sumo/*.lua", true, true)) do -- BeamMP loads every file of the plugin
 	if vim.fn.fnamemodify(file, ":t") ~= "Sumo.lua" then dofile(file) end
 end
@@ -189,6 +189,11 @@ do -- a player who joins halfway a round gets the countdown, one who joins betwe
 	equal(watched.safezoneLength, 45, "length")
 	equal(watched.safezoneEndTime, 90, "closes at")
 	equal(watched.gameRunning, nil, "the joiner is not put in the round")
+	assert(next(watched.players), "and who they can spectate")
+	for name, player in pairs(watched.players) do
+		equal(player.dead, false, name .. " is dead")
+		equal(player.chosenConfig, nil, "not their whole car")
+	end
 	endRound()
 end
 
@@ -261,6 +266,16 @@ do -- when the moving parts of an arena move, saved from the arena editor (the c
 	equal(savedArenas().Nowhere, nil, "unknown arenas are not created")
 	sumoSaveArenaMotion(0, "not json")
 	files["arenas/Slow/moving.json"], files["arenas/Slow/obstacles.prefab.json"] = nil, nil
+end
+
+do -- a round takes a few lines in the server log, not one per arena, goal or car
+	log = {}
+	play("Fast", 95)
+	local text = table.concat(log, "\n")
+	assert(#log <= 6, "a short log, got " .. #log .. " lines:\n" .. text)
+	assert(text:find("[Sumo] Round starting in Fast, 2 player(s): Admin, Guest", 1, true) and text:find("[Sumo] Round over after ", 1, true), text)
+	assert(text:find("scores.lock is released", 1, true), "the deploy waits for this line")
+	for _, line in ipairs(log) do assert(line:sub(1, 7) == "[Sumo] " and not line:find("[Sumo] [Sumo]", 1, true), line) end
 end
 
 realPrint("all safezone time tests passed")

@@ -17,7 +17,7 @@
                  "useTime":0.3, "chargePureTime":9, "chargePureMinSpeed":-1, "chargeSlipTime":0, "chargeAirTime":0, "soundVolume":1.2,
                  "flameCount":1}],
         // lands at about 8.6 m/s, like a 3.8 m drop: a harder slam wrecks the van itself and shoves no harder
-        ["sumoMemeBoost", {"kind":"slam", "hop":5, "slam":7, "shove":10, "radius":8}],
+        ["sumoMemeBoost", {"kind":"slam", "hop":5, "slam":7, "shove":8.5, "radius":8}],
     ],
 
     "props": [

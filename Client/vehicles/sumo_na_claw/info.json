@@ -1,0 +1,7 @@
+{
+ "Name": "Prize claw",
+ "Brand": "Sumo",
+ "Type": "Prop",
+ "default_pc": "base",
+ "isAuxiliary": true
+}

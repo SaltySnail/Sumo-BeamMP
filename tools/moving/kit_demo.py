@@ -46,7 +46,17 @@ looks.rbox(v, (0, 0, -0.2), (6, 6, 0.4), red)
 kit.floor_cells(c, (6, 6), 0.4, red)
 k.prop("sumo_demo_pad", "Demo pad", v, c, ground="asphalt", friction=0.9)
 
+v, c = Mesh(), Mesh()  # a floor that tilts up at its hinge
+for m in (v, c):
+    kit.hinged_floor(m, 15, 12, 2, 22, plank)
+k.prop("sumo_demo_flap", "Demo flap", v, c, ground="asphalt_wet", friction=0.6)
+
+v = Mesh()  # a boulder that rolls around the floor
+v.ball((0, 0, 0), 2, plank, n=20)
+k.decor("KitDemo_Boulder", v)
+
 a = k.arena(deep=15)
+kit.gravity(a, (0, 0, 20), (260, 260, 90), -5)
 a.put("KitDemo_Floor", 0, 0)
 for i in range(12):
     a.spawn(-27, -27.5 + 5 * i, 0)
@@ -61,4 +71,7 @@ k.save(a, [
          crush={"from": kit.world(11, 12, -1), "to": kit.world(19, 19, 3)}, **beat),
     dict(type="roll", model="sumo_demo_drum", position=kit.world(5, -37.0, -2), heading=0, startAngle=0, speedStart=1, speedEnd=1, speedUpTime=1),
     dict(type="punch", model="sumo_demo_pad", position=kit.world(20, -36, 0), heading=90, pitch=60, travel=5, out=0.4, phase=0, reach=5, hitSound="boing", **beat),
+    dict(type="snap", model="sumo_demo_flap", position=kit.world(0, 30, 0), heading=0, **{"from": 0, "to": 20}, windup=0, wait=4, warn=1.5, out=4, hold=2, back=4, phase=0,
+         warnSound="alarm", hitSound="rumble", reach=17, joint=kit.JOINT),
+    kit.decor("KitDemo_Boulder", type="turntable", position=kit.world(0, 0, 2), startAngle=0, speedStart=0.2, speedEnd=0.2, speedUpTime=1, offset=[40, 0, 0], spin=-20),
 ], 60, {"theme": "night"}, listed=False)

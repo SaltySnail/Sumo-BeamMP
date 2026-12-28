@@ -1,0 +1,413 @@
+{
+ "parts": [
+  {
+   "type": "slide",
+   "model": "sumo_nr_bridge",
+   "position": [
+    -110.5,
+    248.35,
+    439.0
+   ],
+   "heading": 0,
+   "travel": 7.6,
+   "wait": 4.5,
+   "move": 6.0,
+   "phase": 0,
+   "reach": 6
+  },
+  {
+   "type": "lift",
+   "model": "sumo_nr_gondola",
+   "position": [
+    -106.7,
+    212.85,
+    435.0
+   ],
+   "travel": 4.0,
+   "wait": 3.5,
+   "move": 4.5,
+   "phase": 0,
+   "reach": 7
+  },
+  {
+   "type": "turntable",
+   "model": "sumo_nr_helipad",
+   "position": [
+    -136.5779,
+    213.35,
+    436.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.2,
+   "speedEnd": 0.4,
+   "speedUpTime": 90,
+   "reach": 8,
+   "deck": true
+  },
+  {
+   "type": "punch",
+   "model": "sumo_nr_billboard",
+   "position": [
+    -85.7855,
+    218.525,
+    437.0
+   ],
+   "heading": 330,
+   "travel": 13.0,
+   "windup": 0.4,
+   "phase": 1.0,
+   "warnSound": "alarm",
+   "hitSound": "whoosh",
+   "reach": 5,
+   "wait": 3.6,
+   "warn": 1.4,
+   "out": 1.9,
+   "hold": 0.8,
+   "back": 5.5
+  },
+  {
+   "type": "swing",
+   "model": "sumo_nr_cooler",
+   "position": [
+    -90.8517,
+    256.2,
+    451.3215
+   ],
+   "heading": 330,
+   "angle": 48,
+   "period": 6.4,
+   "phase": 0,
+   "reach": 13
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    439.0
+   ],
+   "startAngle": 20,
+   "speedStart": 0.22,
+   "speedEnd": 0.22,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Koi.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    445.6
+   ],
+   "startAngle": 0,
+   "speedStart": -0.2,
+   "speedEnd": -0.2,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Halo.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    439.0
+   ],
+   "startAngle": 0,
+   "speedStart": -0.3,
+   "speedEnd": -0.3,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Ray.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -110.5,
+    248.35,
+    447.0
+   ],
+   "heading": 0,
+   "travel": 7.6,
+   "wait": 4.5,
+   "move": 6.0,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Marker.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -88.73,
+    220.225,
+    442.7
+   ],
+   "startAngle": 0,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Beacon.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -93.815,
+    188.7175,
+    436.52
+   ],
+   "startAngle": 0,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Fan.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -92.565,
+    190.8825,
+    436.52
+   ],
+   "startAngle": 40,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Fan.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -63.5532,
+    219.5675,
+    438.52
+   ],
+   "startAngle": 80,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Fan.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -64.8032,
+    221.7325,
+    438.52
+   ],
+   "startAngle": 120,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Fan.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -137.8279,
+    198.75,
+    437.52
+   ],
+   "startAngle": 160,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Fan.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -135.3279,
+    198.75,
+    437.52
+   ],
+   "startAngle": 200,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Fan.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -64.1782,
+    255.15,
+    446.28
+   ],
+   "startAngle": 0,
+   "speedStart": 0.9,
+   "speedEnd": 0.9,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Radar.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -142.7,
+    290.6,
+    439.2
+   ],
+   "startAngle": 0,
+   "speedStart": 0.3,
+   "speedEnd": 0.3,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Beam.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -63.7,
+    289.6,
+    436.2
+   ],
+   "startAngle": 90,
+   "speedStart": -0.3,
+   "speedEnd": -0.3,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Beam.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -136.5779,
+    213.35,
+    449.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.35,
+   "speedEnd": 0.35,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -4.0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Drone.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    238.6,
+    449.5
+   ],
+   "startAngle": 0,
+   "speedStart": 0.16,
+   "speedEnd": 0.16,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -47,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_FlyerA.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    238.6,
+    446.0
+   ],
+   "startAngle": 70,
+   "speedStart": -0.14,
+   "speedEnd": -0.14,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    50,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_FlyerB.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    238.6,
+    452.0
+   ],
+   "startAngle": 140,
+   "speedStart": 0.19,
+   "speedEnd": 0.19,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -45,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_FlyerC.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    238.6,
+    429.1
+   ],
+   "startAngle": 0,
+   "speedStart": 0.1,
+   "speedEnd": 0.1,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -73,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Lane.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    238.6,
+    428.7
+   ],
+   "startAngle": 100,
+   "speedStart": -0.09,
+   "speedEnd": -0.09,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    84,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Lane.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    238.6,
+    427.2
+   ],
+   "startAngle": 200,
+   "speedStart": 0.08,
+   "speedEnd": 0.08,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -97,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NeonRooftops_Lane.dae"
+  }
+ ]
+}

@@ -175,7 +175,7 @@ function Test-Idle {
     $lines = Get-Content $serverLog -Tail 4000
     $started, $released = -1, -1
     for ($i = 0; $i -lt $lines.Count; $i++) {
-        if ($lines[$i] -match 'Chosen class:|SpawnSumoGoal called|Sumo game starting') { $started = $i }
+        if ($lines[$i] -match 'Round starting in|Sumo game starting') { $started = $i }
         elseif ($lines[$i] -match 'scores\.lock is released') { $released = $i }
     }
     $sample = Get-Answer (Invoke-BotLua $main 'local s = moverProbe.sample() return {gameRunning = s.gameRunning}' 10)

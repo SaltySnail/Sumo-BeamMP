@@ -63,16 +63,19 @@ def facing(nodes, triangle):
     return [x / length for x in n]
 
 
-def loose(nodes, triangles):
+def loose(nodes, triangles, rolls=False):
     """The nodes of every surface a tyre can stand on. Those must not collide themselves: the triangles still carry the car, but a node
-    that collides catches the tyre when it sinks into the surface a little, and pops it. BeamNG's own ramps do the same at their edges"""
+    that collides catches the tyre when it sinks into the surface a little, and pops it. BeamNG's own ramps do the same at their edges.
+    rolls: a drum along x, any side of it comes up sooner or later"""
+    if rolls:
+        return {k for t in triangles for n in [facing(nodes, t)] if (n[1] ** 2 + n[2] ** 2) ** 0.5 >= STEEP for k in t}
     return {k for t in triangles if facing(nodes, t)[2] >= STEEP for k in t}
 
 
-def write(model, title, nodes, triangles, reach, low, high, ground, friction, faces):
+def write(model, title, nodes, triangles, reach, low, high, ground, friction, faces, rolls=False):
     anchors = {"a1": (reach, reach, low), "a2": (-reach, -reach, low), "a3": (reach, -reach, high), "a4": (-reach, reach, high)}
     r = lambda p: [round(x, 4) for x in p]
-    soft = loose(nodes, triangles)
+    soft = loose(nodes, triangles, rolls)
     part = {
         "information": {"authors": "Sumo", "name": title, "value": 1}, "slotType": "main",
         "refNodes": [["ref:", "back:", "left:", "up:"], ["ref", "back", "left", "up"]],

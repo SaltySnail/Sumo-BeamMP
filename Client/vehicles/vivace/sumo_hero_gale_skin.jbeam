@@ -1,0 +1,12 @@
+{
+    "vivace_skin_sumohero_gale": {
+        "information": {
+            "authors": "Sumo",
+            "name": "Superhero Pack Livery: Gale Warning",
+            "value": 1000
+        },
+        "slotType": "skin_vivace",
+        "skinType": "paint_design",
+        "globalSkin": "sumohero_gale"
+    }
+}
