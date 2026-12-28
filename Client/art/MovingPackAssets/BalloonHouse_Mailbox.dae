@@ -5,8 +5,8 @@
       <author>Blender User</author>
       <authoring_tool>Blender 3.4.1 commit date:2022-12-19, commit time:17:00, hash:55485cb379f7</authoring_tool>
     </contributor>
-    <created>2026-12-28T00:50:39</created>
-    <modified>2026-12-28T00:50:39</modified>
+    <created>2026-12-28T01:03:22</created>
+    <modified>2026-12-28T01:03:22</modified>
     <unit name="meter" meter="1"/>
     <up_axis>Z_UP</up_axis>
   </asset>
@@ -79,23 +79,6 @@
         </technique>
       </profile_COMMON>
     </effect>
-    <effect id="balloonhouse_balloone-effect">
-      <profile_COMMON>
-        <technique sid="common">
-          <lambert>
-            <emission>
-              <color sid="emission">0 0 0 1</color>
-            </emission>
-            <diffuse>
-              <color sid="diffuse">0.8 0.8 0.8 1</color>
-            </diffuse>
-            <reflectivity>
-              <float sid="specular">0.5</float>
-            </reflectivity>
-          </lambert>
-        </technique>
-      </profile_COMMON>
-    </effect>
   </library_effects>
   <library_images/>
   <library_materials>
@@ -110,9 +93,6 @@
     </material>
     <material id="balloonhouse_yellow-material" name="balloonhouse_yellow">
       <instance_effect url="#balloonhouse_yellow-effect"/>
-    </material>
-    <material id="balloonhouse_balloone-material" name="balloonhouse_balloone">
-      <instance_effect url="#balloonhouse_balloone-effect"/>
     </material>
   </library_materials>
   <library_geometries>
@@ -161,9 +141,9 @@
     <geometry id="BalloonHouse_Mailbox-mesh" name="BalloonHouse_Mailbox">
       <mesh>
         <source id="BalloonHouse_Mailbox-mesh-positions">
-          <float_array id="BalloonHouse_Mailbox-mesh-positions-array" count="270">-8.69 -17.53 0 -8.51 -17.53 0 -8.47 -17.49 0 -8.47 -17.31 0 -8.51 -17.27 0 -8.69 -17.27 0 -8.73 -17.31 0 -8.73 -17.49 0 -8.71 -17.55 0.04 -8.49 -17.55 0.04 -8.45 -17.51 0.04 -8.45 -17.29 0.04 -8.49 -17.25 0.04 -8.71 -17.25 0.04 -8.75 -17.29 0.04 -8.75 -17.51 0.04 -8.71 -17.55 1.16 -8.49 -17.55 1.16 -8.45 -17.51 1.16 -8.45 -17.29 1.16 -8.49 -17.25 1.16 -8.71 -17.25 1.16 -8.75 -17.29 1.16 -8.75 -17.51 1.16 -8.69 -17.53 1.2 -8.51 -17.53 1.2 -8.47 -17.49 1.2 -8.47 -17.31 1.2 -8.51 -17.27 1.2 -8.69 -17.27 1.2 -8.73 -17.31 1.2 -8.73 -17.49 1.2 -9.02 -17.95 1.2 -8.18 -17.95 1.2 -8.18 -17.95 1.6 -8.32 -17.95 1.85 -8.6 -17.95 1.96 -8.88 -17.95 1.85 -9.02 -17.95 1.6 -9.02 -16.85 1.2 -8.18 -16.85 1.2 -8.18 -16.85 1.6 -8.32 -16.85 1.85 -8.6 -16.85 1.96 -8.88 -16.85 1.85 -9.02 -16.85 1.6 -8.17 -17.25 1.4 -8.11 -17.25 1.4 -8.11 -17.15 1.4 -8.17 -17.15 1.4 -8.17 -17.25 2.1 -8.11 -17.25 2.1 -8.11 -17.15 2.1 -8.17 -17.15 2.1 -8.16 -17.17 1.89 -8.12 -17.17 1.89 -8.12 -16.87 1.89 -8.16 -16.87 1.89 -8.16 -17.17 2.11 -8.12 -17.17 2.11 -8.12 -16.87 2.11 -8.16 -16.87 2.11 -8.62 -17.95 1.55 -8.67 -17.95 1.65 -8.78 -17.95 1.68 -8.87 -17.95 1.61 -8.87 -17.95 1.49 -8.78 -17.95 1.42 -8.67 -17.95 1.45 -8.62 -17.98 1.55 -8.67 -17.98 1.65 -8.78 -17.98 1.68 -8.87 -17.98 1.61 -8.87 -17.98 1.49 -8.78 -17.98 1.42 -8.67 -17.98 1.45 -8.32 -17.95 1.55 -8.37 -17.95 1.65 -8.48 -17.95 1.68 -8.57 -17.95 1.61 -8.57 -17.95 1.49 -8.48 -17.95 1.42 -8.37 -17.95 1.45 -8.32 -17.98 1.55 -8.37 -17.98 1.65 -8.48 -17.98 1.68 -8.57 -17.98 1.61 -8.57 -17.98 1.49 -8.48 -17.98 1.42 -8.37 -17.98 1.45</float_array>
+          <float_array id="BalloonHouse_Mailbox-mesh-positions-array" count="186">-8.69 -17.53 0 -8.51 -17.53 0 -8.47 -17.49 0 -8.47 -17.31 0 -8.51 -17.27 0 -8.69 -17.27 0 -8.73 -17.31 0 -8.73 -17.49 0 -8.71 -17.55 0.04 -8.49 -17.55 0.04 -8.45 -17.51 0.04 -8.45 -17.29 0.04 -8.49 -17.25 0.04 -8.71 -17.25 0.04 -8.75 -17.29 0.04 -8.75 -17.51 0.04 -8.71 -17.55 1.16 -8.49 -17.55 1.16 -8.45 -17.51 1.16 -8.45 -17.29 1.16 -8.49 -17.25 1.16 -8.71 -17.25 1.16 -8.75 -17.29 1.16 -8.75 -17.51 1.16 -8.69 -17.53 1.2 -8.51 -17.53 1.2 -8.47 -17.49 1.2 -8.47 -17.31 1.2 -8.51 -17.27 1.2 -8.69 -17.27 1.2 -8.73 -17.31 1.2 -8.73 -17.49 1.2 -9.02 -17.95 1.2 -8.18 -17.95 1.2 -8.18 -17.95 1.6 -8.32 -17.95 1.85 -8.6 -17.95 1.96 -8.88 -17.95 1.85 -9.02 -17.95 1.6 -9.02 -16.85 1.2 -8.18 -16.85 1.2 -8.18 -16.85 1.6 -8.32 -16.85 1.85 -8.6 -16.85 1.96 -8.88 -16.85 1.85 -9.02 -16.85 1.6 -8.17 -17.25 1.4 -8.11 -17.25 1.4 -8.11 -17.15 1.4 -8.17 -17.15 1.4 -8.17 -17.25 2.1 -8.11 -17.25 2.1 -8.11 -17.15 2.1 -8.17 -17.15 2.1 -8.16 -17.17 1.89 -8.12 -17.17 1.89 -8.12 -16.87 1.89 -8.16 -16.87 1.89 -8.16 -17.17 2.11 -8.12 -17.17 2.11 -8.12 -16.87 2.11 -8.16 -16.87 2.11</float_array>
           <technique_common>
-            <accessor source="#BalloonHouse_Mailbox-mesh-positions-array" count="90" stride="3">
+            <accessor source="#BalloonHouse_Mailbox-mesh-positions-array" count="62" stride="3">
               <param name="X" type="float"/>
               <param name="Y" type="float"/>
               <param name="Z" type="float"/>
@@ -171,9 +151,9 @@
           </technique_common>
         </source>
         <source id="BalloonHouse_Mailbox-mesh-normals">
-          <float_array id="BalloonHouse_Mailbox-mesh-normals-array" count="144">0 -0.89 -0.45 0 -0.98 -0.19 0.58 -0.58 -0.58 0.67 -0.67 -0.3 0.89 0 -0.45 0.98 0 -0.19 0.58 0.58 -0.58 0.67 0.67 -0.3 0 0.89 -0.45 0 0.98 -0.19 -0.58 0.58 -0.58 -0.67 0.67 -0.3 -0.89 0 -0.45 -0.98 0 -0.19 -0.58 -0.58 -0.58 -0.67 -0.67 -0.3 0 -0.98 0.19 0.67 -0.67 0.3 0.98 0 0.19 0.67 0.67 0.3 0 0.98 0.19 -0.67 0.67 0.3 -0.98 0 0.19 -0.67 -0.67 0.3 0 -0.89 0.45 0.58 -0.58 0.58 0.89 0 0.45 0.58 0.58 0.58 0 0.89 0.45 -0.58 0.58 0.58 -0.89 0 0.45 -0.58 -0.58 0.58 0 0 -1 0 0 1 0.97 0 0.25 1 0 0 0.87 0 0.49 0.37 0 0.93 -0.37 0 0.93 -0.97 0 0.25 -0.87 0 0.49 -1 0 0 0 -1 0 0 1 0 0.26 0 0.96 -0.61 0 0.79 -0.61 0 -0.79 0.26 0 -0.96</float_array>
+          <float_array id="BalloonHouse_Mailbox-mesh-normals-array" count="132">0 -0.89 -0.45 0 -0.98 -0.19 0.58 -0.58 -0.58 0.67 -0.67 -0.3 0.89 0 -0.45 0.98 0 -0.19 0.58 0.58 -0.58 0.67 0.67 -0.3 0 0.89 -0.45 0 0.98 -0.19 -0.58 0.58 -0.58 -0.67 0.67 -0.3 -0.89 0 -0.45 -0.98 0 -0.19 -0.58 -0.58 -0.58 -0.67 -0.67 -0.3 0 -0.98 0.19 0.67 -0.67 0.3 0.98 0 0.19 0.67 0.67 0.3 0 0.98 0.19 -0.67 0.67 0.3 -0.98 0 0.19 -0.67 -0.67 0.3 0 -0.89 0.45 0.58 -0.58 0.58 0.89 0 0.45 0.58 0.58 0.58 0 0.89 0.45 -0.58 0.58 0.58 -0.89 0 0.45 -0.58 -0.58 0.58 0 0 -1 0 0 1 0.97 0 0.25 1 0 0 0.87 0 0.49 0.37 0 0.93 -0.37 0 0.93 -0.97 0 0.25 -0.87 0 0.49 -1 0 0 0 -1 0 0 1 0</float_array>
           <technique_common>
-            <accessor source="#BalloonHouse_Mailbox-mesh-normals-array" count="48" stride="3">
+            <accessor source="#BalloonHouse_Mailbox-mesh-normals-array" count="44" stride="3">
               <param name="X" type="float"/>
               <param name="Y" type="float"/>
               <param name="Z" type="float"/>
@@ -204,17 +184,11 @@
           <input semantic="TEXCOORD" source="#BalloonHouse_Mailbox-mesh-map-0" offset="2" set="0"/>
           <p>40 32 0 32 32 0 39 32 0 41 34 0 33 35 0 40 35 0 42 36 0 34 34 0 41 34 0 43 37 0 35 37 0 42 37 0 44 38 0 36 38 0 43 38 0 45 39 0 37 40 0 44 40 0 39 41 0 38 39 0 45 39 0 37 42 0 38 42 0 34 42 0 42 43 0 41 43 0 44 43 0 40 32 0 33 32 0 32 32 0 41 34 0 34 34 0 33 35 0 42 36 0 35 36 0 34 34 0 43 37 0 36 37 0 35 37 0 44 38 0 37 38 0 36 38 0 45 39 0 38 39 0 37 40 0 39 41 0 32 41 0 38 39 0 38 42 0 32 42 0 33 42 0 33 42 0 34 42 0 38 42 0 34 42 0 35 42 0 37 42 0 35 42 0 36 42 0 37 42 0 39 43 0 45 43 0 40 43 0 45 43 0 44 43 0 41 43 0 40 43 0 45 43 0 41 43 0 44 43 0 43 43 0 42 43 0</p>
         </triangles>
-        <triangles material="balloonhouse_yellow-material" count="48">
+        <triangles material="balloonhouse_yellow-material" count="24">
           <input semantic="VERTEX" source="#BalloonHouse_Mailbox-mesh-vertices" offset="0"/>
           <input semantic="NORMAL" source="#BalloonHouse_Mailbox-mesh-normals" offset="1"/>
           <input semantic="TEXCOORD" source="#BalloonHouse_Mailbox-mesh-map-0" offset="2" set="0"/>
-          <p>47 42 0 50 42 0 46 42 0 48 35 0 51 35 0 47 35 0 49 43 0 52 43 0 48 43 0 46 41 0 53 41 0 49 41 0 48 32 0 46 32 0 49 32 0 51 33 0 53 33 0 50 33 0 55 42 0 58 42 0 54 42 0 56 35 0 59 35 0 55 35 0 57 43 0 60 43 0 56 43 0 54 41 0 61 41 0 57 41 0 56 32 0 54 32 0 57 32 0 59 33 0 61 33 0 58 33 0 79 43 0 78 43 0 77 43 0 77 26 0 83 26 0 76 26 0 78 44 0 84 44 0 77 44 0 79 45 0 85 45 0 78 45 0 80 41 0 86 41 0 79 41 0 81 46 0 87 46 0 80 46 0 82 47 0 88 47 0 81 47 0 76 4 0 89 4 0 82 4 0 89 42 0 84 42 0 86 42 0 47 42 0 51 42 0 50 42 0 48 35 0 52 35 0 51 35 0 49 43 0 53 43 0 52 43 0 46 41 0 50 41 0 53 41 0 48 32 0 47 32 0 46 32 0 51 33 0 52 33 0 53 33 0 55 42 0 59 42 0 58 42 0 56 35 0 60 35 0 59 35 0 57 43 0 61 43 0 60 43 0 54 41 0 58 41 0 61 41 0 56 32 0 55 32 0 54 32 0 59 33 0 60 33 0 61 33 0 76 43 0 82 43 0 77 43 0 82 43 0 81 43 0 80 43 0 77 43 0 82 43 0 79 43 0 80 43 0 79 43 0 82 43 0 77 26 0 84 26 0 83 26 0 78 44 0 85 44 0 84 44 0 79 45 0 86 45 0 85 45 0 80 41 0 87 41 0 86 41 0 81 46 0 88 46 0 87 46 0 82 47 0 89 47 0 88 47 0 76 4 0 83 4 0 89 4 0 89 42 0 83 42 0 84 42 0 84 42 0 85 42 0 86 42 0 86 42 0 87 42 0 89 42 0 87 42 0 88 42 0 89 42 0</p>
-        </triangles>
-        <triangles material="balloonhouse_balloone-material" count="24">
-          <input semantic="VERTEX" source="#BalloonHouse_Mailbox-mesh-vertices" offset="0"/>
-          <input semantic="NORMAL" source="#BalloonHouse_Mailbox-mesh-normals" offset="1"/>
-          <input semantic="TEXCOORD" source="#BalloonHouse_Mailbox-mesh-map-0" offset="2" set="0"/>
-          <p>65 43 0 64 43 0 63 43 0 63 26 0 69 26 0 62 26 0 64 44 0 70 44 0 63 44 0 65 45 0 71 45 0 64 45 0 66 41 0 72 41 0 65 41 0 67 46 0 73 46 0 66 46 0 68 47 0 74 47 0 67 47 0 62 4 0 75 4 0 68 4 0 75 42 0 70 42 0 72 42 0 62 43 0 68 43 0 63 43 0 68 43 0 67 43 0 66 43 0 63 43 0 68 43 0 65 43 0 66 43 0 65 43 0 68 43 0 63 26 0 70 26 0 69 26 0 64 44 0 71 44 0 70 44 0 65 45 0 72 45 0 71 45 0 66 41 0 73 41 0 72 41 0 67 46 0 74 46 0 73 46 0 68 47 0 75 47 0 74 47 0 62 4 0 69 4 0 75 4 0 75 42 0 69 42 0 70 42 0 70 42 0 71 42 0 72 42 0 72 42 0 73 42 0 75 42 0 73 42 0 74 42 0 75 42 0</p>
+          <p>47 42 0 50 42 0 46 42 0 48 35 0 51 35 0 47 35 0 49 43 0 52 43 0 48 43 0 46 41 0 53 41 0 49 41 0 48 32 0 46 32 0 49 32 0 51 33 0 53 33 0 50 33 0 55 42 0 58 42 0 54 42 0 56 35 0 59 35 0 55 35 0 57 43 0 60 43 0 56 43 0 54 41 0 61 41 0 57 41 0 56 32 0 54 32 0 57 32 0 59 33 0 61 33 0 58 33 0 47 42 0 51 42 0 50 42 0 48 35 0 52 35 0 51 35 0 49 43 0 53 43 0 52 43 0 46 41 0 50 41 0 53 41 0 48 32 0 47 32 0 46 32 0 51 33 0 52 33 0 53 33 0 55 42 0 59 42 0 58 42 0 56 35 0 60 35 0 59 35 0 57 43 0 61 43 0 60 43 0 54 41 0 58 41 0 61 41 0 56 32 0 55 32 0 54 32 0 59 33 0 60 33 0 61 33 0</p>
         </triangles>
       </mesh>
     </geometry>
@@ -237,9 +211,6 @@
                     <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
                   </instance_material>
                   <instance_material symbol="balloonhouse_yellow-material" target="#balloonhouse_yellow-material">
-                    <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
-                  </instance_material>
-                  <instance_material symbol="balloonhouse_balloone-material" target="#balloonhouse_balloone-material">
                     <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
                   </instance_material>
                 </technique_common>
