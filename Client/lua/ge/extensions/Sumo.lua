@@ -161,8 +161,7 @@ end
 -- Spectating a car starts with the game's own camera on it, and the helicopter takes over from right where that
 -- camera is. Switching to another car while the helicopter flies keeps it in the air: it glides over to that car,
 -- higher on the way when something is in between.
--- The player can turn it around the car with whatever normally turns the camera (the right stick of a controller), to
--- look past something. It stays where they leave it, until a wall gets in between or they go to another car.
+-- The player can fly it around the car with the left stick of a controller (SumoGamepad.lua), to look past something. It stays where they leave it, until a wall gets in between or they go to another car.
 -- (Vectors are read by their x, y and z only, the tests stand in plain tables for vec3.)
 sumoHeli = {
 	DISTANCE = 25, -- m above or below the car, also the radius around it. Less when there is no room
@@ -185,16 +184,16 @@ sumoHeli = {
 	HANDOVER_TIME = 0.6, -- s, the game's camera shows the newly spectated car this long before the helicopter takes over
 	HANDOVER_NEAR = 30, -- m, the helicopter takes over only once the game's camera is this close to the car,
 	HANDOVER_WAIT = 2, -- s, or this much longer at most
-	GLIDE_SPEED = 45, -- m/s, average speed at which the helicopter glides to the next car, within these times:
-	GLIDE_MIN = 0.7, -- s
-	GLIDE_MAX = 2.5, -- s
+	GLIDE_SPEED = 20, -- m/s, average speed at which the helicopter glides to the next car, within these times:
+	GLIDE_MIN = 1.5, -- s
+	GLIDE_MAX = 5, -- s
 	GLIDE_LIFT = 20, -- m, at most this much higher halfway when something is in between
 	GLIDE_FAR = 500, -- m, cut to the next car only when it is nowhere near the arena
-	GLIDE_ROT_SMOOTHER = 4, -- the camera turns to the next car a bit quicker than it follows one
+	GLIDE_ROT_SMOOTHER = 1.8, -- the camera turns to the next car calmly too
 	STICK_DEAD = 0.05, -- less than this is a stick that doesn't rest exactly in the middle
-	STICK_TURN = 1.7, -- rad/s around the car with the stick all the way over
-	STICK_TILT = 0.8, -- rad/s higher or lower
-	STICK_TIME = 0.15, -- s, how gently that starts and stops
+	STICK_TURN = 0.8, -- rad/s around the car with the stick all the way over
+	STICK_TILT = 0.4, -- rad/s higher or lower
+	STICK_TIME = 0.35, -- s, how gently that starts and stops
 	STICK_LOW = math.rad(8), -- the lowest and highest the player can go, seen from the car
 	STICK_HIGH = math.rad(75),
 	STICK_ROT_SMOOTHER = 9, -- the camera has to keep up while turning around the car
@@ -538,19 +537,20 @@ function sumoHeli.steer(eye, cam, dt)
 	HeliCam.setVelocity(sumoHeli.vel)
 end
 
--- What the player does with the camera controls: turning right and looking up, both -1 to 1. They do nothing else here,
--- HeliCam aims the camera itself.
-function sumoHeli.stick()
-	local move = MoveManager
-	if type(move) ~= "table" then return 0, 0 end
-	local function axis(up, down)
-		local value = (tonumber(move[up]) or 0) - (tonumber(move[down]) or 0)
+function sumoHeli.stick() -- where the player flies it: to the right and up, both -1 to 1
+	local stick = SumoGamepad and SumoGamepad.stick
+	if type(stick) ~= "table" then return 0, 0 end
+	local function axis(value)
 		return math.abs(value) > sumoHeli.STICK_DEAD and math.max(-1, math.min(1, value)) or 0
 	end
-	return axis("yawRight", "yawLeft"), axis("pitchUp", "pitchDown")
+	return axis(stick.right), axis(stick.up)
 end
 
--- Turns the helicopter around the car the way the game's orbit camera turns. Returns false while it finds its own spot.
+function sumoHeli.isFlying()
+	return sumoHeli.target ~= nil and not sumoHeli.pending and core_camera.getActiveCamName(0) == "helicam"
+end
+
+-- Flies the helicopter around the car. Returns false while it finds its own spot.
 function sumoHeli.steerByHand(eye, cam, dt)
 	local right, up = sumoHeli.stick()
 	local isSteering = right ~= 0 or up ~= 0
@@ -566,8 +566,8 @@ function sumoHeli.steerByHand(eye, cam, dt)
 	manual.isSteering = isSteering
 	if isSteering then sumoHeli.blocked = 0 end
 	local gently = 1 - math.exp(-dt / sumoHeli.STICK_TIME)
-	manual.turn = manual.turn + (-right * sumoHeli.STICK_TURN - manual.turn) * gently
-	manual.rise = manual.rise + (-up * sumoHeli.STICK_TILT - manual.rise) * gently
+	manual.turn = manual.turn + (right * sumoHeli.STICK_TURN - manual.turn) * gently
+	manual.rise = manual.rise + (up * sumoHeli.STICK_TILT - manual.rise) * gently
 	manual.angle = sumoHeli.wrap(manual.angle + manual.turn * dt)
 	-- as far away as it would be by itself, within the room there is above (or below) the car
 	local room = math.abs(sumoHeli.height)
@@ -2359,6 +2359,7 @@ end
 function onPreRender(dt)
 	-- onDrawSumoMenu()
 	sumoHeli.tick(dt)
+	if SumoGamepad then SumoGamepad.setFlying(sumoHeli.isFlying()) end
 	updateSumoCrowns(dt)
 	executeLuaSandboxed = newExecuteLua
 	if joinPromptTimer then
