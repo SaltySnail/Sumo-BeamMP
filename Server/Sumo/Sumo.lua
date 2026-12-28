@@ -1847,11 +1847,16 @@ function onPlayerJoin(playerID)
 	if arena and gameState.gameRunning then
 		sendSumoObstacles(playerID, arena)
 		MP.TriggerClientEvent(playerID, "spawnSumoGoal", "art/goal" .. goalID .. ".prefab.json")
-		if not gameState.gameEnding then -- only the countdown: with the whole game state their game would apply the rules of the round to them
+		if not gameState.gameEnding then -- only the countdown and who they can spectate: with the whole game state their game would apply the rules of the round to them
+			local players = {}
+			for name, player in pairs(gameState.players) do
+				if type(player) == "table" then players[name] = {dead = player.dead == true} end
+			end
 			MP.TriggerClientEventJson(playerID, "watchSumoRound", {
 				time = gameState.time,
 				safezoneLength = gameState.safezoneLength,
-				safezoneEndTime = gameState.safezoneEndTime
+				safezoneEndTime = gameState.safezoneEndTime,
+				players = players
 			})
 		end
 	end
