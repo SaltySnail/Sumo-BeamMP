@@ -35,7 +35,17 @@ end})
 local realPrint = print
 print = function() end
 dofile("Client/lua/ge/extensions/Sumo.lua")
-spawnSumoRandomVehicle = function() end -- the test puts the cars there itself
+local asked, retried = 0, 0
+spawnSumoRandomVehicle = function(isRetry) asked = asked + 1 if isRetry then retried = retried + 1 end end -- the test puts the cars there itself
+getAllVehicles = function()
+	local list = {}
+	for id in pairs(objects) do list[#list + 1] = {getID = function() return id end, getJBeamFilename = function() return "pigeon" end} end
+	return list
+end
+MPVehicleGE.getVehicleByGameID = function(id) for _, v in pairs(vehicles) do if v.gameVehicleID == id then return v end end end
+SumoMovers = {partOf = function(id) return id == 99 end}
+log = function() end
+callSumoStatusBar = function() end
 
 local function equal(actual, expected, what)
 	if actual ~= expected then error(what .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual), 2) end
@@ -103,5 +113,44 @@ car("0-0", "Me", 3)
 car("1-0", "Friend", 4)
 for _ = 1, 10 do second() end
 equal(reports, 0, "too late to be of use")
+
+-- the car of the round
+local function waiting() setSumoStatus({kind = "waiting"}) end -- every second while the server waits for cars and the clock stands still
+asked = 0
+round()
+updateSumoGameState(message({time = now})) -- the same second again
+equal(asked, 1, "one car for a round, also when the same second is sent twice")
+
+round()
+asked, retried = 0, 0
+vehicles["0-0"], objects[1] = nil, nil
+objects[3] = true -- sent, not confirmed by the server yet
+for _ = 1, 10 do waiting() end
+equal(asked, 0, "waits for a car that the server still has to confirm")
+objects[3] = nil -- refused
+objects[99] = true -- a moving part of the arena is not a car
+waiting() waiting()
+equal(asked, 0, "gives it a moment")
+waiting()
+equal(retried, 1, "asks for a lost car again")
+car("0-0", "Me", 5)
+for _ = 1, 10 do waiting() end
+equal(retried, 1, "and has it")
+vehicles["0-0"], objects[5] = nil, nil
+for _ = 1, 30 do waiting() end
+equal(retried, 3, "doesn't go on forever")
+
+round({"Friend"})
+retried = 0
+vehicles["0-0"], objects[1] = nil, nil
+for _ = 1, 10 do waiting() end
+equal(retried, 0, "a spectator gets no car")
+
+round()
+retried = 0
+for _ = 1, 20 do second() end
+vehicles["0-0"], objects[1] = nil, nil
+for _ = 1, 10 do second() end
+equal(retried, 0, "not once the server refuses new cars")
 
 realPrint("roundLoad_test: all passed")
