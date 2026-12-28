@@ -2,6 +2,8 @@
   "bindings": [
     {"action": "SumoSpectatePadPrevious", "control": "lpov"},
     {"action": "SumoSpectatePadNext", "control": "rpov"},
-    {"action": "SumoSpectatePadFree", "control": "dpov"}
+    {"action": "SumoSpectatePadFree", "control": "dpov"},
+    {"action": "SumoSpectateHeliTurn", "control": "xaxis", "deadzone": {"end": 0.15}, "linearity": 1.5},
+    {"action": "SumoSpectateHeliHeight", "control": "yaxis", "deadzone": {"end": 0.15}, "linearity": 1.5, "isInverted": true}
   ]
 }

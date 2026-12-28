@@ -334,12 +334,13 @@ velocity = nil
 tick()
 assert(not velocity, "leaves the helicopter alone after spectating")
 
--- the player turns it around the car with the camera controls, like the right stick of a controller
+-- the player turns it around the car with the left stick of a controller
 now = now + 10
 open()
 others, carVelocity = {}, vec3(0, 0, 0)
 Sumo.setSumoCurrentArena("Spiral") -- where it flies by itself, outside is towards -x
-MoveManager = { yawRight = 0, yawLeft = 0, pitchUp = 0, pitchDown = 0 }
+local stick = { right = 0, up = 0 }
+SumoGamepad = { stick = stick }
 cam, camName, jumpedTo = vec3(85, 100, 60), "orbit", nil
 spectate("a")
 camName, velocity, jumpedTo = "helicam", vec3(0, 0, 0), nil
@@ -350,33 +351,33 @@ local function turnedFrom(from) return sumoHeli.wrap(around() - from) end
 local start, height, distance = around(), cam.z, away()
 assert(math.cos(start) < -0.95 and not sumoHeli.manual, "flies outside by itself")
 
-MoveManager.yawRight = 0.03
+stick.right = 0.03
 fly(0.5)
 assert(not sumoHeli.manual, "a stick that doesn't rest exactly in the middle does nothing")
 
-MoveManager.yawRight = 1
+stick.right = 1
 local jerk = fly(1)
-assert(turnedFrom(start) < -1.1 and turnedFrom(start) > -1.8, "stick right turns clockwise, as the game's own camera, not " .. turnedFrom(start))
+assert(turnedFrom(start) > 0.35 and turnedFrom(start) < 0.8, "stick right flies to the right, calmly, not " .. turnedFrom(start))
 assert(jerk < 12, "without a jerk, not " .. jerk)
 assert(math.abs(away() - distance) < 4 and math.abs(cam.z - height) < 3, "as far away and as high")
 assert(rotSmoother == sumoHeli.STICK_ROT_SMOOTHER, "the camera keeps up with the turning")
-MoveManager.yawRight = 0
+stick.right = 0
 fly(1)
 local left = around()
 fly(8)
 assert(math.abs(turnedFrom(left)) < 0.05 and not jumpedTo, "stays where the player left it")
 assert(rotSmoother == sumoHeli.ROT_SMOOTHER, "and aims gently again")
 
-MoveManager.yawLeft = 1
+stick.right = -1
 fly(1)
-assert(turnedFrom(left) > 1.1, "stick left turns the other way")
-MoveManager.yawLeft, MoveManager.pitchUp = 0, 1
-fly(3)
-assert(cam.z - 51 > 2 and cam.z - 51 < 10, "stick up looks up: it goes lower, but stays above the car")
-MoveManager.pitchUp, MoveManager.pitchDown = 0, 1
-fly(4)
-assert(cam.z - 51 > 23 and cam.z - 51 < 26.5, "stick down goes higher, up to its usual height")
-MoveManager.pitchDown = 0
+assert(turnedFrom(left) < -0.35, "stick left flies the other way")
+stick.right, stick.up = 0, -1
+fly(5)
+assert(cam.z - 51 > 2 and cam.z - 51 < 10, "stick down goes lower, but stays above the car")
+stick.up = 1
+fly(6)
+assert(cam.z - 51 > 23 and cam.z - 51 < 26.5, "stick up goes higher, up to its usual height")
+stick.up = 0
 fly(1)
 
 left, carVelocity = around(), vec3(15, 0, 0) -- along with a driving car
@@ -393,11 +394,11 @@ fly(1)
 -- a wall in between: only when the player isn't steering it finds its own spot again
 local freeCast = castRayStatic
 function castRayStatic(_, dir, distance) return math.abs(dir.z) ~= 1 and dir.x > -0.2 and 1 or distance end
-MoveManager.yawLeft = 1
+stick.right = -1
 fly(4)
 assert(sumoHeli.manual and not jumpedTo, "the player can steer past a wall")
-MoveManager.yawLeft = 0
-if math.cos(around()) < 0 then MoveManager.yawLeft = 1 fly(math.pi / sumoHeli.STICK_TURN) MoveManager.yawLeft = 0 end
+stick.right = 0
+if math.cos(around()) < 0 then stick.right = -1 fly(math.pi / sumoHeli.STICK_TURN) stick.right = 0 end
 fly(sumoHeli.STICK_BLOCKED + 2.5)
 assert(not sumoHeli.manual, "behind a wall it takes over again")
 castRayStatic = freeCast
@@ -408,26 +409,27 @@ fly(3)
 trigger(1, "enter")
 cam = vec3(75, 100, 26)
 fly(1)
-MoveManager.yawRight, MoveManager.pitchDown = 1, 1
+stick.right, stick.up = 1, 1
 fly(2)
-assert(sumoHeli.manual and cam.z < 49, "stays below a car that is upside down")
-MoveManager.yawRight, MoveManager.pitchDown = 0, 0
+assert(sumoHeli.isFlying() and sumoHeli.manual and cam.z < 49, "stays below a car that is upside down")
+stick.right, stick.up = 0, 0
 trigger(1, "exit")
 assert(not sumoHeli.manual and jumpedTo, "going to the other side of the car starts over")
 
 -- the next car starts with its own spot
-MoveManager.yawRight = 1
+stick.right = 1
 cam = vec3(75, 100, 76)
 fly(0.5)
 assert(sumoHeli.manual)
-MoveManager.yawRight = 0
+stick.right = 0
 function vec3(x, y, z) return { x = x, y = y, z = z, normalized = function(self) return self end } end
 Sumo.spectatePlayer("b")
 assert(not sumoHeli.manual, "not where the player left it at the last car")
 Sumo.sumoStopSpectating()
-MoveManager.yawRight, velocity = 1, nil
+stick.right, velocity = 1, nil
 frames(0.2)
 assert(not velocity and not sumoHeli.manual, "and nothing to steer after spectating")
-MoveManager = nil
+assert(not sumoHeli.isFlying(), "so the stick is free again")
+SumoGamepad = nil
 
 realPrint("heliUpsideDown tests passed")
