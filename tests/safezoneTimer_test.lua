@@ -120,15 +120,16 @@ layouts, menuHides = {}, 0
 S.watchSumoRound({time = 101, safezoneLength = 40, safezoneEndTime = 120}) -- server time 100
 near(frame(), 0.5, "joiner's circle")
 tick({time = 101})
-assert(#layouts == 0, "the welcome screen and join prompt come first")
+assert(#layouts == 0, "the welcome screen comes first")
 S.onScenarioUIReady("play") -- closes the welcome screen
 S.onPreRender(2)
-assert(openMenu == "sumomenu", "the join prompt opens")
+assert(openMenu == nil, "no ctrl+s menu with the join prompt")
+S.onToggleSumoMenu()
 tick({time = 102})
-assert(openMenu == "sumomenu" and #layouts == 0, "the open menu stays open")
-S.sumoAnswerJoinPrompt(false)
+assert(openMenu == "sumomenu" and #layouts == 0, "a menu they open themselves stays open")
+S.onToggleSumoMenu()
 tick({time = 103})
-assert(layouts[#layouts] == "sumo", "then the screen with the circle, got " .. tostring(layouts[#layouts]))
+assert(openMenu == nil and layouts[#layouts] == "sumo", "then the screen with the circle and the spectator bar, got " .. tostring(layouts[#layouts]))
 local count = #layouts
 tick({time = 104})
 assert(#layouts == count, "the layout is only switched once")
