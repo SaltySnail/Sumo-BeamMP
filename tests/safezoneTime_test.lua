@@ -189,6 +189,11 @@ do -- a player who joins halfway a round gets the countdown, one who joins betwe
 	equal(watched.safezoneLength, 45, "length")
 	equal(watched.safezoneEndTime, 90, "closes at")
 	equal(watched.gameRunning, nil, "the joiner is not put in the round")
+	assert(next(watched.players), "and who they can spectate")
+	for name, player in pairs(watched.players) do
+		equal(player.dead, false, name .. " is dead")
+		equal(player.chosenConfig, nil, "not their whole car")
+	end
 	endRound()
 end
 

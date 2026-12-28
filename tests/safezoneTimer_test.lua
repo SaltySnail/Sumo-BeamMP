@@ -144,4 +144,67 @@ count = #layouts
 tick({time = 5})
 assert(frame() == nil and #layouts == count, "nothing is watched after the round")
 
+-- a player who joins halfway a round without a car spectates it
+HeliCam = false -- the plain camera, the helicopter has its own test
+local focused, own, spectator, cars = {}, {}, nil, {Anna = 5, Bob = 6, Zoe = 7}
+rawset(MPVehicleGE, "focusCameraOnPlayer", function(name) table.insert(focused, name) end)
+rawset(MPVehicleGE, "getOwnMap", function() return own end)
+rawset(MPVehicleGE, "getPlayerByName", function(name) return {vehicles = {{gameVehicleID = cars[name] or -1}}} end)
+local trigger = guihooks.trigger
+guihooks.trigger = function(name, data) if name == "sumoStageState" then spectator = data.spectator end trigger(name, data) end
+local second
+local function join()
+	focused, own, second = {}, {}, 200
+	S.watchSumoRound({time = 200, safezoneLength = 40, safezoneEndTime = 900, players = {Anna = {dead = true}, Bob = {dead = false}, Zoe = {dead = false}}})
+end
+local function seconds(n, fields)
+	for i = 1, n do
+		second = second + 1
+		local message = i == 1 and fields or {}
+		message.time = second
+		tick(message)
+	end
+end
+join()
+cars.Bob, cars.Zoe = nil, nil
+seconds(3)
+assert(#focused == 0, "nobody's car is here yet")
+cars.Bob, cars.Zoe = 6, 7
+seconds(5)
+assert(table.concat(focused, " ") == "Bob", "the first one alive, once, got " .. table.concat(focused, " "))
+assert(spectator.active and spectator.target == "Bob" and spectator.aliveCount == 2 and spectator.total == 3 and not spectator.inRound, "with the spectator bar")
+S.spectatePlayer("Zoe")
+seconds(5)
+assert(focused[#focused] == "Zoe" and #focused == 2, "they can pick someone else")
+seconds(2, {players = {Zoe = {dead = true}}})
+assert(#focused == 2, "looks at how Zoe went out")
+seconds(2)
+assert(focused[#focused] == "Bob", "then at who is left")
+S.sumoStopSpectating()
+local seen = #focused
+seconds(5)
+assert(#focused == seen, "stopping it is respected")
+S.onSumoGameEnd()
+S.setSumoStage({name = "idle"})
+assert(not spectator.active, "no bar after the round")
+
+join()
+seconds(2)
+assert(focused[1] == "Bob", "the next time they join too")
+own = {[9] = {}}
+seconds(3)
+assert(focused[#focused] == "Me" and #focused == 2, "spawning a car gives them their own view")
+S.onSumoGameEnd()
+join()
+own = {[9] = {}}
+seconds(5)
+assert(#focused == 0, "not with a car of their own")
+S.onSumoGameEnd()
+join()
+S.setAutoSpectate(false)
+seconds(5)
+assert(#focused == 0, "not when they turned automatic spectating off")
+S.setAutoSpectate(true)
+S.onSumoGameEnd()
+
 realPrint("all safezone timer tests passed")

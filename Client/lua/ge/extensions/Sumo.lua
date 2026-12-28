@@ -912,13 +912,51 @@ function safezoneTimer.stop()
 end
 
 -- Players who join halfway a round are not in it: gamestate.gameRunning stays off for them, so they keep their menus and
--- resets. They only get the countdown, the server's messages every second keep it up to date.
+-- resets. They only get the countdown and who is alive, the server's messages every second keep it up to date.
 function watchSumoRound(data)
 	gamestate.gameEnding, gamestate.endtime = false, nil -- can be left over from a round before reconnecting
-	mergeSumoTable(jsonDecode(data), gamestate)
+	M.watcher.isOn, M.watcher.hasStarted, M.watcher.untilNext = true, false, 0
+	data = jsonDecode(data)
+	mergeSumoTable(data, gamestate)
+	gamestate.players = data.players or {} -- the merge leaves out tables that weren't there yet
 	safezoneTimer.watching = true
 	safezoneTimer.layoutShown = false
 	if gamestate.time > 0 then safezoneTimer.sync(gamestate.time - 1) end
+end
+
+-- Players who join halfway a round without a car start out spectating it, until they stop that or spawn a car
+M.watcher = {isOn = false, hasStarted = false, untilNext = 0, DEATH_TIME = 3}
+
+function M.watcher.canFollow(name) -- alive, and their car is here
+	local player = name ~= "" and gamestate.players[name]
+	if not player or player.dead or name == MPConfig.getNickname() then return false end
+	local theirs = MPVehicleGE.getPlayerByName(name)
+	for _, vehicle in pairs(theirs and theirs.vehicles or {}) do
+		return vehicle.gameVehicleID ~= nil and vehicle.gameVehicleID ~= -1 and getObjectByID(vehicle.gameVehicleID) ~= nil -- spectatePlayer takes the first one too
+	end
+	return false
+end
+
+function M.watcher.tick() -- every second, once the menus they get when joining are closed
+	local watcher = M.watcher
+	if not watcher.isOn or not autoSpectate then return end
+	if next(MPVehicleGE.getOwnMap()) ~= nil then
+		watcher.isOn = false
+		if watcher.hasStarted and spectatingPlayer ~= "" then sumoStopSpectating() end
+		return
+	end
+	if watcher.hasStarted and spectatingPlayer == "" then watcher.isOn = false return end -- they stopped it themselves
+	if M.watcher.canFollow(spectatingPlayer) then watcher.untilNext = watcher.DEATH_TIME return end
+	watcher.untilNext = watcher.untilNext - 1
+	if watcher.untilNext > 0 then return end -- look at how they went out for a moment
+	updateAlivePlayers()
+	for _, name in ipairs(alivePlayers) do
+		if watcher.canFollow(name) then
+			spectatePlayer(name)
+			watcher.hasStarted, watcher.untilNext = true, watcher.DEATH_TIME
+			return
+		end
+	end
 end
 
 function safezoneTimer.progress() -- 0 when the safezone appears, 1 when it closes, nil when nothing is being timed
@@ -1746,7 +1784,10 @@ function updateSumoGameState(data)
 	if (gamestate.gameRunning or safezoneTimer.watching) and not gamestate.gameEnding and time >= 0 then
 		safezoneTimer.sync(time)
 	end
-	if safezoneTimer.watching then safezoneTimer.showWatchLayout() end
+	if safezoneTimer.watching then
+		safezoneTimer.showWatchLayout()
+		if safezoneTimer.layoutShown then M.watcher.tick() end
+	end
 	if gamestate.gameRunning and time and time <= 0 and time > -4 then
 		if gamestate.players[MPConfig.getNickname()] and next(MPVehicleGE.getOwnMap()) == nil then gamestate.players[MPConfig.getNickname()] = nil end -- failsafe for people without vehicles counting in game
 		guihooks.trigger('sumoCountdown', math.abs(time))
@@ -3345,7 +3386,7 @@ local joinPromptShown = false -- only ask once per visit to the server
 -- Everything the ctrl+s menu (SumoMenu app) shows: the round, your own status, who you can spectate and your settings.
 local function setSumoMenuSettings()
 	local me = MPConfig.getNickname()
-	local running = gamestate.gameRunning == true
+	local running = gamestate.gameRunning == true or safezoneTimer.watching == true and gamestate.players ~= nil
 	local player = running and gamestate.players and gamestate.players[me] or nil
 	local status = "idle" -- not in a round
 	if player then
@@ -3491,7 +3532,7 @@ local stageReceived = false
 pushSumoStageUi = function()
 	local me = MPConfig.getNickname()
 	local spectator = {active = false}
-	if gamestate.gameRunning then
+	if gamestate.gameRunning or safezoneTimer.watching and gamestate.players then
 		local player = gamestate.players and gamestate.players[me]
 		local eliminated = player ~= nil and (player.dead == true or isPlayerDead)
 		if not player or eliminated then
