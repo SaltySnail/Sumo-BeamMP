@@ -1,0 +1,208 @@
+{
+ "sumo_neonrooftops_chrome": {
+  "name": "sumo_neonrooftops_chrome",
+  "mapTo": "sumo_neonrooftops_chrome",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.83,
+     0.9,
+     1
+    ],
+    "roughnessFactor": 0.12,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_neonrooftops_orange": {
+  "name": "sumo_neonrooftops_orange",
+  "mapTo": "sumo_neonrooftops_orange",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.26,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_neonrooftops_dark": {
+  "name": "sumo_neonrooftops_dark",
+  "mapTo": "sumo_neonrooftops_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.07,
+     0.08,
+     0.11,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_neonrooftops_red": {
+  "name": "sumo_neonrooftops_red",
+  "mapTo": "sumo_neonrooftops_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.07,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.07,
+     0.05
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_neonrooftops_steel": {
+  "name": "sumo_neonrooftops_steel",
+  "mapTo": "sumo_neonrooftops_steel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.32,
+     0.35,
+     0.42,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_neonrooftops_armor": {
+  "name": "sumo_neonrooftops_armor",
+  "mapTo": "sumo_neonrooftops_armor",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.77,
+     0.8,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.35,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_panel.png",
+    "normalMap": "/art/SumoMaterials/mv_neon_panel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_neonrooftops_black": {
+  "name": "sumo_neonrooftops_black",
+  "mapTo": "sumo_neonrooftops_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.02,
+     0.02,
+     0.028,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_neonrooftops_hazard": {
+  "name": "sumo_neonrooftops_hazard",
+  "mapTo": "sumo_neonrooftops_hazard",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_neon_hazard.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

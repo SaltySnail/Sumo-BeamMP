@@ -1,0 +1,128 @@
+{
+ "sumo_equalizer_chrome": {
+  "name": "sumo_equalizer_chrome",
+  "mapTo": "sumo_equalizer_chrome",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.9,
+     0.92,
+     0.96,
+     1
+    ],
+    "roughnessFactor": 0.08,
+    "metallicFactor": 0.95,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_equalizer_knob": {
+  "name": "sumo_equalizer_knob",
+  "mapTo": "sumo_equalizer_knob",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.86,
+     0.9,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_equalizer_knurl_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_equalizer_neonamber": {
+  "name": "sumo_equalizer_neonamber",
+  "mapTo": "sumo_equalizer_neonamber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.6,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.6,
+     0.05
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_equalizer_black": {
+  "name": "sumo_equalizer_black",
+  "mapTo": "sumo_equalizer_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.02,
+     0.02,
+     0.025,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_equalizer_label": {
+  "name": "sumo_equalizer_label",
+  "mapTo": "sumo_equalizer_label",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.06,
+     0.12,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

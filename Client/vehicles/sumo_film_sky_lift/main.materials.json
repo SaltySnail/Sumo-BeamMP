@@ -1,0 +1,375 @@
+{
+ "sumo_balloonhouse_soil": {
+  "name": "sumo_balloonhouse_soil",
+  "mapTo": "sumo_balloonhouse_soil",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.48,
+     0.3,
+     1
+    ],
+    "roughnessFactor": 0.9,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_balloonhouse_rock.png",
+    "normalMap": "/art/SumoMaterials/mv_balloonhouse_rock_nm.png",
+    "emissiveFactor": [
+     0.07,
+     0.042,
+     0.025
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_trimcyan": {
+  "name": "sumo_balloonhouse_trimcyan",
+  "mapTo": "sumo_balloonhouse_trimcyan",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1,
+     0.85,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.04,
+     0.38,
+     0.45
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_patch": {
+  "name": "sumo_balloonhouse_patch",
+  "mapTo": "sumo_balloonhouse_patch",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     1.05,
+     0.9,
+     1
+    ],
+    "roughnessFactor": 0.85,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_balloonhouse_grass.png",
+    "normalMap": "/art/SumoMaterials/mv_balloonhouse_grass_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_bark": {
+  "name": "sumo_balloonhouse_bark",
+  "mapTo": "sumo_balloonhouse_bark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6,
+     0.38,
+     0.2,
+     1
+    ],
+    "roughnessFactor": 0.9,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_balloonhouse_rock.png",
+    "normalMap": "/art/SumoMaterials/mv_balloonhouse_rock_nm.png",
+    "emissiveFactor": [
+     0.05,
+     0.03,
+     0.015
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_rope": {
+  "name": "sumo_balloonhouse_rope",
+  "mapTo": "sumo_balloonhouse_rope",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.62,
+     0.42,
+     1
+    ],
+    "roughnessFactor": 0.9,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_trimred": {
+  "name": "sumo_balloonhouse_trimred",
+  "mapTo": "sumo_balloonhouse_trimred",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.12,
+     0.1,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.45,
+     0.05,
+     0.04
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_balloona": {
+  "name": "sumo_balloonhouse_balloona",
+  "mapTo": "sumo_balloonhouse_balloona",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.08,
+     0.08,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.32,
+     0.0256,
+     0.0256
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_balloonc": {
+  "name": "sumo_balloonhouse_balloonc",
+  "mapTo": "sumo_balloonhouse_balloonc",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.88,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.32,
+     0.2816,
+     0.016
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_balloone": {
+  "name": "sumo_balloonhouse_balloone",
+  "mapTo": "sumo_balloonhouse_balloone",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.75,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.016,
+     0.24,
+     0.32
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_balloong": {
+  "name": "sumo_balloonhouse_balloong",
+  "mapTo": "sumo_balloonhouse_balloong",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6,
+     0.15,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.192,
+     0.048,
+     0.32
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_balloonb": {
+  "name": "sumo_balloonhouse_balloonb",
+  "mapTo": "sumo_balloonhouse_balloonb",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.45,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.32,
+     0.14400000000000002,
+     0.0064
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_balloonh": {
+  "name": "sumo_balloonhouse_balloonh",
+  "mapTo": "sumo_balloonhouse_balloonh",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.3,
+     0.7,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.32,
+     0.096,
+     0.22399999999999998
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_balloonhouse_white": {
+  "name": "sumo_balloonhouse_white",
+  "mapTo": "sumo_balloonhouse_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.95,
+     0.92,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.05,
+     0.05
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

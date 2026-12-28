@@ -82,7 +82,17 @@ local vehicleSelection = false -- with randomVehicles: let players pick a vehicl
 local vehicleSelectionTime = 20 -- seconds
 local arenaVoting = false -- with autoStart: let players vote for the next arena while waiting for the next round
 local arenaVoteOptionCount = 4
-local AUTO_START_WAIT_TIME = 30 -- seconds between rounds in auto mode
+local AUTO_START_WAIT_TIME = 30 -- seconds between rounds in auto mode, without an arena vote
+local ARENA_VOTE_TIME = 15 -- seconds between rounds in auto mode, with an arena vote
+-- What makes the wait between rounds end early. One table: a file can have at most 200 locals.
+local early = {
+	CHOSEN_TIME = 3, -- seconds left to change your mind once everyone voted or picked
+	START_TIME = -6, -- game time to go on from once every game has loaded: 1 second for the teleport to the spawns, 5 to get ready
+	BOT_TIME = 3, -- seconds that players who are ready wait for the bots
+	ready = {}, -- player name -> true, their game has the cars of everyone in this round
+	waitedForBots = 0,
+	satOut = {} -- player name -> true, did not join the last round
+}
 -- The stage drives the stage UI on the clients (Client/ui/modules/apps/SumoStages):
 -- idle, arenaVote, vehicleSelect, round. Spectating is decided by each client during a round.
 local stage = {name = "idle"}
@@ -405,6 +415,11 @@ local function isValidArenaName(name)
 	return type(name) == "string" and name ~= "" and name:match("^[%w_%-]+$") ~= nil
 end
 
+-- The name of an arena as players see it, see SumoArenaNames.lua. The key is used everywhere else.
+function sumoArenaTitle(arenaName)
+	return SumoArenaNames.get(arenaName, arenaData[arenaName])
+end
+
 local function sumoObstaclesPath(arenaName)
 	return SUMO_SERVER_DATA_PATH .. "arenas/" .. arenaName .. "/obstacles.prefab.json"
 end
@@ -588,6 +603,7 @@ function onInit()
 	MP.RegisterEvent("sumoSaveObstacles", "sumoSaveObstacles")
 	MP.RegisterEvent("sumoSaveArenaEnvironment", "sumoSaveArenaEnvironment")
 	MP.RegisterEvent("sumoSaveArenaMotion", "sumoSaveArenaMotion")
+	MP.RegisterEvent("sumoSaveArenaName", "sumoSaveArenaName")
 	MP.RegisterEvent("sumoSaveArenaPicture", "sumoSaveArenaPicture")
 	MP.RegisterEvent("requestSumoArenaPicture", "requestSumoArenaPicture")
 	MP.RegisterEvent("requestSumoPictureObstacles", "requestSumoPictureObstacles")
@@ -611,6 +627,7 @@ function onInit()
 	MP.RegisterEvent("requestSumoStage", "requestSumoStage")
 	MP.RegisterEvent("sumoChooseVehicle", "sumoChooseVehicle")
 	MP.RegisterEvent("sumoVoteArena", "sumoVoteArena")
+	MP.RegisterEvent("sumoRoundReady", "sumoRoundReady")
 
 	print("--------------Sumo Loaded------------------")
 	loadSettings()
@@ -812,6 +829,54 @@ local function getSumoVehicleOption(path)
 	return option
 end
 
+-- A bot is a guest that plays on the server's own PC. They never vote or pick.
+function early.isBot(ID)
+	if not MP.IsPlayerGuest or not MP.IsPlayerGuest(ID) then return false end
+	return SumoClientReload.isThisPC((MP.GetPlayerIdentifiers(ID) or {}).ip)
+end
+
+function early.everyoneVoted()
+	local votes = stage.votes or {}
+	if not next(votes) then return false end
+	return #getSumoPlayerNames(function(ID, Name) return not votes[Name] and not early.isBot(ID) end) == 0
+end
+
+function early.everyonePicked() -- everyone we expect a pick from, and enough players to start
+	local picks = stage.picks or {}
+	if not next(picks) or #getSumoPlayerNames(joinsSumoPickRound) < playersNeededForGame then return false end
+	return #getSumoPlayerNames(function(ID, Name) return not picks[Name] and not early.satOut[Name] and not early.isBot(ID) end) == 0
+end
+
+function early.everyoneReady() -- every game in the round has loaded all of its cars
+	if not randomVehicles or waitingForVehiclesToSpawn or gameState.gameEnding or not gameState.players then return false end
+	local people, bots, slowBots = 0, 0, {}
+	for ID, name in pairs(MP.GetPlayers()) do
+		if isInSumoRound(ID, name) and gameState.players[name] then
+			local isBot = early.isBot(ID)
+			if isBot then bots = bots + 1 else people = people + 1 end
+			if not early.ready[name] then
+				if not isBot then return false end
+				table.insert(slowBots, name)
+			end
+		end
+	end
+	if #slowBots == 0 then return people + bots > 0 end
+	if people == 0 then return false end
+	early.waitedForBots = early.waitedForBots + 1
+	if early.waitedForBots <= early.BOT_TIME then return false end
+	print("Starting without waiting for " .. table.concat(slowBots, ", "))
+	return true
+end
+
+-- A game reports that it has loaded the cars of everyone in the round. Without this report the countdown runs in full.
+function sumoRoundReady(playerID)
+	local name = playerID and MP.GetPlayerName(playerID)
+	if name and gameState.gameRunning and gameState.players and gameState.players[name] and not waitingForVehiclesToSpawn then
+		if not early.ready[name] then print(name .. " has loaded the round, game time " .. tostring(gameState.time)) end
+		early.ready[name] = true
+	end
+end
+
 function startSumoVehicleSelect()
 	if not next(allowedConfigs) then readAllowedConfigs() end
 	onSumoArenaChange()
@@ -832,6 +897,7 @@ function startSumoVehicleSelect()
 		duration = vehicleSelectionTime,
 		class = class,
 		arena = arena,
+		arenaName = sumoArenaTitle(arena),
 		options = options,
 		picks = {},
 		players = getSumoPlayerNames(),
@@ -857,6 +923,7 @@ local function tickSumoVehicleSelect()
 		return
 	end
 	local timeLeft = (stage.timeLeft or 0) - 1
+	if timeLeft > early.CHOSEN_TIME and early.everyonePicked() then timeLeft = early.CHOSEN_TIME end -- the last one to pick left
 	if timeLeft <= 0 then
 		local joining = #getSumoPlayerNames(joinsSumoPickRound)
 		if joining < playersNeededForGame then
@@ -879,11 +946,8 @@ function sumoChooseVehicle(playerID, data)
 	local picks = stage.picks or {}
 	picks[name] = index
 	updateSumoStage({picks = picks})
-	for _, connected in ipairs(getSumoPlayerNames()) do
-		if not picks[connected] then return end
-	end
-	if stage.timeLeft and stage.timeLeft > 3 then -- everyone picked, no need to keep waiting
-		updateSumoStage({timeLeft = 3})
+	if stage.timeLeft and stage.timeLeft > early.CHOSEN_TIME and early.everyonePicked() then -- no need to keep waiting
+		updateSumoStage({timeLeft = early.CHOSEN_TIME})
 	end
 end
 
@@ -899,8 +963,10 @@ function startSumoArenaVote()
 	while #options < arenaVoteOptionCount and #candidates > 0 do
 		table.insert(options, table.remove(candidates, rand(1, #candidates)))
 	end
-	local timeLeft = AUTO_START_WAIT_TIME - autoStartTimer
-	setSumoStage("arenaVote", {timeLeft = timeLeft, duration = timeLeft, options = options, votes = {}})
+	local timeLeft = ARENA_VOTE_TIME - autoStartTimer
+	local optionNames = {}
+	for i, name in ipairs(options) do optionNames[i] = sumoArenaTitle(name) end
+	setSumoStage("arenaVote", {timeLeft = timeLeft, duration = timeLeft, options = options, optionNames = optionNames, votes = {}})
 	return true
 end
 
@@ -911,6 +977,10 @@ function sumoVoteArena(playerID, data)
 	local votes = stage.votes or {}
 	votes[MP.GetPlayerName(playerID)] = index
 	updateSumoStage({votes = votes})
+	if ARENA_VOTE_TIME - autoStartTimer > early.CHOSEN_TIME and early.everyoneVoted() then -- no need to keep waiting
+		autoStartTimer = ARENA_VOTE_TIME - early.CHOSEN_TIME
+		updateSumoStage({timeLeft = early.CHOSEN_TIME})
+	end
 end
 
 local function resolveSumoArenaVote()
@@ -930,9 +1000,9 @@ local function resolveSumoArenaVote()
 	requestedArena = stage.options[winners[rand(1, #winners)]] -- ties (and no votes at all) are decided randomly
 	onSumoArenaChange()
 	if best > 0 then
-		sendSumoNews(requestedArena .. " won the vote")
+		sendSumoNews(sumoArenaTitle(requestedArena) .. " won the vote")
 	else
-		sendSumoNews("Nobody voted, playing on " .. requestedArena)
+		sendSumoNews("Nobody voted, playing on " .. sumoArenaTitle(requestedArena))
 	end
 end
 
@@ -1026,6 +1096,8 @@ function sumoGameSetup()
 	gameState.pickToJoin = stage.name == "vehicleSelect" -- the players that picked or already have a car are in, the others sit out
 	local joinsRound = gameState.pickToJoin and joinsSumoPickRound or isSumoSignedUp
 	local playerCount = #getSumoPlayerNames(joinsRound)
+	early.ready, early.satOut, early.waitedForBots = {}, {}, 0
+	for _, name in ipairs(getSumoPlayerNames(function(ID, Name) return not joinsRound(ID, Name) end)) do early.satOut[name] = true end
 	if playerCount % 2 == 0 then
 		teamSize = playerCount / 2
 	elseif playerCount % 3 == 0 then
@@ -1526,9 +1598,9 @@ function sumo(player, argument)
 		requestedArena = arenaName
 		if stage.name == "arenaVote" then setSumoStage("idle") end -- nothing left to vote on
 		onSumoArenaChange()
-		replySumo(player.playerID, "Requested arena: " .. requestedArena)
+		replySumo(player.playerID, "Requested arena: " .. sumoArenaTitle(requestedArena) .. " (" .. requestedArena .. ")")
 		if disabledArenas[requestedArena] then
-			replySumo(player.playerID, requestedArena .. " is disabled, it is played now but random picks and votes skip it.")
+			replySumo(player.playerID, sumoArenaTitle(requestedArena) .. " is disabled, it is played now but random picks and votes skip it.")
 		end
 	elseif argument == "stop" and stage.name == "vehicleSelect" then
 		classPreselected = false
@@ -1568,6 +1640,7 @@ function sumoGameRunningLoop()
 	elseif gameState.time == 0 then
 		sumoGameStarting()
 	end
+	if gameState.time < early.START_TIME and early.everyoneReady() then gameState.time = early.START_TIME end
 	SumoMovers.tick(gameState.time)
 
 	if gameState.time < -3 and gameState.time > -10 then
@@ -1720,8 +1793,9 @@ function sumoTimer(playerID)
 			startSumoArenaVote()
 		end
 		autoStartTimer = autoStartTimer + 1
-		sendSumoStatus({kind = "nextRound", timeLeft = AUTO_START_WAIT_TIME - autoStartTimer})
-		if autoStartTimer >= AUTO_START_WAIT_TIME then
+		local waitTime = stage.name == "arenaVote" and ARENA_VOTE_TIME or AUTO_START_WAIT_TIME
+		sendSumoStatus({kind = "nextRound", timeLeft = waitTime - autoStartTimer})
+		if autoStartTimer >= waitTime then
 			if stage.name == "arenaVote" then
 				resolveSumoArenaVote()
 			else
@@ -1729,7 +1803,7 @@ function sumoTimer(playerID)
 			end
 			beginSumoRound()
 		elseif stage.name == "arenaVote" then
-			updateSumoStage({timeLeft = AUTO_START_WAIT_TIME - autoStartTimer})
+			updateSumoStage({timeLeft = waitTime - autoStartTimer})
 		end
 	elseif stage.name == "arenaVote" then -- auto mode was turned off or players left during the vote
 		autoStartTimer = 0
@@ -2620,6 +2694,7 @@ function sumoSaveArena(playerID, data)
 	data.safezoneTime = jsonTable[arenaName] and jsonTable[arenaName].safezoneTime -- set separately, see setSumoSafezoneTime
 	data.environment = jsonTable[arenaName] and jsonTable[arenaName].environment -- set separately, see sumoSaveArenaEnvironment
 	data.motion = jsonTable[arenaName] and jsonTable[arenaName].motion -- set separately, see sumoSaveArenaMotion
+	data.name = jsonTable[arenaName] and jsonTable[arenaName].name -- the name players see, set separately, see sumoSaveArenaName
 	jsonTable[arenaName] = data
 	file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
 	if not file then
@@ -2766,6 +2841,42 @@ function sumoSaveArenaMotion(playerID, data)
 	replySumo(playerID, "The moving parts of " .. arenaName .. " " .. words[motion] .. (playing and " from the next round on." or " now."))
 end
 
+-- From the arena editor of the admin menu: {arena, name}, the name players see. An empty name removes the field, then
+-- the key split into words is shown. The key itself (folder, scores, picture) never changes.
+function sumoSaveArenaName(playerID, data)
+	if not canEditSumoArenas(playerID) then return end
+	local decoded = type(data) == "string" and decodeJson(data)
+	if type(decoded) ~= "table" or type(decoded.arena) ~= "string" then return end
+	local arenaName, name = decoded.arena, SumoArenaNames.clean(decoded.name)
+	local contents = readDataFile("arenas.json")
+	local arenas = contents and decodeJson(contents)
+	if not arenas then
+		replySumo(playerID, "Couldn't read arenas.json on the server, nothing saved.", "error")
+		return
+	end
+	if type(arenas[arenaName]) ~= "table" then
+		replySumo(playerID, "There is no arena called " .. arenaName .. ", save its goals and spawns first.", "error")
+		return
+	end
+	arenas[arenaName].name = name
+	local file = io.open(SUMO_SERVER_DATA_PATH .. "arenas.json", "w")
+	if not file then
+		replySumo(playerID, "Couldn't write arenas.json on the server.", "error")
+		return
+	end
+	file:write(Util.JsonPrettify(Util.JsonEncode(arenas)))
+	file:close()
+	broadcastSumoArenas()
+	if stage.name == "arenaVote" then -- the names on the vote cards
+		local optionNames = {}
+		for i, option in ipairs(stage.options or {}) do optionNames[i] = sumoArenaTitle(option) end
+		updateSumoStage({optionNames = optionNames})
+	end
+	requestSumoAdminState(playerID)
+	print(MP.GetPlayerName(playerID) .. " named arena " .. arenaName .. " " .. SumoArenaNames.get(arenaName, arenas[arenaName]))
+	replySumo(playerID, arenaName .. " is called " .. SumoArenaNames.get(arenaName, arenas[arenaName]) .. (name and "" or " again, its own name was removed") .. ".")
+end
+
 function setSumoSafezoneTime(playerID, arenaName, value)
 	if not canEditSumoArenas(playerID) then return end
 	local seconds = cleanSafezoneTime(value)
@@ -2836,7 +2947,7 @@ function sumoSaveObstacles(playerID, data)
 	file:close()
 	local editorName = MP.GetPlayerName(playerID)
 	print(editorName .. " saved " .. objectCount .. " obstacles for arena " .. data.arena)
-	sendSumoNews(editorName .. " updated the obstacles of " .. data.arena)
+	sendSumoNews(editorName .. " updated the obstacles of " .. sumoArenaTitle(data.arena))
 	sendSumoObstacles(-1, data.arena, "updateSumoObstacles", editorName) -- live update everyone currently showing this arena
 	warnIfSumoArenaIncomplete(playerID, data.arena)
 	retakeSumoArenaPicture(playerID, data.arena)
@@ -2864,6 +2975,7 @@ function requestSumoAdminState(playerID)
 	MP.TriggerClientEvent(playerID, "setSumoAdminState", Util.JsonEncode({
 		arena = arena,
 		arenas = arenaNames,
+		arenaTitles = SumoArenaNames.all(arenaData), -- arena -> name as players see it
 		fixedArena = isSumoArena(fixedArena) and fixedArena or "",
 		gameRunning = gameState and gameState.gameRunning == true,
 		roundMinutes = roundLength / 60,

@@ -24,36 +24,45 @@ local Sumo = dofile("Client/lua/ge/extensions/Sumo.lua")
 function removeSumoPrefabs() end -- not under test, needs a loaded level
 
 function vec3(x, y, z) return { x = x, y = y, z = z } end
-local altitude, jumpedTo, velocity, rotSmoother
+local altitude, jumpedTo, velocity, rotSmoother, spawned
+local despawned, orbited, aimedAt, autoFov, fov = 0, 0, nil, true, 35
+local others = {} -- positions of cars that aren't at the usual spot, by vehicle id
+function quatFromDir(dir) return dir end
+be = { getSurfaceHeightBelow = function() return 50 end } -- the car's floor
 local carVelocity = vec3(0, 0, 0)
 local roof, floor, wall -- distance from the car, wall: blocks every view that isn't straight up or down on the side x > 100
 local cam, camName = vec3(110, 100, 70), "orbit"
 core_camera = {
 	getActiveCamName = function() return camName end,
-	setByName = function() end,
+	setByName = function(_, name) camName = name if name == "orbit" then orbited = orbited + 1 end end,
 	resetCamera = function() end,
 	getPosition = function() return cam end,
+	getFovDeg = function() return fov end,
+	setFOV = function(_, value) fov = value end,
+	setRotation = function(_, dir) aimedAt = dir end,
 }
 HeliCam = {
-	setAllInOne = function(_, _, height) altitude = height end,
+	setAllInOne = function(_, _, height) altitude, spawned = height, true end,
 	setAltitude = function(height) altitude = height end,
 	setRadius = function() end,
 	setVelocity = function(value) velocity = value end,
 	teleport = function(pos) jumpedTo = pos end,
 	setRotSmoother = function(value) rotSmoother = value end,
-	despawnHeli = function() end,
+	setTarget = function() end,
+	toggleAutoFov = function(state) autoFov = state end,
+	despawnHeli = function() despawned = despawned + 1 end,
 	toggleUiRender = function() end,
 }
 MPConfig = { getNickname = function() return "me" end }
 MPVehicleGE = {
-	getPlayerByName = function(name) return { vehicles = { { gameVehicleID = name == "a" and 1 or 2 } } } end,
+	getPlayerByName = function(name) return { vehicles = { { gameVehicleID = ({ a = 1, b = 2, c = 3 })[name] } } } end,
 	getOwnMap = function() return {} end,
 	isOwn = function() return false end,
 	focusCameraOnPlayer = function() end,
 }
-function getObjectByID()
+function getObjectByID(id)
 	return {
-		getPosition = function() return vec3(100, 100, 50) end,
+		getPosition = function() return others[id] or vec3(100, 100, 50) end,
 		getVelocity = function() return carVelocity end,
 		queueLuaCommand = function() end,
 	}
@@ -75,12 +84,116 @@ local function tick() -- one position check
 	now = now + sumoHeli.UPDATE_INTERVAL
 	sumoHeli.tick(sumoHeli.UPDATE_INTERVAL)
 end
+local function frames(seconds) for _ = 1, math.floor(seconds * 10 + 0.5) do now = now + 0.1 sumoHeli.tick(0.1) end end
+local function spectate(name) -- and wait until the helicopter takes over
+	Sumo.spectatePlayer(name)
+	frames(sumoHeli.HANDOVER_TIME + 0.1)
+	assert(not sumoHeli.pending, "the helicopter takes over")
+end
+
+-- spectating starts with the game's camera on the car, the helicopter takes over from right there
+open()
+camName = "driver"
+Sumo.spectatePlayer("a")
+assert(camName == "orbit" and not spawned and not jumpedTo, "shows the car with the game's camera first")
+Sumo.sumoStopSpectating()
+frames(1)
+assert(not spawned and camName == "driver", "stopping before the helicopter came leaves it away")
+cam = vec3(160, 100, 70) -- the game's camera still far from the car
+Sumo.spectatePlayer("a")
+frames(sumoHeli.HANDOVER_TIME + 0.1)
+assert(not spawned, "waits for the game's camera to reach the car")
+cam = vec3(110, 100, 70)
+frames(0.1)
+assert(spawned and near(jumpedTo.x, 110) and near(jumpedTo.y, 100) and near(jumpedTo.z, 71), "starts right where the game's camera is")
+Sumo.sumoStopSpectating()
+cam = vec3(160, 100, 70)
+Sumo.spectatePlayer("a")
+spawned = false
+frames(sumoHeli.HANDOVER_TIME + sumoHeli.HANDOVER_WAIT + 0.2)
+assert(spawned, "but not for ever")
+Sumo.sumoStopSpectating()
+cam, camName, spawned, jumpedTo = vec3(110, 100, 70), "orbit", false, nil
+
+-- switching to another car while the helicopter flies: it glides over, without the game's camera or a new helicopter
+open()
+spectate("a")
+camName = "helicam"
+local realVec3 = vec3
+function vec3(x, y, z) return { x = x, y = y, z = z, normalized = function(self) return self end } end
+cam = vec3(100, 75, 76)
+others[3] = vec3(160, 100, 50) -- a car 60 m further
+others[2] = vec3(160, 100, 50)
+fov = sumoHeli.autoFov(cam, vec3(100, 100, 50))
+despawned, orbited, spawned, jumpedTo = 0, 0, false, nil
+local function fly(seconds) -- the helicopter really moves. Returns the biggest change of speed and zoom in a frame
+	local jerk, zoom = 0, 0
+	for _ = 1, math.floor(seconds * 60 + 0.5) do
+		local was, wasFov = velocity, fov
+		now = now + 1 / 60
+		sumoHeli.tick(1 / 60)
+		cam = vec3(cam.x + velocity.x / 60, cam.y + velocity.y / 60, cam.z + velocity.z / 60)
+		if was then jerk = math.max(jerk, math.abs(velocity.x - was.x), math.abs(velocity.y - was.y), math.abs(velocity.z - was.z)) end
+		zoom = math.max(zoom, math.abs(fov - wasFov))
+	end
+	return jerk, zoom
+end
+velocity = vec3(0, 0, 0)
+Sumo.spectatePlayer("c")
+assert(sumoHeli.target == 3 and not sumoHeli.pending and sumoHeli.glide, "goes to the other car right away")
+assert(camName == "helicam" and orbited == 0 and despawned == 0 and not spawned, "stays a helicopter")
+assert(not autoFov, "eases the zoom itself on the way")
+local jerk, zoom = fly(sumoHeli.GLIDE_MAX + 0.1)
+assert(not sumoHeli.glide and not jumpedTo, "flies there instead of jumping")
+local dx, dy, dz = cam.x - 160, cam.y - 100, cam.z - 51
+assert(math.sqrt(dx * dx + dy * dy) < 30 and dz > 20 and dz < 30, "ends above the other car")
+assert(jerk < 6, "speeds up and slows down gently, not " .. jerk)
+assert(zoom < 1, "and zooms smoothly, not " .. zoom)
+assert(autoFov and rotSmoother == sumoHeli.ROT_SMOOTHER, "HeliCam's own zoom and the gentle turning are back")
+
+-- switching again halfway
+Sumo.spectatePlayer("a")
+fly(0.3)
+Sumo.spectatePlayer("c")
+assert(sumoHeli.glide and sumoHeli.target == 3 and orbited == 0, "turns around when switching again on the way")
+Sumo.sumoStopSpectating()
+assert(autoFov and not sumoHeli.glide, "stopping on the way puts HeliCam's zoom back")
+
+-- the next car is upside down, or behind a wall: cut to it, looking at it
+cam = vec3(100, 75, 60)
+spectate("a")
+camName, cam = "helicam", vec3(100, 75, 76)
+orbited, despawned, jumpedTo, aimedAt = 0, 0, nil, nil
+wall = true
+local castWithWall = castRayStatic
+castRayStatic = castRayStatic, function(from, dir, distance) return math.abs(dir.z) == 1 and distance or (from.x == 100 and from.y == 75) and 1 or distance end
+Sumo.spectatePlayer("c")
+castRayStatic = castWithWall
+assert(jumpedTo and not sumoHeli.glide, "cuts to a car behind a wall")
+assert(aimedAt and aimedAt.x * (160 - jumpedTo.x) + aimedAt.y * (100 - jumpedTo.y) > 0 and aimedAt.z < 0, "looking at it straight away")
+assert(orbited == 0 and despawned == 0, "still without the game's camera")
+open()
+others[2] = vec3(400, 100, 50)
+jumpedTo = nil
+Sumo.spectatePlayer("b")
+assert(jumpedTo and not sumoHeli.glide and orbited == 0, "and to one that is far away")
+
+-- back to the first car while the game's camera still shows it: that starts over
+Sumo.sumoStopSpectating()
+camName = "driver"
+Sumo.spectatePlayer("a")
+Sumo.spectatePlayer("c")
+assert(sumoHeli.pending == 3 and camName == "orbit", "switching before the helicopter came shows the next car with the game's camera")
+Sumo.sumoStopSpectating()
+assert(camName == "driver", "and the camera from before spectating comes back")
+vec3, others = realVec3, {}
+cam, camName, spawned, jumpedTo, velocity = vec3(110, 100, 70), "orbit", false, nil, nil
+now = now + 10
 
 -- open arena
 open()
-Sumo.spectatePlayer("a")
+spectate("a")
 assert(altitude == 25, "starts above a normal car")
-assert(near(jumpedTo.x, 125) and near(jumpedTo.y, 100), "on the side the camera was on")
 assert(rotSmoother == sumoHeli.ROT_SMOOTHER, "turns the camera gently while spectating")
 
 trigger(2, "enter")
@@ -110,7 +223,9 @@ assert(altitude == 40, "the player's own height is kept while nothing changes")
 
 -- switching to a car that is already upside down
 now = now + 10
+camName = "helicam"
 Sumo.spectatePlayer("b")
+assert(not sumoHeli.pending, "without the game's camera")
 assert(altitude == -25, "starts below a car that is already upside down")
 Sumo.sumoStopSpectating()
 assert(altitude == 25, "a helicopter the player spawns later isn't left upside down")
@@ -120,7 +235,7 @@ assert(rotSmoother == sumoHeli.DEFAULT_ROT_SMOOTHER, "HeliCam's own camera turni
 Sumo.onSumoGameEnd("nil") -- the zones disappear with the arena
 roof = 16
 now = now + 10
-Sumo.spectatePlayer("b")
+spectate("b")
 assert(altitude == 15, "stays under the roof")
 camName, cam = "helicam", vec3(105, 100, 66)
 velocity = nil

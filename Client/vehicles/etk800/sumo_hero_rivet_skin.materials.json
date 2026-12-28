@@ -1,0 +1,84 @@
+{
+  "etk800.skin.sumohero_rivet": {
+    "name": "etk800.skin.sumohero_rivet",
+    "mapTo": "etk800.skin.sumohero_rivet",
+    "class": "Material",
+    "Stages": [
+      {
+        "ambientOcclusionMap": "/vehicles/etk800/etk800_main_ao.data.png",
+        "baseColorMap": "/vehicles/etk800/etk800_main_b.color.png",
+        "metallicFactor": 1,
+        "metallicMap": "/vehicles/etk800/etk800_main_m.data.png",
+        "normalMap": "/vehicles/etk800/etk800_main_n.normal.png",
+        "roughnessMap": "/vehicles/etk800/etk800_main_r.data.png"
+      },
+      {
+        "ambientOcclusionMap": "/vehicles/etk800/etk800_main_ao.data.png",
+        "baseColorMap": "/vehicles/etk800/sumo_hero_rivet_b.color.png",
+        "clearCoatFactor": 1,
+        "clearCoatMap": "/vehicles/etk800/etk800_main_cc.data.png",
+        "clearCoatRoughnessFactor": 0.0299999993,
+        "detailNormalMap": "/vehicles/common/orange_peel_n.normal.png",
+        "detailNormalMapStrength": 0.100000001,
+        "detailScale": [
+          128,
+          64
+        ],
+        "diffuseMapUseUV": 1,
+        "metallicFactor": 0.6,
+        "normalDetailMapUseUV": 1,
+        "normalMap": "/vehicles/etk800/etk800_main_n.normal.png",
+        "opacityMap": "/vehicles/etk800/etk800_main_c.data.png",
+        "roughnessFactor": 0.5
+      },
+      {},
+      {}
+    ],
+    "activeLayers": 2,
+    "dynamicCubemap": true,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "version": 1.5
+  },
+  "etk800_extra.skin.sumohero_rivet": {
+    "name": "etk800_extra.skin.sumohero_rivet",
+    "mapTo": "etk800_extra.skin.sumohero_rivet",
+    "class": "Material",
+    "Stages": [
+      {
+        "ambientOcclusionMap": "/vehicles/etk800/extra/etk800_extra_ao.data.png",
+        "baseColorMap": "/vehicles/etk800/extra/etk800_extra_b.color.png",
+        "metallicFactor": 1,
+        "metallicMap": "/vehicles/etk800/extra/etk800_extra_m.data.png",
+        "normalMap": "vehicles/etk800/extra/etk800_extra_nm.normal.png",
+        "roughnessMap": "/vehicles/etk800/extra/etk800_extra_r.data.png"
+      },
+      {
+        "ambientOcclusionMap": "/vehicles/etk800/extra/etk800_extra_ao.data.png",
+        "baseColorMap": "/vehicles/etk800/sumo_hero_rivet_b.color.png",
+        "clearCoatFactor": 1,
+        "clearCoatMap": "/vehicles/etk800/extra/etk800_extra_cc.data.png",
+        "clearCoatRoughnessFactor": 0.0199999996,
+        "detailNormalMap": "/vehicles/common/orange_peel_n.normal.png",
+        "detailNormalMapStrength": 0.3,
+        "detailScale": [
+          128,
+          64
+        ],
+        "diffuseMapUseUV": 1,
+        "metallicFactor": 0.6,
+        "normalDetailMapUseUV": 1,
+        "normalMap": "vehicles/etk800/extra/etk800_extra_nm.normal.png",
+        "opacityMap": "/vehicles/etk800/extra/etk800_extra_c.data.png",
+        "roughnessFactor": 0.5
+      },
+      {},
+      {}
+    ],
+    "activeLayers": 2,
+    "dynamicCubemap": true,
+    "materialTag0": "beamng",
+    "materialTag1": "vehicle",
+    "version": 1.5
+  }
+}

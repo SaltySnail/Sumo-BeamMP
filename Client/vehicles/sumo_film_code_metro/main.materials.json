@@ -1,0 +1,346 @@
+{
+ "sumo_coderain_steel": {
+  "name": "sumo_coderain_steel",
+  "mapTo": "sumo_coderain_steel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3,
+     0.38,
+     0.34,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.4,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_coderain_roof_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_coderain_dark": {
+  "name": "sumo_coderain_dark",
+  "mapTo": "sumo_coderain_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.035,
+     0.05,
+     0.042,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_coderain_trim": {
+  "name": "sumo_coderain_trim",
+  "mapTo": "sumo_coderain_trim",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.08,
+     1.0,
+     0.3,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.85,
+     0.22
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_coderain_white": {
+  "name": "sumo_coderain_white",
+  "mapTo": "sumo_coderain_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     1.0,
+     0.85,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.6,
+     0.85,
+     0.7
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_coderain_chrome": {
+  "name": "sumo_coderain_chrome",
+  "mapTo": "sumo_coderain_chrome",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.85,
+     0.8,
+     1
+    ],
+    "roughnessFactor": 0.12,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_coderain_gloss": {
+  "name": "sumo_coderain_gloss",
+  "mapTo": "sumo_coderain_gloss",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.01,
+     0.014,
+     0.012,
+     1
+    ],
+    "roughnessFactor": 0.08,
+    "metallicFactor": 0.3,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_coderain_amber": {
+  "name": "sumo_coderain_amber",
+  "mapTo": "sumo_coderain_amber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.6,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.9,
+     0.45,
+     0.02
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_coderain_beama": {
+  "name": "sumo_coderain_beama",
+  "mapTo": "sumo_coderain_beama",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     1.0,
+     0.8,
+     0.1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.55,
+     0.4
+    ],
+    "opacityFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "sumo_coderain_beamb": {
+  "name": "sumo_coderain_beamb",
+  "mapTo": "sumo_coderain_beamb",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     1.0,
+     0.8,
+     0.06
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.55,
+     0.4
+    ],
+    "opacityFactor": 0.06
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "sumo_coderain_beamc": {
+  "name": "sumo_coderain_beamc",
+  "mapTo": "sumo_coderain_beamc",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     1.0,
+     0.8,
+     0.03
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.55,
+     0.4
+    ],
+    "opacityFactor": 0.03
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "sumo_coderain_beamd": {
+  "name": "sumo_coderain_beamd",
+  "mapTo": "sumo_coderain_beamd",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     1.0,
+     0.8,
+     0.012
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.55,
+     0.4
+    ],
+    "opacityFactor": 0.012
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "sumo_coderain_rubber": {
+  "name": "sumo_coderain_rubber",
+  "mapTo": "sumo_coderain_rubber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.06,
+     0.055,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

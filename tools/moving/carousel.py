@@ -13,7 +13,7 @@ Above it a canopy with horses turns along with the floor. Stalls stand on bracke
 import re
 import sys
 import time
-from math import asin, atan2, cos, degrees, hypot, log, pi, radians, sin, tan
+from math import asin, atan2, cos, degrees, hypot, log, pi, radians, sin, sqrt, tan
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -24,7 +24,8 @@ from kit import M, Mesh, R, T, Vector, at, around  # noqa: E402
 from looks import X, Y, rbox  # noqa: E402
 
 UP = 1.3  # height of the north and south boardwalk
-RING_IN, RING, GAP = 7.5, 18.5, 0.36
+LIP = 0.008  # m, one floor lies this much below another where they overlap: no wheel feels it and it does not flicker
+RING_IN, RING, GAP = 7.18, 18.8, 0.06  # the solid rim of the floor goes on under what is around it, see ring_floor
 IN, OUT, SAUCER_AT, SAUCER = 28.0, 43.0, 37.0, 7.0
 HALF_EW, HALF_NS = 24.0, 22.0  # degrees to each side
 k = kit.Kit("Carousel")
@@ -111,10 +112,18 @@ def dots(m, points, radius, mat, far=False):
 
 
 def turned(m, profile, mats, n, matrix=None):
-    """Like looks.revolve, but mats(side, segment) picks the material. The boards of flat faces run outwards"""
+    """Like looks.revolve, but mats(side, segment) picks the material. The boards of flat faces run outwards, straight in every wedge"""
     count = len(profile)
     verts = [(r * cos(2 * pi * i / n), r * sin(2 * pi * i / n), z) for i in range(n) for r, z in profile]
-    faces, names, uvs = [], [], []
+    faces, names, uvs, wedge = [], [], [], {}
+    for a in range(count):  # the segments next to each other with the same material are a wedge, wedge[a, i] is where its middle is
+        first = next((i for i in range(n) if mats(a, i) != mats(a, i - 1)), None)
+        i = 0
+        while first is not None and i < n:
+            long = next((q for q in range(1, n - i) if mats(a, (first + i + q) % n) != mats(a, (first + i) % n)), n - i)
+            for q in range(long):
+                wedge[a, (first + i + q) % n] = first + i + long / 2
+            i += long
     for i in range(n):
         j = (i + 1) % n
         for a in range(count):
@@ -123,7 +132,10 @@ def turned(m, profile, mats, n, matrix=None):
             faces.append((i * count + a, j * count + a, j * count + b, i * count + b))
             names.append(mats(a, i))
             wide = 2 * pi * max(r0, r1) / n / 4
-            if abs(z1 - z0) < abs(r1 - r0):
+            if (a, i) in wedge:
+                corners = [(r, 2 * pi * (q - wedge[a, i]) / n) for r, q in ((r0, i), (r0, i + 1), (r1, i + 1), (r1, i))]
+                uvs.append([(r * cos(q) / 4, r * sin(q) / 4 + .5 + .625 * wedge[a, i]) for r, q in corners])
+            elif abs(z1 - z0) < abs(r1 - r0):
                 uvs.append([(r0 / 4, i * wide), (r0 / 4, (i + 1) * wide), (r1 / 4, (i + 1) * wide), (r1 / 4, i * wide)])
             else:
                 uvs.append([(i * wide, z0 / 4), ((i + 1) * wide, z0 / 4), ((i + 1) * wide, z1 / 4), (i * wide, z1 / 4)])
@@ -220,8 +232,11 @@ def flag(m, top, mat, high=2.2, long=1.9):
     m.loft([[(x + long * t, y + .22 * sin(t * 5) + s * .025, z + high - .1 - drop * (1 - t * .75) * .5 - t * .3) for s, drop in ((-1, 0), (1, 0), (1, 2), (-1, 2))] for t in (0.02, .25, .5, .75, 1)], mat)
 
 
+PAINT = .008  # m that painted marks lie above the floor: flat, but high enough not to flicker
+
+
 def decal(m, outline, mat, z=0.0, matrix=None):
-    looks.plate(m, outline, z + .022, .05, mat, matrix=matrix)
+    looks.plate(m, outline, z + PAINT, .05, mat, matrix=matrix)
 
 
 def hazard(m, x0, x1, y0, y1, z=0.0, step=1.0, mats=(red_wood, cream_wood), matrix=None):
@@ -265,7 +280,7 @@ OUTWARD = R(radians(-90), 4, "Z")  # what faces -y then faces -x, towards the mi
 
 def ring_floor():
     v, c = Mesh(), Mesh()
-    top = [(RING_IN, -.9), (17.2, -.9), (RING - .06, -.55), (RING, -.3), (RING, 0), (17.9, 0), (14.9, 0), (14.45, 0), (7.95, 0), (RING_IN, 0)]
+    top = [(RING_IN, -.9), (17.2, -.9), (RING - .06, -.55), (RING, -.3), (RING, 0), (18.2, 0), (14.9, 0), (14.45, 0), (7.63, 0), (RING_IN, 0)]
     side = {0: dark, 1: gold, 2: red, 3: trim, 4: trim, 6: trim, 8: trim, 9: gold}
 
     def pick(a, i):
@@ -280,10 +295,11 @@ def ring_floor():
     dots(v, [(p[0] * 1.004, p[1] * 1.004, -.16) for p in edge[:-1]], .1, bulb)
     for i, a, p in around(12, 16.4):  # which way it turns
         arrow(v, *p, degrees(a) + 90, gold_wood, size=.75)
-    radii, counts = [RING_IN, 11.2, 14.9, RING], [14, 21, 28, 36]
-    rows = [[(r * cos(2 * pi * i / n), r * sin(2 * pi * i / n), 0) for i in range(n)] for r, n in zip(radii, counts)]
-    rows.append([(17.4 * cos(2 * pi * i / 18), 17.4 * sin(2 * pi * i / 18), -.9) for i in range(18)])
-    rows.append([(8.2 * cos(2 * pi * i / 9), 8.2 * sin(2 * pi * i / 9), -.9) for i in range(9)])
+    # radius, height and corners. Moving parts don't collide with fixed things, so both rims go on under the ramps and the middle: no gap
+    # for a wheel. They come up 1.5 cm where those end, so there is no lip either way
+    out, into = RING + GAP, RING_IN - GAP
+    rings = [(into - .02, .015, 16), (11.0, 0, 18), (14.9, 0, 26), (out + .07, .015, 36), (out + .16, -.05, 36), (17.4, -.9, 12), (8.2, -.9, 8), (into - .17, -.05, 16)]
+    rows = [[(r * cos(2 * pi * i / n), r * sin(2 * pi * i / n), z) for i in range(n)] for r, z, n in rings]
     verts, start, faces = [p for r in rows for p in r], [], []
     for r in rows:
         start.append((start[-1] + before) if start else 0)
@@ -299,7 +315,7 @@ def ring_floor():
                 faces.append((start[a] + i % na, start[b] + j % nb, start[b] + (j + 1) % nb))
                 j += 1
     c.add(verts, faces, red)
-    k.prop("sumo_fair_floor", "Merry-go-round floor", v, c, ground="asphalt", friction=0.9)
+    k.prop("sumo_fair_floor", "Merry-go-round floor", v, c, ground="asphalt_wet", friction=0.6)  # with more grip it snags tyres
 
 
 CANOPY = 9.0
@@ -386,11 +402,11 @@ def sweeper():
 
 def core():
     v, c = Mesh(), Mesh()
-    v.lathe([(6.4, -1.3), (7.12, -.9), (7.12, 0), (7.0, .08)], [gold, panel, gold, dark, tiles], n=48)
-    looks.annulus(v, 6.55, 7.12, 0, .1, trim, n=48)
-    looks.annulus(v, 4.18, 6.45, .02, .1, tiles, n=48)
+    v.lathe([(6.4, -1.3), (7.12, -.9), (7.12, -.02), (7.05, .01)], [gold, panel, gold, dark, tiles], n=48)
+    looks.annulus(v, 6.55, 7.1, -.06, .03, trim, n=48)
+    looks.annulus(v, 4.18, 6.45, -.06, .03, tiles, n=48)
     v.lathe([(4.2, .05), (4.2, 1.75)], [blue, blue, blue], n=32)
-    c.lathe([(7.12, -1.2), (7.12, .1)], red, n=32)
+    c.lathe([(7.12, -1.2), (7.12, 0), (6.7, .03)], red, n=32)
     c.lathe([(4.2, 0), (4.2, 1.72), (5.0, 1.85), (5.0, 7.0), (3.6, 8.0)], red, n=16)
     v.lathe([(4.2, 1.7), (5.0, 1.8), (5.05, 2.1), (4.6, 2.2), (4.6, 6.6), (5.05, 6.8), (5.25, 7.1), (4.9, 7.5), (3.9, 7.8), (3.9, CANOPY - .2)],
             [gold, red, gold, blue_wood, gold, red, gold, blue, cream, gold, gold], n=36)
@@ -460,22 +476,23 @@ def marks_ew(m):  # a target where the boat bridge lands
         a, long = 15 * i, i % 2 == 0
         decal(m, [at(a + .3, 1.3), at(a + .3, 4.6), at(a + 14.7, 4.6), at(a + 14.7, 1.3)], (blue_wood, cream_wood)[i % 2], matrix=place)
         if i % 3 == 0:
-            decal(m, [at(a - 6, 1.9), at(a, 4.5), at(a + 6, 1.9)], red_wood, .022, place)
-    looks.annulus(m, 4.65, 5.1, -.03, .022, gold_wood, n=40, matrix=place)
-    looks.annulus(m, .6, 1.25, -.03, .05, gold_wood, n=24, matrix=place)
-    looks.annulus(m, .02, .55, -.03, .05, red_wood, n=24, matrix=place)
+            decal(m, [at(a - 6, 1.9), at(a, 4.5), at(a + 6, 1.9)], red_wood, PAINT, place)
+    looks.annulus(m, 4.65, 5.1, -.03, PAINT, gold_wood, n=40, matrix=place)
+    looks.annulus(m, .6, 1.25, -.03, 2 * PAINT, gold_wood, n=24, matrix=place)
+    looks.annulus(m, .02, .55, -.03, 2 * PAINT, red_wood, n=24, matrix=place)
     for s in (-1, 1):
         for i in range(3):
             arrow(m, *at(s * (14 + i * 2.5), 36), s * (104 + i * 2.5), gold_wood)
 
 
 def marks_north(m):  # what the mallet hits. x here is y in the arena
-    looks.annulus(m, 2.3, 3.0, -.03, .022, gold_wood, n=40, matrix=T((35.3, 0, 0)))
+    looks.annulus(m, 2.3, 3.01, -.03, 2 * PAINT, gold_wood, n=48, matrix=T((35.3, 0, 0)))
     for i in range(24):
         a = 15 * i
-        decal(m, [at(a, 3.1), at(a, 3.9), at(a + 13, 3.9), at(a + 13, 3.1)], (red_wood, cream_wood)[i % 2], matrix=T((35.3, 0, 0)))
-    for r0, r1, mat in ((1.6, 2.25, red_wood), (.9, 1.55, cream_wood), (.02, .85, red_wood)):
-        looks.annulus(m, r0, r1, -.03, .022, mat, n=32, matrix=T((35.3, 0, 0)))
+        decal(m, [at(a, 3.0), at(a, 3.8), at(a + 7.5, 3.8), at(a + 15, 3.8), at(a + 15, 3.0), at(a + 7.5, 3.0)], (red_wood, cream_wood)[i % 2], matrix=T((35.3, 0, 0)))
+    looks.annulus(m, 3.79, 4.05, -.03, 2 * PAINT, gold_wood, n=48, matrix=T((35.3, 0, 0)))
+    for r0, r1, mat in ((1.55, 2.33, red_wood), (.85, 1.55, cream_wood), (.02, .85, red_wood)):
+        looks.annulus(m, r0, r1, -.03, PAINT, mat, n=32, matrix=T((35.3, 0, 0)))
     for s in (-1, 1):
         for i in range(2):
             arrow(m, *at(s * (13 + i * 2.6), 36), s * (103 + i * 2.6), gold_wood)
@@ -507,44 +524,143 @@ def saucer(name, a_wood, a):
     v.lathe([(.4, -5.9), (1.1, -5.4), (.8, -5.0), (1.6, -4.5)], gold, n=16)
     v.tube([(4.2, 0, -1.2), (5.4, 0, -1.3), (5.7, 0, -2.2), (4.9, 0, -3.0), (3.6, 0, -3.2)], .22, gold, n=8)
     dots(v, [(*p, -.45) for _, _, p in around(32, SAUCER - .1)], .12, (bulb, bulb_pink if a is pink else bulb_blue))
-    looks.plate(c, looks.circle(SAUCER, 32), 0, .6, boards)
+    looks.plate(c, looks.circle(SAUCER, 48), 0, .6, boards)  # as round as what one sees: the bridges end at its edge
     c.lathe([(1.4, -4.6), (4.1, -1.8), (4.2, -.61)], red, n=12)
     k.static(name, v, c)
 
 
-def span(name, long, wide, floor, hollow=0.0, fence=False, stripes=()):
-    """A bridge from x = 0 to long, its top at 0. hollow: its start follows a circle of this radius"""
-    v, c, w = Mesh(), Mesh(), wide / 2
-    start = [(0, w), (0, -w)]
-    if hollow:
-        reach = asin(w / hollow)
-        start = [(hollow * cos(reach * (1 - i / 4)) - hollow, hollow * sin(reach * (1 - i / 4))) for i in range(9)]
-        start[0], start[-1] = (start[0][0], w), (start[-1][0], -w)
-    outline = start + [(long, -w), (long, w)]
-    looks.plate(v, outline, 0, .5, floor, red_wood, trim=trim, width=.35, band=.25)
-    looks.plate(c, outline, 0, .5, boards)
+BLEND = .3  # the part of a ramp at both ends in which it bends from level to its slope
+
+
+def rise(t):
+    """How far up a ramp is at t (0..1) of its length: level at both ends and round in between, no edge anywhere"""
+    t = min(1.0, max(0.0, t))
+    if t > .5:
+        return 1 - rise(1 - t)
+    return (t * t / (2 * BLEND) if t < BLEND else t - BLEND / 2) / (1 - BLEND)
+
+
+def edge_at(outline, y, middle, side):
+    """x of the edge of a floor on the line at y, the nearest one before (side -1) or after (1) middle"""
+    found = []
+    for (x0, y0), (x1, y1) in zip(outline, outline[1:] + outline[:1]):
+        if min(y0, y1) - 1e-9 <= y <= max(y0, y1) + 1e-9 and abs(y1 - y0) > 1e-9:
+            found.append(x0 + (x1 - x0) * (y - y0) / (y1 - y0))
+    return min((x for x in found if (x - middle) * side > 0), key=lambda x: abs(x - middle))
+
+
+def road(wide, up, start, end, middle, stripes=(), seen_start=None):
+    """A bridge or ramp from one floor to another as one piece. start and end: the outlines of these floors, seen from the origin of the
+    road, which runs to +x. It ends exactly at their edges, corner on corner and at the same height, so nothing overlaps or sticks out
+    and their gold rims are the only line across. up: m the end lies higher. middle: x of a place on the road.
+    The solid one goes on under both floors. seen_start: the visible one begins at this outline, for a floor that turns: there the solid
+    one begins at start. Returns the visible mesh, the solid one and bend(mesh), which gives level details the shape of the road"""
+    w, trim_wide, deep, band = wide / 2, .35, .5, .25
+
+    def build(m, start, solid):
+        ends = [lambda y, o=start: edge_at(o, y, middle, -1), lambda y: edge_at(end, y, middle, 1)]
+        ys = [w, trim_wide - w, w - trim_wide, -w]
+        for outline, x in zip((start, end), ends):
+            ys += [py for px, py in outline if abs(py) < w - .02 and abs(x(py) - px) < 1e-6]
+        ys += [y for y in np.linspace(-w, w, 9) if min(abs(y - q) for q in ys) > .3]
+        ys = sorted(y for i, y in enumerate(ys) if all(abs(y - q) > .005 for q in ys[:i]))
+        n = 30 if up else 8
+        rows = [[(ends[0](y) + (ends[1](y) - ends[0](y)) * i / n, y, 0.0) for y in ys] for i in range(n + 1)]
+        if solid:  # on under the floors
+            if not seen_start:
+                rows.insert(0, [(x - .25, y, -.01) for x, y, _ in rows[0]])
+            rows.append([(x + .25, y, -.01) for x, y, _ in rows[-1]])
+        k_, count = len(ys), len(rows)
+        verts = [p for row in rows for p in row] + [(x, y, z - deep) for row in rows for x, y, z in row]
+        low = k_ * count
+        faces, mats = [], []
+        for i in range(count - 1):
+            a, b = i * k_, (i + 1) * k_
+            for j in range(k_ - 1):
+                rim = j == 0 or j == k_ - 2 or abs(ys[j]) > w - trim_wide - .001 and abs(ys[j + 1]) > w - trim_wide - .001
+                faces += [(a + j, b + j, b + j + 1, a + j + 1), (low + a + j, low + a + j + 1, low + b + j + 1, low + b + j)]
+                mats += [trim if rim and not solid else boards, red_wood]
+        if solid:
+            for i in range(count - 1):
+                a, b = i * k_, (i + 1) * k_
+                faces += [(low + a, low + b, b, a), (a + k_ - 1, b + k_ - 1, low + b + k_ - 1, low + a + k_ - 1)]
+        else:
+            belt = len(verts)
+            verts += [(row[j][0], row[j][1], -band) for row in rows for j in (0, -1)]
+            for i in range(count - 1):
+                a, b, c, d = i * k_, (i + 1) * k_, belt + 2 * i, belt + 2 * i + 2
+                faces += [(low + a, low + b, d, c), (c, d, b, a), (a + k_ - 1, b + k_ - 1, d + 1, c + 1), (c + 1, d + 1, low + b + k_ - 1, low + a + k_ - 1)]
+                mats += [red_wood, trim, trim, red_wood]
+        for i, turned_ in ((0, False), (count - 1, True)):
+            a = i * k_
+            if solid:
+                caps = [tuple([a + j for j in range(k_)] + [low + a + j for j in range(k_ - 1, -1, -1)])]
+            else:
+                caps = [tuple([a + j for j in range(k_)] + [belt + 2 * i + 1] + [low + a + j for j in range(k_ - 1, -1, -1)] + [belt + 2 * i])]
+            faces += [f[::-1] if turned_ else f for f in caps]
+            mats.append(red_wood)
+        m.add(verts, faces, boards if solid else mats, uv=4.0)
+
+    def bend(m):
+        for v in m.bm.verts:
+            y = min(w, max(-w, v.co.y))
+            x0, x1 = edge_at(start, y, middle, -1), edge_at(end, y, middle, 1)
+            v.co.z += up * rise((v.co.x - x0) / (x1 - x0))
+        m.bm.normal_update()
+    v, c = Mesh(), Mesh()
+    build(v, seen_start or start, False)
+    build(c, start, True)
+    first, last = [max(edge_at(start, s * w, middle, -1) for s in (-1, 1)), min(edge_at(end, s * w, middle, 1) for s in (-1, 1))]
     for s in (-1, 1):
-        side = [(x, s * (w + .04)) for x in np.linspace(.3, long - .5, max(3, round(long / 1.1)))]
-        scallops(v, side, .6, (red, cream), z=-.26)
+        x0, x1 = edge_at(start, s * w, middle, -1) + .3, edge_at(end, s * w, middle, 1) - .3
+        side = [(x, s * (w + .04)) for x in np.linspace(x0, x1, max(3, round((x1 - x0) / 1.1) + 1))]
+        scallops(v, [(x, s * (w - .015)) for x, _ in side], .6, (red, cream), z=-.24)  # right against the rim
         dots(v, [(x, y + s * .02, -.13) for x, y in side], .09, bulb)
-        rbox(v, (long / 2, s * (w - .7), -.75), (long - .3, .3, .55), beam, r=.05)
-    n = max(2, round(long / 1.8))
+        y = s * (w - .7)
+        v.loft([[(x, y - .15, -1.02), (x, y + .15, -1.02), (x, y + .15, -.48), (x, y - .15, -.48)] for x in np.linspace(x0 + .5, x1 - .5, 13 if up else 2)], beam)  # clear of the fringes of the floors
+    n = max(2, round((last - first) / 1.8))
     for i in range(n):
-        x = long * (i + .5) / n
+        x = first + (last - first) * (i + .5) / n
         rbox(v, (x, 0, -.7), (.26, wide - 1.0, .36), beam, r=.05)
-        v.tube([(x - .7, (w - .7) * (-1) ** i, -.95), (x + .7, (w - .7) * (-1) ** (i + 1), -.95)], .07, gold, n=6)
-    if fence:
-        looks.fence(v, [(.6, -w + .1, 0), (long - .6, -w + .1, 0)], .95, red, gold, every=1.6, radius=.07, top=bulb)
-        c.box((long / 2, -w + .1, .48), (long - 1.0, .2, .96), red)
-    for x in stripes:
-        arrow(v, x, 0, 0, gold_wood)
+        v.tube([(x - .7, (w - .7) * (-1) ** i, -.88), (x + .7, (w - .7) * (-1) ** (i + 1), -.88)], .07, gold, n=6)
+    for x in stripes:  # arrows of small pieces, they bend with the road
+        for a, b, c_, d in (((-.7, -1), (.1, -1), (.9, 0), (.1, 0)), ((.1, 0), (.9, 0), (.1, 1), (-.7, 1))):
+            a, b, c_, d = Vector(a), Vector(b), Vector(c_), Vector(d)
+            grid = [[a.lerp(b, i / 5).lerp(d.lerp(c_, i / 5), j / 5) for i in range(6)] for j in range(6)]
+            verts = [(x + p.x, p.y, z) for z in (PAINT, -.05) for row in grid for p in row]
+            faces = [(j * 6 + i, j * 6 + i + 1, j * 6 + i + 7, j * 6 + i + 6) for j in range(5) for i in range(5)]
+            faces += [tuple(36 + i for i in f[::-1]) for f in faces]
+            rim = [i for i in range(5)] + [5 + 6 * i for i in range(5)] + [35 - i for i in range(5)] + [30 - 6 * i for i in range(5)]
+            faces += [(q, p, 36 + p, 36 + q) for p, q in zip(rim, rim[1:] + rim[:1])]
+            v.add(verts, faces, gold_wood, uv=4.0)
+    if up:
+        bend(v)
+        bend(c)
     return v, c
+
+
+def seen_from(outline, origin, heading, mirror=1):
+    """The outline of a floor as seen from a place on the ground that looks in a direction (degrees). mirror -1: left and right swapped"""
+    turn = R(radians(-heading), 2)
+    points = [turn @ (Vector(p) - Vector(origin)) for p in outline]
+    return [(p.x, p.y * mirror) for p in points]
+
+
+def walk_outline(half, turn=0.0):
+    return [tuple(R(radians(turn), 2) @ Vector(p)) for p in looks.sector(IN, OUT, -half, half, 4)]
+
+
+def way_out(half, up, stripes=()):
+    """From the merry-go-round to a boardwalk. x: from the edge of the hole that the floor turns in"""
+    start = RING + GAP
+    return road(7.2, up, seen_from(looks.circle(start, 96), (start, 0), 0), seen_from(walk_outline(half), (start, 0), 0), (IN - start) / 2, stripes,
+                seen_start=seen_from(looks.circle(RING + .025, 96), (start, 0), 0))
 
 
 def boat_bridge():
     """Level, with the frame of the pirate boat over it. x: from the middle of the arena"""
     start = RING + GAP
-    v, c = span("", IN + .3 - start, 7.2, boards, hollow=start)
+    v, c = way_out(HALF_EW, 0)
     x0, x1 = BOAT_AT - 1.9 - start, BOAT_AT + 1.9 - start
     hazard(v, x0, x1, -3.2, 3.2, step=.92)
     for x in (BOAT_AT - 3.45 - start, BOAT_AT + 3.45 - start):
@@ -669,8 +785,8 @@ def mallet():
 def striker():
     """The high striker: a tower with a bell, and the stand that the mallet turns in. The mallet strikes at -x, origin: on the floor below the hinge"""
     v, c = Mesh(), Mesh()
-    looks.plate(v, looks.rounded((5.4, 6.6), .5, x=2.1), -.03, .7, boards, red_wood, trim=trim)
-    c.box((2.1, 0, -.38), (5.4, 6.6, .7), red)
+    looks.plate(v, looks.rounded((5.4, 6.6), .5, x=2.1), -LIP, .7, boards, red_wood, trim=trim)
+    c.box((2.1, 0, -LIP - .35), (5.4, 6.6, .7), red)
     for s in (-1, 1):
         v.prism([(-1.0, 0), (1.3, 0), (.45, HINGE + .7), (-.45, HINGE + .7)], .42, red_wood, matrix=T((0, s * 1.35, -.02)))
         v.lathe([(.75, -.3), (.75, .3)], gold, n=20, matrix=T((0, s * 1.35, HINGE)) @ R(radians(90), 4, "X"))
@@ -741,7 +857,7 @@ def jack_box():
     v, c = Mesh(), Mesh()
     long, w, high = 11.6, 1.75, 4.9
     looks.plate(v, [(-.4, -2.7), (long + .5, -2.7), (long + .5, 2.7), (-.4, 2.7)], .1, .8, gold_wood, red_wood, trim=trim, width=.2)
-    c.box((long / 2, 0, -.33), (long + .9, 5.4, .8), red)
+    c.box((long / 2, 0, -.303), (long + .9, 5.4, .8), red)
     for s in (-1, 1):
         rbox(v, (long / 2, s * (w + .15), high / 2 + .08), (long, .3, high), red_wood, r=.06)
         c.box((long / 2, s * (w + .15), high / 2), (long, .3, high), red)
@@ -774,8 +890,8 @@ def jack_box():
 
 def stand(v, c, wide, deep):
     """What a stall stands on, outside the edge of a floor"""
-    looks.plate(v, looks.rounded((deep, wide), .4, x=deep / 2 - .9), -.03, .5, boards, red_wood, trim=trim, width=.25)
-    c.box((deep / 2 - .9, 0, -.28), (deep, wide, .5), red)
+    looks.plate(v, looks.rounded((deep, wide), .4, x=deep / 2 - .9), -LIP, .5, boards, red_wood, trim=trim, width=.25)
+    c.box((deep / 2 - .9, 0, -LIP - .25), (deep, wide, .5), red)
     for s in (-1, 1):
         v.tube([(-.7, s * wide * .35, -3.4), (deep - 1.3, s * wide * .35, -.5)], .14, beam, n=6)
         v.ball((-.7, s * wide * .35, -3.4), .22, gold, n=8)
@@ -878,11 +994,17 @@ def balloon_stall():
     k.static("Carousel_Balloons", v, c)
 
 
+def round_floor(r, n, x, half, start=-1.0):
+    """A circle around x, with a straight piece as wide as 2 * half towards the edge it lies against: a circle alone leaves a gap on both sides"""
+    a = asin(half / r)
+    return [(start, half), (start, -half)] + [(x - r * cos(a + 2 * (pi - a) * i / n), -r * sin(a + 2 * (pi - a) * i / n)) for i in range(n + 1)]
+
+
 def big_top():
     """Tent, its middle 7 m behind the edge"""
     v, c, x, n = Mesh(), Mesh(), 7.0, 24
-    looks.plate(v, looks.circle(7.6, 40, x), -.03, .7, boards, red_wood, trim=trim)
-    c.lathe([(7.6, -.7), (7.6, -.03)], red, n=20, matrix=T((x, 0, 0)))
+    looks.plate(v, round_floor(7.6, 40, x, 5.6), -LIP, .7, boards, red_wood, trim=trim)
+    looks.plate(c, round_floor(7.6, 20, x, 5.6), -LIP, .7, red)
     awning(v, ((6.0, -.05), (6.0, 4.2)), n, STRIPES, (x, 0, 0))
     awning(v, ((6.9, 4.1), (5.0, 5.4), (2.8, 7.4), (1.1, 9.9), (.8, 10.0)), n, STRIPES, (x, 0, 0))
     awning(v, ((1.0, 9.8), (1.0, 11.0)), 12, STRIPES, (x, 0, 0))
@@ -914,8 +1036,8 @@ def big_top():
 def helter_skelter():
     """A tower with a slide around it, its middle 5 m behind the edge"""
     v, c, x, n = Mesh(), Mesh(), 5.0, 24
-    looks.plate(v, looks.circle(5.4, 36, x), -.03, .7, boards, red_wood, trim=trim)
-    c.lathe([(5.4, -.7), (5.4, -.03)], red, n=20, matrix=T((x, 0, 0)))
+    looks.plate(v, round_floor(5.4, 36, x, 4.2), -LIP, .7, boards, red_wood, trim=trim)
+    looks.plate(c, round_floor(5.4, 20, x, 4.2), -LIP, .7, red)
     rows = 11
     profile = [(2.7 - .95 * i / rows, -.05 + 12 * i / rows) for i in range(rows + 1)]
     v.lathe(profile, [(yellow, red)[i % 2] for i in range(rows)] + [gold, gold], n=n, matrix=T((x, 0, 0)))
@@ -1079,9 +1201,7 @@ boardwalk("Carousel_WalkSouth", HALF_NS, tiles, marks_south)
 saucer("Carousel_SaucerBlue", blue_wood, teal)
 saucer("Carousel_SaucerPink", pink_wood, pink)
 boat_bridge()
-STRAIGHT = IN + .05 - RING - GAP
-SLOPE = degrees(asin(UP / STRAIGHT))
-k.static("Carousel_RampIn", *span("", STRAIGHT, 7.2, boards, hollow=RING + GAP, stripes=(2.2, 4.4, 6.6)))
+k.static("Carousel_RampIn", *way_out(HALF_NS, UP, stripes=(3.0, 5.2)))
 
 
 def link(half):
@@ -1092,9 +1212,10 @@ def link(half):
 
 
 level, ramp = link(HALF_EW), link(HALF_NS)
-k.static("Carousel_BridgeArc", *span("", level[2] + 1.6, 6.4, boards, stripes=(4.0,)))
-k.static("Carousel_RampArc", *span("", hypot(ramp[2] + .05, UP) + .3, 6.4, boards, stripes=(2.6, 5.0)))
-ARC_SLOPE = degrees(atan2(UP, ramp[2] + .05))
+for name, mirror in (("Left", 1), ("Right", -1)):  # on both sides of a saucer the other way round
+    for shape, (spot, heading, long), half, up, stripes in (("Bridge", level, HALF_EW, 0, (level[2] / 2,)), ("Ramp", ramp, HALF_NS, UP, (ramp[2] / 2 - 1, ramp[2] / 2 + 1))):
+        floors = looks.circle(SAUCER, 48, x=SAUCER_AT), walk_outline(half, -45)
+        k.static(f"Carousel_{shape}{name}", *road(6.4, up, *(seen_from(o, spot, heading, mirror) for o in floors), long / 2, tuple(stripes)))
 striker()
 jack_box()
 floss_stall()
@@ -1113,11 +1234,11 @@ a = k.arena(deep=14)
 a.put("Carousel_Core", 0, 0)
 for turn in (0, 180):
     a.put("Carousel_WalkLevel", 0, 0, turn=turn)
-    a.put("Carousel_BoatBridge", *at(turn, RING + GAP), -.03, turn=turn)
+    a.put("Carousel_BoatBridge", *at(turn, RING + GAP), 0, turn=turn)
 a.put("Carousel_WalkNorth", 0, 0, UP, turn=90)
 a.put("Carousel_WalkSouth", 0, 0, UP, turn=270)
 for turn in (90, 270):
-    a.put("Carousel_RampIn", *at(turn, RING + GAP), 0, turn=turn, tilt=SLOPE)
+    a.put("Carousel_RampIn", *at(turn, RING + GAP), 0, turn=turn)
 for q in range(4):
     turn = 45 + 90 * q
     a.put(("Carousel_SaucerBlue", "Carousel_SaucerPink")[q % 2], *at(turn, SAUCER_AT), turn=turn)
@@ -1127,11 +1248,10 @@ for q in range(4):
         start, heading, _ = level if flat else ramp
         spot = R(radians(turn), 2) @ Vector((start.x, start.y if side < 0 else -start.y))
         heading = turn + (heading if side < 0 else -heading)
-        back = Vector((cos(radians(heading)), sin(radians(heading)))) * (.8 if flat else .3 * cos(radians(ARC_SLOPE)))
-        a.put("Carousel_BridgeArc" if flat else "Carousel_RampArc", spot.x - back.x, spot.y - back.y, -.03 if flat else -.3 * sin(radians(ARC_SLOPE)), turn=heading, tilt=0 if flat else ARC_SLOPE)
+        a.put(f"Carousel_{'Bridge' if flat else 'Ramp'}{'Left' if side < 0 else 'Right'}", *spot, 0, turn=heading)
 HINGE_AT = 43.5
 a.put("Carousel_Striker", 0, HINGE_AT, UP, turn=90)
-a.put("Carousel_JackBox", JACK_X, -39.4, UP, turn=270)
+a.put("Carousel_JackBox", JACK_X, -39.4, UP - .1 + LIP, turn=270)
 a.put("Carousel_BigTop", *at(0, OUT + .3), turn=0)
 a.put("Carousel_HelterSkelter", *at(180, OUT + .3), turn=180)
 for shape, turn in (("FlossStall", 16.5), ("TicketBooth", -16.5), ("PopcornCart", 163.5), ("FlossStall", 196.5)):

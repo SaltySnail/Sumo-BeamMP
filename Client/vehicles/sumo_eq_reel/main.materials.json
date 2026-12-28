@@ -1,0 +1,133 @@
+{
+ "sumo_equalizer_chrome": {
+  "name": "sumo_equalizer_chrome",
+  "mapTo": "sumo_equalizer_chrome",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.9,
+     0.92,
+     0.96,
+     1
+    ],
+    "roughnessFactor": 0.08,
+    "metallicFactor": 0.95,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_equalizer_vinyl": {
+  "name": "sumo_equalizer_vinyl",
+  "mapTo": "sumo_equalizer_vinyl",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.025,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.15,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_equalizer_ribs_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_equalizer_neonamber": {
+  "name": "sumo_equalizer_neonamber",
+  "mapTo": "sumo_equalizer_neonamber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.6,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.6,
+     0.05
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_equalizer_neonmagenta": {
+  "name": "sumo_equalizer_neonmagenta",
+  "mapTo": "sumo_equalizer_neonmagenta",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.1,
+     0.7,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.1,
+     0.7
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_equalizer_label": {
+  "name": "sumo_equalizer_label",
+  "mapTo": "sumo_equalizer_label",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.06,
+     0.12,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

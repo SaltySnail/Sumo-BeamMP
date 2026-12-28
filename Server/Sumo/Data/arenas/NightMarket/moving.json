@@ -1,0 +1,364 @@
+{
+ "parts": [
+  {
+   "type": "slide",
+   "model": "sumo_nm_noodles",
+   "position": [
+    -124.7,
+    237.2,
+    435.0
+   ],
+   "heading": 90,
+   "travel": 13.355,
+   "wait": 5.0,
+   "move": 5.4,
+   "phase": 0.0,
+   "deck": true,
+   "reach": 9
+  },
+  {
+   "type": "slide",
+   "model": "sumo_nm_fish",
+   "position": [
+    -88.7,
+    237.2,
+    435.0
+   ],
+   "heading": 90,
+   "travel": 13.355,
+   "wait": 5.0,
+   "move": 5.4,
+   "phase": 15.6,
+   "deck": true,
+   "reach": 9
+  },
+  {
+   "type": "slide",
+   "model": "sumo_nm_gadgets",
+   "position": [
+    -88.7,
+    224.0,
+    435.0
+   ],
+   "heading": -90,
+   "travel": 13.355,
+   "wait": 5.0,
+   "move": 5.4,
+   "phase": 10.4,
+   "deck": true,
+   "reach": 9
+  },
+  {
+   "type": "slide",
+   "model": "sumo_nm_flowers",
+   "position": [
+    -124.7,
+    224.0,
+    435.0
+   ],
+   "heading": -90,
+   "travel": 13.355,
+   "wait": 5.0,
+   "move": 5.4,
+   "phase": 5.2,
+   "deck": true,
+   "reach": 9
+  },
+  {
+   "type": "snap",
+   "model": "sumo_nm_paw",
+   "position": [
+    -98.7,
+    254.1,
+    448.0
+   ],
+   "heading": 0,
+   "from": -44,
+   "to": 0,
+   "windup": 5,
+   "phase": 0,
+   "wait": 3.6,
+   "warn": 1.5,
+   "out": 2.7,
+   "hold": 0.8,
+   "back": 3.0,
+   "warnSound": "alarm",
+   "hitSound": "gong",
+   "reach": 24,
+   "crush": {
+    "from": [
+     -111.0,
+     234.7,
+     434.5
+    ],
+    "to": [
+     -102.4,
+     242.1,
+     437.6
+    ]
+   }
+  },
+  {
+   "position": [
+    -106.7,
+    230.6,
+    444.6
+   ],
+   "type": "punch",
+   "heading": 0,
+   "pitch": -90,
+   "travel": 6.25,
+   "windup": 0.4,
+   "phase": 0,
+   "warnSound": "bell",
+   "warn": 0.8,
+   "out": 0.9,
+   "back": 2.2,
+   "wait": 2.8,
+   "hold": 4.9,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_Warning.dae"
+  },
+  {
+   "position": [
+    -119.1,
+    261.6,
+    451.5
+   ],
+   "type": "swing",
+   "heading": 0,
+   "angle": 17,
+   "period": 2.6,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_Wave.dae"
+  },
+  {
+   "position": [
+    -106.7,
+    255.2,
+    456.6
+   ],
+   "type": "swing",
+   "heading": 90,
+   "angle": 9,
+   "period": 2.6,
+   "phase": 0.6,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_Bell.dae"
+  },
+  {
+   "position": [
+    -95.2,
+    273.6,
+    444.4
+   ],
+   "type": "swing",
+   "heading": 90,
+   "angle": 8,
+   "period": 5.2,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_Tail.dae"
+  },
+  {
+   "position": [
+    -159.5,
+    260.6,
+    446.1
+   ],
+   "type": "swing",
+   "heading": 0,
+   "angle": 7,
+   "period": 3.4,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_Lanterns.dae"
+  },
+  {
+   "position": [
+    -53.9,
+    260.6,
+    446.1
+   ],
+   "type": "swing",
+   "heading": 90,
+   "angle": 7,
+   "period": 3.8,
+   "phase": 0.7,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_Lanterns.dae"
+  },
+  {
+   "position": [
+    -53.9,
+    200.6,
+    446.1
+   ],
+   "type": "swing",
+   "heading": 0,
+   "angle": 7,
+   "period": 4.2,
+   "phase": 1.4,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_Lanterns.dae"
+  },
+  {
+   "position": [
+    -159.5,
+    200.6,
+    446.1
+   ],
+   "type": "swing",
+   "heading": 90,
+   "angle": 7,
+   "period": 4.6,
+   "phase": 2.0999999999999996,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_Lanterns.dae"
+  },
+  {
+   "position": [
+    -155.3,
+    228.7,
+    438.4
+   ],
+   "type": "swing",
+   "heading": 90,
+   "angle": 16,
+   "period": 2.2,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_CookArm.dae"
+  },
+  {
+   "position": [
+    -155.3,
+    232.5,
+    438.4
+   ],
+   "type": "swing",
+   "heading": 90,
+   "angle": 16,
+   "period": 2.2,
+   "phase": 1.1,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_CookArm.dae"
+  },
+  {
+   "position": [
+    -106.7,
+    264.6,
+    477.5
+   ],
+   "speedStart": 0.35,
+   "speedEnd": 0.35,
+   "type": "turntable",
+   "startAngle": 0,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_FishRing.dae"
+  },
+  {
+   "position": [
+    -66.7,
+    230.6,
+    450.0
+   ],
+   "speedStart": 0.6,
+   "speedEnd": 0.6,
+   "type": "turntable",
+   "startAngle": 0,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_FishSchool.dae"
+  },
+  {
+   "position": [
+    -57.2,
+    230.6,
+    439.0
+   ],
+   "speedStart": 0.7,
+   "speedEnd": 0.7,
+   "type": "turntable",
+   "startAngle": 0,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_TurningSign.dae"
+  },
+  {
+   "position": [
+    -106.7,
+    230.6,
+    457.0
+   ],
+   "speedStart": 0.16,
+   "speedEnd": 0.16,
+   "type": "turntable",
+   "startAngle": 0,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_TrafficA.dae"
+  },
+  {
+   "position": [
+    -106.7,
+    230.6,
+    422.0
+   ],
+   "speedStart": -0.13,
+   "speedEnd": -0.13,
+   "type": "turntable",
+   "startAngle": 0,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_TrafficB.dae"
+  },
+  {
+   "position": [
+    -164.7,
+    210.6,
+    451.0
+   ],
+   "type": "slide",
+   "heading": 60,
+   "travel": 52,
+   "wait": 1.5,
+   "move": 12,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_Drone.dae"
+  },
+  {
+   "position": [
+    -80.7,
+    183.6,
+    449.0
+   ],
+   "type": "slide",
+   "heading": 180,
+   "travel": 52,
+   "wait": 2,
+   "move": 13,
+   "phase": 7,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_Drone.dae"
+  },
+  {
+   "position": [
+    -49.7,
+    238.6,
+    453.0
+   ],
+   "type": "slide",
+   "heading": 115,
+   "travel": 36,
+   "wait": 1,
+   "move": 10,
+   "phase": 3,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/NightMarket_Drone.dae"
+  }
+ ]
+}

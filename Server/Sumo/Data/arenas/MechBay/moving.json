@@ -1,0 +1,461 @@
+{
+ "parts": [
+  {
+   "type": "turntable",
+   "model": "sumo_mb_reactor",
+   "position": [
+    -106.7,
+    245.6,
+    435.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.25,
+   "speedEnd": 0.45,
+   "speedUpTime": 90,
+   "reach": 9
+  },
+  {
+   "type": "snap",
+   "model": "sumo_mb_hand",
+   "position": [
+    -137.7,
+    209.6,
+    435.9
+   ],
+   "heading": 0,
+   "from": 128,
+   "to": 0,
+   "windup": 9,
+   "wait": 3.4,
+   "warn": 1.4,
+   "out": 2.5,
+   "hold": 0.7,
+   "back": 2.6,
+   "phase": 0,
+   "warnSound": "alarm",
+   "hitSound": "gong",
+   "reach": 10,
+   "crush": {
+    "from": [
+     -143.7,
+     210.45,
+     434.5
+    ],
+    "to": [
+     -131.7,
+     218.3,
+     437.6
+    ]
+   }
+  },
+  {
+   "type": "slide",
+   "model": "sumo_mb_forearm",
+   "position": [
+    -78.2,
+    234.85,
+    435.0
+   ],
+   "heading": 0,
+   "travel": 5.0,
+   "wait": 1.5,
+   "move": 3.6,
+   "phase": 0,
+   "reach": 11
+  },
+  {
+   "type": "lift",
+   "model": "sumo_mb_knee",
+   "position": [
+    -119.7,
+    197.1,
+    435.0
+   ],
+   "travel": 2.0,
+   "wait": 2.6,
+   "move": 3.2,
+   "phase": 0,
+   "reach": 8
+  },
+  {
+   "type": "punch",
+   "model": "sumo_mb_ram",
+   "position": [
+    -100.5,
+    226.6,
+    436.3
+   ],
+   "heading": 180,
+   "travel": 11.7,
+   "windup": 0.5,
+   "wait": 1.8,
+   "warn": 1.2,
+   "out": 1.75,
+   "hold": 0.4,
+   "back": 4.0,
+   "phase": 1.5,
+   "warnSound": "steam",
+   "hitSound": "punch",
+   "reach": 5
+  },
+  {
+   "type": "lift",
+   "position": [
+    -106.7,
+    275.6,
+    440.5
+   ],
+   "travel": 6,
+   "wait": 0.6,
+   "move": 4.5,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Scanner.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -46.7,
+    246.6,
+    446.0
+   ],
+   "heading": 90,
+   "angle": 9,
+   "period": 5.0,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Welder.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -46.7,
+    197.6,
+    446.0
+   ],
+   "heading": 90,
+   "angle": 9,
+   "period": 6.3,
+   "phase": 1,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Welder.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -166.7,
+    246.6,
+    446.0
+   ],
+   "heading": -90,
+   "angle": 9,
+   "period": 7.6,
+   "phase": 2,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Welder.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -166.7,
+    197.6,
+    446.0
+   ],
+   "heading": -90,
+   "angle": 9,
+   "period": 8.9,
+   "phase": 3,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Welder.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    454.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.2,
+   "speedEnd": 0.2,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -38,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Drone.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    456.5
+   ],
+   "startAngle": 120,
+   "speedStart": 0.27,
+   "speedEnd": 0.27,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -27,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Drone.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -145.9,
+    211.6,
+    438.0
+   ],
+   "startAngle": 0,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Beacon.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -113.1,
+    192.0,
+    438.0
+   ],
+   "startAngle": 90,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Beacon.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -87.2,
+    234.85,
+    438.0
+   ],
+   "startAngle": 180,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Beacon.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -92.2,
+    226.6,
+    438.25
+   ],
+   "startAngle": 270,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 60,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Beacon.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -112.7,
+    262.4,
+    433.8
+   ],
+   "heading": 90,
+   "travel": 1.4,
+   "wait": 0.15,
+   "move": 0.9,
+   "phase": 0.0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Piston.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -100.7,
+    262.4,
+    433.8
+   ],
+   "heading": 90,
+   "travel": 1.4,
+   "wait": 0.15,
+   "move": 1.03,
+   "phase": 0.7,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Piston.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -115.9,
+    225.9,
+    433.8
+   ],
+   "heading": 90,
+   "travel": 1.4,
+   "wait": 0.15,
+   "move": 1.1600000000000001,
+   "phase": 1.4,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Piston.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -117.5,
+    225.9,
+    433.8
+   ],
+   "heading": 90,
+   "travel": 1.4,
+   "wait": 0.15,
+   "move": 1.29,
+   "phase": 2.0999999999999996,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Piston.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -124.7,
+    207.4,
+    433.8
+   ],
+   "heading": 90,
+   "travel": 1.4,
+   "wait": 0.15,
+   "move": 1.42,
+   "phase": 2.8,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Piston.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -88.7,
+    207.4,
+    433.8
+   ],
+   "heading": 90,
+   "travel": 1.4,
+   "wait": 0.15,
+   "move": 1.55,
+   "phase": 3.5,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Piston.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -75.7,
+    209.6,
+    435.9
+   ],
+   "travel": 0.6,
+   "wait": 0.3,
+   "move": 1.0,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Tips.dae"
+  },
+  {
+   "type": "slide",
+   "position": [
+    -106.7,
+    226.6,
+    435.0
+   ],
+   "heading": 90,
+   "travel": 58,
+   "wait": 5,
+   "move": 22,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_Crane.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    236.6,
+    473.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.17,
+   "speedEnd": 0.17,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -88,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_FlyerA.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    236.6,
+    479.0
+   ],
+   "startAngle": 80,
+   "speedStart": 0.13,
+   "speedEnd": 0.13,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -93,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_FlyerB.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    236.6,
+    485.0
+   ],
+   "startAngle": 160,
+   "speedStart": 0.2,
+   "speedEnd": 0.2,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -84,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_FlyerA.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    236.6,
+    418.0
+   ],
+   "startAngle": 240,
+   "speedStart": 0.15,
+   "speedEnd": 0.15,
+   "speedUpTime": 60,
+   "offset": [
+    0,
+    -92,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/MechBay_FlyerB.dae"
+  }
+ ]
+}

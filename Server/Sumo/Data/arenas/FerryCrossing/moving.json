@@ -4,12 +4,12 @@
    "type": "slide",
    "model": "sumo_cove_ferry",
    "position": [
-    -75.821,
-    251.721,
-    435.05
+    -75.5947,
+    251.4947,
+    435.008
    ],
    "heading": 135,
-   "travel": 13.8,
+   "travel": 14.44,
    "wait": 2.6,
    "move": 5.6,
    "phase": 0,
@@ -20,12 +20,12 @@
    "type": "slide",
    "model": "sumo_cove_ferry",
    "position": [
-    -127.821,
-    199.721,
-    435.05
+    -127.5947,
+    199.4947,
+    435.008
    ],
    "heading": 135,
-   "travel": 13.8,
+   "travel": 14.44,
    "wait": 2.6,
    "move": 5.6,
    "phase": 5,
@@ -106,12 +106,12 @@
    "position": [
     -80.7,
     204.6,
-    432.3
+    433.2426
    ],
    "heading": 45,
    "startAngle": 0,
-   "speedStart": 0.3,
-   "speedEnd": 0.55,
+   "speedStart": 0.25,
+   "speedEnd": 0.4,
    "speedUpTime": 120,
    "reach": 8
   },
@@ -121,7 +121,7 @@
    "position": [
     -106.7,
     179.55,
-    436.9
+    436.858
    ],
    "heading": 90,
    "travel": 9.6,

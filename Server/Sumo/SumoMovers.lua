@@ -58,6 +58,7 @@ function SumoMovers.check(decoded)
 		end
 		if part.offset ~= nil and not (part.decor and isPlace(part.offset)) then return nil, "part " .. i .. " has no valid offset" end
 		if part.upright ~= nil and not (part.decor and type(part.upright) == "boolean") then return nil, "part " .. i .. " has no valid upright" end
+		if part.spin ~= nil and not (part.decor and part.type == "turntable" and isNumber(part.spin, -60, 60)) then return nil, "part " .. i .. " has no valid spin" end
 		local model = part.model
 		if not part.decor and (model ~= nil and not (type(model) == "string" and model:match("^sumo_[%w_]+$")) or not model and OWN_MODEL[part.type]) then
 			return nil, "part " .. i .. " has no valid model"
@@ -65,7 +66,7 @@ function SumoMovers.check(decoded)
 		if part.reach ~= nil and not (type(part.reach) == "number" and part.reach > 0 and part.reach <= 100) then return nil, "part " .. i .. " has no valid reach" end
 		local clean = {type = part.type, model = not part.decor and part.model or nil, reach = not part.decor and part.reach or nil, position = {p[1], p[2], p[3]}}
 		if part.decor then
-			clean.decor, clean.shape, clean.upright = true, part.shape, part.upright or nil
+			clean.decor, clean.shape, clean.upright, clean.spin = true, part.shape, part.upright or nil, part.spin
 			clean.offset = part.offset and {part.offset[1], part.offset[2], part.offset[3]}
 		end
 		for name, limits in pairs(fields) do
@@ -79,6 +80,14 @@ function SumoMovers.check(decoded)
 			clean[name] = part[name] or limits[3]
 		end
 		clean.deck = part.deck == true or nil -- one can drive on it at the height of its origin, but something stands on it
+		if part.things ~= nil then -- what stands on a turntable, {{x, y, radius}, ...}: a car is reset beside it
+			if part.type ~= "turntable" or part.decor or type(part.things) ~= "table" or #part.things == 0 or #part.things > 12 then return nil, "part " .. i .. " has no valid things" end
+			clean.things = {}
+			for _, thing in ipairs(part.things) do
+				if not isPlace(thing) or thing[3] <= 0 then return nil, "part " .. i .. " has no valid things" end
+				table.insert(clean.things, {thing[1], thing[2], thing[3]})
+			end
+		end
 		if fields.out then
 			for _, name in ipairs({"warnSound", "hitSound"}) do
 				if part[name] ~= nil and not (type(part[name]) == "string" and part[name]:match("^[%w_]+$")) then return nil, "part " .. i .. " has no valid " .. name end
@@ -88,6 +97,14 @@ function SumoMovers.check(decoded)
 				local box = part.crush
 				if type(box) ~= "table" or not (isPlace(box.from) and isPlace(box.to)) then return nil, "part " .. i .. " has no valid crush" end
 				clean.crush = {from = {box.from[1], box.from[2], box.from[3]}, to = {box.to[1], box.to[2], box.to[3]}}
+				if box.row ~= nil then -- the line of the teeth, {{x, y}, ...}: only a car they come down through is out
+					if type(box.row) ~= "table" or #box.row < 2 or #box.row > 20 then return nil, "part " .. i .. " has no valid row" end
+					clean.crush.row = {}
+					for _, p in ipairs(box.row) do
+						if type(p) ~= "table" or not (isNumber(p[1]) and isNumber(p[2])) then return nil, "part " .. i .. " has no valid row" end
+						table.insert(clean.crush.row, {p[1], p[2]})
+					end
+				end
 			end
 		end
 		table.insert(parts, clean)

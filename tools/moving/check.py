@@ -21,7 +21,10 @@ import render  # noqa: E402  its part_matrix and materials
 
 ROOT, CENTER = render.ROOT, render.CENTER
 LOW, HIGH = Vector((-246, 78, 400)) - CENTER, Vector((30, 400, 526)) - CENTER  # the free space in the hall
-GAP, FLOOR, ROOM = 0.15, 0.6, 2.2  # m a part stays away from everything, m a goal or spawn is above a floor at most, m free above it
+GAP, FLOOR, ROOM = 0.15, 0.6, 2.2  # a drum may come closer, see SLIT. m a part stays away from everything, m a goal or spawn is above a floor at most, m free above it
+SLIT, CLOSE = 0.015, ("roll", "lift", "swing", "slide")  # m, the same for parts that a car drives onto: wheels may not feel the gap
+# A plate that slides under the end of a slope: that end lies this close above it, more is a step for wheels. Parts and fixed things don't collide
+LIPS = {("NeonArcade", "sumo_na_midpusher"): 0.008}
 problems = 0
 
 
@@ -60,6 +63,57 @@ def cycle(part):
     if part["type"] == "swing":
         return part["period"]
     return sum(part[k] for k in ("wait", "warn", "out", "hold", "back")) if "out" in part else 2 * (part["wait"] + part["move"])
+
+
+FLAT, STEP_HIGH = 0.3, 0.04  # m a platform next to a turning floor is higher or lower at most, m a wheel gets over without a bump
+CORNER = 8  # degrees along the edge of a turning floor in which the corner of a platform bends away from it
+
+
+def rim(arena, name, part, where, faces, solid):
+    """Drives over the edge of a turning floor in every direction: a gap or a lip there catches wheels. Its solid rim has to go on under
+    the edge of the platforms, that is why a turntable may touch fixed things up to the height of its floor"""
+    o, down = render.part_matrix(part, 0).translation, Vector((0, 0, -1))
+    flat = [f for f in faces if all(abs(where[i].z) < 0.1 for i in f)]
+    if not flat:
+        return
+    edges = [max(Vector(where[i][:2]).length for f in flat for i in f)]
+    inner = min(Vector(where[i][:2]).length for f in flat for i in f)
+    if inner > 5:  # a ring, with something in the middle
+        edges.append(inner)
+    turns = [BVHTree.FromPolygons([render.part_matrix(part, t) @ p for p in where], faces) for t in (0, 0.31)]
+    for edge in edges:
+        bad = []  # per half degree: the highest step, the widest gap
+        for half in range(720):
+            a = half * pi / 360 + 0.001
+            way, step, wide = Vector((np.cos(a), np.sin(a), 0)), 0, 0
+            for tree in turns:
+                before, gap = None, 0
+                for i in range(56):
+                    p = o + way * (edge - 0.7 + 0.025 * i) + Vector((0, 0, 1))
+                    hits = [h[0].z - o.z for h in (tree.ray_cast(p, down, 1 + FLAT), solid.ray_cast(p, down, 1 + FLAT)) if h[0] is not None]
+                    if not hits:
+                        gap += 0.025
+                        continue
+                    if before is not None:
+                        step, wide = max(step, abs(max(hits) - before)), max(wide, gap)
+                    before, gap = max(hits), 0
+            bad.append((step, wide))
+        wrong = [step > STEP_HIGH or wide > 0 for step, wide in bad]
+        first = next((i for i in range(720) if not wrong[i]), 0)
+        runs, run = [], []
+        for i in [(first + j) % 720 for j in range(721)]:
+            if wrong[i]:
+                run.append(i)
+            elif run:
+                runs.append(run)
+                run = []
+        if all(wrong):
+            runs = [list(range(720))]
+        smooth = [bad[i] for i in range(720) if not wrong[i]]
+        print(f"{arena} {name}: its edge at {edge:.1f} m has steps of {max([b[0] for b in smooth], default=0) * 100:.1f} cm at most, platforms bend away from it in {[len(q) / 2 for q in runs]} degrees")
+        for q in runs:
+            if len(q) / 2 > CORNER:
+                problem(arena, f"{name}: a gap or lip at its edge from {q[0] / 2:.0f} to {q[-1] / 2:.0f} degrees, up to {max(bad[i][1] for i in q) * 100:.0f} cm wide and {max(bad[i][0] for i in q) * 100:.0f} cm high: wheels catch on it")
 
 
 DECOR_ROOM, DECOR_HIGH = 3.0, 3.0  # m around and above a goal or spawn where a decor part may never be
@@ -289,15 +343,20 @@ def check(arena):
         length = cycle(part)
         steps = min(400, max(60, ceil(length / 0.05)))
         nearest, fastest, before = (1e9, None, 0), 0, None
+        flush = part["position"][2] - CENTER.z + 0.05 if part["type"] == "turntable" else -1e9  # up to here a turning floor may touch, see rim
+        if part["type"] == "turntable":
+            rim(arena, f"part {n} {model}", part, where, faces, solid)
         for i in range(steps + 1):
             t = length * i / steps
             m = render.part_matrix(part, t)
             now = [m @ p for p in where]
-            if solid.overlap(BVHTree.FromPolygons(now, faces)):
+            if any(max(points[k].z for k in triangles[s]) > flush for s, _ in solid.overlap(BVHTree.FromPolygons(now, faces))):
                 nearest = min(nearest, (0, None, t), key=lambda e: e[0])
             for p in now:
                 hit = solid.find_nearest(p, 1.0)
-                if hit[0] is not None and hit[3] < nearest[0]:
+                if hit[0] is not None and hit[0].z > p.z and hit[3] >= LIPS.get((arena, model), 1e9):
+                    continue
+                if hit[0] is not None and hit[3] < nearest[0] and hit[0].z > flush:
                     nearest = (hit[3], tuple(round(c, 1) for c in p), t)
             if before:
                 fastest = max(fastest, max((a - b).length for a, b in zip(now, before)) / (length / steps))
@@ -305,7 +364,7 @@ def check(arena):
             if i % 4 == 0:
                 swept.append((n, BVHTree.FromPolygons(now, faces)))
         print(f"{arena} part {n} {part['type']} {model}: {len(nodes)} nodes, closest to something fixed {min(nearest[0], 1):.2f} m, up to {fastest:.1f} m/s, cycle {length:.1f} s")
-        if nearest[0] < GAP:
+        if nearest[0] < (SLIT if part["type"] in CLOSE else part.get("joint", GAP)):  # joint: cars drive onto it, a wide gap there is worse
             problem(arena, f"part {n} {model} is {nearest[0]:.2f} m from something fixed at {nearest[1]}, {nearest[2]:.2f} s in its cycle")
 
     for i in range(240):  # parts that touch each other
@@ -349,10 +408,11 @@ def check(arena):
         problem(arena, "too many triangles")
 
 
-for name in sys.argv[sys.argv.index("--") + 1:]:
-    check(name)
-print("CHECK", "failed" if problems else "ok", problems)
-sys.stdout.flush()
-if problems:
-    import os
-    os._exit(1)
+if __name__ == "__main__":
+    for name in sys.argv[sys.argv.index("--") + 1:]:
+        check(name)
+    print("CHECK", "failed" if problems else "ok", problems)
+    sys.stdout.flush()
+    if problems:
+        import os
+        os._exit(1)

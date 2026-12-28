@@ -1,0 +1,296 @@
+{
+ "parts": [
+  {
+   "type": "roll",
+   "model": "sumo_film_code_red",
+   "position": [
+    -106.7,
+    265.241,
+    432.4067
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": 0.1,
+   "speedEnd": 0.12,
+   "speedUpTime": 120,
+   "reach": 9
+  },
+  {
+   "type": "roll",
+   "model": "sumo_film_code_blue",
+   "position": [
+    -106.7,
+    195.959,
+    432.6067
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": -0.1,
+   "speedEnd": -0.12,
+   "speedUpTime": 120,
+   "reach": 9
+  },
+  {
+   "type": "slide",
+   "model": "sumo_film_code_metro",
+   "position": [
+    -136.7,
+    230.6,
+    433.85
+   ],
+   "heading": 0,
+   "travel": 60.0,
+   "wait": 4.8,
+   "move": 12.0,
+   "phase": 0,
+   "reach": 9
+  },
+  {
+   "type": "punch",
+   "model": "sumo_film_code_pad",
+   "position": [
+    -98.125,
+    245.4523,
+    433.7
+   ],
+   "heading": 60,
+   "pitch": 65,
+   "travel": 2.0,
+   "windup": 0.12,
+   "wait": 3.6,
+   "warn": 1.3,
+   "out": 0.4,
+   "hold": 0.5,
+   "back": 2.0,
+   "phase": 0,
+   "warnSound": "zap",
+   "hitSound": "boing",
+   "reach": 5,
+   "joint": 0.03
+  },
+  {
+   "type": "punch",
+   "model": "sumo_film_code_pad",
+   "position": [
+    -115.275,
+    215.7477,
+    433.7
+   ],
+   "heading": 240,
+   "pitch": 65,
+   "travel": 2.0,
+   "windup": 0.12,
+   "wait": 3.6,
+   "warn": 1.3,
+   "out": 0.4,
+   "hold": 0.5,
+   "back": 2.0,
+   "phase": 3.9,
+   "warnSound": "zap",
+   "hitSound": "boing",
+   "reach": 5,
+   "joint": 0.03
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -106.7,
+    230.6,
+    463.0
+   ],
+   "startAngle": 40,
+   "speedStart": 0.12,
+   "speedEnd": 0.12,
+   "speedUpTime": 10,
+   "offset": [
+    52,
+    0,
+    0
+   ],
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Heli.dae"
+  },
+  {
+   "type": "swing",
+   "position": [
+    -171.7,
+    230.6,
+    443.0
+   ],
+   "heading": 0,
+   "angle": 32,
+   "period": 7.0,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Spoon.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -52.1404,
+    262.1,
+    428.0
+   ],
+   "travel": 5.0,
+   "wait": 1.5,
+   "move": 4.5,
+   "phase": 0,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Cube.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -106.7,
+    292.6,
+    431.0
+   ],
+   "travel": 6.0,
+   "wait": 1.5,
+   "move": 4.5,
+   "phase": 2.5,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Cube.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -162.1256,
+    262.6,
+    426.0
+   ],
+   "travel": 7.0,
+   "wait": 1.5,
+   "move": 4.5,
+   "phase": 5,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Cube.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -161.2596,
+    199.1,
+    430.0
+   ],
+   "travel": 5.0,
+   "wait": 1.5,
+   "move": 4.5,
+   "phase": 1.5,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Cube.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -106.7,
+    168.6,
+    427.0
+   ],
+   "travel": 6.0,
+   "wait": 1.5,
+   "move": 4.5,
+   "phase": 4,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Cube.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -51.2744,
+    198.6,
+    429.0
+   ],
+   "travel": 7.0,
+   "wait": 1.5,
+   "move": 4.5,
+   "phase": 6.5,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Cube.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -40.7,
+    228.2,
+    440.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.18,
+   "speedEnd": 0.18,
+   "speedUpTime": 10,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Dish.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -40.7,
+    233.0,
+    440.0
+   ],
+   "startAngle": 120,
+   "speedStart": -0.22000000000000003,
+   "speedEnd": -0.22000000000000003,
+   "speedUpTime": 10,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Dish.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -133.3,
+    226.2,
+    435.25
+   ],
+   "startAngle": 0,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 2,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Beacon.dae"
+  },
+  {
+   "type": "turntable",
+   "position": [
+    -80.1,
+    235.0,
+    435.25
+   ],
+   "startAngle": 0,
+   "speedStart": 1.5,
+   "speedEnd": 1.5,
+   "speedUpTime": 2,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Beacon.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -133.4,
+    235.0,
+    435.13
+   ],
+   "travel": 1.2,
+   "wait": 11.0,
+   "move": 5.800000000000001,
+   "phase": 13.067,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Signal.dae"
+  },
+  {
+   "type": "lift",
+   "position": [
+    -80.0,
+    226.2,
+    435.13
+   ],
+   "travel": 1.2,
+   "wait": 11.0,
+   "move": 5.800000000000001,
+   "phase": 29.867,
+   "decor": true,
+   "shape": "/art/MovingPackAssets/CodeRain_Signal.dae"
+  }
+ ]
+}

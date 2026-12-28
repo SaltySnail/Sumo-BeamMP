@@ -59,6 +59,19 @@ for name, bad in pairs({warnSound = "../x", windup = "1", crush = {from = {1, 2}
 	assert(not SumoMovers.check({parts = {copy}}), name)
 end
 
+-- the line of the teeth in a crush box
+local function rowOf(row) return {parts = {{type = "snap", model = "sumo_jaw", position = {0, 0, 0}, heading = 0, from = 50, to = 0, wait = 1, warn = 1, out = 0.5, hold = 1, back = 1, phase = 0,
+	crush = {from = {-5, -5, -1}, to = {5, 5, 4}, row = row}}}} end
+assert(SumoMovers.check(rowOf({{-3, 0}, {3, 0.5, 9}}))[1].crush.row[2][2] == 0.5 and #SumoMovers.check(rowOf({{-3, 0}, {3, 0.5, 9}}))[1].crush.row[2] == 2)
+assert(SumoMovers.check(rowOf(nil))[1].crush.row == nil)
+for _, bad in ipairs({{}, {{1, 2}}, {{1, 2}, {1}}, {{1, 2}, "x"}, "x"}) do assert(not SumoMovers.check(rowOf(bad))) end
+
+-- what stands on a turntable
+local function disc(things) return {parts = {{type = "turntable", model = "sumo_disc", position = {0, 0, 0}, startAngle = 0, speedStart = 0.2, speedEnd = 0.3, speedUpTime = 60, things = things}}} end
+assert(SumoMovers.check(disc({{0, 0, 3, 9}, {7, 1, 1.8}}))[1].things[2][3] == 1.8)
+assert(#SumoMovers.check(disc({{0, 0, 3, 9}}))[1].things[1] == 3, "only what we know")
+for _, bad in ipairs({{}, {{1, 2}}, {{1, 2, 0}}, {{1, 2, "3"}}, "x", {5}}) do assert(not SumoMovers.check(disc(bad))) end
+
 -- decor: only a shape that the clients move, with no physics object, so it has its own limit and never pushes or crushes
 local wheel = {type = "roll", decor = true, shape = "/art/MovingPackAssets/Carousel_Wheel.dae", position = {0, 0, 0}, heading = 68,
 	startAngle = 0, speedStart = 0.1, speedEnd = 0.1, speedUpTime = 1, model = "covet", reach = 5}
@@ -68,6 +81,9 @@ for _ = 1, 8 do table.insert(decorList, good().parts[2]) end
 local withDecor = assert(SumoMovers.check({parts = decorList}), "8 parts and 3 decor")
 assert(withDecor[1].decor and withDecor[1].shape == wheel.shape and withDecor[1].model == nil and withDecor[1].reach == nil)
 assert(withDecor[2].upright and withDecor[2].offset[2] == 13 and withDecor[3].crush == nil and withDecor[3].warnSound == "creak")
+local boulder = {type = "turntable", decor = true, shape = wheel.shape, position = {0, 0, 0}, offset = {40, 0, 0}, spin = -11, startAngle = 0, speedStart = 0.2, speedEnd = 0.2, speedUpTime = 1}
+assert(SumoMovers.check({parts = {boulder}})[1].spin == -11, "a boulder rolls")
+assert(not SumoMovers.check({parts = {vim.tbl_extend("force", boulder, {spin = 99})}}) and not SumoMovers.check({parts = {vim.tbl_extend("force", wheel, {spin = 2})}}))
 SumoMovers.newRound(withDecor)
 assert(not SumoMovers.canPush({x = 1, y = 0, z = 0}) and not SumoMovers.canCrush({x = 0, y = 0, z = 0}), "decor has no collision")
 SumoMovers.newRound(nil)

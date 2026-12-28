@@ -158,6 +158,9 @@ end
 -- a damped spring pulls it to a free spot around the car, on the side away from the arena's middle where it can,
 -- so on SpiralTree it watches from outside the spiral, not from above the tree. The spot eases around the car
 -- instead of jumping, so the picture moves smoothly. A teleport is the last resort.
+-- Spectating a car starts with the game's own camera on it, and the helicopter takes over from right where that
+-- camera is. Switching to another car while the helicopter flies keeps it in the air: it glides over to that car,
+-- or the picture cuts to it when that is too far or a wall is in between.
 -- (Vectors are read by their x, y and z only, the tests stand in plain tables for vec3.)
 sumoHeli = {
 	DISTANCE = 25, -- m above or below the car, also the radius around it. Less when there is no room
@@ -177,6 +180,17 @@ sumoHeli = {
 	TURN_RATE = math.pi / 2, -- rad/s, the most the spot turns around the car, so it eases around the outside instead of crossing over
 	ROT_SMOOTHER = 2.5, -- HeliCam's look-at smoothing while spectating. It aims ahead of the car, so the aim flips when the car reverses
 	DEFAULT_ROT_SMOOTHER = 5, -- HeliCam's own, put back after spectating
+	HANDOVER_TIME = 0.6, -- s, the game's camera shows the newly spectated car this long before the helicopter takes over
+	HANDOVER_NEAR = 30, -- m, the helicopter takes over only once the game's camera is this close to the car,
+	HANDOVER_WAIT = 2, -- s, or this much longer at most
+	GLIDE_SPEED = 45, -- m/s, average speed at which the helicopter glides to the next car, within these times:
+	GLIDE_MIN = 0.7, -- s
+	GLIDE_MAX = 1.6, -- s
+	GLIDE_FAR = 120, -- m, cut to the next car instead of gliding when its spot is further away
+	GLIDE_ROT_SMOOTHER = 4, -- the camera turns to the next car a bit quicker than it follows one
+	glide = nil, -- while gliding: time, duration, from (offset from the new car), last (offset in the last frame), fov (at the start)
+	pending = nil, -- vehicle id the game's camera shows, waiting for the helicopter
+	untilHandover = 0,
 	upsideDownCars = {}, -- by vehicle id, every car that is in a reverse gravity zone
 	target = nil, -- vehicle id of the spectated car
 	below = false, -- which side of the car the helicopter is on
@@ -195,32 +209,156 @@ sumoHeli = {
 	lastJump = 0
 }
 
-function sumoHeli.follow(vehID) -- the helicopter was just spawned above this car
+-- The helicopter was just spawned above this car. from: put it right there (where the game's camera was),
+-- without from it jumps to a free spot, HeliCam spawns it 20 m up, which can be above the roof.
+function sumoHeli.follow(vehID, from)
 	sumoHeli.target = vehID
-	sumoHeli.below = nil -- always place it, HeliCam spawns it 20 m up, which can be above the roof
-	sumoHeli.height = sumoHeli.DISTANCE
+	sumoHeli.below = from and sumoHeli.upsideDownCars[vehID] == true or nil -- nil: always place it
+	sumoHeli.height = from and math.huge or sumoHeli.DISTANCE -- still tell HeliCam the height
 	sumoHeli.blocked = 0
 	sumoHeli.lastJump = 0
 	sumoHeli.assist = 0
 	sumoHeli.offset, sumoHeli.vel, sumoHeli.carVel, sumoHeli.lastCam, sumoHeli.camVel = nil, nil, nil, nil, nil
 	if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.ROT_SMOOTHER) end
 	sumoHeli.update()
+	if sumoHeli.height == math.huge then sumoHeli.height = sumoHeli.DISTANCE end
+	if from then sumoHeli.place(from) end
+end
+
+-- Puts the helicopter so its camera is right at pos. HeliCam.teleport adds its altitude to the ground below the spot.
+function sumoHeli.place(pos)
+	local z = pos.z + 1 -- HeliCam's camera hangs 1 m under the helicopter
+	local ground = be:getSurfaceHeightBelow(vec3(pos.x, pos.y, z + 2))
+	HeliCam.setAltitude((type(ground) ~= "number" or ground < -1e10) and 0 or z - ground)
+	HeliCam.teleport(vec3(pos.x, pos.y, z))
+	HeliCam.setAltitude(sumoHeli.height)
+	sumoHeli.lastCam, sumoHeli.camVel = nil, nil
+end
+
+function sumoHeli.spectate(vehID) -- the game's camera goes to the car now, the helicopter follows in waitForHandover
+	sumoHeli.endGlide()
+	sumoHeli.target = nil
+	sumoHeli.pending, sumoHeli.untilHandover = vehID, sumoHeli.HANDOVER_TIME
+	core_camera.setByName(0, "orbit")
+	core_camera.resetCamera(0)
+end
+
+function sumoHeli.waitForHandover(dt)
+	sumoHeli.untilHandover = sumoHeli.untilHandover - dt
+	local vehicle = getObjectByID(sumoHeli.pending)
+	if vehicle then
+		if sumoHeli.untilHandover > 0 then return end
+		local pos, cam = vehicle:getPosition(), core_camera.getPosition()
+		local dx, dy, dz = cam.x - pos.x, cam.y - pos.y, cam.z - pos.z
+		local near = dx * dx + dy * dy + dz * dz <= sumoHeli.HANDOVER_NEAR * sumoHeli.HANDOVER_NEAR
+		if not near and sumoHeli.untilHandover > -sumoHeli.HANDOVER_WAIT then return end
+	end
+	local vehID, from = sumoHeli.pending, vehicle and core_camera.getPosition()
+	sumoHeli.pending = nil
+	HeliCam.setAllInOne(vehID, 3, sumoHeli.DISTANCE, sumoHeli.DISTANCE, false)
+	sumoHeli.follow(vehID, from and vec3(from.x, from.y, from.z))
+	HeliCam.toggleUiRender(false) --somehow need to call this twice to not make the UI spawn
+	HeliCam.toggleUiRender(false)
+end
+
+-- Switches the flying helicopter to another car. Returns false when there is none, spectating then starts from the car.
+function sumoHeli.switchTo(vehID)
+	local vehicle = sumoHeli.target and core_camera.getActiveCamName(0) == "helicam" and getObjectByID(vehID)
+	if not vehicle then return false end
+	if vehID == sumoHeli.target then return true end
+	sumoHeli.endGlide()
+	local cam, old = core_camera.getPosition(), getObjectByID(sumoHeli.target)
+	cam = vec3(cam.x, cam.y, cam.z)
+	local fov = core_camera.getFovDeg()
+	local isAutoFov = old and math.abs(fov - sumoHeli.autoFov(cam, old:getPosition())) < 1 -- players can turn HeliCam's zoom off
+	HeliCam.setTarget(vehID)
+	sumoHeli.target = vehID
+	sumoHeli.below = sumoHeli.upsideDownCars[vehID] == true
+	sumoHeli.height = math.huge -- still tell HeliCam the height
+	sumoHeli.blocked, sumoHeli.untilUpdate = 0, sumoHeli.UPDATE_INTERVAL
+	sumoHeli.lastCam, sumoHeli.camVel = nil, nil -- carVel stays, it eases to the new car's
+	sumoHeli.update()
+
+	local pos, velocity = vehicle:getPosition(), vehicle:getVelocity()
+	local eye = vec3(pos.x, pos.y, pos.z + (sumoHeli.below and -1 or 1))
+	local dx, dy, dz = cam.x - eye.x, cam.y - eye.y, cam.z - eye.z
+	sumoHeli.angle, sumoHeli.radius, sumoHeli.spotHeight = sumoHeli.findSpot(eye, velocity, sumoHeli.height, math.atan2(dy, dx))
+	local goal = vec3(math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius, sumoHeli.spotHeight)
+	local gx, gy, gz = goal.x - dx, goal.y - dy, goal.z - dz
+	local distance = math.sqrt(gx * gx + gy * gy + gz * gz)
+	sumoHeli.assist = sumoHeli.ASSIST_TIME
+	if distance > sumoHeli.GLIDE_FAR or not sumoHeli.canSee(cam, eye.x + goal.x, eye.y + goal.y, eye.z + goal.z) then
+		sumoHeli.place(vec3(eye.x + goal.x, eye.y + goal.y, eye.z + goal.z))
+		core_camera:setRotation(quatFromDir(vec3(-goal.x, -goal.y, -goal.z):normalized(), vec3(0, 0, 1))) -- don't turn from where the last car was
+		sumoHeli.offset, sumoHeli.carVel = goal, vec3(velocity.x, velocity.y, velocity.z)
+		sumoHeli.vel = vec3(velocity.x, velocity.y, velocity.z)
+		HeliCam.setVelocity(sumoHeli.vel)
+		return true
+	end
+	local offset = vec3(dx, dy, dz)
+	sumoHeli.glide = {
+		time = 0,
+		duration = math.max(sumoHeli.GLIDE_MIN, math.min(sumoHeli.GLIDE_MAX, distance / sumoHeli.GLIDE_SPEED)),
+		from = offset,
+		last = offset,
+		fov = isAutoFov and fov or nil
+	}
+	if isAutoFov then HeliCam.toggleAutoFov(false) end -- it zooms by the distance to the car, which jumps now
+	if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.GLIDE_ROT_SMOOTHER) end
+	return true
+end
+
+function sumoHeli.autoFov(cam, pos) -- how far HeliCam zooms in by itself
+	local dx, dy, dz = cam.x - pos.x, cam.y - pos.y, cam.z - pos.z
+	return math.max(10, 40 - math.sqrt(dx * dx + dy * dy + dz * dz) / 200 * 40)
+end
+
+-- Flies from the last car to the spot at the new one: starts and ends gently, and goes along with the new car.
+function sumoHeli.glideOver(eye, pos, cam, dt)
+	local glide = sumoHeli.glide
+	glide.time = math.min(glide.duration, glide.time + dt)
+	local part = glide.time / glide.duration
+	part = part * part * (3 - 2 * part)
+	local goal = vec3(math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius, sumoHeli.spotHeight)
+	local offset, last, car = sumoHeli.ease(glide.from, goal, part), glide.last, sumoHeli.carVel
+	local function speed(axis) -- the car's, the glide's, and what brings it back where it should be by now
+		return car[axis] + (offset[axis] - last[axis]) / dt + (eye[axis] + last[axis] - cam[axis]) * 4
+	end
+	sumoHeli.vel = vec3(speed("x"), speed("y"), speed("z"))
+	HeliCam.setVelocity(sumoHeli.vel)
+	sumoHeli.offset, glide.last = offset, offset
+	if glide.fov then core_camera:setFOV(glide.fov + (sumoHeli.autoFov(cam, pos) - glide.fov) * part) end
+	if glide.time >= glide.duration then
+		sumoHeli.vel = vec3(car.x, car.y, car.z)
+		sumoHeli.endGlide()
+	end
+end
+
+function sumoHeli.endGlide()
+	local glide = sumoHeli.glide
+	if not glide then return end
+	sumoHeli.glide = nil
+	if glide.fov then HeliCam.toggleAutoFov(true) end
+	if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.ROT_SMOOTHER) end
 end
 
 function sumoHeli.stop()
+	sumoHeli.endGlide()
 	if sumoHeli.target then
 		HeliCam.setAltitude(sumoHeli.DISTANCE)
 		HeliCam.setRadius(sumoHeli.DISTANCE)
 		if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.DEFAULT_ROT_SMOOTHER) end
 	end
-	sumoHeli.target = nil
+	sumoHeli.target, sumoHeli.pending = nil, nil
 	sumoHeli.below = false
 	sumoHeli.assist = 0
 end
 
 function sumoHeli.setUpsideDown(vehID, state)
 	sumoHeli.upsideDownCars[vehID] = state or nil
-	if vehID == sumoHeli.target then sumoHeli.update() end
+	if vehID ~= sumoHeli.target then return end
+	if sumoHeli.glide and sumoHeli.below ~= (state == true) then sumoHeli.endGlide() end -- it has to go to the other side now
+	sumoHeli.update()
 end
 
 function sumoHeli.upSign(vehID) -- which way is up for this car: 1 normally, -1 in reverse gravity (the crown and the arrow use it)
@@ -372,9 +510,10 @@ function sumoHeli.steer(eye, cam, dt)
 end
 
 function sumoHeli.tick(dt)
+	if sumoHeli.pending then return sumoHeli.waitForHandover(dt) end
 	if not sumoHeli.target then return end
 	sumoHeli.untilUpdate = sumoHeli.untilUpdate - dt
-	local isUpdate = sumoHeli.untilUpdate <= 0
+	local isUpdate = sumoHeli.untilUpdate <= 0 and not sumoHeli.glide
 	if isUpdate then
 		sumoHeli.untilUpdate = sumoHeli.UPDATE_INTERVAL
 		sumoHeli.update()
@@ -382,11 +521,13 @@ function sumoHeli.tick(dt)
 	local vehicle = getObjectByID(sumoHeli.target)
 	if not vehicle or core_camera.getActiveCamName(0) ~= "helicam" or dt <= 0 then
 		sumoHeli.lastCam = nil
+		if dt > 0 then sumoHeli.endGlide() end
 		return
 	end
 	local pos, cam = vehicle:getPosition(), core_camera.getPosition()
 	local velocity = sumoHeli.trackSpeeds(vehicle:getVelocity(), cam, dt)
 	local eye = vec3(pos.x, pos.y, pos.z + (sumoHeli.below and -1 or 1))
+	if sumoHeli.glide then return sumoHeli.glideOver(eye, pos, cam, dt) end
 	if isUpdate then
 		local dx, dy, dz = cam.x - eye.x, cam.y - eye.y, cam.z - eye.z
 		if dx * dx + dy * dy + dz * dz > sumoHeli.FAR * sumoHeli.FAR then return sumoHeli.jump(eye, velocity) end
@@ -413,7 +554,7 @@ end
 local function spectatePlayer(playername)
 	--updateAlivePlayers()
 	local activeCam = core_camera.getActiveCamName(0)
-	if activeCam ~= "external" and activeCam ~= "helicam" then
+	if spectatingPlayer == "" and activeCam ~= "external" and activeCam ~= "helicam" then -- while spectating it can be the orbit camera, before the helicopter comes
 		ogCamBeforeSpectating = core_camera.getActiveCamName(0)
 	end
 	if HeliCam then
@@ -423,13 +564,14 @@ local function spectatePlayer(playername)
 			return
 		end 
 		for _, vehicleData in pairs(MPVehicleGE.getPlayerByName(playername).vehicles) do gameVehID = vehicleData.gameVehicleID break end
-		if spectatingPlayer ~= "" then
-			HeliCam.despawnHeli()
+		if spectatingPlayer == "" or not sumoHeli.switchTo(gameVehID) then
+			if spectatingPlayer ~= "" then
+				sumoHeli.endGlide() -- first, HeliCam ignores its settings without a helicopter
+				HeliCam.despawnHeli()
+			end
+			MPVehicleGE.focusCameraOnPlayer(playername)
+			sumoHeli.spectate(gameVehID)
 		end
-		HeliCam.setAllInOne(gameVehID, 3, sumoHeli.DISTANCE, sumoHeli.DISTANCE, false)
-		sumoHeli.follow(gameVehID)
-		HeliCam.toggleUiRender(false) --somehow need to call this twice to not make the UI spawn
-		HeliCam.toggleUiRender(false)
 	else
 		MPVehicleGE.focusCameraOnPlayer(playername)
 		core_camera.setByName(0,"external")
@@ -520,6 +662,59 @@ function receiveSumoGameState(data)
 	local data = jsonDecode(data)
 	print("receiveSumoGameState called: " .. dump(data))
 	gamestate = data
+	M.roundLoad.start()
+end
+
+-- Tells the server when this game has the cars of everyone in the round, so the countdown doesn't have to last long enough
+-- for the slowest PC. The arena and its moving parts are there by then: they load at once, before any car.
+M.roundLoad = {oldCars = {}, seen = 0, told = true}
+
+function M.roundLoad.start() -- the cars of the last round are still there, those don't count
+	local load = M.roundLoad
+	load.oldCars, load.seen, load.told = {}, 0, false
+	for _, vehicle in pairs(MPVehicleGE.getVehicles() or {}) do load.oldCars[vehicle.gameVehicleID] = true end
+end
+
+function M.roundLoad.isComplete()
+	local cars = {}
+	for _, vehicle in pairs(MPVehicleGE.getVehicles() or {}) do
+		local id = vehicle.gameVehicleID
+		if vehicle.isSpawned and not vehicle.isDeleted and id and id ~= -1 and not M.roundLoad.oldCars[id] and be:getObjectByID(id) then
+			cars[vehicle.ownerName] = true
+		end
+	end
+	if not cars[MPConfig.getNickname()] then return false end
+	for name in pairs(gamestate.players) do
+		if not cars[name] then return false end
+	end
+	return true
+end
+
+function M.roundLoad.prepare() -- cars of others that BeamMP still holds back, gravity, wind and collisions
+	MPVehicleGE.applyQueuedEvents()
+	--TODO: find a better spot for the gravity and collision stuff
+	be:queueAllObjectLua("obj:setGravity(-9.81)")
+	gravityZones.applyAll()
+	core_environment.setWindSpeed(0)
+	be:setDynamicCollisionEnabled(true)
+end
+
+function M.roundLoad.useOrbitCamera()
+	for vehID, _ in pairs(MPVehicleGE.getOwnMap()) do
+		core_camera.setVehicleCameraByNameWithId(vehID, 'orbit', true, {})
+	end
+end
+
+function M.roundLoad.check(time) -- every second of the countdown, after our new car was asked for
+	local load = M.roundLoad
+	if load.told or not gamestate.players or not gamestate.players[MPConfig.getNickname()] then return end
+	if time <= gamestate.randomVehicleStartWaitTime + 2 or time >= -6 then return end
+	M.roundLoad.prepare()
+	load.seen = load.isComplete() and load.seen + 1 or 0
+	if load.seen < 2 then return end -- a second to settle
+	load.told = true
+	load.useOrbitCamera() -- the clock skips the moments at which this is done otherwise
+	if TriggerServerEvent then TriggerServerEvent("sumoRoundReady", "nil") end
 end
 
 function mergeSumoTable(table,gamestateTable)
@@ -1386,18 +1581,12 @@ function updateSumoGameState(data)
 	end
 	if gamestate.gameRunning and gamestate.randomVehicles and time and time == gamestate.randomVehicleStartWaitTime + 10 then 
 		-- reloadUI() --ensures all apps are on the screen (sometimes the gauge cluster wasn't)		
-		for vehID, _ in pairs(MPVehicleGE.getOwnMap()) do
-			core_camera.setVehicleCameraByNameWithId(vehID, 'orbit', true, {}) 
-		end
+		M.roundLoad.useOrbitCamera()
 	end
 	if gamestate.gameRunning and gamestate.randomVehicles and time and time >= gamestate.randomVehicleStartWaitTime + 12 and time <= gamestate.randomVehicleStartWaitTime + 22 then 
-		MPVehicleGE.applyQueuedEvents()
-		--TODO: find a better spot for the gravity and collision stuff
-		be:queueAllObjectLua("obj:setGravity(-9.81)")
-		gravityZones.applyAll()
-		core_environment.setWindSpeed(0)
-		be:setDynamicCollisionEnabled(true)
+		M.roundLoad.prepare()
 	end
+	if gamestate.gameRunning and gamestate.randomVehicles then M.roundLoad.check(time) end
 	if gamestate.gameRunning and not gamestate.randomVehicles and time and time == -8 then 
 		setSumoLayout('sumo')
 		disallowSumoResets(allInputActions)
@@ -2252,6 +2441,20 @@ function spawnSumoRandomVehicle()
 		if isSittingOut() then return end -- keeps a car they got since
 	elseif not hasCar and not joinNextRound then return end -- skip spectators
 	if not playerName then print("No playername!?!?") return end	
+	-- every car in this game with who BeamMP says it belongs to, to find cars that stay behind
+	local function logCars(when)
+		local list = {}
+		for _, veh in ipairs(getAllVehicles()) do
+			local id = veh:getID()
+			local mp = MPVehicleGE.getVehicleByGameID(id)
+			list[#list + 1] = string.format("%d %s %s%s", id, tostring(veh:getJBeamFilename()),
+				mp and (mp.isLocal and "own" or tostring(mp.ownerName)) or "unlisted",
+				SumoMovers and SumoMovers.partOf(id) and " part" or "")
+		end
+		log('I', 'Sumo', "cars " .. when .. ": " .. table.concat(list, ", "))
+	end
+	logCars("before the new car")
+	if extensions.core_jobsystem then extensions.core_jobsystem.create(function(job) job.sleep(3) logCars("3 s after the new car") end, 1) end
 	career_career.closeAllMenus()
 	local ogCamNameRVeh = core_camera.getActiveCamName(0)
 	core_camera.setByName(0, "free")
@@ -2263,6 +2466,15 @@ function spawnSumoRandomVehicle()
 			vehicle:delete()
 		end
     end
+	-- BeamMP lists a car as ours only once the server has confirmed it: a car of ours it does not know (still waiting for that,
+	-- or left over) would stay next to the new one. Other players' cars are always known; moving parts are not ours to delete.
+	for _, veh in ipairs(getAllVehicles()) do
+		local id = veh:getID()
+		if not MPVehicleGE.getVehicleByGameID(id) and veh.playerUsable ~= false and not (SumoMovers and SumoMovers.partOf(id)) then
+			log('W', 'Sumo', "deleting car " .. id .. " (" .. tostring(veh:getJBeamFilename()) .. ") that BeamMP does not list, before the new one spawns")
+			veh:delete()
+		end
+	end
 	career_career.closeAllMenus() -- spam this son of a bitch
 	for playername, player in pairs(gamestate.players) do
 		if playername == playerName then
@@ -2676,7 +2888,7 @@ local unpackObstaclesFor = nil -- arena whose obstacles get unpacked as soon as 
 local function sendSumoAdminLocalState() -- what only this client knows: arena data, the edited obstacles, new goals and spawns
 	local arenas = {}
 	for name, data in pairs(mapData.arenaData or {}) do
-		table.insert(arenas, {name = name, goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0, safezoneTime = tonumber(data.safezoneTime) or 30,
+		table.insert(arenas, {name = name, title = SumoArenaNames and SumoArenaNames.get(name, data) or name, ownTitle = type(data.name) == "string" and data.name or "", goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0, safezoneTime = tonumber(data.safezoneTime) or 30,
 			environment = data.environment, defaultTheme = SumoEnvironment and SumoEnvironment.ARENA_THEMES[name] or "day", motion = data.motion or "always"})
 	end
 	table.sort(arenas, function(a, b) return a.name:lower() < b.name:lower() end)
@@ -3040,6 +3252,7 @@ local function setSumoMenuSettings()
 		gameEnding = gamestate.gameEnding == true,
 		stage = sumoStage.name or "idle",
 		arena = currentArena or "",
+		arenaName = SumoArenaNames and currentArena and currentArena ~= "" and SumoArenaNames.get(currentArena, (mapData.arenaData or {})[currentArena]) or currentArena or "",
 		status = status,
 		target = spectatingPlayer or "",
 		alive = alive,
@@ -3167,7 +3380,8 @@ pushSumoStageUi = function()
 				aliveCount = #alivePlayers,
 				total = total,
 				joinNextRound = joinNextRound,
-				pickToJoin = sumoPickToJoin
+				pickToJoin = sumoPickToJoin,
+				arena = SumoArenaNames and currentArena and currentArena ~= "" and SumoArenaNames.get(currentArena, (mapData.arenaData or {})[currentArena]) or currentArena or ""
 			}
 		end
 	end
@@ -3290,7 +3504,9 @@ core_vehicles.removeCurrent = function() -- overwrite in-game function to not re
 end
 
 core_vehicles.removeAll = function()
-  if MPGameNetwork then
+	-- In a session only your own cars. While joining, BeamMP calls this before it connects, to remove every car left
+	-- from the previous session: none of those are known as yours anymore, so then all of them have to go.
+	if MPGameNetwork and MPGameNetwork.launcherConnected() then
 		for vehID, serverVeh in pairs(MPVehicleGE.getOwnMap()) do
 			local veh = be:getObjectByID(vehID)
 			if veh then
@@ -3334,11 +3550,11 @@ end
 extensions.load("core_quickAccess") -- ensure this is loaded as it is normally only loaded when switching to a mode (like freeroam)
 core_quickAccess.toggle = function(level) -- overwrite in-game function to disable radial menu while sumo round is in progress 
   if core_quickAccess.isEnabled() then
-    setEnabled(false)
+    core_quickAccess.setEnabled(false)
   elseif gamestate and gamestate.gameRunning then
 			return 
   else
-    setEnabled(true, level)
+    core_quickAccess.setEnabled(true, level)
   end
 end
 

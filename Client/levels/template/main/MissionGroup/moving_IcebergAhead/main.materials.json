@@ -1,0 +1,1102 @@
+{
+ "icebergahead_deck": {
+  "name": "icebergahead_deck",
+  "mapTo": "icebergahead_deck",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.78,
+     0.55,
+     0.36,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_planks.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_planks_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_frost": {
+  "name": "icebergahead_frost",
+  "mapTo": "icebergahead_frost",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.72,
+     0.84,
+     0.95,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_planks.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_planks_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_wreckwood": {
+  "name": "icebergahead_wreckwood",
+  "mapTo": "icebergahead_wreckwood",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.42,
+     0.3,
+     0.22,
+     1
+    ],
+    "roughnessFactor": 0.75,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_planks.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_planks_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_snow": {
+  "name": "icebergahead_snow",
+  "mapTo": "icebergahead_snow",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.97,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_ice.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_ice_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_floe": {
+  "name": "icebergahead_floe",
+  "mapTo": "icebergahead_floe",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     0.86,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_ice.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_ice_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_berg": {
+  "name": "icebergahead_berg",
+  "mapTo": "icebergahead_berg",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.78,
+     0.9,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_ice.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_ice_nm.png",
+    "emissiveFactor": [
+     0.06,
+     0.13,
+     0.21
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_deepice": {
+  "name": "icebergahead_deepice",
+  "mapTo": "icebergahead_deepice",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.36,
+     0.6,
+     0.86,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_ice.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_ice_nm.png",
+    "emissiveFactor": [
+     0.03,
+     0.12,
+     0.23
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_iceheart": {
+  "name": "icebergahead_iceheart",
+  "mapTo": "icebergahead_iceheart",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.42,
+     0.76,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_ice.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_ice_nm.png",
+    "emissiveFactor": [
+     0.07,
+     0.29,
+     0.47
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_bergsnow": {
+  "name": "icebergahead_bergsnow",
+  "mapTo": "icebergahead_bergsnow",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.98,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_ice.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_ice_nm.png",
+    "emissiveFactor": [
+     0.1,
+     0.14,
+     0.19
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_foam": {
+  "name": "icebergahead_foam",
+  "mapTo": "icebergahead_foam",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.88,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.7,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_ice.png",
+    "emissiveFactor": [
+     0.12,
+     0.17,
+     0.22
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_glint": {
+  "name": "icebergahead_glint",
+  "mapTo": "icebergahead_glint",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     0.85,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.5,
+     0.64,
+     0.8
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_hull": {
+  "name": "icebergahead_hull",
+  "mapTo": "icebergahead_hull",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.05,
+     0.06,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_steel.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_steel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_bottom": {
+  "name": "icebergahead_bottom",
+  "mapTo": "icebergahead_bottom",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.45,
+     0.05,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_steel.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_steel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_white": {
+  "name": "icebergahead_white",
+  "mapTo": "icebergahead_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.98,
+     0.93,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_steel.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_steel_nm.png",
+    "emissiveFactor": [
+     0.11,
+     0.1,
+     0.09
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_funnel": {
+  "name": "icebergahead_funnel",
+  "mapTo": "icebergahead_funnel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.55,
+     0.2,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_steel.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_steel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_soot": {
+  "name": "icebergahead_soot",
+  "mapTo": "icebergahead_soot",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.03,
+     0.03,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_steel.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_steel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_ember": {
+  "name": "icebergahead_ember",
+  "mapTo": "icebergahead_ember",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5,
+     0.12,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.9,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_ice.png",
+    "emissiveFactor": [
+     0.55,
+     0.13,
+     0.03
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_inside": {
+  "name": "icebergahead_inside",
+  "mapTo": "icebergahead_inside",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.16,
+     0.13,
+     0.11,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_steel.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_steel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_gold": {
+  "name": "icebergahead_gold",
+  "mapTo": "icebergahead_gold",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.75,
+     0.25,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.55,
+     0.38,
+     0.08
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_icetrim": {
+  "name": "icebergahead_icetrim",
+  "mapTo": "icebergahead_icetrim",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4,
+     0.85,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.2,
+     0.6,
+     0.9
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_orange": {
+  "name": "icebergahead_orange",
+  "mapTo": "icebergahead_orange",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.35,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.6,
+     0.18,
+     0.02
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_porthole": {
+  "name": "icebergahead_porthole",
+  "mapTo": "icebergahead_porthole",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.8,
+     0.45,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.72,
+     0.35
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_glass": {
+  "name": "icebergahead_glass",
+  "mapTo": "icebergahead_glass",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.85,
+     0.55,
+     0.55
+    ],
+    "roughnessFactor": 0.1,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.6,
+     0.48,
+     0.25
+    ],
+    "opacityFactor": 0.55
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "icebergahead_brass": {
+  "name": "icebergahead_brass",
+  "mapTo": "icebergahead_brass",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.6,
+     0.25,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_iron": {
+  "name": "icebergahead_iron",
+  "mapTo": "icebergahead_iron",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.12,
+     0.12,
+     0.13,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.6,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_steel.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_steel_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_rope": {
+  "name": "icebergahead_rope",
+  "mapTo": "icebergahead_rope",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.65,
+     0.45,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_planks.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_hazard": {
+  "name": "icebergahead_hazard",
+  "mapTo": "icebergahead_hazard",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.8,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.35,
+     0.25,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_water": {
+  "name": "icebergahead_water",
+  "mapTo": "icebergahead_water",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7,
+     0.8,
+     1.0,
+     1
+    ],
+    "roughnessFactor": 0.12,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_sea.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_ice_nm.png",
+    "emissiveMap": "/art/SumoMaterials/mv_icebergahead_sea.png",
+    "emissiveFactor": [
+     0.3,
+     0.36,
+     0.45
+    ],
+    "animFlags": 1,
+    "scrollDir": [
+     1,
+     0.3
+    ],
+    "scrollSpeed": 0.012
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_mista": {
+  "name": "icebergahead_mista",
+  "mapTo": "icebergahead_mista",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5,
+     0.62,
+     0.85,
+     0.6
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_sea.png",
+    "emissiveMap": "/art/SumoMaterials/mv_icebergahead_sea.png",
+    "emissiveFactor": [
+     0.2,
+     0.25,
+     0.32
+    ],
+    "animFlags": 1,
+    "scrollDir": [
+     1,
+     0.3
+    ],
+    "scrollSpeed": 0.012,
+    "opacityFactor": 0.6
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "icebergahead_mistb": {
+  "name": "icebergahead_mistb",
+  "mapTo": "icebergahead_mistb",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5,
+     0.62,
+     0.85,
+     0.25
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_sea.png",
+    "emissiveMap": "/art/SumoMaterials/mv_icebergahead_sea.png",
+    "emissiveFactor": [
+     0.2,
+     0.25,
+     0.32
+    ],
+    "animFlags": 1,
+    "scrollDir": [
+     1,
+     0.3
+    ],
+    "scrollSpeed": 0.012,
+    "opacityFactor": 0.25
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "icebergahead_flare": {
+  "name": "icebergahead_flare",
+  "mapTo": "icebergahead_flare",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.25,
+     0.15,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.2,
+     0.1
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_spark": {
+  "name": "icebergahead_spark",
+  "mapTo": "icebergahead_spark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.85,
+     0.4,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.8,
+     0.35
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_smoke": {
+  "name": "icebergahead_smoke",
+  "mapTo": "icebergahead_smoke",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6,
+     0.58,
+     0.6,
+     0.3
+    ],
+    "roughnessFactor": 1.0,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.045,
+     0.045
+    ],
+    "opacityFactor": 0.3
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "LerpAlpha",
+  "version": 1.5,
+  "groundType": "ASPHALT",
+  "translucent": true,
+  "translucentZWrite": false,
+  "doubleSided": true,
+  "castShadows": false
+ },
+ "icebergahead_lantern": {
+  "name": "icebergahead_lantern",
+  "mapTo": "icebergahead_lantern",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.85,
+     0.5,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.75,
+     0.35
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_varnish": {
+  "name": "icebergahead_varnish",
+  "mapTo": "icebergahead_varnish",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.55,
+     0.32,
+     0.16,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_planks.png",
+    "normalMap": "/art/SumoMaterials/mv_icebergahead_planks_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_piano": {
+  "name": "icebergahead_piano",
+  "mapTo": "icebergahead_piano",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.02,
+     0.02,
+     0.025,
+     1
+    ],
+    "roughnessFactor": 0.12,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_ivory": {
+  "name": "icebergahead_ivory",
+  "mapTo": "icebergahead_ivory",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.92,
+     0.9,
+     0.82,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "icebergahead_leather": {
+  "name": "icebergahead_leather",
+  "mapTo": "icebergahead_leather",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.35,
+     0.18,
+     0.08,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_icebergahead_steel.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

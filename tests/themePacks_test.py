@@ -1,5 +1,6 @@
-"""Checks the Haunted Pack, Space Pack and Meme Pack cars against the installed game.
-What only the Meme Pack has (its own boosts, liveries, lights) is in memePack_test.py.
+"""Checks the Haunted Pack, Space Pack, Meme Pack and Superhero Pack cars against the installed game.
+What only the Meme Pack has (its own boosts, liveries, lights) is in memePack_test.py, the Superhero Pack's in
+superheroPack_test.py.
 
 Run from the repo root: python tests/themePacks_test.py [BeamNG install folder]
 Without a folder it reads the one from BeamNG.drive.ini.
@@ -20,7 +21,9 @@ import jbeam  # noqa: E402
 DATA = ROOT / "Server/Sumo/Data"
 CLIENT = ROOT / "Client"
 CLASSES = json.loads((DATA / "allowedConfigs.json").read_text(encoding="utf-8"))
-PACKS = ("Haunted Pack", "Space Pack", "Meme Pack")
+PACKS = ("Haunted Pack", "Space Pack", "Meme Pack", "Superhero Pack")
+OWN_BOOSTS = ("Meme Pack", "Superhero Pack")  # every car its own boost, moved by sumoMemeBoost instead of ab3
+CAR_COUNT = {"Superhero Pack": 5}  # the others have four
 CARS = [(pack, DATA / path) for pack in PACKS for path in CLASSES[pack]]
 
 
@@ -74,8 +77,8 @@ class ThemePacks(unittest.TestCase):
 
     def test_four_cars_per_class(self):
         for pack in PACKS:
-            self.assertEqual(len(CLASSES[pack]), 4)
-            self.assertEqual(len(set(CLASSES[pack])), 4)
+            self.assertEqual(len(CLASSES[pack]), CAR_COUNT.get(pack, 4))
+            self.assertEqual(len(set(CLASSES[pack])), CAR_COUNT.get(pack, 4))
 
     @per_car
     def test_every_part_exists_and_fits(self, pack, path, config, parts, used, problems, unused):
@@ -95,7 +98,7 @@ class ThemePacks(unittest.TestCase):
         self.assertEqual(wheels[0][0], wheels[1][0])
         self.assertEqual(wheels[0][1], wheels[2][1])  # pushes along the car, not across
         strength = self.boost(config, parts)[1]["physBoostStrength"]
-        if pack == "Meme Pack":
+        if pack in OWN_BOOSTS:
             self.assertEqual(strength, 0)  # sumoMemeBoost moves the car, along the way it faces (memeBoost_test.lua)
             return
         self.assertGreater(strength if wheels[0][0] == "F" else -strength, 0)
@@ -113,8 +116,8 @@ class ThemePacks(unittest.TestCase):
 
     @per_car
     def test_same_boost_within_a_class(self, pack, path, config, parts, used, problems, unused):
-        if pack == "Meme Pack":
-            return  # every meme car has its own boost
+        if pack in OWN_BOOSTS:
+            return  # every meme car and hero has its own boost
         settings = dict(self.boost(config, parts)[1])
         settings["physBoostStrength"] = abs(settings["physBoostStrength"])
         settings.pop("flameCount")  # depends on the exhausts

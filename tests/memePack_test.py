@@ -31,6 +31,10 @@ EXPECTED = {
 # The fields each kind uses, and the hard limits of lua/ge/extensions/SumoMemeBoost.lua
 FIELDS = {"sneeze": {"push"}, "boing": {"hop"}, "honk": {"shove", "radius"}, "slam": {"hop", "slam", "shove", "radius"}}
 LIMITS = {"push": 14, "hop": 12, "slam": 16, "shove": 12, "radius": 14}
+# Every boost that pushes moves a 1500 kg car 4.5 m away this far (m), +-10%: a quarter more than a Superhero Pack
+# power. Same measure as tests/superheroPack_test.py, explained in docs/superhero-pack-balance.md.
+STRENGTH, STRENGTH_SLACK = 2.0, 0.10
+SHOVE_LIFT = 1.5  # m/s up for every shoved car (SumoMemeBoost.lua)
 LIGHTS = ["headlights", "front indicator L", "front indicator R", "tail lights", "brake lights",
           "rear indicator L", "rear indicator R", "reverse lights"]
 
@@ -178,6 +182,18 @@ class MemePack(unittest.TestCase):
         for field in FIELDS[kind]:
             self.assertGreater(settings[field], 0, field)
             self.assertLessEqual(settings[field], LIMITS[field], field)
+
+    @per_car
+    def test_pushing_boosts_are_even(self, path, config, parts, used, problems, unused):
+        settings = self.boost(config, parts)["sumoMemeBoost"]
+        if settings["kind"] == "boing":
+            return  # dodges, pushes nothing
+        if settings["kind"] == "sneeze":  # moves the car itself: half its push passes on, braked at 4 m/s2
+            moved = (settings["push"] / 2) ** 2 / 8
+        else:
+            speed = settings["shove"] * max(0, 1 - 4.5 / settings["radius"])
+            moved = speed * 2 * SHOVE_LIFT / 9.81 + speed ** 2 / 16
+        self.assertLessEqual(abs(moved - STRENGTH) / STRENGTH, STRENGTH_SLACK, f"{settings['kind']} moves a car {moved:.2f} m")
 
     @per_car
     def test_ab3_only_charges(self, path, config, parts, used, problems, unused):

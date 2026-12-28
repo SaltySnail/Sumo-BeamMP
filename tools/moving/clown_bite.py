@@ -40,6 +40,7 @@ SOUTH, NORTH = (36.0, -31.0), (45.0, 38.0)  # the landings, on both sides
 SOUTH_R, NORTH_R = 7.5, 6.5
 STAGE, STAGE_AT = (30.0, 14.5), 49.5
 GAP = 0.35
+LIP = 0.005  # m a piece that overlaps another lies above it: no wheel feels it and it does not flicker
 DOCK_IN, DOCK_OUT = 26.2, 35.3  # x where the drum and the mirror floor begin and end
 
 # ---------------------------------------------------------------- pictures
@@ -511,6 +512,12 @@ def jaw():
             low = lip_low(a)
             at = T((*around_head(s * a, 0.83), low - 0.5)) @ R(radians(s * a), 4, "Z")
             v.loft([[(w * cos(q), d * sin(q), z) for q in (2 * pi * (j + 0.5) / 8 for j in range(8))] for z, w, d in ((0, 0.75, 0.55), (1.0, 0.8, 0.55), (1.6, 0.68, 0.4), (1.85, 0.35, 0.2))], tooth_old if i in (1, 4) else tooth, matrix=at)
+        teeth = []  # solid together: a wall, not something to drive through
+        for i in range(6):
+            a = 28.5 + 6 * i
+            (x0, y0), (x1, y1) = around_head(s * a, 0.79), around_head(s * a, 0.85)
+            teeth.append([(x0, y0, -0.6), (x1, y1, -0.6), (x1, y1, lip_low(a) + 1.0), (x0, y0, lip_low(a) + 1.0)])
+        c.loft(teeth, tooth)
         # the way out in the neck
         for h in range(9):
             bulbs(v, [(s * (LANE + 0.35), MID + 13.35, 0.7 + 0.72 * h)], 0.24, (bulb, bulb_red)[h % 2:h % 2 + 1])
@@ -786,8 +793,8 @@ def drum():
         for j in range(6):
             q = 2 * pi * (j + 0.5 * (i % 2)) / 6
             v.lathe([(0.24, -0.1), (0.2, 0.035)], gold, n=6, matrix=lie @ T((DRUM * cos(q), DRUM * sin(q), (i - 1) * long / 3.4)) @ R(q, 4, "Z") @ R(radians(90), 4, "Y"))
-    c.lathe([(DRUM - 0.03, -long / 2 + long * i / 4) for i in range(5)], red, n=16, matrix=lie)
-    prop("sumo_clown_drum", "Rolling candy drum", v, c, ground="asphalt", friction=0.95, reach=11)
+    kit.drum(c, DRUM, -long / 2, long / 2, red, n=32, rings=4)
+    prop("sumo_clown_drum", "Rolling candy drum", v, c, ground="asphalt_wet", friction=0.6, reach=11, rolls=True)
 
 
 TILT_Y = 9.0  # m wide
@@ -795,19 +802,19 @@ TILT_Y = 9.0  # m wide
 
 def mirror_floor():
     v, c = Mesh(), Mesh()
-    long, wide = DOCK_OUT - DOCK_IN - 2 * GAP, TILT_Y
+    long, wide = DOCK_OUT - DOCK_IN - 2 * 0.055, TILT_Y
     nx, ny = 6, 6
     for i in range(nx):
         for j in range(ny):
             rbox(v, (-long / 2 + (i + 0.5) * long / nx, -wide / 2 + 0.25 + (j + 0.5) * (wide - 0.5) / ny, -0.12), (long / nx - 0.05, (wide - 0.5) / ny - 0.05, 0.24), mirror if (i + j) % 2 else mirror_violet, r=0.05)
-    rbox(v, (0, 0, -0.45), (long - 0.1, wide - 0.3, 0.5), black, r=0.05)
+    rbox(v, (0, 0, -0.45), (long - 0.3, wide - 0.3, 0.5), black, r=0.05)
     for s in (-1, 1):
         rbox(v, (0, s * (wide / 2 - 0.13), -0.25), (long, 0.3, 0.56), trim, r=0.06)
         bulbs(v, [(x, s * (wide / 2 + 0.05), -0.5) for x in np.linspace(-long / 2 + 0.6, long / 2 - 0.6, 9)], 0.17, (bulb, bulb_green))
     # a drum below it, it rocks on that
     v.loft([[(x, y, z) for y, z in ((-3.6, -0.6), (3.6, -0.6), (2.6, -1.7), (1.0, -2.3), (-1.0, -2.3), (-2.6, -1.7))] for x in (-long / 2 + 0.7, long / 2 - 0.7)], harlequin, uv=5)
-    kit.floor_cells(c, (long, wide), 0.8, mirror, cell=2.4)
-    c.loft([[(x, y, z) for y, z in ((-3.6, -0.6), (3.6, -0.6), (1.6, -2.2), (-1.6, -2.2))] for x in (-long / 2 + 0.8, 0, long / 2 - 0.8)], mirror)
+    kit.floor_cells(c, (long, wide), 0.5, mirror, cell=2.4)
+    c.loft([[(x, y, z) for y, z in ((-3.6, -0.4), (3.6, -0.4), (1.6, -2.2), (-1.6, -2.2))] for x in (-long / 2 + 0.8, 0, long / 2 - 0.8)], mirror)
     prop("sumo_clown_mirror", "Tilting mirror floor", v, c, ground="asphalt", friction=0.9, reach=11)
 
 
@@ -956,7 +963,7 @@ def bridge(name, long, wide, mats):
 def docks():
     """Where the drum and the mirror floor begin: x = 0 is the edge, the floor goes to -x"""
     v, c = Mesh(), Mesh()
-    long, wide = 2.6, 9.4
+    long, wide = 4.6, 9.4
     L.plate(v, [(-long, -wide / 2), (0, -wide / 2), (0, wide / 2), (-long, wide / 2)], 0.0, 0.7, wood_violet, violet, trim=trim, width=0.3, band=0.3, uv=3)
     for i in range(8):
         v.box((0.01, -wide / 2 + (i + 0.5) * wide / 8, -0.5), (0.1, wide / 8 - 0.05, 0.36), red if i % 2 else cream)
@@ -964,6 +971,7 @@ def docks():
         v.tube([(-1.9, y, -4.5), (-0.4, y, -0.7)], 0.3, gold, n=6)
     c.box((-long / 2, 0, -0.45), (long, wide, 0.9), wood)
     static("Dock", v, c)
+    static("Cradle", *kit.cradle(DRUM, GAP, wood_violet, trim, length=4.2, up=0.006))
 
 
 # ---------------------------------------------------------------- dressing
@@ -1068,7 +1076,7 @@ def layout():
         arena.put("ClownBite_" + name, *args, **kw)
     lengths = {}
 
-    def link(name, a, b, wide, mats, z=0.02):
+    def link(name, a, b, wide, mats, z=LIP):
         """A bridge between two places on the edges"""
         long = hypot(b[0] - a[0], b[1] - a[1])
         if name not in lengths:
@@ -1092,7 +1100,7 @@ def layout():
         gate = (s * 17.6, -39.0)
         link("PianoBridge", gate, toward(south, gate, SOUTH_R - 0.7), 6.0, "piano")
         link("HandBridge", toward(south, hand, SOUTH_R - 0.7), toward(hand, south, TRAY - 0.7), 6.0, (wood_violet, wood_violet, wood_green))
-        gate = (s * 14.4, 48.0)
+        gate = (s * 13.6, 47.8)
         link("LongBridge", gate, toward(north, gate, NORTH_R - 0.7), 6.0, (wood_green, wood_green, wood_violet))
         x = s * NORTH[0]
         if s > 0:
@@ -1100,8 +1108,10 @@ def layout():
         else:
             link("ShortBridge", (x, NORTH[1] - NORTH_R + 0.7), (x, TEETH_AT[1] + 1.75), 6.0, (wood_violet, wood_violet, wood_green))
             link("ShortBridgeB", (x, TEETH_AT[1] - 8.75), (x, HAND[1] + TRAY - 0.7), 6.0, (wood_violet, wood_violet, wood_green))
-        put("Dock", s * DOCK_IN, HAND[1], 0.02, turn=0 if s > 0 else 180)
-        put("Dock", s * DOCK_OUT, HAND[1], 0.02, turn=180 if s > 0 else 0)
+        put("Dock", s * DOCK_IN, HAND[1], LIP, turn=0 if s > 0 else 180)
+        put("Dock", s * DOCK_OUT, HAND[1], LIP, turn=180 if s > 0 else 0)
+    put("Cradle", -DOCK_IN, HAND[1], LIP)
+    put("Cradle", -DOCK_OUT, HAND[1], LIP, turn=180)
     link("NeckBridge", (0, MID + RING - 0.7), (0, STAGE_AT - STAGE[1] / 2 + 0.7), 7.0, (cream, wood_violet))
     put("Chatter", *TEETH_AT)
     q = radians(-45)
@@ -1135,13 +1145,14 @@ def layout():
 
     parts = [
         dict(type="snap", model="sumo_clown_head", position=kit.world(*HINGE), heading=0, **{"from": -OPEN, "to": 0}, windup=4.5, phase=0, wait=3.6, warn=1.6, out=0.9, hold=1.1, back=1.8, reach=26, warnSound="laugh", hitSound="bite",
-             crush={"from": kit.world(-LANE, -5.9, -0.5), "to": kit.world(LANE, 0.3, 4.0)}),
+             crush={"from": kit.world(-LANE, -6.4, -0.5), "to": kit.world(LANE, 1.0, 4.0), "row": [kit.world(*around_head(a, 0.915))[:2] for a in range(-24, 25, 8)]}),
         dict(type="snap", model="sumo_clown_teeth", position=kit.world(*TEETH_AT, TEETH_Z), heading=0, **{"from": -30, "to": 0}, windup=5, phase=0.5, wait=1.6, warn=1.0, out=0.5, hold=0.3, back=0.8, reach=8, warnSound="creak", hitSound="bite",
-             crush={"from": kit.world(TEETH_AT[0] - LANE_T, TEETH_AT[1] - 9.4, -0.5), "to": kit.world(TEETH_AT[0] + LANE_T, TEETH_AT[1] - 5.2, 2.6)}),
+             crush={"from": kit.world(TEETH_AT[0] - LANE_T, TEETH_AT[1] - 10.0, -0.5), "to": kit.world(TEETH_AT[0] + LANE_T, TEETH_AT[1] - 3.9, 2.6),
+                    "row": [kit.world(TEETH_AT[0] + horseshoe(a, 1.02)[0], TEETH_AT[1] + horseshoe(a, 1.02)[1])[:2] for a in (-34, -17, 0, 17, 34)]}),
         dict(type="punch", model="sumo_clown_glove", position=kit.world(SOUTH[0] + (SOUTH_R - 0.6) * cos(q), SOUTH[1] + (SOUTH_R - 0.6) * sin(q), GLOVE_Z), heading=135, travel=GLOVE_TRAVEL, windup=0.6, wait=2.2, warn=1.2, out=1.4, hold=0.4, back=2.4, phase=1.5,
              reach=4, warnSound="laugh", hitSound="boing"),
-        dict(type="roll", model="sumo_clown_drum", position=kit.world(-(DOCK_IN + DOCK_OUT) / 2, HAND[1], 0.02 - DRUM), heading=0, startAngle=0, speedStart=0.3, speedEnd=0.6, speedUpTime=120, reach=7),
-        dict(type="swing", model="sumo_clown_mirror", position=kit.world((DOCK_IN + DOCK_OUT) / 2, HAND[1], 0.02), heading=0, angle=13, period=6.5, phase=0, reach=7),
+        dict(type="roll", model="sumo_clown_drum", position=kit.world(-(DOCK_IN + DOCK_OUT) / 2, HAND[1], LIP + kit.drum_rise(DRUM) - DRUM), heading=0, startAngle=0, speedStart=0.25, speedEnd=0.4, speedUpTime=120, reach=7),
+        dict(type="swing", model="sumo_clown_mirror", position=kit.world((DOCK_IN + DOCK_OUT) / 2, HAND[1], LIP), heading=0, angle=13, period=6.5, phase=0, reach=7),
     ]
     k.save(arena, parts, safezone=40, environment={"theme": "spooky"})
 
