@@ -160,7 +160,7 @@ end
 -- instead of jumping, so the picture moves smoothly. A teleport is the last resort.
 -- Spectating a car starts with the game's own camera on it, and the helicopter takes over from right where that
 -- camera is. Switching to another car while the helicopter flies keeps it in the air: it glides over to that car,
--- higher on the way when something is in between.
+-- higher on the way when something is in between, and watches it from the same side as the last car.
 -- The player can fly it around the car with the left stick of a controller (SumoGamepad.lua), to look past something. It stays where they leave it, until a wall gets in between or they go to another car.
 -- (Vectors are read by their x, y and z only, the tests stand in plain tables for vec3.)
 sumoHeli = {
@@ -273,15 +273,45 @@ function sumoHeli.waitForHandover(dt)
 	HeliCam.toggleUiRender(false)
 end
 
+-- The direction the helicopter watches this car from, and how steeply (always positive, also from below)
+function sumoHeli.viewFrom(cam, vehicle)
+	local pos = vehicle and vehicle:getPosition()
+	if sumoHeli.manual or sumoHeli.glide or not pos then -- where it is flying to
+		return sumoHeli.angle, math.atan2(math.abs(sumoHeli.spotHeight or sumoHeli.DISTANCE), sumoHeli.radius)
+	end
+	local dx, dy = cam.x - pos.x, cam.y - pos.y
+	return math.atan2(dy, dx), math.atan2(math.abs(cam.z - pos.z), math.sqrt(dx * dx + dy * dy))
+end
+
+function sumoHeli.manualDistance() -- as far away as it would be by itself, within the room there is above (or below) the car
+	local room = math.abs(sumoHeli.height)
+	return math.sqrt(room * room + math.min(sumoHeli.DISTANCE, math.max(8, room * 1.2)) ^ 2)
+end
+
+function sumoHeli.limitTilt(tilt, distance) -- tilt: positive on its own side of the car
+	local high = math.min(sumoHeli.STICK_HIGH, math.asin(math.min(1, math.abs(sumoHeli.height) / math.max(distance, 0.1))))
+	return math.max(sumoHeli.STICK_LOW, math.min(math.max(high, sumoHeli.STICK_LOW), tilt))
+end
+
+-- A spot like the ones the player flies to, on the side of the car where the helicopter has to be
+function sumoHeli.manualSpot(angle, tilt)
+	local distance = sumoHeli.manualDistance()
+	tilt = sumoHeli.limitTilt(tilt, distance) * (sumoHeli.below and -1 or 1)
+	local flat = math.cos(tilt) * distance
+	return { angle = angle, tilt = tilt, distance = distance, turn = 0, rise = 0,
+		last = vec3(math.cos(angle) * flat, math.sin(angle) * flat, math.sin(tilt) * distance) }
+end
+
 -- Switches the flying helicopter to another car. Returns false when there is none, spectating then starts from the car.
 function sumoHeli.switchTo(vehID)
 	local vehicle = sumoHeli.target and core_camera.getActiveCamName(0) == "helicam" and getObjectByID(vehID)
 	if not vehicle then return false end
 	if vehID == sumoHeli.target then return true end
-	sumoHeli.endGlide()
-	sumoHeli.letGo()
 	local cam, old = core_camera.getPosition(), getObjectByID(sumoHeli.target)
 	cam = vec3(cam.x, cam.y, cam.z)
+	local angle, tilt = sumoHeli.viewFrom(cam, old)
+	sumoHeli.endGlide()
+	sumoHeli.letGo()
 	local fov = core_camera.getFovDeg()
 	local isAutoFov = old and math.abs(fov - sumoHeli.autoFov(cam, old:getPosition())) < 1 -- players can turn HeliCam's zoom off
 	HeliCam.setTarget(vehID)
@@ -295,12 +325,19 @@ function sumoHeli.switchTo(vehID)
 	local pos, velocity = vehicle:getPosition(), vehicle:getVelocity()
 	local eye = vec3(pos.x, pos.y, pos.z + (sumoHeli.below and -1 or 1))
 	local dx, dy, dz = cam.x - eye.x, cam.y - eye.y, cam.z - eye.z
-	sumoHeli.angle, sumoHeli.radius, sumoHeli.spotHeight = sumoHeli.findSpot(eye, velocity, sumoHeli.height, math.atan2(dy, dx))
+	local spot = sumoHeli.manualSpot(angle, tilt)
+	if sumoHeli.canSee(eye, eye.x + spot.last.x, eye.y + spot.last.y, eye.z + spot.last.z) then
+		sumoHeli.manual = spot
+		sumoHeli.angle, sumoHeli.radius, sumoHeli.spotHeight = spot.angle, math.sqrt(spot.last.x ^ 2 + spot.last.y ^ 2), spot.last.z
+	else
+		sumoHeli.angle, sumoHeli.radius, sumoHeli.spotHeight = sumoHeli.findSpot(eye, velocity, sumoHeli.height, angle)
+	end
 	local goal = vec3(math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius, sumoHeli.spotHeight)
 	local gx, gy, gz = goal.x - dx, goal.y - dy, goal.z - dz
 	local distance = math.sqrt(gx * gx + gy * gy + gz * gz)
 	sumoHeli.assist = sumoHeli.ASSIST_TIME
 	if distance > sumoHeli.GLIDE_FAR then
+		sumoHeli.manual = nil
 		sumoHeli.place(vec3(eye.x + goal.x, eye.y + goal.y, eye.z + goal.z))
 		core_camera:setRotation(quatFromDir(vec3(-goal.x, -goal.y, -goal.z):normalized(), vec3(0, 0, 1))) -- don't turn from where the last car was
 		sumoHeli.offset, sumoHeli.carVel = goal, vec3(velocity.x, velocity.y, velocity.z)
@@ -569,13 +606,9 @@ function sumoHeli.steerByHand(eye, cam, dt)
 	manual.turn = manual.turn + (right * sumoHeli.STICK_TURN - manual.turn) * gently
 	manual.rise = manual.rise + (up * sumoHeli.STICK_TILT - manual.rise) * gently
 	manual.angle = sumoHeli.wrap(manual.angle + manual.turn * dt)
-	-- as far away as it would be by itself, within the room there is above (or below) the car
-	local room = math.abs(sumoHeli.height)
-	local distance = math.sqrt(room * room + math.min(sumoHeli.DISTANCE, math.max(8, room * 1.2)) ^ 2)
-	manual.distance = manual.distance + (distance - manual.distance) * (1 - math.exp(-dt))
+	manual.distance = manual.distance + (sumoHeli.manualDistance() - manual.distance) * (1 - math.exp(-dt))
 	local side = sumoHeli.below and -1 or 1
-	local high = math.min(sumoHeli.STICK_HIGH, math.asin(math.min(1, room / math.max(manual.distance, 0.1))))
-	local tilt = math.max(sumoHeli.STICK_LOW, math.min(math.max(high, sumoHeli.STICK_LOW), side * (manual.tilt + manual.rise * dt))) * side
+	local tilt = sumoHeli.limitTilt(side * (manual.tilt + manual.rise * dt), manual.distance) * side
 	manual.tilt = manual.tilt + math.max(-dt, math.min(dt, tilt - manual.tilt)) -- eases in when it started outside the limits
 	local flat = math.cos(manual.tilt) * manual.distance
 	local offset = vec3(math.cos(manual.angle) * flat, math.sin(manual.angle) * flat, math.sin(manual.tilt) * manual.distance)
