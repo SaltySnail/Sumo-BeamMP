@@ -174,7 +174,7 @@ Sumo.spectatePlayer("c")
 assert(sumoHeli.glide and sumoHeli.glide.lift > 10, "flies over what is in between")
 local highest = 0
 local jerk = 0
-for _ = 1, 160 do jerk = math.max(jerk, (fly(1 / 60))) highest = math.max(highest, cam.z) end
+for _ = 1, 330 do jerk = math.max(jerk, (fly(1 / 60))) highest = math.max(highest, cam.z) end
 assert(not jumpedTo and orbited == 0 and despawned == 0, "without cutting to a car behind a wall")
 assert(highest > 85 and jerk < 8, "gently, not " .. highest .. " " .. jerk)
 assert(not sumoHeli.glide and math.abs(cam.x - 160) < 30 and cam.z < 78, "and comes down at the car")
@@ -416,15 +416,47 @@ stick.right, stick.up = 0, 0
 trigger(1, "exit")
 assert(not sumoHeli.manual and jumpedTo, "going to the other side of the car starts over")
 
--- the next car starts with its own spot
+-- the next car is watched from the same side, as steeply
 stick.right = 1
 cam = vec3(75, 100, 76)
 fly(0.5)
 assert(sumoHeli.manual)
 stick.right = 0
 function vec3(x, y, z) return { x = x, y = y, z = z, normalized = function(self) return self end } end
+stick.right, stick.up = 1, -1
+fly(1)
+stick.right, stick.up = 0, 0
+fly(2)
+others[2], others[3] = vec3(160, 130, 50), vec3(130, 160, 50)
+local function view(x, y)
+	local dx, dy = cam.x - x, cam.y - y
+	return math.atan2(dy, dx), math.atan2(cam.z - 51, math.sqrt(dx * dx + dy * dy))
+end
+local side, steep = view(100, 100)
+assert(steep < 0.7, "lower than by itself")
+jumpedTo = nil
+local function sameView(x, y, what)
+	local a, t = view(x, y)
+	assert(math.abs(sumoHeli.wrap(a - side)) < 0.08 and math.abs(t - steep) < 0.08, what .. ", not " .. a .. " " .. t .. " but " .. side .. " " .. steep)
+end
 Sumo.spectatePlayer("b")
-assert(not sumoHeli.manual, "not where the player left it at the last car")
+fly(sumoHeli.GLIDE_MAX + 3)
+sameView(160, 130, "keeps the angle at the next car")
+Sumo.spectatePlayer("c")
+fly(0.5)
+Sumo.spectatePlayer("a") -- while it is still on its way
+fly(sumoHeli.GLIDE_MAX + 3)
+sameView(100, 100, "also when switching on the way")
+assert(not jumpedTo, "and flies all the way")
+
+-- unless a wall is in between there
+function castRayStatic(from, dir, distance) return math.abs(dir.z) ~= 1 and from.x == 160 and dir.x * math.cos(side) + dir.y * math.sin(side) > 0.3 and 1 or distance end
+Sumo.spectatePlayer("b")
+assert(sumoHeli.glide and not sumoHeli.manual, "finds its own spot when a wall blocks that one")
+fly(sumoHeli.GLIDE_MAX + 3)
+assert(math.abs(sumoHeli.wrap(view(160, 130) - side)) > 0.8, "on another side")
+castRayStatic = freeCast
+others = {}
 Sumo.sumoStopSpectating()
 stick.right, velocity = 1, nil
 frames(0.2)
