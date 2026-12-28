@@ -40,7 +40,7 @@ PAD_X0, PAD_X1, PAD_Y0, PAD_Y1 = -38.0, 34.0, 6.0, 46.0  # the paddock
 NOTCH_X, NOTCH_Y = 12.0, 14.0  # east of NOTCH_X the paddock begins at NOTCH_Y: room for the tyrant's legs
 GATE = 7.0  # m, half the width of the passage, and where the posts begin
 POST_X1, POST_Y = 16.0, 2.5  # the posts reach to x 16, and y -2.5..2.5
-LEAF_IN, LEAF_W, LEAF_T, LEAF_UP, LEAF_H = 2.5, 7.0, 1.2, 0.4, 13.4  # m: a closed leaf's inner edge, its width, thickness, height above the floor
+LEAF_IN, LEAF_W, LEAF_T, LEAF_UP, LEAF_H = 3.25, 7.0, 1.2, 0.08, 13.4  # m: a closed leaf's inner edge, its width, thickness, height above the floor
 LEAF_TRAVEL = GATE - LEAF_IN  # open, its edge is level with the post
 SLOT_Y, SLOT_TOP, SLOT_BACK = 0.9, 14.5, 14.6  # the slot in a post the leaf slides into
 POST_TOP = 22.0
@@ -739,7 +739,11 @@ def leaf_model():
     rbox(v, (LEAF_W / 2, 0, LEAF_H - 0.15), (LEAF_W, LEAF_T + 0.04, 0.3), steel, r=0.06)
     for i in range(7):  # spikes along the top
         v.lathe([(0.14, LEAF_H), (0.02, LEAF_H + 0.35)], steel, n=6, matrix=T((0.8 + 0.95 * i, 0, 0)))
-    column(c, 0.0, LEAF_W, -t, t, 0.0, LEAF_H, wood)
+    # collision: the leaf ends below in a keel, steeper than 45 degrees on both sides, its ridge just above the floor, so a low nose
+    # finds no gap to poke into and nothing under the leaf counts as a floor
+    keel, nz = 0.7, 6
+    ring = [(-t, LEAF_H - (LEAF_H - keel) * h / nz) for h in range(nz + 1)] + [(0.0, 0.0)] + [(t, keel + (LEAF_H - keel) * h / nz) for h in range(nz + 1)]
+    c.loft([[(LEAF_W * i / 3, y, z) for y, z in ring] for i in range(4)], wood)
     k.prop("sumo_film_dino_leaf", "Dino gate leaf", v, c, ground="metal", friction=0.5, reach=LEAF_W + 2)
 
 
@@ -957,14 +961,14 @@ def lift_model():
             b = (sx * (h - 0.1) if sx else -q * (h - 0.4), sy * (h - 0.1) if sy else -q * (h - 0.4), -LIFT_DEEP + 0.4)
             v.tube([a, b], 0.1, steel, n=5)
     # rails along the north and east
-    rails = [((0, h - 0.3, 0.45), (2 * h, 0.6, 0.9)), ((h - 0.3, -0.3, 0.45), (0.6, 2 * h - 0.6, 0.9))]
+    rails = [((0.5, h - 0.3, 0.45), (2 * h - 1.0, 0.6, 0.9)), ((h - 0.3, -0.3, 0.45), (0.6, 2 * h - 0.6, 0.9))]
     for center, size in rails:
         rbox(v, center, size, darkwood, r=0.08)
         v.box((center[0], center[1], 0.93), (size[0] + 0.04, size[1] + 0.04, 0.08), trim)
     # both rails as one solid, 2 cm inside of the deck's edge and sunk into it, so it shares no corner or face with the deck
     o, i = h - 0.02, h - 0.6
     steps = [q * o for q in (-1, -0.5, 0, 0.5)]
-    ell = [(o, -o), *[(o, q) for q in steps[1:]], (o, o), *[(-q, o) for q in steps[1:]], (-o, o), (-o, i), *[(q, i) for q in steps[1:]], (i, i), *[(i, -q) for q in steps[1:]], (i, -o)]
+    ell = [(o, -o), *[(o, q) for q in steps[1:]], (o, o), *[(-q, o) for q in steps[1:]], (1.0 - o, o), (1.0 - o, i), *[(q, i) for q in steps[1:]], (i, i), *[(i, -q) for q in steps[1:]], (i, -o)]
     c.loft([[(x, y, z) for x, y in ell] for z in (-0.3, 0.9)], darkwood)
     # straps round the neck: rings behind the north rail
     ny = NECK[1] - LIFT_Y
@@ -1018,9 +1022,14 @@ def longneck():
     for sx in (-1, 1):
         for yy in (y + 6.0, y + 16.5):
             flesh(v, [(yy, 1.0, 2.0, 2.6, 2.6), (yy + 0.3, -3.5, 2.3, 2.3, 2.3), (yy, -8.0, 1.8, 1.8, 1.8), (yy, -12.5, 2.0, 2.0, 2.0)], neckskin, n=12, step=2.4, matrix=T((x + sx * 5.2, 0, 0)))
-    line = [(y, -5.0, 2.75, 2.75, 2.75), (y, 3.0, 2.7, 2.7, 2.7), (y - 0.1, 9.5, 2.6, 2.6, 2.6), (y - 1.2, 16.0, 2.35, 2.4, 2.4), (y - 3.4, 22.0, 2.1, 2.2, 2.2), (y - 6.6, 26.6, 1.9, 1.95, 2.0), (y - NECK_TOP[0], NECK_TOP[1], 1.75, 1.75, 1.8)]
-    flesh(v, line, neckskin, up=-1, n=16, step=1.8, matrix=T((x, 0, 0)), long=16.0)
-    flesh(far, line[::2], neckskin, up=-1, n=7, step=20, matrix=T((x, 0, 0)))
+    line = [(y, -5.0, 2.95, 2.95, 2.95), (y, 3.0, 2.85, 2.85, 2.85), (y - 0.1, 9.5, 2.7, 2.7, 2.7), (y - 1.2, 16.0, 2.3, 2.35, 2.35), (y - 3.4, 22.0, 2.0, 2.05, 2.05), (y - 6.6, 26.6, 1.8, 1.85, 1.9), (y - NECK_TOP[0], NECK_TOP[1], 1.75, 1.75, 1.8)]
+    for m, lod in ((v, False), (far, True)):
+        m.bm.verts.ensure_lookup_table()
+        first = len(m.bm.verts)
+        flesh(m, line[::2] if lod else line, neckskin, up=-1, n=7 if lod else 16, step=20 if lod else 1.8, matrix=T((x, 0, 0)), long=16.0)
+        m.bm.verts.ensure_lookup_table()
+        for q in m.bm.verts[first:]:  # above the straps the neck bends out sideways and back, so from the front it is no pole
+            q.co.x += 2.6 * sin(pi * min(1.0, max(0.0, (q.co.z - 10.0) / (NECK_TOP[1] - 10.0)))) ** 1.3
     k.static(A + "Longneck", v, far=far)
 
 
@@ -1328,15 +1337,15 @@ def planting(a):
         return min(hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1)) for x0, x1, y0, y1 in keep)
     near = np.random.default_rng(7)
     placed = []
-    for kind, count, least, most, apart in (("Tree", 22, 9.0, 24.0, 12.5), ("Palm", 13, 3.6, 12.0, 10.0), ("Bush", 34, 3.0, 26.0, 8.5)):
+    for kind, count, least, most, apart in (("Tree", 18, 7.0, 12.0, 10.0), ("Palm", 13, 3.6, 10.0, 9.0), ("Bush", 30, 3.0, 14.0, 7.0)):
         done = 0
         for _ in range(9000):
             if done == count:
                 break
             x, y = near.random() * 210 - 104, near.random() * 220 - 96
-            size = (0.72 + 0.4 * near.random()) if kind == "Tree" else 1.0
+            size = (0.55 + 0.3 * near.random()) if kind == "Tree" else 1.0
             r = room(x, y)
-            if not least * (size if kind == "Tree" else 1) < r < most or any(hypot(x - px, y - py) < (apart if kind == k_ else 4.0) for px, py, k_ in placed):
+            if not (-64 < x < 54 and -54 < y < 90) or not least * (size if kind == "Tree" else 1) < r < most or any(hypot(x - px, y - py) < (apart if kind == k_ else 4.0) for px, py, k_ in placed):
                 continue
             placed.append((x, y, kind))
             z = ground_height(x, y) - 0.4
@@ -1390,7 +1399,7 @@ def searchlight():
     v = Mesh()
     v.lathe([(0.6, -0.5), (0.7, 0.3), (0.65, 0.5)], steel, n=12)
     v.lathe([(0.55, 0.49), (0.55, 0.52)], lamp, n=12)
-    v.lathe([(0.55, 0.5), (3.0, 30.0), (0.02, 30.1)], beam, n=14)
+    v.lathe([(0.55, 0.5), (1.9, 14.0), (0.02, 14.1)], beam, n=14)
     k.decor(A + "Searchlight", v)
 
 
@@ -1416,7 +1425,7 @@ def arena():
     for name in ("Floors", "Post", "Wall", "Hut"):
         a.put(A + name, 0, 0)
     a.put(A + "Post", 0, 0, turn=180)
-    for x, y, turn in ((-12.0, -20.0, 0), (18.0, -39.6, 90), (-22.5, 13.0, 28)):  # the tour's jeep on its rail, one parked, one stuck in the mud
+    for x, y, turn in ((-12.0, -20.0, 0), (18.0, -41.37, 90), (-22.5, 13.0, 28)):  # the tour's jeep on its rail, one parked, one stuck in the mud
         a.put(A + "TourJeep", x, y, turn=turn)
     for x in (-30.0, -22.0, -14.0, 14.0, 22.0, 30.0):  # closed edges: behind the plaza and behind the paddock
         a.put(A + "Fence", x, PLAZA_Y0 + 0.3)
@@ -1424,13 +1433,13 @@ def arena():
         a.put(A + "Fence", x, PAD_Y1 - 0.3, turn=180)
     for name in ("Lintel", "Rex", "Longneck", "JeepTree", "Lookout", "Ground", "Falls"):
         a.put(A + name, 0, 0, solid=False)
-    for x, y, turn, stack in ((-28.5, -40.0, 10, 2), (-24.0, -41.5, 35, 1), (31.5, -16.0, 20, 2), (-10.0, 42.5, 15, 1), (30.5, 42.0, 30, 2)):
+    for x, y, turn, stack in ((-28.5, -42.67, 0, 2), (-23.0, -42.67, 0, 1), (31.5, -16.0, 20, 2), (-10.0, 44.67, 0, 1), (30.5, 44.67, 0, 2)):
         for q in range(stack):  # a stack has the same outline, so nothing sticks out where a wheel could catch
             a.put(A + "Crate", x, y, 1.6 * q, turn=turn)
     a.put(A + "Log", 14.0, 24.0, turn=12)
     a.put(A + "Log", -27.0, 26.0, turn=-70)
     a.put(A + "Tree", -47.0, -6.0, -13.0, turn=40, scale=1.3, solid=False)  # the jeep hangs from this one
-    a.put(A + "Tree", -61.0, 65.0, -12.0, scale=1.65, solid=False)  # and the lookout is built against this one
+    a.put(A + "Tree", -59.0, 63.0, -12.0, scale=1.25, solid=False)  # and the lookout is built against this one
     planting(a)
     sky, warm, fire, green, red_, sodium = (0.6, 0.75, 1.0), (1.0, 0.82, 0.55), (1.0, 0.5, 0.15), (0.55, 1.0, 0.45), (1.0, 0.35, 0.2), (1.0, 0.72, 0.3)
     white_ = (1.0, 0.94, 0.82)
@@ -1482,11 +1491,11 @@ helicopter()
 
 GATE_WAIT, GATE_MOVE = 3.0, 4.0
 print(f"gate leaves: {LEAF_TRAVEL / 2 * pi / GATE_MOVE:.2f} m/s, lift: {LOOK_UP / 2 * pi / 7.5:.2f} m/s")
-gate = dict(type="slide", model="sumo_film_dino_leaf", travel=LEAF_TRAVEL, wait=GATE_WAIT, move=GATE_MOVE, phase=0, reach=LEAF_W + 1)
+gate = dict(type="slide", model="sumo_film_dino_leaf", travel=LEAF_TRAVEL, wait=GATE_WAIT, move=GATE_MOVE, phase=0, reach=LEAF_W + 1, joint=kit.JOINT)
 parts = [
     dict(gate, position=kit.world(LEAF_IN, 0, LEAF_UP), heading=0),
     dict(gate, position=kit.world(-LEAF_IN, 0, LEAF_UP), heading=180),
-    dict(type="snap", model="sumo_film_dino_rex", position=kit.world(*HINGE), heading=0, **{"from": -60, "to": 0}, windup=6, wait=3.2, warn=1.6, out=2.3, hold=0.9,
+    dict(type="snap", model="sumo_film_dino_rex", position=kit.world(*HINGE), heading=0, **{"from": -38, "to": 0}, windup=6, wait=3.2, warn=1.6, out=2.3, hold=0.9,
          back=2.4, phase=0, warnSound="roar", hitSound="bite", reach=17,
          crush={"from": kit.world(TARGET[0] - 2.0, TARGET[1] - 2.6, -0.5), "to": kit.world(TARGET[0] + 2.0, TARGET[1] + 3.0, 2.0)}),
     dict(type="lift", model="sumo_film_dino_lift", position=kit.world(LIFT_X, LIFT_Y, 0), travel=LOOK_UP, wait=4.0, move=7.5, phase=0, reach=7, joint=kit.JOINT, deck=True),
@@ -1503,10 +1512,10 @@ for s in (-1, 1):
     parts.append(kit.decor(A + "Beacon", type="turntable", position=kit.world(s * (GATE + 0.6), -POST_Y - 0.55 if s > 0 else POST_Y + 0.55, 7.4), startAngle=0,
                            speedStart=1.5 * s, speedEnd=1.5 * s, speedUpTime=10))
     parts.append(kit.decor(A + "Searchlight", type="swing", position=kit.world(s * (POST_X1 + 0.1), s * 1.2, POST_TOP + 1.6), heading=90, angle=34, period=9.0 + s, phase=2.0 * s + 2))
-for i, (r, z, speed) in enumerate(((34.0, 27.0, 0.22), (42.0, 32.0, -0.17), (28.0, 35.0, 0.26))):
+for i, (r, z, speed) in enumerate(((30.0, 24.0, 0.24), (36.0, 28.0, -0.19), (24.0, 31.0, 0.28))):
     parts.append(kit.decor(A + "Ptero", type="turntable", position=kit.world(0, 6, z), startAngle=120 * i, speedStart=speed, speedEnd=speed, speedUpTime=10,
                            offset=[r, 0, 0] if speed > 0 else [-r, 0, 0]))
-parts.append(kit.decor(A + "Heli", type="turntable", position=kit.world(0, 6, 34), startAngle=60, speedStart=0.11, speedEnd=0.11, speedUpTime=10, offset=[52, 0, 0]))
+parts.append(kit.decor(A + "Heli", type="turntable", position=kit.world(0, 6, 29), startAngle=60, speedStart=0.13, speedEnd=0.13, speedUpTime=10, offset=[40, 0, 0]))
 parts.append(kit.decor(A + "RexTail", type="swing", position=kit.world(HINGE[0], HINGE[1] + 13.2, HINGE[2] - 1.4), heading=0, angle=5, period=4.6, phase=0))
 parts.append(kit.decor(A + "Goat", type="lift", position=kit.world(32.3, 11.2, -3.2), travel=3.6, wait=3.0, move=4.0, phase=1.0))
 parts.append(kit.decor(A + "NeckHead", type="swing", position=kit.world(NECK[0], NECK[1] - NECK_TOP[0], NECK_TOP[1]), heading=0, angle=8, period=6.5, phase=0))
