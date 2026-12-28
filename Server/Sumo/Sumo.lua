@@ -1848,6 +1848,7 @@ function onPlayerJoin(playerID)
 	-- MP.TriggerClientEvent(-1, "requestSumoLevelName", "nil") --TODO: fix this when changing levels somehow - EDIT: is this even an issue anymore?
 	local contents = loadSumoArenas()
 	if not contents then return end
+	MP.TriggerClientEvent(playerID, "clearSumoLeftovers", "nil")
 	MP.TriggerClientEvent(playerID, "setSumoArenasData", Util.JsonMinify(contents))
 	sendSumoArenaPictures(playerID)
 	sendSumoCarPictures(playerID)

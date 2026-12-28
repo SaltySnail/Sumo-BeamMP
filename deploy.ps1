@@ -13,6 +13,8 @@ param(
 # Files the server changes while running. They are only copied when the server doesn't have them yet,
 # unless -OverwriteData is given. Use copyArenasFromServer.ps1 to bring live edits back into the repo.
 function Test-ServerOwnedPath([string]$relativePath) {
+    # changed in the admin menu, like automatic rounds and the admins. Settings it doesn't have yet get their default
+    $relativePath -ieq 'Server\Sumo\Data\settings.json' -or
     $relativePath -ieq 'Server\Sumo\Data\arenas.json' -or
     $relativePath -ieq 'Server\Sumo\Data\scores.json' -or
     $relativePath -ieq 'Server\Sumo\Data\scoresLock.json' -or
@@ -159,7 +161,7 @@ foreach ($name in @('SumoGamemode.zip', 'SumoAssets_*.zip')) {
         }
 }
 if ($keptServerFiles -gt 0) {
-    Write-Host "Kept $keptServerFiles server data file(s) (arenas, scores, car stats, vehicle classes) already on the server; pass -OverwriteData to replace them."
+    Write-Host "Kept $keptServerFiles server data file(s) (settings, arenas, scores, car stats, vehicle classes) already on the server; pass -OverwriteData to replace them."
 }
 
 # No restart, so nobody is kicked:

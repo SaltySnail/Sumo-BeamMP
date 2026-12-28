@@ -1347,6 +1347,38 @@ function removeSumoPrefabs(type)
 	triggersThatPlayerIsIn = 0
 end
 
+-- We (re)joined a server. A game that lost its connection during a round never heard that the round ended, and when it rejoins
+-- without loading the level again the arena of that round is still there: its player drives in an arena nobody else sees.
+-- The server also sends this to everyone when its scripts were reloaded, which ends a round without telling.
+function clearSumoLeftovers()
+	if spectatingPlayer ~= "" then sumoStopSpectating() end
+	if gamestate.gameRunning then
+		allowSumoResets(blockedInputActionsOnRound)
+		allowSumoResets(allInputActions)
+	end
+	gamestate = {players = {}, settings = {}}
+	safezoneTimer.stop()
+	M.watcher.isOn = false
+	goalLocation = nil
+	if M.getSumoPictureContext().editing then return end -- an admin is changing an arena, it isn't saved yet
+	local wasHere = obstaclesPrefabActive or goalPrefabActive
+	for _, objectName in pairs(scenetree.getAllObjects()) do -- also those from before this extension was reloaded, it doesn't know them
+		if objectName:find("^sumoObstacles_") or objectName:find("^goal%d*$") or objectName:find("^goal%d*TSStatic$") then
+			wasHere = true
+			local object = scenetree.findObject(objectName)
+			if object then object:delete() end -- can be gone together with the prefab it was in
+		end
+	end
+	goalPrefabActive = false
+	if wasHere then
+		print("Removing the arena of a round from before joining")
+		removeSumoObstacles()
+	elseif SumoMovers then
+		SumoMovers.clear()
+	end
+	pushSumoStageUi()
+end
+
 function teleportToSumoArena(spawnPointID)
 	print("" .. tostring(spawnPointID))
 	print("teleportToSumoArena Called")
@@ -3740,6 +3772,7 @@ if MPGameNetwork then AddEventHandler("spawnSumoObstacles", spawnSumoObstacles) 
 if MPGameNetwork then AddEventHandler("updateSumoObstacles", updateSumoObstacles) end
 if MPGameNetwork then AddEventHandler("onSumoSaveObstacles", onSumoSaveObstacles) end
 if MPGameNetwork then AddEventHandler("removeSumoPrefabs", removeSumoPrefabs) end
+if MPGameNetwork then AddEventHandler("clearSumoLeftovers", clearSumoLeftovers) end
 if MPGameNetwork then AddEventHandler("setSumoCurrentArena", setSumoCurrentArena) end
 if MPGameNetwork then AddEventHandler("requestSumoLevelName", requestSumoLevelName) end 
 if MPGameNetwork then AddEventHandler("requestSumoLevels", requestSumoLevels) end
@@ -3796,6 +3829,7 @@ M.removeSumoObstacles = removeSumoObstacles
 M.updateSumoObstacles = updateSumoObstacles
 M.onSumoSaveObstacles = onSumoSaveObstacles
 M.removeSumoPrefabs = removeSumoPrefabs
+M.clearSumoLeftovers = clearSumoLeftovers
 M.setSumoCurrentArena = setSumoCurrentArena
 M.onExtensionUnloaded = onExtensionUnloaded
 M.onVehicleSpawned = onSumoCarSpawned
