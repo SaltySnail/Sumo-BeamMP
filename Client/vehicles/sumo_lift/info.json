@@ -1,0 +1,7 @@
+{
+ "Name": "Sumo arena lift",
+ "Brand": "Sumo",
+ "Type": "Prop",
+ "default_pc": "base",
+ "isAuxiliary": true
+}

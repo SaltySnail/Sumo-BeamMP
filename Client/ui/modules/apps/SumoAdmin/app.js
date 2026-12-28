@@ -177,6 +177,11 @@ angular.module('beamng.stuff')
             <div class="sa-sec">
               <h4>Total scores</h4>
               <div class="sa-muted" style="margin-bottom:6px;">Everyone with a saved score, also players who are not on the server.</div>
+              <div class="sa-row" ng-if="scores">
+                <button class="sa-btn" ng-class="scoresLocked ? 'main' : 'stop'" ng-click="cmd(scoresLocked ? 'scores unlock' : 'scores lock')">{{ scoresLocked ? 'Unlock scores' : 'Lock scores' }}</button>
+              </div>
+              <div class="sa-warn" ng-if="scoresLocked">Scores are locked. Rounds are still played, but don't change the totals.</div>
+              <div class="sa-muted" style="margin-bottom:6px;" ng-if="scores && !scoresLocked">Lock the scores when the event is over. A round that is being played won't count anymore.</div>
               <div class="sa-list" style="max-height:none;">
                 <div class="sa-item" style="cursor:default;" ng-repeat="p in scores track by p.name">
                   <span><span class="sa-muted" style="display:inline-block; min-width:30px;">{{ $index + 1 }}.</span>{{ p.name }}<span class="sa-tag" ng-if="p.online">online</span></span>
@@ -496,6 +501,41 @@ angular.module('beamng.stuff')
               </div>
               <div class="sa-warn" ng-if="validName(form.editArena) && !isExisting(form.editArena)">Save the goals and spawns of this new arena first.</div>
               <div class="sa-muted">From 10 to 120 seconds, 30 is the default. Applies from the next round.</div>
+              <h4>6. Weather &amp; time</h4>
+              <div class="sa-row" style="flex-wrap:wrap;">
+                <button class="sa-btn" ng-repeat="t in envThemeNames()" ng-class="{main: env.theme === t}" ng-click="pickEnvTheme(t)">{{ t }}</button>
+              </div>
+              <div class="sa-row">
+                <span style="flex:0 0 70px;">Time</span>
+                <input type="range" min="0" max="1" step="0.005" ng-model="env.time" ng-change="envEdited()" style="flex:1;" />
+                <span style="flex:0 0 44px; text-align:right;">{{ envClock(env.time) }}</span>
+              </div>
+              <div class="sa-row">
+                <span style="flex:0 0 70px;">Fog</span>
+                <input type="range" min="0" max="0.05" step="0.0005" ng-model="env.fog" ng-change="envEdited()" style="flex:1;" />
+                <span style="flex:0 0 44px; text-align:right;">{{ (env.fog * 1000) | number:1 }}</span>
+              </div>
+              <div class="sa-row">
+                <span style="flex:0 0 70px;">Clouds</span>
+                <input type="range" min="0" max="1" step="0.05" ng-model="env.clouds" ng-change="envEdited()" style="flex:1;" />
+                <span style="flex:0 0 44px; text-align:right;">{{ (env.clouds * 100) | number:0 }}%</span>
+              </div>
+              <label class="sa-check"><input type="checkbox" ng-model="env.snow" ng-change="envEdited()" /> Snow</label>
+              <div class="sa-row">
+                <span style="flex:0 0 70px;">Lights</span>
+                <button class="sa-btn" ng-repeat="l in ['auto', 'on', 'off']" ng-class="{main: (env.lights || 'auto') === l}" ng-click="env.lights = l; envEdited()" title="{{ l === 'auto' ? 'On at night, like the lights of the map' : (l === 'on' ? 'Always on, also during the day' : 'Always off') }}">{{ l }}</button>
+              </div>
+              <div class="sa-row">
+                <span style="flex:0 0 70px;" title="Only for arenas with moving parts">Moving parts</span>
+                <button class="sa-btn" ng-repeat="m in motionChoices" ng-disabled="!isExisting(form.editArena)" ng-class="{main: (envArena().motion || 'always') === m.value}" ng-click="saveMotion(m.value)" title="{{ m.title }}">{{ m.label }}</button>
+              </div>
+              <div class="sa-row">
+                <button class="sa-btn main" ng-disabled="!isExisting(form.editArena)" ng-click="saveEnvironment()">Save weather to {{ form.editArena || '...' }}</button>
+                <button class="sa-btn" ng-disabled="!isExisting(form.editArena) || !envArena().environment" ng-click="resetEnvironment()">Back to {{ envArena().defaultTheme || 'theme' }} default</button>
+                <button class="sa-btn" ng-click="stopEnvPreview()">Stop preview</button>
+              </div>
+              <div class="sa-row sa-muted" ng-if="envArena().environment">{{ form.editArena }} has its own weather, its theme is {{ envArena().defaultTheme }}.</div>
+              <div class="sa-muted">Changes show right away in your game only. Saving applies them for everyone, at the start of every round on this arena and in its picture (retake it to see).</div>
             </div>
 
             <div class="sa-sec">
@@ -699,12 +739,16 @@ angular.module('beamng.stuff')
 
       // ---- scores ----
       scope.scores = null; // null until the server answered
+      scope.scoresLocked = false;
       scope.openScores = function () {
         scope.ui.tab = 'scores';
         scope.lua('getSumoAdminScores()');
       };
       scope.$on('sumoAdminScores', function (_, data) {
-        scope.$evalAsync(function () { scope.scores = scope.toList((data || {}).scores); });
+        scope.$evalAsync(function () {
+          scope.scores = scope.toList((data || {}).scores);
+          scope.scoresLocked = (data || {}).locked === true;
+        });
       });
 
       scope.close = function () { scope.lua('openSumoAdminMenu(false)'); };
@@ -773,6 +817,78 @@ angular.module('beamng.stuff')
         scope.ui.safezoneTimeArena = scope.form.editArena;
         scope.form.safezoneTime = arena ? arena.safezoneTime : 30;
       });
+
+      // ---- weather & time of the edited arena, see lua/ge/extensions/SumoEnvironment.lua ----
+      scope.env = { theme: 'day', time: 0.08, fog: 0.001, clouds: 0.15, snow: false, lights: 'auto' };
+      scope.envArena = function () { return scope.local.arenas.find(a => a.name === scope.form.editArena) || {}; };
+      scope.envThemeNames = function () { return Object.keys(scope.local.environmentThemes || {}).sort(); };
+      scope.envClock = function (time) { // 0 is noon, 0.5 midnight
+        const minutes = Math.round(((12 + (parseFloat(time) || 0) * 24) % 24) * 60) % 1440;
+        return String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+      };
+      function envValues(theme, override) { // a theme's values with an arena's own on top
+        const values = Object.assign({ theme: theme }, (scope.local.environmentThemes || {})[theme] || {});
+        ['time', 'fog', 'clouds', 'snow', 'lights'].forEach(function (key) { if (override && override[key] !== undefined) values[key] = override[key]; });
+        return values;
+      }
+      function envNumbers() {
+        return { theme: scope.env.theme, time: parseFloat(scope.env.time) || 0, fog: parseFloat(scope.env.fog) || 0, clouds: parseFloat(scope.env.clouds) || 0, snow: !!scope.env.snow, lights: scope.env.lights || 'auto' };
+      }
+      function previewEnv() { scope.engineLua('extensions.SumoEnvironment.preview(' + scope.luaStr(JSON.stringify(envNumbers())) + ')'); }
+      function loadEnv() { // what the picked arena has saved
+        const arena = scope.envArena();
+        const own = arena.environment || {};
+        const themes = scope.local.environmentThemes || {};
+        const theme = themes[own.theme] ? own.theme : (arena.defaultTheme || 'day');
+        scope.env = envValues(theme, own);
+      }
+      // the fields show what the picked arena has, until you change one
+      scope.$watch(function () {
+        const arena = scope.envArena();
+        return scope.form.editArena + '/' + JSON.stringify(arena.environment || null) + '/' + scope.envThemeNames().length;
+      }, function () {
+        if (scope.ui.envEdited && scope.ui.envArena === scope.form.editArena) return;
+        scope.ui.envEdited = false;
+        scope.ui.envArena = scope.form.editArena;
+        loadEnv();
+      });
+      scope.envEdited = function () { scope.ui.envEdited = true; scope.ui.envArena = scope.form.editArena; previewEnv(); };
+      scope.pickEnvTheme = function (theme) { scope.env = envValues(theme); scope.envEdited(); };
+      scope.saveEnvironment = function () { // only what differs from the arena's theme, nothing when it is the theme
+        const arena = scope.envArena();
+        const values = envNumbers();
+        const theme = envValues(values.theme);
+        const override = {};
+        if (values.theme !== (arena.defaultTheme || 'day')) override.theme = values.theme;
+        ['time', 'fog', 'clouds'].forEach(function (key) { if (Math.abs(values[key] - (theme[key] || 0)) > 1e-6) override[key] = values[key]; });
+        if (values.snow !== !!theme.snow) override.snow = values.snow;
+        if (values.lights !== (theme.lights || 'auto')) override.lights = values.lights;
+        scope.ui.envEdited = false;
+        const json = Object.keys(override).length ? JSON.stringify(override) : 'null';
+        scope.engineLua('extensions.SumoEnvironment.save(' + scope.luaStr(scope.form.editArena) + ', ' + scope.luaStr(json) + ')');
+      };
+      scope.resetEnvironment = function () {
+        scope.ui.envEdited = false;
+        scope.engineLua('extensions.SumoEnvironment.save(' + scope.luaStr(scope.form.editArena) + ', "null")');
+        scope.env = envValues(scope.envArena().defaultTheme || 'day');
+      };
+      // when the moving parts of the edited arena move, saved right away (no preview): see Server/Sumo/SumoMovers.lua
+      scope.motionChoices = [
+        { value: 'always', label: 'always', title: 'Moving as soon as they are there: in the editor, the vote picture and between rounds too' },
+        { value: 'round', label: 'only during rounds', title: 'Standing still until GO' },
+        { value: 'off', label: 'off', title: 'Never moving' },
+      ];
+      scope.saveMotion = function (motion) {
+        const arena = scope.envArena();
+        if (!arena.name) return;
+        arena.motion = motion;
+        scope.engineLua('extensions.SumoMovers.saveMotion(' + scope.luaStr(arena.name) + ', ' + scope.luaStr(motion) + ')');
+      };
+      scope.stopEnvPreview = function () {
+        scope.ui.envEdited = false;
+        loadEnv();
+        scope.engineLua('extensions.SumoEnvironment.stopPreview()');
+      };
 
       scope.saveSafezoneTime = function () {
         const seconds = Math.max(10, Math.min(120, parseInt(scope.form.safezoneTime, 10) || 30));

@@ -1,0 +1,148 @@
+{
+ "sumo_seesaw_red": {
+  "name": "sumo_seesaw_red",
+  "mapTo": "sumo_seesaw_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.72,
+     0.045,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.22,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_seesaw_black": {
+  "name": "sumo_seesaw_black",
+  "mapTo": "sumo_seesaw_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.015,
+     0.013,
+     0.018,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_seesaw_white": {
+  "name": "sumo_seesaw_white",
+  "mapTo": "sumo_seesaw_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.9,
+     0.8,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_seesaw_blue": {
+  "name": "sumo_seesaw_blue",
+  "mapTo": "sumo_seesaw_blue",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.17,
+     0.62,
+     1
+    ],
+    "roughnessFactor": 0.22,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_seesaw_steel": {
+  "name": "sumo_seesaw_steel",
+  "mapTo": "sumo_seesaw_steel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.76,
+     0.8,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.9,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_seesaw_w_blue": {
+  "name": "sumo_seesaw_w_blue",
+  "mapTo": "sumo_seesaw_w_blue",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.17,
+     0.62,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_seesaw_wood.png",
+    "normalMap": "/art/SumoMaterials/mv_seesaw_wood_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

@@ -2,3 +2,8 @@ TODOSumo.txt
 export
 allowedConfigs.json.bak
 findAllVanillaPCFiles.py
+
+# made by tools/moving/kit_demo.py, not for players
+*KitDemo*
+Client/vehicles/sumo_demo_*
+Client/art/SumoMaterials/mv_kitdemo_*

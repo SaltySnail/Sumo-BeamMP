@@ -1,0 +1,65 @@
+{
+ "sumo_lift_blue": {
+  "name": "sumo_lift_blue",
+  "mapTo": "sumo_lift_blue",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.03,
+     0.17,
+     0.62,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "sumo_lift_dark": {
+  "name": "sumo_lift_dark",
+  "mapTo": "sumo_lift_dark",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.02,
+     0.05,
+     0.16,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "sumo_lift_yellow": {
+  "name": "sumo_lift_yellow",
+  "mapTo": "sumo_lift_yellow",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.62,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ }
+}

@@ -1,0 +1,1 @@
+{"format": 2, "model": "sumo_clock_hammer", "parts": {}, "vars": {}}

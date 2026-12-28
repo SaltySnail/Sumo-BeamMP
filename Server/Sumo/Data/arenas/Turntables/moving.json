@@ -1,0 +1,103 @@
+{
+ "parts": [
+  {
+   "type": "turntable",
+   "model": "sumo_dinner_susan",
+   "position": [
+    -106.7,
+    230.6,
+    435.0
+   ],
+   "startAngle": 0,
+   "speedStart": 0.2,
+   "speedEnd": 0.36,
+   "speedUpTime": 120,
+   "reach": 13,
+   "deck": true
+  },
+  {
+   "type": "turntable",
+   "model": "sumo_dinner_pizza",
+   "position": [
+    -74.7,
+    257.1,
+    435.0
+   ],
+   "startAngle": 0,
+   "speedStart": -0.24,
+   "speedEnd": -0.42,
+   "speedUpTime": 120,
+   "reach": 10
+  },
+  {
+   "type": "roll",
+   "model": "sumo_dinner_pin",
+   "position": [
+    -134.25,
+    199.6,
+    431.8
+   ],
+   "heading": 0,
+   "startAngle": 0,
+   "speedStart": 0.28,
+   "speedEnd": 0.5,
+   "speedUpTime": 120,
+   "reach": 10
+  },
+  {
+   "type": "snap",
+   "model": "sumo_dinner_cleaver",
+   "position": [
+    -106.7,
+    189.2,
+    439.0
+   ],
+   "heading": 0,
+   "from": 44,
+   "to": 0,
+   "windup": 6,
+   "phase": 0,
+   "wait": 3.0,
+   "warn": 1.2,
+   "out": 1.8,
+   "hold": 0.8,
+   "back": 2.2,
+   "warnSound": "creak",
+   "hitSound": "bite",
+   "reach": 15,
+   "crush": {
+    "from": [
+     -107.6,
+     192.6,
+     434.5
+    ],
+    "to": [
+     -105.8,
+     203.6,
+     436.8
+    ]
+   }
+  },
+  {
+   "type": "punch",
+   "model": "sumo_dinner_fork",
+   "position": [
+    -62.1,
+    211.0,
+    435.95
+   ],
+   "heading": 180,
+   "travel": 8.4,
+   "windup": 0.5,
+   "wait": 3.0,
+   "warn": 1.2,
+   "out": 1.35,
+   "hold": 0.4,
+   "back": 2.6,
+   "phase": 3.5,
+   "warnSound": "bell",
+   "hitSound": "punch",
+   "reach": 9
+  }
+ ]
+}

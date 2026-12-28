@@ -1,0 +1,553 @@
+{
+ "sumo_turntables_wood_dark": {
+  "name": "sumo_turntables_wood_dark",
+  "mapTo": "sumo_turntables_wood_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.36,
+     0.15,
+     0.07,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_turntables_wood.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_brass": {
+  "name": "sumo_turntables_brass",
+  "mapTo": "sumo_turntables_brass",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.62,
+     0.2,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.75,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.09,
+     0.05,
+     0.01
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_groove": {
+  "name": "sumo_turntables_groove",
+  "mapTo": "sumo_turntables_groove",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.2,
+     0.085,
+     0.035,
+     1
+    ],
+    "roughnessFactor": 0.7,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_turntables_wood.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_wood": {
+  "name": "sumo_turntables_wood",
+  "mapTo": "sumo_turntables_wood",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.62,
+     0.34,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_turntables_wood.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_wood_light": {
+  "name": "sumo_turntables_wood_light",
+  "mapTo": "sumo_turntables_wood_light",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.7,
+     0.38,
+     1
+    ],
+    "roughnessFactor": 0.55,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_turntables_wood.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_cream": {
+  "name": "sumo_turntables_cream",
+  "mapTo": "sumo_turntables_cream",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.92,
+     0.78,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.045,
+     0.035
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_china": {
+  "name": "sumo_turntables_china",
+  "mapTo": "sumo_turntables_china",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.93,
+     0.92,
+     0.88,
+     1
+    ],
+    "roughnessFactor": 0.12,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_ornament": {
+  "name": "sumo_turntables_ornament",
+  "mapTo": "sumo_turntables_ornament",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.12,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_turntables_ornament.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_blue": {
+  "name": "sumo_turntables_blue",
+  "mapTo": "sumo_turntables_blue",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.02,
+     0.07,
+     0.36,
+     1
+    ],
+    "roughnessFactor": 0.15,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_jam": {
+  "name": "sumo_turntables_jam",
+  "mapTo": "sumo_turntables_jam",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6,
+     0.01,
+     0.035,
+     1
+    ],
+    "roughnessFactor": 0.08,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.07,
+     0.0,
+     0.005
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_silver": {
+  "name": "sumo_turntables_silver",
+  "mapTo": "sumo_turntables_silver",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.84,
+     0.9,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.6,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.055,
+     0.065
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_crust": {
+  "name": "sumo_turntables_crust",
+  "mapTo": "sumo_turntables_crust",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.86,
+     0.47,
+     0.16,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_turntables_crumb.png",
+    "normalMap": "/art/SumoMaterials/mv_turntables_crumb_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_teal": {
+  "name": "sumo_turntables_teal",
+  "mapTo": "sumo_turntables_teal",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.02,
+     0.3,
+     0.33,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_mint": {
+  "name": "sumo_turntables_mint",
+  "mapTo": "sumo_turntables_mint",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.36,
+     0.8,
+     0.62,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_green": {
+  "name": "sumo_turntables_green",
+  "mapTo": "sumo_turntables_green",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1,
+     0.36,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_black": {
+  "name": "sumo_turntables_black",
+  "mapTo": "sumo_turntables_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.018,
+     0.016,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_red": {
+  "name": "sumo_turntables_red",
+  "mapTo": "sumo_turntables_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.78,
+     0.025,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.0,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_white": {
+  "name": "sumo_turntables_white",
+  "mapTo": "sumo_turntables_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.96,
+     0.94,
+     0.88,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.05,
+     0.045
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_orange": {
+  "name": "sumo_turntables_orange",
+  "mapTo": "sumo_turntables_orange",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.3,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.01,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_cheese": {
+  "name": "sumo_turntables_cheese",
+  "mapTo": "sumo_turntables_cheese",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.62,
+     0.1,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.025,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_turntables_lemon": {
+  "name": "sumo_turntables_lemon",
+  "mapTo": "sumo_turntables_lemon",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.8,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

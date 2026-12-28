@@ -1,0 +1,7 @@
+{
+ "Name": "Battering ram of the pirate ship",
+ "Brand": "Sumo",
+ "Type": "Prop",
+ "default_pc": "base",
+ "isAuxiliary": true
+}

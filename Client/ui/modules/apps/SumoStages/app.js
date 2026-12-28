@@ -70,6 +70,10 @@ angular.module('beamng.apps')
         .ss-switch:after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left 0.15s; }
         .ss-toggle.on .ss-switch { background:#f5a623; }
         .ss-toggle.on .ss-switch:after { left:21px; }
+        .ss-pad-hint { display:flex; justify-content:center; gap:16px; margin-top:8px; font-size:12px; opacity:0.8; }
+        .ss-pad-hint span { white-space:nowrap; }
+        .ss-pad-key { display:inline-block; min-width:20px; height:20px; line-height:20px; padding:0 4px; margin-right:4px; border-radius:4px;
+          background:rgba(255,255,255,0.9); color:#111; font-weight:900; font-size:11px; text-align:center; }
       </style>
 
       <!-- Arena vote -->
@@ -155,6 +159,10 @@ angular.module('beamng.apps')
             <div class="ss-switch"></div>
           </div>
         </div>
+        <div class="ss-pad-hint" ng-if="pad.active">
+          <span><span class="ss-pad-key">&#x25C0;</span><span class="ss-pad-key">&#x25B6;</span>Switch player</span>
+          <span ng-if="spectator.target"><span class="ss-pad-key">&#x25BC;</span>Free camera</span>
+        </div>
       </div>
     </div>
     `,
@@ -169,6 +177,8 @@ angular.module('beamng.apps')
       scope.carPictures = {};
       scope.hover = null;
       scope.focusIndex = 0; // option highlighted with the d-pad, 0 until one is pressed
+      scope.pad = {active: false}; // a controller is plugged in: the spectator bar shows its d-pad buttons
+      let padBar = null; // what SumoGamepad was last told: 'off', 'free' or 'following'
 
       function asArray(value) {
         if (Array.isArray(value)) return value;
@@ -220,6 +230,14 @@ angular.module('beamng.apps')
         if (card) card.scrollIntoView({block: 'nearest'});
       }
 
+      // Lua turns the d-pad on while the spectator bar is shown (SumoGamepad extension)
+      function updatePadBar() {
+        const bar = scope.view !== 'spectator' ? 'off' : scope.spectator.target ? 'following' : 'free';
+        if (bar === padBar) return;
+        padBar = bar;
+        bngApi.engineLua(`if extensions.SumoGamepad then extensions.SumoGamepad.setBarShown(${bar !== 'off'}, ${bar === 'following'}) end`);
+      }
+
       function pickView() {
         if (scope.stage.name === 'arenaVote') return 'arenaVote';
         if (scope.stage.name === 'vehicleSelect') return 'vehicleSelect';
@@ -235,6 +253,7 @@ angular.module('beamng.apps')
           scope.focusIndex = 0;
           setSelectorShown(scope.view === 'arenaVote' || scope.view === 'vehicleSelect');
         }
+        updatePadBar();
         const duration = stage.duration || stage.timeLeft || 1;
         scope.progress = Math.max(0, Math.min(100, ((stage.timeLeft || 0) / duration) * 100));
 
@@ -315,7 +334,14 @@ angular.module('beamng.apps')
         scope.$evalAsync(function () { onSelectorKey(key); });
       });
 
-      scope.$on('$destroy', function () { setSelectorShown(false); });
+      scope.$on('sumoPadState', function (event, data) {
+        scope.$evalAsync(function () { scope.pad = {active: !!(data && data.active)}; });
+      });
+
+      scope.$on('$destroy', function () {
+        bngApi.engineLua('if extensions.SumoGamepad then extensions.SumoGamepad.setBarShown(false, false) end');
+        setSelectorShown(false);
+      });
 
       scope.voteArena = function (index) {
         bngApi.engineLua(`extensions.Sumo.sumoVoteArena(${Number(index)})`);

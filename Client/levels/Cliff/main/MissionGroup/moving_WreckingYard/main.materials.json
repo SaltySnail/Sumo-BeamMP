@@ -1,0 +1,941 @@
+{
+ "wreckingyard_soil": {
+  "name": "wreckingyard_soil",
+  "mapTo": "wreckingyard_soil",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.92,
+     0.85,
+     1
+    ],
+    "roughnessFactor": 0.9,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_dirt.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_dirt_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "DIRT"
+ },
+ "wreckingyard_clay": {
+  "name": "wreckingyard_clay",
+  "mapTo": "wreckingyard_clay",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.9,
+     0.5,
+     0.32,
+     1
+    ],
+    "roughnessFactor": 0.95,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_dirt.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_dirt_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_deep": {
+  "name": "wreckingyard_deep",
+  "mapTo": "wreckingyard_deep",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.42,
+     0.33,
+     0.42,
+     1
+    ],
+    "roughnessFactor": 0.95,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_dirt.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_dirt_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_conc": {
+  "name": "wreckingyard_conc",
+  "mapTo": "wreckingyard_conc",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.85,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_concrete.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_dirt_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_teal": {
+  "name": "wreckingyard_teal",
+  "mapTo": "wreckingyard_teal",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.06,
+     0.52,
+     0.5,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.15,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_plate.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_plate_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_teal_dark": {
+  "name": "wreckingyard_teal_dark",
+  "mapTo": "wreckingyard_teal_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.33,
+     0.38,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.15,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_plate.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_plate_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_yellow": {
+  "name": "wreckingyard_yellow",
+  "mapTo": "wreckingyard_yellow",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.56,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.15,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_plate.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_plate_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_red": {
+  "name": "wreckingyard_red",
+  "mapTo": "wreckingyard_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.72,
+     0.05,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.15,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_plate.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_plate_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_orange": {
+  "name": "wreckingyard_orange",
+  "mapTo": "wreckingyard_orange",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.24,
+     0.02,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.15,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_plate.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_plate_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_cream": {
+  "name": "wreckingyard_cream",
+  "mapTo": "wreckingyard_cream",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.74,
+     0.5,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.15,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_plate.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_plate_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_rust": {
+  "name": "wreckingyard_rust",
+  "mapTo": "wreckingyard_rust",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5,
+     0.2,
+     0.08,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.15,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_plate.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_plate_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_iron": {
+  "name": "wreckingyard_iron",
+  "mapTo": "wreckingyard_iron",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1,
+     0.1,
+     0.12,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.5,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_plate.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_plate_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_blue": {
+  "name": "wreckingyard_blue",
+  "mapTo": "wreckingyard_blue",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.07,
+     0.2,
+     0.62,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.15,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_plate.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_plate_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_pink": {
+  "name": "wreckingyard_pink",
+  "mapTo": "wreckingyard_pink",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.85,
+     0.2,
+     0.36,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.15,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_plate.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_plate_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_lime": {
+  "name": "wreckingyard_lime",
+  "mapTo": "wreckingyard_lime",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4,
+     0.62,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.15,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_plate.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_plate_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_corr_teal": {
+  "name": "wreckingyard_corr_teal",
+  "mapTo": "wreckingyard_corr_teal",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.04,
+     0.5,
+     0.52,
+     1
+    ],
+    "roughnessFactor": 0.55,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_corrugated.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_corrugated_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_corr_red": {
+  "name": "wreckingyard_corr_red",
+  "mapTo": "wreckingyard_corr_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.1,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.55,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_corrugated.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_corrugated_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_corr_yellow": {
+  "name": "wreckingyard_corr_yellow",
+  "mapTo": "wreckingyard_corr_yellow",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.52,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.55,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_corrugated.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_corrugated_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_corr_tin": {
+  "name": "wreckingyard_corr_tin",
+  "mapTo": "wreckingyard_corr_tin",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.62,
+     0.66,
+     0.68,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.4,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_corrugated.png",
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_corrugated_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_hazard": {
+  "name": "wreckingyard_hazard",
+  "mapTo": "wreckingyard_hazard",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_wreckingyard_hazard.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_trim": {
+  "name": "wreckingyard_trim",
+  "mapTo": "wreckingyard_trim",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.6,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.22,
+     0.11,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_trim_red": {
+  "name": "wreckingyard_trim_red",
+  "mapTo": "wreckingyard_trim_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.9,
+     0.08,
+     0.03,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.2,
+     0.012,
+     0.004
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_white": {
+  "name": "wreckingyard_white",
+  "mapTo": "wreckingyard_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.93,
+     0.86,
+     1
+    ],
+    "roughnessFactor": 0.4,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_black": {
+  "name": "wreckingyard_black",
+  "mapTo": "wreckingyard_black",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.02,
+     0.02,
+     0.024,
+     1
+    ],
+    "roughnessFactor": 0.55,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_rubber": {
+  "name": "wreckingyard_rubber",
+  "mapTo": "wreckingyard_rubber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.028,
+     0.028,
+     0.032,
+     1
+    ],
+    "roughnessFactor": 0.85,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_wreckingyard_dirt_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_track": {
+  "name": "wreckingyard_track",
+  "mapTo": "wreckingyard_track",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.12,
+     0.07,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.95,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_puddle": {
+  "name": "wreckingyard_puddle",
+  "mapTo": "wreckingyard_puddle",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.035,
+     0.045,
+     0.06,
+     1
+    ],
+    "roughnessFactor": 0.03,
+    "metallicFactor": 0.3,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_slick": {
+  "name": "wreckingyard_slick",
+  "mapTo": "wreckingyard_slick",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.02,
+     0.09,
+     1
+    ],
+    "roughnessFactor": 0.06,
+    "metallicFactor": 0.4,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_chrome": {
+  "name": "wreckingyard_chrome",
+  "mapTo": "wreckingyard_chrome",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8,
+     0.84,
+     0.9,
+     1
+    ],
+    "roughnessFactor": 0.13,
+    "metallicFactor": 0.75,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_glass": {
+  "name": "wreckingyard_glass",
+  "mapTo": "wreckingyard_glass",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.05,
+     0.1,
+     0.13,
+     1
+    ],
+    "roughnessFactor": 0.08,
+    "metallicFactor": 0.3,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_brown": {
+  "name": "wreckingyard_brown",
+  "mapTo": "wreckingyard_brown",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.36,
+     0.18,
+     0.08,
+     1
+    ],
+    "roughnessFactor": 0.9,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_lamp": {
+  "name": "wreckingyard_lamp",
+  "mapTo": "wreckingyard_lamp",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.95,
+     0.8,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1,
+     0.9,
+     0.68
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_amber": {
+  "name": "wreckingyard_amber",
+  "mapTo": "wreckingyard_amber",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.5,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1,
+     0.42,
+     0.02
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_neon_red": {
+  "name": "wreckingyard_neon_red",
+  "mapTo": "wreckingyard_neon_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.1,
+     0.12,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1,
+     0.06,
+     0.1
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_neon_green": {
+  "name": "wreckingyard_neon_green",
+  "mapTo": "wreckingyard_neon_green",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.2,
+     1,
+     0.3,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.12,
+     1,
+     0.22
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "wreckingyard_goo": {
+  "name": "wreckingyard_goo",
+  "mapTo": "wreckingyard_goo",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.25,
+     0.8,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.15,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.12,
+     0.5,
+     0.02
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

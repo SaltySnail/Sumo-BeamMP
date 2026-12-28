@@ -1,0 +1,7 @@
+{
+ "Name": "Engine valve",
+ "Brand": "Sumo",
+ "Type": "Prop",
+ "default_pc": "base",
+ "isAuxiliary": true
+}

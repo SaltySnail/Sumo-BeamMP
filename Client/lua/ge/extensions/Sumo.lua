@@ -29,8 +29,6 @@ local resetDelay = 1.5 --s
 local resetSpeedLimitKmh = 20 -- players can only reset below this speed
 local playerSpeedKmh = 0
 local resetPromptVisible = false -- the SumoResetBar prompt is shown while the reset button is held
-local isPlayerInReverseGravity = false
-local reverseGravitySubjectId = 0 -- may be unnecessary
 local gravityZones = {cars = {}, guides = {}} -- cars[vehicle id][trigger id] = {gravity, guide} of a zone that car is in, see onSumoGravityTrigger. guides[vehicle id] = trigger id of the zone that guides it
 local spectatingPlayer = "" -- player that is being spectated
 
@@ -78,7 +76,6 @@ local ogLuaExecute = executeLuaSandboxed
 
 local gameRunning = false -- this is dumb but needed for comparing if gameRunning state has changed
 
-local playerPressedReset = true -- primed because the function isn't called yet when this happens
 local teleported = false
 local joinNextRound = false
 local sumoPickToJoin = false -- you join by picking a car in the vehicle selection or by already having one, joinNextRound does nothing then (sent by the server)
@@ -157,17 +154,42 @@ end
 -- The spectator helicopter hovers above the car it follows, or below it while the car is upside down in a
 -- reverse gravity zone. HeliCam takes a negative altitude as the distance to keep below the car.
 -- In arenas with a roof it stays between the car and the roof (or the floor, for an upside down car).
+-- In an arena we fly it ourselves (HeliCam only when the arena is unknown, in the open with the car in sight):
+-- a damped spring pulls it to a free spot around the car, on the side away from the arena's middle where it can,
+-- so on SpiralTree it watches from outside the spiral, not from above the tree. The spot eases around the car
+-- instead of jumping, so the picture moves smoothly. A teleport is the last resort.
+-- (Vectors are read by their x, y and z only, the tests stand in plain tables for vec3.)
 sumoHeli = {
 	DISTANCE = 25, -- m above or below the car, also the radius around it. Less when there is no room
 	JUMP_COOLDOWN = 2, -- s, a car bouncing on the edge of a zone shouldn't make the picture jump every time
 	UPDATE_INTERVAL = 0.25, -- s
-	MAX_BLOCKED = 0.75, -- s, jump to a free spot when a wall is in front of the car for longer than this
+	MAX_BLOCKED = 3, -- s, teleport to a free spot when flying there hasn't brought the car back in sight by then
+	FAR = 80, -- m, teleport instead of flying when the car is this far away, after a respawn
+	ASSIST_TIME = 2, -- s, we keep flying the helicopter this long after the car was last hidden, then HeliCam takes over
+	FOLLOW_RATE = 2.5, -- 1/s, how stiffly the helicopter is pulled to its spot, critically damped so it doesn't overshoot
+	MAX_ACCEL = 30, -- m/s², caps that pull after a big change of spot
+	SPOT_TIME = 0.6, -- s, the spot around the car takes about this long to glide to a new angle, radius or height
+	CAR_VEL_TIME = 0.4, -- s, the helicopter goes along with the car's smoothed speed: a car rocking back and forth doesn't shake it
+	FLY_OUTSIDE = true, -- fly it ourselves whenever the arena is known, to keep it outside. false: only under a roof or while the car is hidden
+	OUTWARD_MIN = 6, -- m, closer than this to the arena's middle the car has no outside, the spot stays where it is
+	FURTHER = 1.4, -- times the radius, how much further out it tries when the outward spot is blocked, before going lower
+	LOWER = 0.5, -- times the height, how low it goes when the outward spot is blocked
+	TURN_RATE = math.pi / 2, -- rad/s, the most the spot turns around the car, so it eases around the outside instead of crossing over
+	ROT_SMOOTHER = 2.5, -- HeliCam's look-at smoothing while spectating. It aims ahead of the car, so the aim flips when the car reverses
+	DEFAULT_ROT_SMOOTHER = 5, -- HeliCam's own, put back after spectating
 	upsideDownCars = {}, -- by vehicle id, every car that is in a reverse gravity zone
 	target = nil, -- vehicle id of the spectated car
 	below = false, -- which side of the car the helicopter is on
 	height = nil, -- m, what HeliCam was last told to use
-	angle = 0, -- direction from the car to the helicopter's spot, and how far away it is
+	angle = 0, -- direction from the car to the helicopter's free spot, and how far away it is
 	radius = 25,
+	spotHeight = nil, -- m, the spot's height above (or below) the car: lower than height when the outward spot is blocked
+	offset = nil, -- where the helicopter is flown to, from the car: glides towards the spot above
+	vel = nil, -- the velocity we last gave the helicopter
+	carVel = nil, -- the car's smoothed velocity
+	lastCam = nil, -- camera position in the last frame, and the camera's velocity from it
+	camVel = nil,
+	assist = 0, -- s, how much longer we fly the helicopter
 	blocked = 0, -- s, how long the car has been out of sight
 	untilUpdate = 0,
 	lastJump = 0
@@ -179,6 +201,9 @@ function sumoHeli.follow(vehID) -- the helicopter was just spawned above this ca
 	sumoHeli.height = sumoHeli.DISTANCE
 	sumoHeli.blocked = 0
 	sumoHeli.lastJump = 0
+	sumoHeli.assist = 0
+	sumoHeli.offset, sumoHeli.vel, sumoHeli.carVel, sumoHeli.lastCam, sumoHeli.camVel = nil, nil, nil, nil, nil
+	if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.ROT_SMOOTHER) end
 	sumoHeli.update()
 end
 
@@ -186,9 +211,11 @@ function sumoHeli.stop()
 	if sumoHeli.target then
 		HeliCam.setAltitude(sumoHeli.DISTANCE)
 		HeliCam.setRadius(sumoHeli.DISTANCE)
+		if HeliCam.setRotSmoother then HeliCam.setRotSmoother(sumoHeli.DEFAULT_ROT_SMOOTHER) end
 	end
 	sumoHeli.target = nil
 	sumoHeli.below = false
+	sumoHeli.assist = 0
 end
 
 function sumoHeli.setUpsideDown(vehID, state)
@@ -210,7 +237,7 @@ function sumoHeli.update()
 	local room = castRayStatic(eye, vec3(0, 0, up), sumoHeli.DISTANCE + 2, true) -- up to the roof, or down to the floor
 	local height = math.max(3, math.min(sumoHeli.DISTANCE, room - 1)) * up
 	if below ~= sumoHeli.below or math.abs(height - sumoHeli.height) > 0.5 then -- only on a change, players can adjust it with HeliCam's keys
-		sumoHeli.height = height
+		sumoHeli.height, sumoHeli.spotHeight = height, height
 		HeliCam.setAltitude(height)
 		HeliCam.setRadius(math.max(8, math.min(sumoHeli.DISTANCE, math.abs(height) * 1.2))) -- closer in low arenas, fewer walls in between
 	end
@@ -227,42 +254,121 @@ function sumoHeli.canSee(from, x, y, z)
 	return castRayStatic(from, vec3(dx / distance, dy / distance, dz / distance), distance, true) >= distance
 end
 
--- Picks a spot around the car that sees it now and half a second further on, as close as possible to the wanted angle.
+-- The middle of the arena: of its spawns, or of its goals. nil without an arena.
+function sumoHeli.centre()
+	local arena = mapData.arenaData and mapData.arenaData[currentArena]
+	local points = arena and ((arena.spawnLocations and #arena.spawnLocations > 0) and arena.spawnLocations or arena.goals)
+	if not points or #points == 0 then return end
+	local x, y = 0, 0
+	for _, point in ipairs(points) do x, y = x + point.x, y + point.y end
+	return { x = x / #points, y = y / #points }
+end
+
+function sumoHeli.outward(eye) -- direction from the arena's middle to the car, nil when there is none
+	local centre = sumoHeli.centre()
+	if not centre then return end
+	local dx, dy = eye.x - centre.x, eye.y - centre.y
+	if dx * dx + dy * dy < sumoHeli.OUTWARD_MIN * sumoHeli.OUTWARD_MIN then return end
+	return math.atan2(dy, dx)
+end
+
+function sumoHeli.wrap(angle) -- the same angle between -pi and pi
+	return (angle + math.pi) % (2 * math.pi) - math.pi
+end
+
+-- Picks a spot around the car that sees it now and half a second further on, outside first: in the outer half,
+-- the nearest to straight out, the camera's own side first. Where the turn above blocks it, further out, then lower.
+-- An outer spot that only sees the car now beats the inner half, closer in comes after that, straight above is last.
+-- Returns the angle, the distance and the height of the spot.
 function sumoHeli.findSpot(eye, velocity, height, angle)
 	local radius = math.max(8, math.min(sumoHeli.DISTANCE, math.abs(height) * 1.2))
 	local ahead = vec3(eye.x + velocity.x * 0.5, eye.y + velocity.y * 0.5, eye.z)
-	local fallbackAngle, fallbackRadius
-	for _, distance in ipairs({ radius, radius * 0.6, radius * 0.3 }) do
-		for step = 0, 11 do -- 0, 30, -30, 60, -60, ... degrees away
-			local turned = angle + math.ceil(step / 2) * (step % 2 == 1 and 1 or -1) * math.pi / 6
-			local x, y = math.cos(turned) * distance, math.sin(turned) * distance
-			if sumoHeli.canSee(eye, eye.x + x, eye.y + y, eye.z + height) then
-				if sumoHeli.canSee(ahead, ahead.x + x, ahead.y + y, ahead.z + height) then return turned, distance end
-				fallbackAngle, fallbackRadius = fallbackAngle or turned, fallbackRadius or distance
+	local out = sumoHeli.outward(eye) or angle
+	local side = sumoHeli.wrap(angle - out) < 0 and -1 or 1
+	local further, lower = radius * sumoHeli.FURTHER, height * sumoHeli.LOWER
+	local fallback
+	local function try(turned, distance, h)
+		local x, y = math.cos(turned) * distance, math.sin(turned) * distance
+		if not sumoHeli.canSee(eye, eye.x + x, eye.y + y, eye.z + h) then return end
+		if sumoHeli.canSee(ahead, ahead.x + x, ahead.y + y, ahead.z + h) then return { turned, distance, h } end
+		fallback = fallback or { turned, distance, h }
+	end
+	local function around(steps) -- the angles this many 30 degree steps away from straight out
+		if steps == 0 then return { out } end
+		return { out + side * steps * math.pi / 6, out - side * steps * math.pi / 6 }
+	end
+	local found
+	for steps = 0, 3 do
+		for _, turned in ipairs(around(steps)) do
+			found = try(turned, radius, height) or try(turned, further, height) or try(turned, radius, lower) or try(turned, further, lower)
+			if found then return found[1], found[2], found[3] end
+		end
+	end
+	if fallback then return fallback[1], fallback[2], fallback[3] end
+	for _, part in ipairs({ 1, 0.6, 0.3 }) do
+		for steps = part == 1 and 4 or 0, 6 do
+			for _, turned in ipairs(around(steps)) do
+				found = try(turned, radius * part, height)
+				if found then return found[1], found[2], found[3] end
 			end
 		end
 	end
-	return fallbackAngle or angle, fallbackRadius or 1 -- straight above or below the car is always free
+	if fallback then return fallback[1], fallback[2], fallback[3] end
+	return angle, 1, height -- straight above or below the car is always free
 end
 
--- Jump to a free spot: flying there takes seconds, with a roof or wall between the camera and the car.
+function sumoHeli.ease(from, to, amount) -- from a part of the way to to
+	return vec3(from.x + (to.x - from.x) * amount, from.y + (to.y - from.y) * amount, from.z + (to.z - from.z) * amount)
+end
+
+-- The last resort: teleport to a free spot, when the car respawned far away or stayed hidden while we flew.
 function sumoHeli.jump(eye, velocity)
 	local now = sock.gettime()
 	if now - sumoHeli.lastJump < sumoHeli.JUMP_COOLDOWN then return end
 	sumoHeli.lastJump = now
 	sumoHeli.blocked = 0
 	local cam = core_camera.getPosition()
-	sumoHeli.angle, sumoHeli.radius = sumoHeli.findSpot(eye, velocity, sumoHeli.height, math.atan2(cam.y - eye.y, cam.x - eye.x))
-	HeliCam.teleport(vec3(eye.x + math.cos(sumoHeli.angle) * sumoHeli.radius, eye.y + math.sin(sumoHeli.angle) * sumoHeli.radius, eye.z))
+	sumoHeli.angle, sumoHeli.radius, sumoHeli.spotHeight = sumoHeli.findSpot(eye, velocity, sumoHeli.height, math.atan2(cam.y - eye.y, cam.x - eye.x))
+	local x, y = math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius
+	HeliCam.teleport(vec3(eye.x + x, eye.y + y, eye.z)) -- at HeliCam's altitude, flying brings it lower when the spot is
+	sumoHeli.offset, sumoHeli.vel = vec3(x, y, sumoHeli.height), vec3(0, 0, 0) -- teleport stops it
+	sumoHeli.lastCam, sumoHeli.camVel = nil, nil
 end
 
--- HeliCam trails a driving car by tens of meters, too far to keep it in sight under a roof. There we fly it ourselves.
-function sumoHeli.steer(eye, velocity, cam)
-	local dx = eye.x + math.cos(sumoHeli.angle) * sumoHeli.radius - cam.x
-	local dy = eye.y + math.sin(sumoHeli.angle) * sumoHeli.radius - cam.y
-	local dz = eye.z + sumoHeli.height - cam.z
-	local speed = math.min(2, 40 / math.max(1, math.sqrt(dx * dx + dy * dy + dz * dz))) -- closes the gap in about a second
-	HeliCam.setVelocity(vec3(velocity.x + dx * speed, velocity.y + dy * speed, dz * speed))
+-- Smooths the car's velocity, and measures the camera's, so we can take over from HeliCam at the speed it flies.
+function sumoHeli.trackSpeeds(velocity, cam, dt)
+	local carVel = sumoHeli.carVel
+	sumoHeli.carVel = carVel and sumoHeli.ease(carVel, velocity, 1 - math.exp(-dt / sumoHeli.CAR_VEL_TIME)) or vec3(velocity.x, velocity.y, velocity.z)
+	local last = sumoHeli.lastCam
+	if last then
+		local camVel = vec3((cam.x - last.x) / dt, (cam.y - last.y) / dt, (cam.z - last.z) / dt)
+		sumoHeli.camVel = sumoHeli.camVel and sumoHeli.ease(sumoHeli.camVel, camVel, 1 - math.exp(-dt / 0.1)) or camVel
+	end
+	sumoHeli.lastCam = vec3(cam.x, cam.y, cam.z)
+	return sumoHeli.carVel
+end
+
+function sumoHeli.takeOver(eye, cam) -- start flying from where the helicopter is, as fast as it goes
+	local dx, dy = cam.x - eye.x, cam.y - eye.y
+	sumoHeli.angle, sumoHeli.radius = math.atan2(dy, dx), math.sqrt(dx * dx + dy * dy)
+	sumoHeli.offset = vec3(dx, dy, cam.z - eye.z)
+	local vel = sumoHeli.camVel or sumoHeli.carVel
+	sumoHeli.vel = vec3(vel.x, vel.y, vel.z)
+end
+
+-- HeliCam trails a driving car by tens of meters, too far to keep it in sight under a roof, and doesn't know the outside.
+function sumoHeli.steer(eye, cam, dt)
+	local goal = vec3(math.cos(sumoHeli.angle) * sumoHeli.radius, math.sin(sumoHeli.angle) * sumoHeli.radius, sumoHeli.spotHeight or sumoHeli.height)
+	local offset = sumoHeli.ease(sumoHeli.offset or goal, goal, 1 - math.exp(-dt / sumoHeli.SPOT_TIME))
+	sumoHeli.offset = offset
+	local car, vel, rate = sumoHeli.carVel, sumoHeli.vel or sumoHeli.carVel, sumoHeli.FOLLOW_RATE
+	local ax = (eye.x + offset.x - cam.x) * rate * rate + (car.x - vel.x) * 2 * rate
+	local ay = (eye.y + offset.y - cam.y) * rate * rate + (car.y - vel.y) * 2 * rate
+	local az = (eye.z + offset.z - cam.z) * rate * rate + (car.z - vel.z) * 2 * rate
+	local accel = math.sqrt(ax * ax + ay * ay + az * az)
+	local scale = dt * math.min(1, sumoHeli.MAX_ACCEL / math.max(accel, 0.001))
+	sumoHeli.vel = vec3(vel.x + ax * scale, vel.y + ay * scale, vel.z + az * scale)
+	HeliCam.setVelocity(sumoHeli.vel)
 end
 
 function sumoHeli.tick(dt)
@@ -274,16 +380,34 @@ function sumoHeli.tick(dt)
 		sumoHeli.update()
 	end
 	local vehicle = getObjectByID(sumoHeli.target)
-	if not vehicle or core_camera.getActiveCamName(0) ~= "helicam" then return end
-	local pos, velocity, cam = vehicle:getPosition(), vehicle:getVelocity(), core_camera.getPosition()
+	if not vehicle or core_camera.getActiveCamName(0) ~= "helicam" or dt <= 0 then
+		sumoHeli.lastCam = nil
+		return
+	end
+	local pos, cam = vehicle:getPosition(), core_camera.getPosition()
+	local velocity = sumoHeli.trackSpeeds(vehicle:getVelocity(), cam, dt)
 	local eye = vec3(pos.x, pos.y, pos.z + (sumoHeli.below and -1 or 1))
-	local underRoof = math.abs(sumoHeli.height) < sumoHeli.DISTANCE
 	if isUpdate then
-		if underRoof then sumoHeli.angle, sumoHeli.radius = sumoHeli.findSpot(eye, velocity, sumoHeli.height, sumoHeli.angle) end
-		sumoHeli.blocked = sumoHeli.canSee(eye, cam.x, cam.y, cam.z) and 0 or sumoHeli.blocked + sumoHeli.UPDATE_INTERVAL
+		local dx, dy, dz = cam.x - eye.x, cam.y - eye.y, cam.z - eye.z
+		if dx * dx + dy * dy + dz * dz > sumoHeli.FAR * sumoHeli.FAR then return sumoHeli.jump(eye, velocity) end
+		local seen = sumoHeli.canSee(eye, cam.x, cam.y, cam.z)
+		sumoHeli.blocked = seen and 0 or sumoHeli.blocked + sumoHeli.UPDATE_INTERVAL
+		if not seen or math.abs(sumoHeli.height) < sumoHeli.DISTANCE or (sumoHeli.FLY_OUTSIDE and sumoHeli.centre()) then -- hidden, under a roof, or in an arena
+			if sumoHeli.assist <= 0 then sumoHeli.takeOver(eye, cam) end
+			sumoHeli.assist = sumoHeli.ASSIST_TIME
+		end
+		if sumoHeli.assist > 0 then
+			local angle, radius, height = sumoHeli.findSpot(eye, velocity, sumoHeli.height, sumoHeli.angle)
+			local most = sumoHeli.TURN_RATE * sumoHeli.UPDATE_INTERVAL -- eases around the car, doesn't cross over it
+			sumoHeli.angle = sumoHeli.angle + math.max(-most, math.min(most, sumoHeli.wrap(angle - sumoHeli.angle)))
+			sumoHeli.radius, sumoHeli.spotHeight = radius, height
+		end
 		if sumoHeli.blocked >= sumoHeli.MAX_BLOCKED then return sumoHeli.jump(eye, velocity) end
 	end
-	if underRoof then sumoHeli.steer(eye, velocity, cam) end
+	if sumoHeli.assist > 0 then
+		sumoHeli.assist = sumoHeli.assist - dt
+		sumoHeli.steer(eye, cam, dt)
+	end
 end
 
 local function spectatePlayer(playername)
@@ -607,9 +731,43 @@ function gravityZones.applyAll()
 	for vehID in pairs(gravityZones.cars) do gravityZones.apply(vehID) end
 end
 
+function gravityZones.useChaseCamera(vehID) -- most cameras can't handle the player's car being upside down
+	local name = core_camera.getActiveCamName(0)
+	if gravityZones.camera or not name or name == "chase" or name == "onboard_hood" or name == "driver" then return end
+	gravityZones.camera = {car = vehID, name = name}
+	core_camera.setByName(0, "chase")
+	core_camera.resetCamera(0)
+end
+
+-- Puts the camera back that useChaseCamera replaced for this car, or for any car without vehID.
+-- gone: the car or the arena disappeared, the player may be spectating or have picked another camera since
+function gravityZones.restoreCamera(vehID, gone)
+	local camera = gravityZones.camera
+	if not camera or (vehID and camera.car ~= vehID) then return end
+	gravityZones.camera = nil
+	if gone and core_camera.getActiveCamName(0) ~= "chase" then
+		if spectatingPlayer ~= "" and ogCamBeforeSpectating == "chase" then ogCamBeforeSpectating = camera.name end
+		return
+	end
+	core_camera.setByName(0, camera.name)
+	core_camera.resetCamera(0)
+end
+
+function gravityZones.leaveReverse(vehID, gone) -- don't ask BeamMP whose car it is, it forgets that once the car is gone
+	if gone then
+		sumoHeli.upsideDownCars[vehID] = nil -- nothing left to fly around
+	else
+		sumoHeli.setUpsideDown(vehID, false)
+	end
+	SumoUpsideDown.leave(vehID)
+	gravityZones.restoreCamera(vehID, gone)
+end
+
 function gravityZones.reset() -- the arena is gone, its triggers may never report that a car left
 	gravityZones.cars, gravityZones.guides = {}, {}
-	isPlayerInReverseGravity = false
+	sumoHeli.upsideDownCars = {}
+	gravityZones.restoreCamera(nil, true)
+	SumoUpsideDown.clear()
 	core_environment.setGravity(-9.81) -- CastleIslands changes the whole level's gravity
 	be:queueAllObjectLua("obj:setGravity(-9.81)")
 	be:queueAllObjectLua("if SumoFloat then SumoFloat.setGuide() end")
@@ -661,6 +819,8 @@ local function removeSumoObstacles()
 	obstaclesPrefabActive = false
 	obstaclesArena = nil
 	gravityZones.reset()
+	if SumoMovers then SumoMovers.clear() end
+	if SumoEnvironment then SumoEnvironment.restore() end -- the level's own weather and time of day
 	if sumoAdminOnObstaclesRemoved then sumoAdminOnObstaclesRemoved() end
 	be:reloadStaticCollision(true)
 end
@@ -694,10 +854,12 @@ function spawnSumoObstacles(data)
 	print("Spawning prefab: " .. prefabName .. " from " .. file)
 	spawnPrefab(prefabName, file, '0 0 0', '0 0 1', '1 1 1')
 	table.insert(spawnedObstaclePrefabs, prefabName)
+	if SumoEnvironment then SumoEnvironment.applyArena(data.arena, mapData.arenaData and mapData.arenaData[data.arena]) end -- its weather and time of day
 	if core_environment.refreshnightLightsObjects then core_environment.refreshnightLightsObjects() end -- it only looks for them when a level loads
 	obstaclesPrefabActive = true
 	obstaclesArena = data.arena
 	be:reloadStaticCollision(true)
+	if SumoMovers then SumoMovers.show(data.movers) end -- its moving parts
 	if sumoAdminOnObstaclesSpawned then sumoAdminOnObstaclesSpawned(data.arena) end
 end
 
@@ -792,6 +954,8 @@ function removeSumoPrefabs(type)
 		end
 		if obstaclesPrefabActive then
 			removeSumoObstacles()
+		elseif SumoMovers then
+			SumoMovers.clear() -- parts from before this extension was reloaded
 		end
 		local prefabPath = ""
 		local levelName = core_levels.getLevelName(getMissionFilename())
@@ -999,6 +1163,12 @@ local function updateResetHold()
 	setResetPrompt({state = 'holding', progress = (timeNow - startResettingTime) / resetDelay})
 end
 
+function M.recoverSumoCar(vehID) -- the reset button was held long enough, called by lua/vehicle/extensions/auto/Sumo.lua
+	if SumoUpsideDown.reset(vehID) or SumoMovers and SumoMovers.recover(vehID) then return end
+	local vehicle = getObjectByID(vehID)
+	if vehicle then vehicle:queueLuaCommand("recovery.recoverInPlace()") end -- don't allow for rewinds when gameIsRunning
+end
+
 -- Function to explode a car by its vehicle ID
 function explodeSumoCar(playername)
 	print('explodeSumoCar called: ' .. playername)
@@ -1100,30 +1270,19 @@ function onSumoTrigger(data)
 end
 
 function onReverseGravityTrigger(data) -- also called with "tick" while a car is in the zone
-	sumoHeli.setUpsideDown(data.subjectID, data.event ~= "exit")
+	local vehID, vehicle = data.subjectID, getObjectByID(data.subjectID)
+	-- a car that was deleted or replaced in the zone still leaves it, but is no longer there
+	if data.event == "exit" or not vehicle then gravityZones.leaveReverse(vehID, not vehicle) end
+	if not vehicle then return end
+	if data.event ~= "exit" then sumoHeli.setUpsideDown(vehID, true) end
 	if data.event == "enter" then
-		local vehicle = getObjectByID(data.subjectID)
 		vehicle:queueLuaCommand("obj:setGravity(9.81)")
-		if MPVehicleGE.isOwn(data.subjectID) then
-			ogCamName = core_camera.getActiveCamName(0)
-			if ogCamName ~= "chase" and ogCamName ~= "onboard_hood" and ogCamName ~= "driver" then
-				core_camera.setByName(0,"chase")
-				core_camera.resetCamera(0)
-			end
-			isPlayerInReverseGravity = true
-			reverseGravitySubjectId = data.subjectID
+		if MPVehicleGE.isOwn(vehID) then
+			gravityZones.useChaseCamera(vehID)
+			SumoUpsideDown.enter(vehID)
 		end
 	elseif data.event == "exit" then
-		local vehicle = getObjectByID(data.subjectID)
 		vehicle:queueLuaCommand("obj:setGravity(-9.81)")
-		if MPVehicleGE.isOwn(data.subjectID) then
-			if ogCamName ~= "chase" and ogCamName ~= "onboard_hood" and ogCamName ~= "driver" then
-				core_camera.setByName(0,ogCamName)
-				core_camera.resetCamera(0)
-				ogCamName = ""
-			end
-			isPlayerInReverseGravity = false
-		end
 	end
 end
 
@@ -1877,15 +2036,15 @@ local function forgetSumoCrownBox(vehID) -- respawned or replaced cars get a new
 	crownHeight.flex[vehID] = nil
 end
 
-function setSumoUnlimitedBoost(enabled) -- debug, for taking pictures: "true" or "false", for every car with the holiday boost (controller/ab3.lua)
+function setSumoUnlimitedBoost(enabled) -- debug, for taking pictures: "true" or "false", for every car with the holiday boost (vehicle/extensions/auto/SumoUnlimitedBoost.lua)
 	M.unlimitedBoost = tostring(enabled) == "true"
-	be:queueAllObjectLua("controller.getControllerSafe('ab3').setUnlimitedBoost(" .. tostring(M.unlimitedBoost) .. ")")
+	be:queueAllObjectLua("if SumoUnlimitedBoost then SumoUnlimitedBoost.setEnabled(" .. tostring(M.unlimitedBoost) .. ") end")
 end
 
 function onSumoCarSpawned(vehID)
 	forgetSumoCrownBox(vehID)
 	local veh = M.unlimitedBoost and be:getObjectByID(vehID)
-	if veh then veh:queueLuaCommand("controller.getControllerSafe('ab3').setUnlimitedBoost(true)") end
+	if veh then veh:queueLuaCommand("if SumoUnlimitedBoost then SumoUnlimitedBoost.setEnabled(true) end") end
 end
 
 function setSumoCrowns(data) -- {enabled = bool, scores = {player name = total score}}
@@ -2056,6 +2215,7 @@ function setSumoArenasData(contents)
 	print("setSumoArenasData called")
 	print(contents)
 	mapData.arenaData = jsonDecode(contents)
+	if SumoEnvironment then SumoEnvironment.setArenaData(mapData.arenaData) end -- a saved environment shows right away
 end
 
 function onSumoSaveArena(name)
@@ -2119,49 +2279,7 @@ end
 function onVehicleResetted(vehID)
 	print( "onVehicleResetted called")
 	if gravityZones.cars[vehID] then gravityZones.apply(vehID) end
-  if not playerPressedReset then 
-		playerPressedReset = true
-		return
-  end
-	if MPVehicleGE 
-		and isPlayerInReverseGravity then 
-		-- and gamestate 
-		-- and gamestate.gameRunning 
-		-- and gamestate.time 
-		-- and gamestate.time > 0 then -- roll the vehicle so the wheels touch the ground when resetting in the reverse gravity area
-		if MPVehicleGE.isOwn(vehID) then
-			local veh = be:getObjectByID(reverseGravitySubjectId)
-			-- Get current rotation and position
-			local currentRot = quat(veh:getRotation())
-			local currentPos = veh:getPosition()
-
-			-- Get vehicle's up vector
-			-- local vehicleUp = currentRot:xform(vec3(0, 0, 1))
-			local vehicleUp = currentRot * vec3(0, 0, 1)
-			local targetUp = vec3(0, 0, -1) -- world down for upside down flip
-			local dot = vehicleUp:dot(targetUp)
-			print("Dot is: " .. dot)
-			--if dot > 0 then return end
-
-			-- Calculate rotation to align up vector with world down
-			local rotAxis = vehicleUp:cross(targetUp)
-			local angle = math.acos(math.min(math.max(dot, -1), 1)) -- Clamp dot for safety
-
-			local newRot = currentRot 
-			print("Angle is: " .. angle)
-			if angle > 0.001 then
-				rotAxis = rotAxis:normalized()
-				local alignQuat = quatFromAxisAngle(rotAxis, angle)
-				newRot = alignQuat * currentRot
-				
-				-- Apply position and new rotation
-				playerPressedReset = false -- make sure we now when this function is called recursively and cancel that
-				-- spawn.safeTeleport(veh, currentPos, newRot)
-				veh:setPositionRotation(currentPos.x, currentPos.y, currentPos.z, newRot.x, newRot.y, newRot.z, newRot.w)
-				return
-			end
-		end
-	end
+	if MPVehicleGE and MPVehicleGE.isOwn(vehID) then SumoUpsideDown.onReset(vehID) end
 end
 
 function onSumoShowScoreboard(data)
@@ -2558,7 +2676,8 @@ local unpackObstaclesFor = nil -- arena whose obstacles get unpacked as soon as 
 local function sendSumoAdminLocalState() -- what only this client knows: arena data, the edited obstacles, new goals and spawns
 	local arenas = {}
 	for name, data in pairs(mapData.arenaData or {}) do
-		table.insert(arenas, {name = name, goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0, safezoneTime = tonumber(data.safezoneTime) or 30})
+		table.insert(arenas, {name = name, goals = data.goals and #data.goals or 0, spawns = data.spawnLocations and #data.spawnLocations or 0, safezoneTime = tonumber(data.safezoneTime) or 30,
+			environment = data.environment, defaultTheme = SumoEnvironment and SumoEnvironment.ARENA_THEMES[name] or "day", motion = data.motion or "always"})
 	end
 	table.sort(arenas, function(a, b) return a.name:lower() < b.name:lower() end)
 	local myCarModel, myCarConfig = sumoAdminCurrentCar()
@@ -2579,6 +2698,7 @@ local function sendSumoAdminLocalState() -- what only this client knows: arena d
 		myCarModel = myCarModel,
 		myCarConfig = myCarConfig,
 		myClassCar = sumoAdminDrivingClassCar(),
+		environmentThemes = SumoEnvironment and SumoEnvironment.THEMES or {},
 	})
 end
 
@@ -3296,6 +3416,7 @@ M.onExtensionUnloaded = onExtensionUnloaded
 M.onVehicleSpawned = onSumoCarSpawned
 function M.onVehicleDestroyed(vehID)
 	gravityZones.cars[vehID], gravityZones.guides[vehID] = nil, nil
+	gravityZones.leaveReverse(vehID, true)
 	forgetSumoCrownBox(vehID)
 end
 M.onResetGameplay = onResetGameplay

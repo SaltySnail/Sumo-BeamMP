@@ -1,0 +1,218 @@
+{
+ "sumo_ferrycrossing_teal": {
+  "name": "sumo_ferrycrossing_teal",
+  "mapTo": "sumo_ferrycrossing_teal",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.03,
+     0.4,
+     0.38,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_ferrycrossing_plank_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_ferrycrossing_plank": {
+  "name": "sumo_ferrycrossing_plank",
+  "mapTo": "sumo_ferrycrossing_plank",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.75,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_ferrycrossing_plank.png",
+    "normalMap": "/art/SumoMaterials/mv_ferrycrossing_plank_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_ferrycrossing_iron": {
+  "name": "sumo_ferrycrossing_iron",
+  "mapTo": "sumo_ferrycrossing_iron",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.78,
+     0.85,
+     1
+    ],
+    "roughnessFactor": 0.45,
+    "metallicFactor": 0.4,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/hw_iron_b.png",
+    "normalMap": "/art/SumoMaterials/hw_iron_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_ferrycrossing_gold": {
+  "name": "sumo_ferrycrossing_gold",
+  "mapTo": "sumo_ferrycrossing_gold",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.6,
+     0.08,
+     1
+    ],
+    "roughnessFactor": 0.25,
+    "metallicFactor": 0.8,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.12,
+     0.06,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_ferrycrossing_white": {
+  "name": "sumo_ferrycrossing_white",
+  "mapTo": "sumo_ferrycrossing_white",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.9,
+     0.8,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.05,
+     0.05,
+     0.04
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_ferrycrossing_hull_red": {
+  "name": "sumo_ferrycrossing_hull_red",
+  "mapTo": "sumo_ferrycrossing_hull_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.1,
+     0.06,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_ferrycrossing_plank.png",
+    "normalMap": "/art/SumoMaterials/mv_ferrycrossing_plank_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_ferrycrossing_trim": {
+  "name": "sumo_ferrycrossing_trim",
+  "mapTo": "sumo_ferrycrossing_trim",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.46,
+     0.05,
+     1
+    ],
+    "roughnessFactor": 0.5,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     0.16,
+     0.06,
+     0.0
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_ferrycrossing_plank_dark": {
+  "name": "sumo_ferrycrossing_plank_dark",
+  "mapTo": "sumo_ferrycrossing_plank_dark",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.48,
+     0.34,
+     0.26,
+     1
+    ],
+    "roughnessFactor": 0.8,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_ferrycrossing_plank.png",
+    "normalMap": "/art/SumoMaterials/mv_ferrycrossing_plank_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

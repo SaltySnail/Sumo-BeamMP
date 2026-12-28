@@ -1,0 +1,7 @@
+{
+  "bindings": [
+    {"action": "SumoSpectatePadPrevious", "control": "lpov"},
+    {"action": "SumoSpectatePadNext", "control": "rpov"},
+    {"action": "SumoSpectatePadFree", "control": "dpov"}
+  ]
+}

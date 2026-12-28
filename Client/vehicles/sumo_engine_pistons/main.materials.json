@@ -1,0 +1,179 @@
+{
+ "sumo_pistonalley_crackle": {
+  "name": "sumo_pistonalley_crackle",
+  "mapTo": "sumo_pistonalley_crackle",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.035,
+     0.035,
+     0.04,
+     1
+    ],
+    "roughnessFactor": 0.55,
+    "metallicFactor": 0.2,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_pistonalley_cast_nm.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_pistonalley_alu": {
+  "name": "sumo_pistonalley_alu",
+  "mapTo": "sumo_pistonalley_alu",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.72,
+     0.74,
+     0.78,
+     1
+    ],
+    "roughnessFactor": 0.35,
+    "metallicFactor": 0.5,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_pistonalley_brushed.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_pistonalley_brass": {
+  "name": "sumo_pistonalley_brass",
+  "mapTo": "sumo_pistonalley_brass",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.95,
+     0.55,
+     0.12,
+     1
+    ],
+    "roughnessFactor": 0.28,
+    "metallicFactor": 0.6,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_pistonalley_brushed.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_pistonalley_red": {
+  "name": "sumo_pistonalley_red",
+  "mapTo": "sumo_pistonalley_red",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.75,
+     0.012,
+     0.01,
+     1
+    ],
+    "roughnessFactor": 0.22,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_pistonalley_steel": {
+  "name": "sumo_pistonalley_steel",
+  "mapTo": "sumo_pistonalley_steel",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.2,
+     0.22,
+     0.27,
+     1
+    ],
+    "roughnessFactor": 0.38,
+    "metallicFactor": 0.6,
+    "useAnisotropic": true,
+    "baseColorMap": "/art/SumoMaterials/mv_pistonalley_brushed.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_pistonalley_hot": {
+  "name": "sumo_pistonalley_hot",
+  "mapTo": "sumo_pistonalley_hot",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.4,
+     0.1,
+     1
+    ],
+    "roughnessFactor": 0.6,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "emissiveFactor": [
+     1.0,
+     0.33,
+     0.04
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
+ "sumo_pistonalley_chrome": {
+  "name": "sumo_pistonalley_chrome",
+  "mapTo": "sumo_pistonalley_chrome",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.86,
+     0.9,
+     0.96,
+     1
+    ],
+    "roughnessFactor": 0.1,
+    "metallicFactor": 0.75,
+    "useAnisotropic": true
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ }
+}

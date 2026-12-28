@@ -1,0 +1,1 @@
+{"format": 2, "model": "sumo_fair_boat", "parts": {}, "vars": {}}

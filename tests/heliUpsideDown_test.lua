@@ -15,7 +15,7 @@ local now = 100
 package.loaded["socket"] = { gettime = function() return now end }
 for _, name in ipairs({ "extensions", "core_gamestate", "guihooks", "scenetree", "be", "spawn", "settings",
 	"core_input_actionFilter", "core_environment", "Engine", "core_vehicles", "core_quickAccess", "simTimeAuthority", "setSpawnpoint",
-	"vec3", "quat", "ColorF", "ColorI" }) do
+	"vec3", "quat", "ColorF", "ColorI", "SumoUpsideDown" }) do
 	_G[name] = stub
 end
 local realPrint = print
@@ -24,7 +24,8 @@ local Sumo = dofile("Client/lua/ge/extensions/Sumo.lua")
 function removeSumoPrefabs() end -- not under test, needs a loaded level
 
 function vec3(x, y, z) return { x = x, y = y, z = z } end
-local altitude, jumpedTo, velocity
+local altitude, jumpedTo, velocity, rotSmoother
+local carVelocity = vec3(0, 0, 0)
 local roof, floor, wall -- distance from the car, wall: blocks every view that isn't straight up or down on the side x > 100
 local cam, camName = vec3(110, 100, 70), "orbit"
 core_camera = {
@@ -39,6 +40,7 @@ HeliCam = {
 	setRadius = function() end,
 	setVelocity = function(value) velocity = value end,
 	teleport = function(pos) jumpedTo = pos end,
+	setRotSmoother = function(value) rotSmoother = value end,
 	despawnHeli = function() end,
 	toggleUiRender = function() end,
 }
@@ -52,7 +54,7 @@ MPVehicleGE = {
 function getObjectByID()
 	return {
 		getPosition = function() return vec3(100, 100, 50) end,
-		getVelocity = function() return vec3(0, 0, 0) end,
+		getVelocity = function() return carVelocity end,
 		queueLuaCommand = function() end,
 	}
 end
@@ -79,6 +81,7 @@ open()
 Sumo.spectatePlayer("a")
 assert(altitude == 25, "starts above a normal car")
 assert(near(jumpedTo.x, 125) and near(jumpedTo.y, 100), "on the side the camera was on")
+assert(rotSmoother == sumoHeli.ROT_SMOOTHER, "turns the camera gently while spectating")
 
 trigger(2, "enter")
 assert(altitude == 25 and not jumpedTo, "another car going upside down changes nothing")
@@ -111,6 +114,7 @@ Sumo.spectatePlayer("b")
 assert(altitude == -25, "starts below a car that is already upside down")
 Sumo.sumoStopSpectating()
 assert(altitude == 25, "a helicopter the player spawns later isn't left upside down")
+assert(rotSmoother == sumoHeli.DEFAULT_ROT_SMOOTHER, "HeliCam's own camera turning is put back")
 
 -- an arena with a roof, like Hourglass
 Sumo.onSumoGameEnd("nil") -- the zones disappear with the arena
@@ -128,7 +132,64 @@ now, jumpedTo, wall = now + 10, nil, true
 tick()
 assert(not jumpedTo, "a short obstruction doesn't make the picture jump")
 for _ = 1, 4 do tick() end
-assert(jumpedTo and jumpedTo.x <= 100.01, "jumps to the free side when the car stays out of sight")
+assert(not jumpedTo, "glides instead of jumping while the car is out of sight for a moment")
+assert(velocity.x < 0, "flies towards the free side")
+for _ = 1, 7 do tick() end
+assert(jumpedTo and jumpedTo.x <= 100.01, "jumps to the free side as a last resort when the car stays out of sight")
+
+-- a car rocking back and forth
+now, jumpedTo, wall = now + 10, nil, false
+local function frame() now = now + 1 / 60 sumoHeli.tick(1 / 60) end
+carVelocity = vec3(10, 0, 0)
+for _ = 1, 120 do frame() end
+local before = velocity.x
+carVelocity = vec3(-10, 0, 0)
+frame()
+assert(math.abs(velocity.x - before) < 1, "the helicopter doesn't jerk around when the car reverses")
+for _ = 1, 120 do frame() end
+assert(velocity.x < -5, "and still follows the car")
+assert(not jumpedTo, "without teleporting")
+carVelocity = vec3(0, 0, 0)
+
+-- SpiralTree: watch from outside the spiral, not from above the tree in its middle
+function jsonDecode(value) return value end
+Sumo.setSumoArenasData({ Spiral = { spawnLocations = { { x = 125, y = 95, z = 50 }, { x = 135, y = 105, z = 50 } } } })
+Sumo.setSumoCurrentArena("Spiral") -- its middle is at x 130, so outside is towards -x from the car at x 100
+local realCast = castRayStatic
+local steepest, inside -- the turn above blocks views steeper than this, the tree every view towards +x
+function castRayStatic(_, dir, distance)
+	if dir.z == 1 or dir.z == -1 then return distance end
+	if (inside and dir.x > 0.01) or dir.z > steepest then return 0 end
+	return distance
+end
+local eye, still = vec3(100, 100, 51), vec3(0, 0, 0)
+local function isOutward(angle) return math.cos(angle) < -0.99 end
+steepest, inside = 2, false
+local angle, radius, height = sumoHeli.findSpot(eye, still, 25, 0)
+assert(isOutward(angle) and radius == 25 and height == 25, "prefers the outward side, even with a clear view from the inside")
+steepest, inside = 0.6, true
+angle, radius, height = sumoHeli.findSpot(eye, still, 25, 0)
+assert(isOutward(angle) and radius > 25 and height == 25, "goes further out when the turn above blocks the outward spot")
+steepest = 0.5
+angle, radius, height = sumoHeli.findSpot(eye, still, 25, 0)
+assert(isOutward(angle) and height < 25, "and lower when that is blocked too")
+assert(radius > 1, "no straight-above fallback when an outward spot is free")
+steepest = -1
+angle, radius = sumoHeli.findSpot(eye, still, 25, 0)
+assert(radius == 1, "straight above only when nothing else sees the car")
+
+-- easing around the outside: the spot turns a bit at a time, also in an open arena
+steepest, inside = 2, false
+sumoHeli.angle, sumoHeli.assist, sumoHeli.untilUpdate = 0.5, 0, 0
+cam = vec3(100 + 25 * math.cos(0.5), 100 + 25 * math.sin(0.5), 76)
+velocity = nil
+sumoHeli.tick(1 / 60)
+assert(velocity, "flies it in an arena, without a roof")
+local turned = sumoHeli.angle - 0.5
+assert(turned > 0 and turned <= sumoHeli.TURN_RATE * sumoHeli.UPDATE_INTERVAL + 1e-9, "turns towards the outside a bit at a time")
+castRayStatic = realCast
+Sumo.setSumoCurrentArena("")
+cam = vec3(105, 100, 66)
 
 Sumo.sumoStopSpectating()
 velocity = nil

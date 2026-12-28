@@ -5,7 +5,9 @@ param(
     [switch]$SkipBuild,
     # Replace all the server's data files (arenas, scores, car stats, vehicle classes; see Test-ServerOwnedPath)
     # with the ones from the package, discarding everything changed live on the server.
-    [switch]$OverwriteData
+    [switch]$OverwriteData,
+    # Restart the server even when a reload would do (see the end of this script).
+    [switch]$Restart
 )
 
 # Files the server changes while running. They are only copied when the server doesn't have them yet,
@@ -13,6 +15,7 @@ param(
 function Test-ServerOwnedPath([string]$relativePath) {
     $relativePath -ieq 'Server\Sumo\Data\arenas.json' -or
     $relativePath -ieq 'Server\Sumo\Data\scores.json' -or
+    $relativePath -ieq 'Server\Sumo\Data\scoresLock.json' -or
     $relativePath -ieq 'Server\Sumo\Data\carStats.json' -or
     $relativePath -ilike 'Server\Sumo\Data\arenas\*' -or
     # vehicle classes edited in the admin menu
@@ -34,21 +37,22 @@ if (-not $PackagePath) {
         if (-not $sevenZip) {
             throw '7z was not found on PATH; it is required to build the release package.'
         }
+        $python = Get-Command python -ErrorAction SilentlyContinue
+        if (-not $python) {
+            throw 'python was not found on PATH; it builds the client zips (tools/build_packs.py).'
+        }
         $exportPath = Join-Path $PSScriptRoot 'export'
         New-Item -ItemType Directory -Force -Path $exportPath | Out-Null
-        Remove-Item -LiteralPath (Join-Path $exportPath 'Client') -Force -Recurse -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath $PackagePath -Force -ErrorAction SilentlyContinue
 
-        Push-Location (Join-Path $PSScriptRoot 'Client')
-        try {
-            & $sevenZip.Source a -tzip ..\export\Client\SumoGamemode.zip . -aoa -r | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "7z failed building the client zip (exit code $LASTEXITCODE)." }
-        } finally {
-            Pop-Location
-        }
+        # The client mod is a core zip (SumoGamemode.zip) plus asset packs (SumoAssets_*.zip), each under the
+        # event server's 100 MB upload limit; see tools/assetPacks.json. Packs whose files did not change are kept.
+        & $python.Source (Join-Path $PSScriptRoot 'tools\build_packs.py') --out (Join-Path $exportPath 'Client')
+        if ($LASTEXITCODE -ne 0) { throw "Building the client zips failed (exit code $LASTEXITCODE)." }
         Push-Location $exportPath
         try {
-            & $sevenZip.Source a -tzip BeamMP-Sumo.zip Client ..\Server -aoa -r | Out-Null
+            # -mx0: the client zips are compressed already
+            & $sevenZip.Source a -tzip -mx0 BeamMP-Sumo.zip Client\*.zip ..\Server -aoa -r | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "7z failed building the release zip (exit code $LASTEXITCODE)." }
         } finally {
             Pop-Location
@@ -84,6 +88,11 @@ Write-Host "Deployed $($package.Name) to $resourcesPath"
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $keptServerFiles = 0
+$packagedClientZips = @{}
+$changedServerCode = @()
+$changedClientZips = @()
+$serverLogPath = Join-Path $ServerRoot 'Server.log'
+$serverLogLinesBefore = @(Get-Content -LiteralPath $serverLogPath -ErrorAction SilentlyContinue).Count
 $archive = [System.IO.Compression.ZipFile]::OpenRead($destinationPath)
 try {
     foreach ($entry in $archive.Entries) {
@@ -94,12 +103,26 @@ try {
         if (-not $entry.Name) {
             continue
         }
+        if ($relativePath -ilike 'Client\*.zip') {
+            $packagedClientZips[$entry.Name.ToLowerInvariant()] = $true
+        }
 
         $resourcePath = Join-Path $resourcesPath $relativePath
         if (-not $OverwriteData -and (Test-ServerOwnedPath $relativePath) -and (Test-Path -LiteralPath $resourcePath -PathType Leaf)) {
             $keptServerFiles++
             continue
         }
+        # Leave files that didn't change alone: the server reloads its Lua and rehashes client zips on every write.
+        if (Test-Path -LiteralPath $resourcePath -PathType Leaf) {
+            $existing = Get-Item -LiteralPath $resourcePath
+            if ($existing.Length -eq $entry.Length) {
+                $reader = $entry.Open(); $buffer = [IO.MemoryStream]::new()
+                try { $reader.CopyTo($buffer) } finally { $reader.Dispose() }
+                if ([Linq.Enumerable]::SequenceEqual([IO.File]::ReadAllBytes($resourcePath), $buffer.ToArray())) { continue }
+            }
+        }
+        if ($relativePath -like 'Server\*' -and -not ($relativePath -like 'Server\*\Data\*')) { $changedServerCode += $relativePath }
+        if ($relativePath -ilike 'Client\*.zip') { $changedClientZips += $relativePath }
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $resourcePath) | Out-Null
         $source = $entry.Open()
         try {
@@ -117,8 +140,79 @@ try {
     $archive.Dispose()
 }
 Write-Host "Unpacked Client and Server resources for BeamMP."
+
+# The server sends every zip in Resources/Client to the players, so a pack that is no longer part of the mod
+# (or the 168 MB all-in-one SumoGamemode.zip of older builds, now replaced by the core zip) would load twice.
+$clientResources = Join-Path $resourcesPath 'Client'
+foreach ($name in @('SumoGamemode.zip', 'SumoAssets_*.zip')) {
+    Get-ChildItem -LiteralPath $clientResources -Filter $name -File -ErrorAction SilentlyContinue |
+        Where-Object { -not $packagedClientZips.ContainsKey($_.Name.ToLowerInvariant()) } |
+        ForEach-Object {
+            Remove-Item -LiteralPath $_.FullName -Force
+            $script:changedClientZips += "Client\$($_.Name)"
+            Write-Host "Removed $($_.Name) from Resources\Client: it is not part of this build."
+        }
+}
 if ($keptServerFiles -gt 0) {
     Write-Host "Kept $keptServerFiles server data file(s) (arenas, scores, car stats, vehicle classes) already on the server; pass -OverwriteData to replace them."
+}
+
+# No restart, so nobody is kicked:
+# - New server code: BeamMP reloads the whole plugin by itself when one of its Lua files changes (onInit runs
+#   again and gives connected players what joining would). Only between rounds: a reload ends a running round.
+# - New client zips: `reloadmods`, sent through the console of tools/serverHost/BeamMP-Server-Host.ps1 (the
+#   watchdog's console can't be reached). Players get the new mod when they rejoin.
+# A restart only with -Restart, or when one of these can't be confirmed.
+function Wait-LogLine([string]$path, [int]$skip, [string]$pattern, [int]$seconds) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ((Get-Date) -lt $deadline) {
+        if (@(Get-Content -LiteralPath $path -ErrorAction SilentlyContinue | Select-Object -Skip $skip) -match $pattern) { return $true }
+        Start-Sleep -Milliseconds 500
+    }
+    return $false
+}
+$hostStateFile = Join-Path $ServerRoot 'server-host.json'
+$serverHost = $null
+if (Test-Path -LiteralPath $hostStateFile) {
+    try {
+        $serverHost = Get-Content -LiteralPath $hostStateFile -Raw | ConvertFrom-Json
+        if (-not (Get-Process -Id $serverHost.hostPid -ErrorAction SilentlyContinue) -or
+            -not (Get-Process -Id $serverHost.serverPid -ErrorAction SilentlyContinue)) { $serverHost = $null }
+    } catch { $serverHost = $null }
+}
+$serverRunning = @(Get-Process -Name 'BeamMP-Server' -ErrorAction SilentlyContinue).Count -gt 0
+if (-not $Restart -and $serverRunning) {
+    $noRestart = $true
+    if ($changedServerCode.Count -gt 0) {
+        if (Wait-LogLine $serverLogPath $serverLogLinesBefore 'Sumo Loaded' 20) {
+            Write-Host "The server reloaded the changed server code by itself ($($changedServerCode.Count) file(s))."
+        } else {
+            Write-Warning 'The server did not reload the changed server code within 20 s.'
+            $noRestart = $false
+        }
+    }
+    if ($noRestart -and $changedClientZips.Count -gt 0) {
+        if ($serverHost) {
+            $consoleLog = Join-Path $ServerRoot 'server-console.log'   # Server.log leaves out command answers
+            $consoleLinesBefore = @(Get-Content -LiteralPath $consoleLog -ErrorAction SilentlyContinue).Count
+            Add-Content -LiteralPath (Join-Path $ServerRoot 'server-commands.txt') -Value 'reloadmods'
+            if (Wait-LogLine $consoleLog $consoleLinesBefore 'Mods reloaded' 20) {
+                Write-Host "Reloaded the client mods ($($changedClientZips.Count) changed zip(s)). Rejoin to get them."
+            } else {
+                Write-Warning 'The server did not confirm reloadmods within 20 s.'
+                $noRestart = $false
+            }
+        } else {
+            Write-Host 'Client zips changed, but the server runs without BeamMP-Server-Host, so reloadmods cannot be sent.'
+            $noRestart = $false
+        }
+    }
+    if ($noRestart) {
+        if ($changedServerCode.Count -eq 0 -and $changedClientZips.Count -eq 0) { Write-Host 'Nothing but server data changed.' }
+        Write-Host 'Deployed without restarting the server: nobody was disconnected.'
+        return
+    }
+    Write-Host 'Restarting the server instead.'
 }
 
 function Get-TargetServerProcesses {

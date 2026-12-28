@@ -18,7 +18,7 @@ local CLEAR_TIME = 30 -- seconds until the cars come back by themselves, every p
 local CAR_FOV = 20 -- a long lens like BeamNG's own vehicle pictures
 local CAR_PITCH = 8 -- degrees the camera looks down
 local CAR_MARGIN = 0.1 -- meters around the car
-local BACKGROUND = {205, 207, 210} -- of the car pictures
+local BACKGROUND = {20, 23, 29} -- of the car pictures, the dark of the menus (#14171d)
 
 -- versions: arena name or config path -> version of the picture on the server ("" for a car without a picture)
 -- pictures: the same -> path of the downloaded picture
@@ -362,8 +362,12 @@ local function takeOfShownArena(name, camera)
 	startArenaJob(function(job)
 		sendStatus("Taking a picture of " .. name)
 		TriggerServerEvent("sumoClearArenaForPicture", name)
+		-- in its saved weather, time of day and lights, also when the admin menu is previewing another
+		local environmentBack = SumoEnvironment and SumoEnvironment.keep()
+		if SumoEnvironment then SumoEnvironment.applyArena(name) end
 		job.sleep(1.5) -- let the cars move away
 		local ok, reason = captureAndUpload(job, name, camera)
+		if environmentBack then environmentBack() end
 		sendStatus(ok and ("Took a picture of " .. name .. ".") or ("No picture of " .. name .. ": " .. reason .. "."))
 		if not ok then toast("error", status) end
 	end)
@@ -434,11 +438,18 @@ local function carCamera(veh)
 	}
 end
 
-local function sameLight() -- noon for every picture, returns a function that brings the time of day back
+-- Noon for every picture, without the weather of an arena that is shown. Returns a function that brings both back.
+local function sameLight()
+	local environmentBack = SumoEnvironment and SumoEnvironment.keep()
+	if SumoEnvironment then SumoEnvironment.restore() end
+	local back = environmentBack or function() end
 	local before = core_environment.getTimeOfDay()
-	if not before or not before.time then return function() end end
+	if not before or not before.time then return back end
 	core_environment.setTimeOfDay({time = 0.06, play = false})
-	return function() core_environment.setTimeOfDay({time = before.time, play = before.play}) end
+	return function()
+		core_environment.setTimeOfDay({time = before.time, play = before.play})
+		back()
+	end
 end
 
 local function waitForCar(job, path) -- the config of a class car, or nil

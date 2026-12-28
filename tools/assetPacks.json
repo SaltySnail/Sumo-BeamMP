@@ -1,0 +1,62 @@
+{
+  "_comment": [
+    "How the files under Client/ are split into zips. All zips go to the server's Resources/Client,",
+    "and BeamNG mounts them into one file system, so a file keeps its path whichever zip it is in.",
+    "Each file goes to the first entry whose patterns match it: first coreFiles, then the packs in order.",
+    "Files that match nothing go to the core zip.",
+    "Textures in art/SumoMaterials are placed automatically: into the zip of the models (or vehicles) that",
+    "use them, or into SumoAssets_Materials.zip when several zips use them or nothing does.",
+    "A new themed pack: add an entry with its art folder and its levels/*/main/MissionGroup/<folder>.",
+    "Patterns: * matches within one folder name, ** matches any number of folders."
+  ],
+  "limitMB": 100,
+  "warnMB": 90,
+  "core": "SumoGamemode.zip",
+  "sharedMaterials": "SumoAssets_Materials.zip",
+  "materialsFolder": "art/SumoMaterials/",
+  "coreFiles": [
+    "art/sound/**",
+    "art/sumo_crown_*.dae",
+    "art/safezone_dome.dae",
+    "art/*.prefab.json"
+  ],
+  "packs": [
+    {
+      "zip": "SumoAssets_Classic.zip",
+      "files": ["art/*.dae", "art/*.cdae", "levels/*/main/MissionGroup/Objects/**"]
+    },
+    {
+      "zip": "SumoAssets_Christmas.zip",
+      "files": [
+        "art/ChristmasAssets/**", "levels/*/main/MissionGroup/christmas/**",
+        "art/ChristmasPackAssets/**", "levels/*/main/MissionGroup/christmasPack/**"
+      ]
+    },
+    {
+      "zip": "SumoAssets_Halloween.zip",
+      "files": ["art/HalloweenPackAssets/**", "levels/*/main/MissionGroup/halloweenPack/**"]
+    },
+    {
+      "zip": "SumoAssets_Spring.zip",
+      "files": [
+        "art/EasterPackAssets/**", "levels/*/main/MissionGroup/easterPack/**",
+        "art/LunarNewYearAssets/**", "levels/*/main/MissionGroup/lunarNewYear/**"
+      ]
+    },
+    {
+      "zip": "SumoAssets_Sky.zip",
+      "files": [
+        "art/SkyPackAssets/**", "levels/*/main/MissionGroup/skyPack/**",
+        "art/SpacePackAssets/**", "levels/*/main/MissionGroup/spacePack/**",
+        "art/GravityPackAssets/**", "levels/*/main/MissionGroup/gravityPack/**"
+      ]
+    },
+    {
+      "zip": "SumoAssets_Moving.zip",
+      "files": [
+        "art/MovingPackAssets/**", "levels/*/main/MissionGroup/movingPack/**",
+        "levels/*/main/MissionGroup/moving_*/**"
+      ]
+    }
+  ]
+}

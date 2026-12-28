@@ -1,0 +1,41 @@
+{
+"boostfx_meme": {
+    "information":{
+        "authors":"Sideswipe, Sumo",
+        "name":"Meme Boost: Belly Flop (refills itself)",
+        "value":0,
+    },
+
+    "slotType" : "van_mod",
+
+    // ab3 only charges, stores and fires the boost, shows the flames and the gauge: its own push is off.
+    // sumoMemeBoost (lua/controller/sumoMemeBoost.lua) does the meme effect the moment ab3 fires.
+    "controller": [
+        ["fileName"],
+        ["ab3", {"motorstorm":false, "physBoostStrength":0, "physBoostSpeed":0, "physBoostSpeedWidth":25, "engBoostStrengthBase":0,
+                 "engBoostStrengthMax":0, "superBoost":false, "delayTime":0.1, "lockoutTime":0.75, "multitank":1, "startingPercent":0.3,
+                 "useTime":0.3, "chargePureTime":9, "chargePureMinSpeed":-1, "chargeSlipTime":0, "chargeAirTime":0, "soundVolume":1.2,
+                 "flameCount":1}],
+        // lands at about 8.6 m/s, like a 3.8 m drop: a harder slam wrecks the van itself and shoves no harder
+        ["sumoMemeBoost", {"kind":"slam", "hop":5, "slam":7, "shove":10, "radius":8}],
+    ],
+
+    "props": [
+        ["func", "mesh", "idRef:", "idX:", "idY:", "baseRotation", "rotation", "translation", "min", "max", "offset", "multiplier"],
+        ["ab_rot", "ab_flame_1", "f9r", "f10r", "f9l", {"x":270, "y":0, "z":0}, {"x":0, "y":360, "z":0}, {"x":0, "y":0, "z":0}, 0, 1, 0, 1, {"baseTranslation":{"x":0.22, "y":-0.30, "z":-0.05}}],
+    ],
+
+    "glowMap": {
+        "mat_ab_1a":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>9) and 1 or 0"}, "off":"invis", "on":"mat_ab_orangefire"},
+        "mat_ab_1b":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=8 and ab_flamesize_1<9) and 1 or 0"}, "off":"invis", "on":"mat_ab_orangefire"},
+        "mat_ab_1c":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=7 and ab_flamesize_1<8) and 1 or 0"}, "off":"invis", "on":"mat_ab_orangefire"},
+        "mat_ab_1d":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=6 and ab_flamesize_1<7) and 1 or 0"}, "off":"invis", "on":"mat_ab_orangefire"},
+        "mat_ab_1e":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=5 and ab_flamesize_1<6) and 1 or 0"}, "off":"invis", "on":"mat_ab_orangefire"},
+        "mat_ab_1f":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=4 and ab_flamesize_1<5) and 1 or 0"}, "off":"invis", "on":"mat_ab_orangefire"},
+        "mat_ab_1g":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=3 and ab_flamesize_1<4) and 1 or 0"}, "off":"invis", "on":"mat_ab_orangefire"},
+        "mat_ab_1h":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=2 and ab_flamesize_1<3) and 1 or 0"}, "off":"invis", "on":"mat_ab_orangefire"},
+        "mat_ab_1i":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>=1 and ab_flamesize_1<2) and 1 or 0"}, "off":"invis", "on":"mat_ab_orangefire"},
+        "mat_ab_1j":{"advancedFunction":{"triggers":{"":"ab_flamesize_1"}, "cmd":"(ab_flamesize_1>0 and ab_flamesize_1<1) and 1 or 0"}, "off":"invis", "on":"mat_ab_orangefire"},
+    },
+},
+}
