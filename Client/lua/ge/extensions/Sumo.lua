@@ -798,7 +798,27 @@ M.roundLoad = {oldCars = {}, seen = 0, told = true}
 function M.roundLoad.start() -- the cars of the last round are still there, those don't count
 	local load = M.roundLoad
 	load.oldCars, load.seen, load.told = {}, 0, false
+	load.asked, load.without, load.retries = false, 0, 0
 	for _, vehicle in pairs(MPVehicleGE.getVehicles() or {}) do load.oldCars[vehicle.gameVehicleID] = true end
+end
+
+-- A new car can get lost: a server with a limit of one car per player refuses it while it still counts the old one.
+-- Called every second from asking for the car until the last moment the server still accepts one.
+function M.roundLoad.replaceLostCar()
+	local load = M.roundLoad
+	if not load.asked or load.told or load.retries >= 3 or not gamestate.gameRunning or gamestate.gameEnding then return end
+	if not gamestate.players or not gamestate.players[MPConfig.getNickname()] then return end
+	if (gamestate.time or 0) > gamestate.randomVehicleStartWaitTime + 18 then return end
+	local hasCar = next(MPVehicleGE.getOwnMap()) ~= nil
+	for _, veh in ipairs(hasCar and {} or getAllVehicles()) do -- one that the server still has to confirm
+		local id = veh:getID()
+		if not MPVehicleGE.getVehicleByGameID(id) and veh.playerUsable ~= false and not (SumoMovers and SumoMovers.partOf(id)) then hasCar = true end
+	end
+	load.without = hasCar and 0 or load.without + 1
+	if load.without < 3 then return end
+	load.without, load.retries = 0, load.retries + 1
+	log('W', 'Sumo', "the car for this round is gone, asking for it again")
+	spawnSumoRandomVehicle(true)
 end
 
 function M.roundLoad.isComplete()
@@ -1739,7 +1759,9 @@ function pushSumoStatusBar()
 end
 
 function setSumoStatus(data) -- what the server is waiting for, sent every second
-	callSumoStatusBar("status", jsonDecode(data) or {})
+	local status = jsonDecode(data) or {}
+	callSumoStatusBar("status", status)
+	if status.kind == "waiting" then M.roundLoad.replaceLostCar() end -- the clock stands still, so nothing else comes by
 end
 
 function sumoNews(data)
@@ -1768,7 +1790,8 @@ function updateSumoGameState(data)
 
 	if gamestate.time then time = gamestate.time-1 end
 
-	if gamestate.gameRunning and gamestate.randomVehicles and time and time == gamestate.randomVehicleStartWaitTime + 2 then 
+	if gamestate.gameRunning and gamestate.randomVehicles and time and time == gamestate.randomVehicleStartWaitTime + 2 and not M.roundLoad.asked then 
+		M.roundLoad.asked = true -- once per round: the clock stands still here while the server waits, and can be sent again
 		settings.setValue("trafficSimpleVehicles", false)
 		settings.setValue("simplifyRemoteVehicles", false)
 		spawnSumoRandomVehicle()
@@ -1782,7 +1805,10 @@ function updateSumoGameState(data)
 	if gamestate.gameRunning and gamestate.randomVehicles and time and time >= gamestate.randomVehicleStartWaitTime + 12 and time <= gamestate.randomVehicleStartWaitTime + 22 then 
 		M.roundLoad.prepare()
 	end
-	if gamestate.gameRunning and gamestate.randomVehicles then M.roundLoad.check(time) end
+	if gamestate.gameRunning and gamestate.randomVehicles then
+		M.roundLoad.replaceLostCar()
+		M.roundLoad.check(time)
+	end
 	if gamestate.gameRunning and not gamestate.randomVehicles and time and time == -8 then 
 		setSumoLayout('sumo')
 		disallowSumoResets(allInputActions)
@@ -2626,7 +2652,7 @@ local function spawnVehicleConfig(config)
 	core_vehicles.replaceVehicle(config.model or config.mainPartName, {model = config.model or config.mainPartName, config = config})
 end
 
-function spawnSumoRandomVehicle()
+function spawnSumoRandomVehicle(isRetry) -- isRetry: the car of this round got lost, we are in the round for sure
 	local hasCar = false
 	local playerName = ""
 	local vehCount = 0
@@ -2639,7 +2665,7 @@ function spawnSumoRandomVehicle()
 	print("Join next round in spawn vehicle: " .. dump(joinNextRound))
 	if gamestate.pickToJoin then
 		if isSittingOut() then return end -- keeps a car they got since
-	elseif not hasCar and not joinNextRound then return end -- skip spectators
+	elseif not hasCar and not joinNextRound and isRetry ~= true then return end -- skip spectators
 	if not playerName then print("No playername!?!?") return end	
 	-- every car in this game with who BeamMP says it belongs to, to find cars that stay behind
 	local function logCars(when)

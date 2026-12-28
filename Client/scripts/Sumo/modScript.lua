@@ -42,8 +42,10 @@ end
 
 local ok, err = pcall(function()
 	for _, name in ipairs(names) do
-		load(name)
 		setExtensionUnloadMode(name, 'manual')
+		-- Not load(name): that is Lua's own, which loads nothing. The game then loads the extensions after this script, when
+		-- AddEventHandler is BeamMP's again. BeamMP runs this script twice for each join, so every message was handled twice.
+		extensions.load(name)
 	end
 end)
 AddEventHandler = addEventHandler

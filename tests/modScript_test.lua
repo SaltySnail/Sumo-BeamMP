@@ -8,7 +8,6 @@ extensions = {
 	isExtensionLoaded = function(name) return loaded[name] ~= nil end,
 	unload = function(name) table.insert(unloaded, name) loaded[name] = nil end,
 }
-function setExtensionUnloadMode() end
 -- as in BeamMP's MPGameNetwork.lua, with its flaw: the only handler of an event is not replaced
 function AddEventHandler(event, func, name)
 	local source = name or debug.getinfo(2).source
@@ -32,14 +31,20 @@ function RemoveEventHandler(event, name)
 	removeErrors = removeErrors + 1
 end
 local realLoad = loadstring
-function load(name) -- the game's: does nothing when the extension is already there
+local manual = {}
+function setExtensionUnloadMode(name, mode) if mode == "manual" then manual[name] = true end end
+function load() end -- Lua's own, not the game's: a script that uses it to load an extension loads nothing
+function extensions.load(name) -- does nothing when the extension is already there
 	if loaded[name] then return end
 	loads = loads + 1
 	loaded[name] = version
 	assert(realLoad('local v = ... AddEventHandler("event' .. name .. '", function() return v end)', "@/lua/ge/extensions/" .. name .. ".lua"))(version)
 end
 
-local function join() dofile("Client/scripts/Sumo/modScript.lua") end
+local function join()
+	dofile("Client/scripts/Sumo/modScript.lua")
+	for name in pairs(manual) do extensions.load(name) end -- what the game does after every mod script
+end
 local addEventHandler = AddEventHandler
 join()
 assert(loaded.Sumo == 1 and loaded.SumoClientReload == 1, "loaded")
@@ -58,8 +63,12 @@ for event, calls in pairs(handlers) do
 end
 assert(AddEventHandler == addEventHandler, "BeamMP's function is back")
 
-local good = load
-function load(name) if name == "SumoTests" then error("broken") end good(name) end
+-- BeamMP activates every mod twice for one join
+join()
+for event, calls in pairs(handlers) do assert(#calls == 1, event .. " is handled " .. #calls .. " times after activating twice") end
+
+local good = extensions.load
+function extensions.load(name) if name == "SumoTests" then error("broken") end good(name) end
 assert(not pcall(join), "errors are not hidden")
 assert(AddEventHandler == addEventHandler, "also after an error")
 
