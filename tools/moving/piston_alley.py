@@ -138,12 +138,24 @@ def bolt(m, p, r=0.45, mat=chrome, matrix=None, washer=steel):
     m.lathe([(r, 0), (r, r * 0.75), (r * 0.8, r * 0.92)], mat, n=6, matrix=turn)
 
 
-def edge(m, points, z=0.0, closed=False, mat=cream, width=0.5, band=0.45):
-    """The bright strip along the open edge of a floor. points counterclockwise around the floor"""
+def edge(m, points, z=0.0, closed=False, mat=cream, width=0.5, band=0.45, gaps=()):
+    """The bright strip along the open edge of a floor. points counterclockwise around the floor.
+    gaps: boxes (x0, x1, y0, y1) without it, where something that one drives on crosses the edge"""
     points = [Vector((*p[:2], 0)) for p in points] + ([Vector((*points[0][:2], 0))] if closed else [])
     for a, b in zip(points, points[1:]):
         way = b - a
         if way.length < 0.01:
+            continue
+        count = max(1, round(way.length / 0.05)) if gaps else 1
+        out = [any(x0 < p.x < x1 and y0 < p.y < y1 for x0, x1, y0, y1 in gaps) for p in (a.lerp(b, (i + 0.5) / count) for i in range(count))]
+        if any(out):  # only the parts between the gaps
+            start = None
+            for i in range(count + 1):
+                if i < count and not out[i]:
+                    start = i if start is None else start
+                elif start is not None:
+                    edge(m, [a.lerp(b, start / count), a.lerp(b, i / count)], z, mat=mat, width=width, band=band)
+                    start = None
             continue
         turn = T((a + b) / 2) @ R(way.to_2d().angle_signed(Vector((1, 0))), 4, "Z")
         rbox(m, (0, width / 2 - 0.07, z + 0.05 - band / 2), (way.length + 0.1, width, band), mat, r=0.05, matrix=turn)
@@ -238,16 +250,16 @@ def floors():
 
     # edges
     edge(v, [west[-1], (-50, 7.8)])
-    edge(v, [(-50, -7.8), west[0], west[1]])
+    edge(v, [(-50, -7.8), west[0], west[1]], gaps=[(FILTER[0] - 2.75, FILTER[0] + 2.75, -26, -24)])
     edge(v, [(VALVE[0], OUT), (-47.4, OUT)])
     edge(v, west[3:33], 0.012, mat=hazard)
-    edge(v, [(37.5, 8.6), (37.5, OUT), (END, OUT)])
+    edge(v, [(37.5, 8.6), (37.5, OUT), (END, OUT)], gaps=[(BATTERY[0] - 2.95, BATTERY[0] + 2.95, 24, 26)])
     edge(v, [(END, -OUT), (37.5, -OUT), (37.5, -8.6)])
     edge(v, fan)
     edge(v, [(END, PIT), (END, -PIT)])
     edge(v, [(-END, -PIT), (-END, PIT)])
     for s in (-1, 1):
-        edge(v, [(-s * END, s * PIT), (s * END, s * PIT)] if s > 0 else [(END, -PIT), (-END, -PIT)])
+        edge(v, [(-s * END, s * PIT), (s * END, s * PIT)] if s > 0 else [(END, -PIT), (-END, -PIT)], gaps=[(-14 - 2.7, -14 + 2.7, -7, 7), (CAM_X - 3.2, CAM_X + 3.2, -7, 7)])
 
     # where the pistons strike: a striped field, its nose stops at the line, with arrows towards the pit
     for s in (-1, 1):
@@ -349,7 +361,7 @@ def bank(side):
         edge(v, [(END, OUT), (RAMP_X + 2.8, OUT)], HEAD)
         edge(v, [(RAMP_X - 2.8, OUT), (-END, OUT)], HEAD)
         edge(v, [(-END, OUT - 0.15), (-END, WALL + 0.15)], HEAD + 0.012, mat=hazard)
-        for x in BORES:  # the combustion chambers, with two valves each
+        for x in BORES[:3]:  # the combustion chambers, with two valves each. The head of the spanner lies on the last one
             decal(v, looks.rounded((7.4, 4.6), 2.1, 5, x, 20.3), copper, HEAD, 0.02)
             decal(v, looks.rounded((6.8, 4.0), 1.9, 5, x, 20.3), crackle, HEAD, 0.035)
             for q, r, mat in ((-1.7, 1.55, gold), (1.75, 1.3, perl)):
@@ -607,8 +619,8 @@ def battery():
     c.box((0, 0, -5), (28, 16, 10), plastic)
     v.loft([[(a * f, b * f, z) for a, b in looks.rounded((27.2, 15.2), 0.8, 2)] for f, z in ((0.97, -10), (1, -9.5), (1, -1.3))], crackle)
     rbox(v, (0, 0, -1.75), (28.5, 16.5, 0.5), red, r=0.1)
-    edge(v, out, closed=True, mat=yellow)
-    for i in range(6):  # caps of the cells
+    edge(v, out, closed=True, mat=yellow, gaps=[(-2.95, 2.95, -9, -7)])
+    for i in range(2, 6):  # caps of the cells
         x = -11 + 4.4 * i
         decal(v, circle(1.5, 24, x, -0.6), red if i % 2 else yellow, up=0.025)
         decal(v, looks.rounded((2.1, 0.4), 0.1, 1, x, -0.6), crackle, up=0.045)
@@ -641,7 +653,7 @@ def air_filter():
     v.lathe([(3.4, -10.5), (3.8, -10), (3.8, -8), (5.5, -5.1)], alu, n=28)
     for a in range(0, 360, 60):
         v.prism([(3.5, -8.4), (9, -5.1), (4, -5.1)], 0.4, crackle, matrix=R(d(a), 4, "Z"))
-    edge(v, circle(rad, 56), closed=True)
+    edge(v, circle(rad, 56), closed=True, gaps=[(-3.75, 3.75, 8, 12)])
     annulus(v, 8.6, 9.4, -0.1, 0.03, red, n=56)
     annulus(v, 3.2, 3.5, -0.1, 0.03, crackle, n=36)
     letters(v, "HIGH FLOW", 1.7, 0.12, red, matrix=T((0, -6.0, 0)) @ R(pi, 4, "Z") @ R(d(-90), 4, "X"))
@@ -676,29 +688,62 @@ def beam(m, points, w, thick, mat, chamfer=0.12):
     m.loft([[(x, a, z + b) for a, b in ((-h + chamfer, 0), (-h, -chamfer), (-h, -thick + chamfer), (-h + chamfer, -thick), (h - chamfer, -thick), (h, -thick + chamfer), (h, -chamfer), (h - chamfer, 0))] for x, z in points], mat, uv=4)
 
 
-def spanner(name, points, jaw, ring, text):
-    """A combination spanner along x, its bar goes through points (x, z of the top). jaw, ring: (middle, z) of its heads, lying on a floor"""
+LIES = 0.045  # m that a tool looks higher than the floor it lies on: as high as the bright edges, and nothing flickers
+
+
+def grow(x, at, r, bar, way, p=5):
+    """Half the width at x of a tool whose bar runs from a round head at x = at towards way (1 or -1): the neck widens softly"""
+    round_ = max(0.0, r * r - (x - at) ** 2) ** 0.5
+    return round_ if (x - at) * way < 0 else max(bar, (round_ ** p + bar ** p) ** (1 / p))
+
+
+def forged(m, line, thick=0.9):
+    """One piece of steel along x. line: (x, half its width, z of its top)"""
+    m.loft([[(x, y, z + b) for y, b in ((-h + 0.05, 0), (-h, -0.05), (-h, -thick), (h, -thick), (h, -0.05), (h - 0.05, 0))] for x, h, z in line], tool, uv=4)
+
+
+def sealant(m, line, on):
+    """The red sealant that glues a tool to the floor: along the outline, where on(x) says there is a floor"""
+    for s in (-1, 1):
+        run = []
+        for q in [*line, None]:
+            if q and on(q[0]):
+                run.append((q[0], s * q[1], q[2] - LIES + 0.03))
+                continue
+            if len(run) > 1:
+                m.tube(run, 0.1, red, n=6)
+            run = []
+
+
+def spanner(name, points, jaw, ring, text, on):
+    """A combination spanner along x, its bar goes through points (x, z of the top). jaw, ring: (middle, z) of its heads, lying on a floor.
+    on(x): is there a floor below it"""
     v, c = Mesh(), Mesh()
-    beam(v, points, 5.2, 0.9, tool)
     beam(c, points, 5.2, 0.9, tool)
     (x0, z0), (x1, z1) = points[1], points[-2]
+    side = 1 if jaw[0] > ring[0] else -1  # the way the jaw looks
+
+    def top(x):
+        return LIES + z0 + (z1 - z0) * min(1, max(0, (x - x0) / (x1 - x0)))
+    mouth = jaw[0] - 0.7 * side  # from here on it has two prongs
+    xs = sorted([ring[0] - 4.0 * side * cos(pi * i / 24) for i in range(1, 25)] + [x0, x1] + [x0 + (x1 - x0) * i / 12 for i in range(1, 12)] + [mouth - side * q for q in (0, 0.5, 1, 1.5, 2, 2.5, 3)])
+    xs = [ring[0] - 3.97 * side] + [x for x in (xs if side > 0 else xs[::-1]) if (x - ring[0]) * side > -3.95 and (mouth - x) * side >= -1e-6]
+    body = [(x, min(4.0, max(0.3, grow(x, ring[0], 4.0, 2.6, side) if abs(x - ring[0]) < abs(x - jaw[0]) else grow(x, jaw[0], 4.0, 2.6, -side))), top(x)) for i, x in enumerate(xs) if i == 0 or abs(x - xs[i - 1]) > 0.02]
+    forged(v, body)
+    wide = body[-1][1]
+    prong = [(-0.7, 0.6), (0.4, 1.6), (3.8, 1.5), (4.0, 2.2), (2.6, 3.4), (1.2, 3.85), (0.2, 4.0), (-0.7, wide)]
+    for s in (-1, 1):
+        plate(v, [(jaw[0] + a * side, b * s) for a, b in (prong if s * side > 0 else prong[::-1])], top(jaw[0]), 0.3, tool, tool)
+    plate(v, [(ring[0] + (2.35 if i % 2 else 2.05) * cos(2 * pi * i / 24), (2.35 if i % 2 else 2.05) * sin(2 * pi * i / 24)) for i in range(24)], top(ring[0]) + 0.02, 0.1, crackle)
+    annulus(v, 2.5, 2.7, top(ring[0]) - 0.1, top(ring[0]) + 0.02, red, n=40, matrix=T((ring[0], 0, 0)))
     slope = R(-np.arctan2(z1 - z0, x1 - x0), 4, "Y")
-    middle, long = T(((x0 + x1) / 2, 0, (z0 + z1) / 2)) @ slope, ((x1 - x0) ** 2 + (z1 - z0) ** 2) ** 0.5
+    middle, long = T(((x0 + x1) / 2, 0, (z0 + z1) / 2 + LIES)) @ slope, ((x1 - x0) ** 2 + (z1 - z0) ** 2) ** 0.5 - 1.0
     for y in (-1.95, 1.95):
-        rbox(v, (0, y, 0), (long, 0.7, 0.05), red, r=0.02, matrix=middle)
-    for y in (-2.45, 2.45):
-        rbox(v, (0, y, 0), (long, 0.2, 0.08), cream, r=0.02, matrix=middle)
-    letters(v, text, 1.6, 0.08, crackle, matrix=middle @ R(d(-90), 4, "X"))
-    for (x, z), kind in ((jaw, 0), (ring, 1)):
-        side = 1 if x > (x0 + x1) / 2 else -1
-        if kind:
-            looks.annulus(v, 2.2, 4.0, z - 0.3, z, tool, n=40, matrix=T((x, 0, 0)))
-            for i in range(12):
-                v.lathe([(0.3, z - 0.28), (0.3, z - 0.01)], tool, n=3, matrix=T((x + 2.2 * cos(pi * i / 6), 2.2 * sin(pi * i / 6), 0)) @ R(pi * i / 6, 4, "Z"))
-        else:
-            shape = [(-3.2, -1.7), (-2.2, -3.3), (0.2, -4.0), (2.6, -3.5), (4.0, -2.2), (3.8, -1.5), (0.4, -1.6), (-0.7, -0.6), (-0.7, 0.6), (0.4, 1.6), (3.8, 1.5), (4.0, 2.2), (2.6, 3.5), (0.2, 4.0), (-2.2, 3.3), (-3.2, 1.7)]
-            shape = [(x + a * side, b * side) for a, b in shape]
-            plate(v, shape, z, 0.3, tool, tool)
+        rbox(v, (0, y, 0), (long, 0.5, 0.05), red, r=0.02, matrix=middle)
+    letters(v, text, 1.6, 0.05, crackle, matrix=middle @ R(d(-90), 4, "X"))
+    prongs = [(jaw[0] + a * side, b, top(jaw[0])) for a, b in prong[::-1][:-3]]
+    sealant(v, [(ring[0] - 4.0 * side, 0, top(ring[0]))] + body + prongs[1:], on)
+    for x, z in (jaw, ring):
         c.lathe([(4.1, z - 0.3), (3.9, z)], tool, n=16, matrix=T((x, 0, 0)))
     k.static(name, v, c)
 
@@ -706,15 +751,17 @@ def spanner(name, points, jaw, ring, text):
 def ratchet():
     """A socket wrench along x: from the west deck (x < 0) to the air filter"""
     v, c = Mesh(), Mesh()
-    for m in (v, c):
-        beam(m, [(-4.2, -0.25), (-3.9, 0.008), (8.5, 0.008)], 5.2, 0.85, tool)
-        m.lathe([(3.7, -0.3), (3.7, -0.02), (3.5, 0.014)], tool, n=32 if m is v else 12, matrix=T((10.2, 0, 0)))
-    decal(v, circle(2.6, 32, 10.2), red, 0.014, 0.03)
-    decal(v, circle(1.3, 6, 10.2), tool, 0.014, 0.05)
-    for i in range(9):
-        rbox(v, (-3.2 + 1.1 * i, 0, 0.0), (0.5, 5.32, 0.09), red if i % 2 else rubber, r=0.03)
-    for y in (-2.5, 2.5):
-        rbox(v, (2.4, y, 0.0), (12.6, 0.25, 0.1), cream, r=0.03)
+    beam(c, [(-4.2, -0.25), (-3.9, 0.008), (8.5, 0.008)], 5.2, 0.85, tool)
+    c.lathe([(3.7, -0.3), (3.7, -0.02), (3.5, 0.014)], tool, n=12, matrix=T((10.2, 0, 0)))
+    xs = [-4.2 + 1.4 * (1 - cos(pi / 2 * i / 6)) for i in range(7)] + [-2 + i for i in range(8)] + [10.2 - 3.7 * cos(pi * i / 24) for i in range(3, 25)]
+    line = [(x, max(0.3, 1.2 + (1.96 - min(1.4, -2.8 - x) ** 2) ** 0.5 if x < -2.8 else grow(x, 10.2, 3.7, 2.6, -1)), LIES) for x in sorted(xs)]
+    forged(v, line, 0.85)
+    decal(v, circle(2.6, 32, 10.2), red, LIES, 0.02)
+    decal(v, circle(1.3, 6, 10.2), tool, LIES, 0.04)
+    for i in range(8):
+        rbox(v, (-2.4 + 1.1 * i, 0, LIES - 0.03), (0.5, 4.2, 0.1), red if i % 2 else rubber, r=0.03)
+    out = 19 - 11  # x of the edge of the air filter on the middle line, it is round: the outline crosses it a little further
+    sealant(v, [(-4.2, 0, LIES)] + line + [(13.9, 0, LIES)], lambda x: x < 0 or x > out + 0.5)
     k.static(A + "Ratchet", v, c)
 
 
@@ -732,6 +779,11 @@ def chain():
             y = s * (2.72 if i % 2 else 2.44)
             link = [(a, b) for a, b in looks.rounded((3.1, 1.3), 0.64, 4)]
             v.prism(link, 0.24, brass if i % 2 else blued, matrix=T((x, y, -0.55)))
+    for x in (0, 16):  # the plates that hold both ends to their floor
+        s = 1 if x else -1
+        v.loft([[(x + s * a, y, z) for y, z in ((-2.9, h), (2.9, h), (2.9, -0.2), (-2.9, -0.2))] for a, h in ((-0.75, 0.0), (-0.6, 0.045), (0.75, 0.045), (0.95, -0.01))], tool, uv=4)
+        for y in (-2.1, -0.7, 0.7, 2.1):
+            v.lathe([(0.24, 0.02), (0.24, 0.06), (0.17, 0.07)], brass, n=6, matrix=T((x + s * 0.3, y, 0)))
     k.static(A + "Chain", v, c)
 
 
@@ -917,8 +969,8 @@ for name, z, r in PULLEYS:
 radiator()
 battery()
 air_filter()
-spanner(A + "Spanner", [(-7.2, -0.2), (-6.9, 0.014), (6.9, 0.014), (7.2, -0.2)], (10.2, 0.008), (-10.2, 0.008), "SUMO TOOLS")
-spanner(A + "SpannerRamp", [(-1.6, HEAD + 0.014), (0.0, HEAD + 0.014), (19.0, 0.014), (20.2, -0.3)], (-4.2, HEAD + 0.008), (22.6, 0.008), "HEAVY DUTY")
+spanner(A + "Spanner", [(-7.2, -0.2), (-6.9, 0.014), (6.9, 0.014), (7.2, -0.2)], (10.2, 0.008), (-10.2, 0.008), "SUMO TOOLS", lambda x: abs(x) > PIT)
+spanner(A + "SpannerRamp", [(-1.6, HEAD + 0.014), (0.0, HEAD + 0.014), (19.0, 0.014), (20.2, -0.3)], (-4.2, HEAD + 0.008), (22.6, 0.008), "HEAVY DUTY", lambda x: x < 0 or x > 18.9)
 ratchet()
 chain()
 bearings()

@@ -30,7 +30,7 @@ import neon  # noqa: E402
 from kit import Mesh, R, T, Vector  # noqa: E402
 from looks import rbox  # noqa: E402
 from mathutils.geometry import tessellate_polygon  # noqa: E402
-from neon import COLORS, DOCK, LAP, rect  # noqa: E402
+from neon import COLORS, DOCK, TOP, rect  # noqa: E402
 
 A = "HoverStation_"
 k = neon.City("HoverStation")
@@ -298,10 +298,10 @@ def floor():
         for i in range(5):
             paint(v, rect(x - 1.7, x - 1.2, y0 + 0.4 + i, y0 + 0.75 + i), 0, "white")
             paint(v, rect(x + 1.2, x + 1.7, y0 + 0.4 + i, y0 + 0.75 + i), 0, "white")
-    neon.danger(k, v, -CROSS + 0.5, CROSS - 0.5, BED - TRAIN_W - 0.8, BED + TRAIN_W + 0.8, LAP)
+    neon.danger(k, v, -CROSS + 0.5, CROSS - 0.5, BED - TRAIN_W - 0.8, BED + TRAIN_W + 0.8, TOP)
     for q in (-1, 1):
         for y, turn in ((BED - TRAIN_W - 2, 90), (BED + TRAIN_W + 2, -90)):
-            neon.arrow(k, v, 2.6 * q, y, LAP, turn, 1.4)
+            neon.arrow(k, v, 2.6 * q, y, TOP, turn, 1.4)
     neon.danger(k, v, CRANE[0] - 2.9, CRANE[0] + 2.9, MIDDLE[0] + 0.45, MIDDLE[1] - 0.45, 0.006)  # over the lines along the platform
     write(v, "MAIL DROP", 0.9, CRANE[0], CRANE[1], 0, 90, "red")
     k.static(A + "Floor", v, s)

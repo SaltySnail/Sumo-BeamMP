@@ -668,7 +668,7 @@ def ship():
     for i in range(6):
         y0 = -F_R - 1.0 - 1.8 * i
         looks.plate(v, [(FALL_X - F_R, y0 - 0.8), (FALL_X + F_R, y0 - 1.6), (FALL_X + F_R, y0 - 0.8), (FALL_X - F_R, y0)], 0.008, 0.05, hazard)
-    k.static(A + "Ship", v, c, far=far)
+    k.static(A + "Ship", v, c, far=far, sink=-0.012)  # its marks lie on the deck
 
 
 def gantry():
@@ -939,7 +939,7 @@ def wreck():
     # life rings lying flat, flush
     for x, y in ((-6.0, -39.0), (12.0, -27.5), (-14.0, -25.5)):
         looks.annulus(v, 0.45, 0.8, -0.03, 0.008, orange, n=16, matrix=T((x, y, 0)))
-    k.static(A + "Wreck", v, c)
+    k.static(A + "Wreck", v, c, sink=-0.014)
 
 
 def prism_outline(outline, z0, z1):

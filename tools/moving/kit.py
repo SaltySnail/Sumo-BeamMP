@@ -23,6 +23,7 @@ sys.path[:0] = [str(ROOT / "tools/halloweenPack"), str(ROOT / "tools/carousel")]
 import bpy  # noqa: E402
 import build_arenas as base  # noqa: E402
 import build_parts as props  # noqa: E402
+from layers import spread  # noqa: E402
 from dae import slim  # noqa: E402,F401  kit.slim, used by the generators
 import meshes  # noqa: E402
 import numpy as np  # noqa: E402
@@ -130,10 +131,10 @@ def drum(m, radius, x0, x1, mat, n=28, rings=5, matrix=None):
             matrix=(matrix or M()) @ R(pi / 2, 4, "Y"))
 
 
-def cradle(radius, gap, floor, trim, length=4.5, wide=24, steps=12, up=0.008):
+def cradle(radius, gap, floor, trim, length=4.5, wide=24, steps=12, up=0.008, seen=0.012):
     """What leads from a floor onto a drum, as (visual, collision) for static(). Its origin is the edge of the floor right in front of the
     end of the drum, +x points away from the drum. gap: m from the edge of the floor to the end of the drum. It lies up m above the floor,
-    so it doesn't flicker and no wheel feels it"""
+    so no wheel feels it, and looks seen m higher than that, so it doesn't flicker"""
     use, rise, over = drum_use(radius), drum_rise(radius), gap - SLIT
     xs = [-over, 0.0] + [length * i / steps for i in range(1, steps + 1)]
     ys = [-use + 2 * use * j / wide for j in range(wide + 1)]
@@ -159,7 +160,7 @@ def cradle(radius, gap, floor, trim, length=4.5, wide=24, steps=12, up=0.008):
             faces.append((a, half + a, half + a + 1, a + 1)[::turn])
             mats.append(trim)
     v, c = Mesh(), Mesh()
-    v.add(verts, faces, mats, uv=3.0)
+    v.add([(x, y, z + seen) for x, y, z in verts], faces, mats, uv=3.0)
     c.add(verts, faces, floor)
     return v, c
 
@@ -210,11 +211,16 @@ class Kit:
         missing = {m for mesh in used if mesh for m in mesh.materials} - set(self.materials)
         assert not missing, f"no material() for {missing}"
 
-    def static(self, name, visual, collision=None, sharp=38, far=None):
+    def static(self, name, visual, collision=None, sharp=38, far=None, apart=True, sink=0.0):
         """The name must not end in a digit: the game takes that for a level of detail.
-        far: a Mesh with a lot fewer triangles that the game shows instead when the model is small on screen"""
+        far: a Mesh with a lot fewer triangles that the game shows instead when the model is small on screen. apart: see layers.py.
+        sink: m that it looks lower than it is, for a stall whose floor goes on below the edge of a walkway"""
         assert not name[-1].isdigit(), name
         self._known(visual, collision, *([far] if far else []))
+        if apart:
+            spread(visual, name)
+        for v in visual.bm.verts if sink else ():
+            v.co.z -= sink
         meshes.export(name, visual, collision, radians(sharp), far)
         slim(meshes.OUT / f"{name}.dae")
 
@@ -230,6 +236,7 @@ class Kit:
         rolls: for a part of type roll, see drum() for its collision: no side of it may catch tyres"""
         assert model.startswith("sumo_") and not model[-1].isdigit(), model
         self._known(visual)
+        spread(visual, model)
         solid = collision.to_object("c", radians(180))  # without split edges
         ids, nodes, triangles = {}, {}, []
         for v in solid.data.vertices:

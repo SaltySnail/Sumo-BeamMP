@@ -109,7 +109,7 @@ water = k.material("water", texture=WATER, rough=0.1, glow=(0.02, 0.2, 0.22), op
 
 
 def static(name, v, c=None):
-    k.static("FerryCrossing_" + name, v, c)
+    k.static("FerryCrossing_" + name, v, c, sink=-0.014 if "Bridge" in name or "Pier" in name else 0.0)  # these lie on the islands
 
 
 def prop(model, *args, **kw):
@@ -887,7 +887,8 @@ def bridge(name="Bridge", up=0.0, flat=2.4, longer=0.0):
     n = 27
     dice = random.Random(2)
     for i in range(n):
-        bit(v, (-long / 2 + (i + 0.5) * long / n, dice.uniform(-0.06, 0.06), -0.1 - 0.012 * (i % 2)), (long / n - 0.05, wide - 0.5, 0.2), plank if i % 5 else plank_grey, r=0.025)
+        bit(v, (-long / 2 + (i + 0.5) * long / n, dice.uniform(-0.06, 0.06), -0.1), (long / n - 0.05, wide - 0.5, 0.2), plank if i % 5 else plank_grey, r=0.025)
+        bit(v, (-long / 2 + (i + 0.5) * long / n, 0, -0.119), (long / n, wide - 0.7, 0.2), plank_dark)  # what one sees between the planks
     bit(v, (0, -wide / 2 + 0.13, -0.05), (long, 0.3, 0.24), trim, r=0.04)
     bit(v, (0, wide / 2 - 0.13, -0.05), (long, 0.3, 0.24), trim, r=0.04)
     for y in (-2.1, 2.1):
@@ -928,6 +929,7 @@ def pier(name, long, posts):
     n = round(long / 0.8)
     for i in range(n):
         bit(v, (-long + (i + 0.5) * long / n, 0, -0.1), (long / n - 0.03, wide - 0.1, 0.2), plank if i % 4 else plank_grey, r=0.025)
+        bit(v, (-long + (i + 0.5) * long / n, 0, -0.119), (long / n, wide - 0.2, 0.2), plank_dark)
     for i in range(8):  # the edge in red and white
         bit(v, (-0.14, -wide / 2 + (i + 0.5) * wide / 8, -0.13), (0.3, wide / 8 - 0.02, 0.36), trim if i % 2 else white, r=0.03)
     for y in (-3.4, 3.4):
