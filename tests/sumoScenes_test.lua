@@ -229,7 +229,7 @@ end
 
 -- Sumo as a mode of the game mode controller, and no server at all
 local sent, zone, moving, playing = {}, "none", {parts = {1}, start = 5}, false
-local movers = setmetatable({shown = moving, start = 5}, {__index = {time = function() return 7 end, crush = function() return "crushed" end, show = function(self, data) self.shown = data end, isPart = function(_, id) return id == 3 end}})
+local movers = setmetatable({shown = moving, start = 5}, {__index = {time = function(self) return self.start == 0 and 12 or 7 end, crush = function() return "crushed" end, show = function(self, data) self.shown = data end, isPart = function(_, id) return id == 3 end}})
 gmsession = {sessions = {{currentGameOBJ = {isPlaying = function() return playing end, sendEvent = function(_, ...) table.insert(sent, table.concat({...}, " ")) end, modules = {
 	["sumo/admin"] = {isAdmin = true, arenaList = {{name = "Grid", title = "Concrete Grid", goals = 9}, {name = "Yard", title = "Yard", goals = 1}}}, movers = movers,
 	arenas = {arena = {name = "Yard", data = {name = "Yard", goals = {{x = 1, y = 2, z = 3}}}}, setZone = function(_, _, data) zone = data end}}}}}}
