@@ -7,7 +7,7 @@ local SOURCE = "sumoScene"
 local INPUTS = {"throttle", "brake", "steering", "parkingbrake"}
 local FULL_TIME = 0.6 -- s after the boost button is pressed that the tank stays full, so the boost lasts as long as with a full tank
 
-local active, boosting, fullFor = false, false, 0
+local active, boosting, fullFor, unlimited = false, false, 0, false
 
 local function boostOf() return controller.getController("ab3") end
 
@@ -28,7 +28,7 @@ local function press(down)
 		local nitrous = controller.getControllersByType and controller.getControllersByType("nitrousOxideInjection")[1]
 		if nitrous and nitrous.toggleActive then nitrous.toggleActive() end
 	end
-	if down then fullFor = FULL_TIME end
+	if down and not unlimited then fullFor = FULL_TIME end
 end
 
 local function set(throttle, brake, steering, park)
@@ -37,8 +37,8 @@ local function set(throttle, brake, steering, park)
 end
 
 -- Only we drive: a controller that lies on the desk, or the keys of whoever sits in the car, would steer it away
-function M.start()
-	active, boosting, fullFor = true, false, 0
+function M.start(unlimitedBoost)
+	active, boosting, fullFor, unlimited = true, false, 0, unlimitedBoost == true
 	ai.setMode("disabled")
 	if controller.mainController and controller.mainController.setGearboxMode then controller.mainController.setGearboxMode("arcade") end
 	if electrics.setIgnitionLevel then electrics.setIgnitionLevel(3) end
@@ -53,12 +53,12 @@ function M.drive(throttle, brake, steering, park, boost)
 	press(boost == true)
 end
 
-function M.stop() -- the player can drive it again
+function M.stop(unlimitedBoost) -- the player can drive it again, with unlimited boost when that is on for everyone
 	if not active then return end
 	press(false)
 	set(0, 0, 0, 1)
 	for _, name in ipairs(INPUTS) do input.setAllowedInputSource(name, nil) end
-	setFull(false)
+	setFull(unlimitedBoost == true)
 	active = false
 end
 

@@ -221,14 +221,17 @@ function M.recordings() -- {file, scene, arena, time} of the replays we made on 
 	return list
 end
 
-local function open(file)
-	tidyFor(file, hosts.get())
+local function open(file, data) -- data: its sidecar, for a replay that isn't of the scene that was just played
+	local host = hosts.get()
+	tidyFor(file, host)
+	if data and host and host.shownArena() == data.arena then host.showGoal(data.arena, data.goal or 0) end -- not in the recording
 	local result = core_replay.loadFile(file, true)
 	if type(result) == "table" and result.success == false then
 		if hiddenParts then hiddenParts.rest = 0 end
 		say("The replay did not open: " .. tostring(result.message), "error")
 		return
 	end
+	if data then M.showView(data.view) end
 	say("The replay is open. Move the camera anywhere, the timeline is at the bottom of the screen.")
 end
 
@@ -239,15 +242,23 @@ function M.openReplay(file)
 	if replayState() == "playback" then core_replay.stop() end
 	if data and host and (data.arena or "") ~= "" and host.shownArena() ~= data.arena and host.isAdmin() and not host.isRoundActive() then
 		host.showArena(data.arena)
-		pending = {file = file, arena = data.arena, time = 0, host = host}
+		pending = {file = file, data = data, arena = data.arena, time = 0, host = host}
 		say("Loading the arena " .. data.arena .. " of the replay...")
 		return
 	end
-	open(file)
+	open(file, data)
 end
 
 function M.lastReplay() return lastReplay end
 function M.watchedScene() return watching and watching.scene end -- of the replay that is open, nil when it isn't one of ours
+
+function M.showView(view) -- puts the free camera there
+	if not view then return end
+	if not commands.isFreeCamera() then commands.setFreeCamera() end
+	local rot = quatFromDir(toVector(view.forward), vec3(0, 0, 1))
+	core_camera.setPosRot(0, view.position[1], view.position[2], view.position[3], rot.x, rot.y, rot.z, rot.w)
+	core_camera.setFOV(0, view.fov)
+end
 
 -- Playing a scene ---------------------------------------------------------------------------------
 
@@ -256,7 +267,8 @@ local PHASES = {}
 local function enter(name) current.phase, current.time = name, 0 end
 
 local function stopActors()
-	for _, id in ipairs(current.cars) do tell(id, "if sumoActor then sumoActor.stop() end") end
+	local unlimited = tostring(current.host.unlimitedBoost())
+	for _, id in ipairs(current.cars) do tell(id, "if sumoActor then sumoActor.stop(" .. unlimited .. ") end") end
 end
 
 local function finish(text, kind) -- the end of a take, whether it worked or not
@@ -369,13 +381,16 @@ local function setPartsClock() -- the moving parts are at the same point of thei
 	host.showParts(parts)
 end
 
+local function startCommand() return "sumoActor.start(" .. tostring(current.scene.unlimitedBoost) .. ")" end
+
 function PHASES.place()
 	setPartsClock()
 	if not current then return end
+	if current.scene.startView then M.showView(current.scene.views[1]) end
 	for i, id in ipairs(current.cars) do
 		current.halves[i] = place(id, current.scene.cars[i])
 		tell(id, "extensions.load('sumoActor')")
-		tell(id, "sumoActor.start()")
+		tell(id, startCommand())
 		current.drivers[i] = driving.new(current.scene.cars[i].steps, current.goal)
 	end
 	say("Get ready...")
@@ -385,7 +400,7 @@ end
 function PHASES.settle()
 	if not current.held and current.time > 0.5 then -- the placing resets the pedals, this comes after it
 		current.held = true
-		for _, id in ipairs(current.cars) do tell(id, "sumoActor.start()") end
+		for _, id in ipairs(current.cars) do tell(id, startCommand()) end
 	end
 	if current.time < SETTLE_TIME then return end
 	if not current.record then
@@ -399,7 +414,7 @@ function PHASES.settle()
 	local parts, now = current.host.parts(), current.host.serverTime()
 	jsonWriteFile(result.filename .. SIDECAR, {
 		scene = current.scene.name, arena = current.scene.arena, goal = current.scene.goal, level = getCurrentLevelIdentifier(),
-		partsAt = parts and parts.start and now and now - parts.start or nil, leadIn = current.scene.leadIn,
+		partsAt = parts and parts.start and now and now - parts.start or nil, leadIn = current.scene.leadIn, view = current.scene.views[1],
 	}, true)
 	lastReplay = result.filename
 	intact = {file = result.filename, parts = parts and parts.parts}
@@ -463,6 +478,7 @@ function M.clear() -- removes our cars and gives the moving parts back to the se
 	M.stop()
 	for id in pairs(scenes.copy(pool)) do removeCar(id) end
 	local host = hosts.get()
+	if host then host.showGoal("", 0) end
 	local parts = host and host.parts()
 	if parts and originalStart and originalStart.parts == parts.parts then
 		parts.start = originalStart.start
@@ -493,9 +509,9 @@ function M.onUpdate(dtReal, dtSim)
 		pending.time = pending.time + dtReal
 		if pending.arena and pending.host.shownArena() == pending.arena then pending.rest = (pending.rest or 0) + dtReal end
 		if not pending.arena and pending.time > OPEN_REST or (pending.rest or 0) > ARENA_REST or pending.time > ARENA_TIME then
-			local file = pending.file
+			local file, data = pending.file, pending.data
 			pending = nil
-			open(file)
+			open(file, data)
 		end
 	end
 	if not current then

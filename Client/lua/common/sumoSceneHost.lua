@@ -24,12 +24,15 @@ function standalone.arenas() return context().arenaData end
 function standalone.shownArena() return context().obstaclesArena end
 function standalone.showArena(name) Sumo.sumoAdminCommand("show arena " .. name) end
 
-function standalone.showGoal(arena, number)
+function standalone.showGoal(arena, number) -- the safezone of a round
+	if number == 0 and context().roundActive then return end -- that one belongs to the round
 	Sumo.removeSumoPrefabs("goal")
 	if number == 0 then return end
 	Sumo.setSumoCurrentArena(arena)
 	Sumo.spawnSumoGoal("art/goal" .. number .. ".prefab.json")
 end
+
+function standalone.unlimitedBoost() return Sumo.unlimitedBoost == true end -- whether an admin switched it on for everyone
 
 function standalone.parts()
 	local movers = has("SumoMovers")
@@ -91,10 +94,22 @@ end
 
 function framework.showArena(name) findGame():sendEvent("adminCommand", "show arena " .. name) end
 
-function framework.showGoal(arena, number)
-	local arenas = module("arenas")
+local ownZone = nil -- the safezone that we showed, the server can have put another one there since
+
+function framework.showGoal(arena, number) -- the safezone of a round
+	local arenas, rules = module("arenas"), module("sumo/rules")
+	if not rules then return end
 	local goal = number > 0 and arenas.arena and (arenas.arena.data.goals or {})[number]
-	arenas:setZone("scene", goal and {x = goal.x, y = goal.y, z = goal.z, radius = 7, height = 12, color = {1, 0.75, 0.1}, number = number} or nil)
+	if goal then
+		rules:showZone({x = goal.x, y = goal.y, z = goal.z, rx = goal.rx, ry = goal.ry, rz = goal.rz, index = number, scale = 1})
+		ownZone = rules.zone
+	elseif rules.zone and rules.zone == ownZone then rules:hideZone() end
+	if not goal then ownZone = nil end
+end
+
+function framework.unlimitedBoost() -- whether an admin switched it on for everyone
+	local game = findGame()
+	return game ~= nil and game.vars.unlimitedBoost == true
 end
 
 function framework.parts()
@@ -138,6 +153,7 @@ function alone.arenas() return {} end
 function alone.shownArena() return nil end
 function alone.showArena() end
 function alone.showGoal() end
+function alone.unlimitedBoost() return false end
 function alone.parts() return nil end
 function alone.serverTime() return nil end
 function alone.showParts() end

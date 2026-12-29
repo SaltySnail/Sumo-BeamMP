@@ -32,7 +32,9 @@ getCurrentLevelIdentifier = function() return "sumo_dojo" end
 quatFromDir = function(forward) return {x = forward.x, y = forward.y, z = forward.z, w = 0} end
 createVehiclePaint = function(color) return {baseColor = color} end
 be = {nodeGrabber = {clearVehicleFixedNodes = function() end}}
-commands = {setGameCamera = function() end}
+local free, cameraAt, cameraFov = false, nil, nil
+commands = {setGameCamera = function() end, isFreeCamera = function() return free end, setFreeCamera = function() free = true end}
+core_camera = {setPosRot = function(_, x, y, z) cameraAt = {x, y, z} end, setFOV = function(_, fov) cameraFov = fov end}
 getObjectByID = function(id) return vehicles[id] end
 getAllVehicles = function() local list = {} for _, v in pairs(vehicles) do table.insert(list, v) end return list end
 local allowed, spawnOptions = 99, nil -- how many cars the server lets stay
@@ -101,7 +103,7 @@ end
 local function phase(name) return function() return SumoScenes.getStatus().phase == name end end
 local function idle() return not SumoScenes.isPlaying() end
 local function car(y, steps) return {model = "covet", position = {0, y, 10}, forward = {0, 1, 0}, steps = steps or {{["do"] = "goal", speed = 50, boost = "start"}}} end
-local scene = {name = "Test", arena = "Yard", goal = 1, length = 3, leadIn = 1, partsTime = 2, cars = {car(0), car(10), car(20)}}
+local scene = {name = "Test", views = {{position = {5, 6, 7}, forward = {1, 0, 0}, fov = 40}}, arena = "Yard", goal = 1, length = 3, leadIn = 1, partsTime = 2, cars = {car(0), car(10), car(20)}}
 
 -- only for admins, not in a round, not without cars
 admin = false
@@ -116,6 +118,7 @@ assert(tableSize(vehicles) == 0 and #asked == 0, "nothing was done")
 assert(SumoScenes.play(scene, true))
 assert(run(20, phase("settle")), "gets ready")
 assert(asked[1] == "show arena Yard" and goal == "art/goal1.prefab.json" and tableSize(vehicles) == 3)
+assert(free and cameraAt[1] == 5 and cameraFov == 40, "the camera is at its first view")
 assert(spawnOptions.autoEnterVehicle == false and spawnOptions.cling == false)
 assert(math.abs(parts.start + 2 - (clock + 2.5 + 1)) < 0.11, "2 s of moving when the cars start")
 local first = vehicles[101]
@@ -127,7 +130,7 @@ run(0.2)
 assert(first.commands[#first.commands]:find("^sumoActor.drive%(1.000,0.000,.*true%)$"), "full throttle and boost: " .. first.commands[#first.commands])
 assert(SumoScenes.getStatus().progress > 0)
 assert(run(4, idle) and core_replay.getState() == "inactive", "stops by itself")
-assert(first.commands[#first.commands]:find("sumoActor.stop"))
+assert(first.commands[#first.commands]:find("sumoActor.stop(false)", 1, true))
 assert(files["/replays/1.rpl.sumoScene.json"].scene == "Test" and math.abs(files["/replays/1.rpl.sumoScene.json"].partsAt - 1) < 0.1)
 run(1)
 assert(core_replay.getState() == "playback" and tableSize(vehicles) == 3, "the replay opens, its cars are still there")
@@ -240,28 +243,37 @@ assert(not SumoScenes.exists("Test") and select(2, SumoScenes.save({name = "/"})
 -- the examples are right, on arenas and goals that exist
 local function read(path) local f = assert(io.open(path, "rb"), path) local text = f:read("*a") f:close() return vim.json.decode(text) end
 local arenas, examples = read("Server/Sumo/Data/arenas.json"), vim.fn.glob("Client/sumoScenes/*.json", true, true)
-assert(#examples >= 3)
+assert(#examples >= 9)
 for _, path in ipairs(examples) do
 	local example = assert(scenes.clean(read(path)))
-	assert(scenes.problem(example) == nil and #example.cars >= 6 and example.about ~= "", path)
+	assert(scenes.problem(example) == nil and #example.cars >= 6 and example.about ~= "" and #example.views > 0 and example.unlimitedBoost, path)
 	assert(path:gsub("\\", "/"):match("([^/]+)%.json$") == example.name and arenas[example.arena] and (example.goal == 0 or arenas[example.arena].goals[example.goal]), path)
 end
 
 -- Sumo as a mode of the game mode controller, and no server at all
-local sent, zone, moving, playing = {}, "none", {parts = {1}, start = 5}, false
+local sent, vars, moving, playing = {}, {}, {parts = {1}, start = 5}, false
 local movers = setmetatable({shown = moving, start = 5}, {__index = {time = function(self) return self.start == 0 and 12 or 7 end, crush = function() return "crushed" end, show = function(self, data) self.shown = data end, isPart = function(_, id) return id == 3 end}})
-gmsession = {sessions = {{currentGameOBJ = {isPlaying = function() return playing end, sendEvent = function(_, ...) table.insert(sent, table.concat({...}, " ")) end, modules = {
+local rules = {showZone = function(self, data) self.zone = data end, hideZone = function(self) self.zone = nil end}
+gmsession = {sessions = {{currentGameOBJ = {vars = vars, isPlaying = function() return playing end, sendEvent = function(_, ...) table.insert(sent, table.concat({...}, " ")) end, modules = {
 	["sumo/admin"] = {isAdmin = true, arenaList = {{name = "Grid", title = "Concrete Grid", goals = 9}, {name = "Yard", title = "Yard", goals = 1}}}, movers = movers,
-	arenas = {arena = {name = "Yard", data = {name = "Yard", goals = {{x = 1, y = 2, z = 3}}}}, setZone = function(_, _, data) zone = data end}}}}}}
+	arenas = {arena = {name = "Yard", data = {name = "Yard", goals = {{x = 1, y = 2, z = 3, rz = 0.5}}}}}, ["sumo/rules"] = rules}}}}}
 local host = hosts.get()
 assert(host.name == "Sumo game mode" and host.isAdmin() and not host.isRoundActive() and host.shownArena() == "Yard")
 assert(host.arenas().Grid.goalCount == 9 and host.arenas().Yard.goals[1].x == 1)
 host.showArena("Grid")
 assert(sent[1] == "adminCommand show arena Grid")
 host.showGoal("Yard", 1)
-assert(zone.x == 1 and zone.number == 1)
+assert(rules.zone.x == 1 and rules.zone.rz == 0.5 and rules.zone.index == 1 and rules.zone.scale == 1, "the safezone of a round")
 host.showGoal("Yard", 0)
-assert(zone == nil and host.serverTime() == 12 and host.parts().parts == moving.parts and host.isPart(3))
+assert(rules.zone == nil)
+host.showGoal("Yard", 1)
+rules.zone = {x = 9}
+host.showGoal("Yard", 0)
+assert(rules.zone.x == 9, "that of the server stays")
+assert(not host.unlimitedBoost())
+vars.unlimitedBoost = true
+assert(host.unlimitedBoost())
+assert(host.serverTime() == 12 and host.parts().parts == moving.parts and host.isPart(3))
 host.setReplayTime(function() return 42 end)
 assert(movers:time() == 42 and movers:crush() == nil)
 host.setReplayTime(nil)
@@ -297,4 +309,12 @@ actor.drive(0, 1, 0, 0, false)
 assert(boosts[2] == "up")
 actor.stop()
 assert(next(allowedSources) == nil and inputs.throttle == 0 and inputs.parkingbrake == 1, "the player can drive it")
+full = {}
+actor.start(true)
+actor.drive(1, 0, 0, 0, true) actor.updateGFX(5) actor.drive(1, 0, 0, 0, false)
+assert(#full == 1 and full[1] == true, "stays full the whole scene")
+actor.stop(false)
+assert(full[2] == false)
+actor.start(true) actor.stop(true)
+assert(full[4] == true, "an admin has it on for everyone")
 print("sumoScenes_test OK")

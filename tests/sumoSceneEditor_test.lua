@@ -52,7 +52,7 @@ tableSize = function(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n 
 tableKeys = function(t) local keys = {} for key in pairs(t) do table.insert(keys, key) end return keys end
 getPlayerVehicle = function() return vehicle end
 commands = {isFreeCamera = function() return true end}
-core_camera = {getPosition = function() return vec3(0, 0, 10) end, getForward = function() return vec3(0, 0.8, -0.6) end}
+core_camera = {getPosition = function() return vec3(0, 0, 10) end, getForward = function() return vec3(0, 0.8, -0.6) end, getFovDeg = function() return 50 end}
 local slope = 0 -- how much the ground goes up per m to the north
 castRayStatic = function(from, direction, distance)
 	local down = direction.y * slope - direction.z
@@ -69,6 +69,7 @@ createVehiclePaint, validateVehiclePaint, stringToTable = function(c) return {ba
 core_vehicle_manager = {getVehicleData = function() return {config = {partsTree = {}, vars = {a = 1}}} end}
 core_vehicle_partmgmt = {partsTreeToPartsMap = function() return {engine = "big"} end}
 local recorded = false
+local shownView
 local blocked, saved, clipped, opened, playing = nil, {}, nil, nil, false
 local host = {arenas = function() return {Grid = {name = "Grid", goals = {{x = 1, y = 2, z = 3}, {x = 5, y = 6, z = 7}}}, Yard = {name = "Yard"}} end, shownArena = function() return "Grid" end}
 SumoScenes = {
@@ -79,6 +80,7 @@ SumoScenes = {
 	exists = function(name) return name == "Mine" end, remove = function(file) table.insert(saved, "removed " .. file) end,
 	blocked = function() return blocked end, isPlaying = function() return playing end, carCount = function() return 2 end, clear = function() played = "clear" end,
 	getStatus = function() return {text = "busy", kind = "info", progress = 0.5} end, play = function(scene, record) played, recorded = scene, record == true return true end, isRecording = function() return recorded end, stop = function() played = "stop" end,
+	showView = function(view) shownView = view end,
 	host = function() return host end, isOurCar = function() return false end, openReplay = function(file) opened = file end, watchedScene = function() return "Crash" end,
 	placeOf = function() return {7, 8, 9}, {1, 0, 0}, {0, 0, 1} end,
 }
@@ -162,6 +164,15 @@ playing = true drawn = 0
 frame("Stop")
 assert(played == "stop" and drawn == 0, "nothing is drawn in the recording")
 playing = false
+
+-- views for the camera
+frame("Add a view from here") frame("Add a view from here")
+assert(#scene.views == 2 and scene.views[1].position[3] == 10 and scene.views[1].fov == 50 and math.abs(scene.views[1].forward[2] - 0.8) < 1e-6)
+frame("View 2")
+assert(shownView == scene.views[2])
+frame("remove")
+frame("Go to the first view when the scene starts", false) frame("Unlimited boost for these cars", false)
+assert(scene.startView == false and scene.unlimitedBoost == false)
 
 -- files
 frame("##name", "Mine")

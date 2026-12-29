@@ -278,7 +278,32 @@ local function drawSettings()
 		set(scene, "partsTime", slider("Moving parts started (s before)", scene.partsTime, 0, 60))
 		hint("How long the moving parts of the arena have been moving when the cars start.\nThe same in every take: change it until a car is hit at the right moment.")
 	end
+	set(scene, "unlimitedBoost", checkbox("Unlimited boost for these cars", scene.unlimitedBoost))
+	hint("Their tanks never empty while the scene plays. Your own setting comes back after it.")
 	set(scene, "openReplay", checkbox("Open the replay after recording", scene.openReplay))
+end
+
+local function viewHere()
+	return {position = toList(core_camera.getPosition()), forward = toList(core_camera.getForward()), fov = core_camera.getFovDeg()}
+end
+
+local function drawViews()
+	set(scene, "startView", checkbox("Go to the first view when the scene starts", scene.startView))
+	for i, view in ipairs(scene.views) do
+		im.PushID4(i)
+		if im.Button("View " .. i, im.ImVec2(110, 0)) then SumoScenes.showView(view) end
+		hint("Also works while a replay plays.")
+		im.SameLine()
+		if im.SmallButton("From here") then scene.views[i], changed = viewHere(), true end
+		hint("Replaces it with where the camera is now")
+		im.SameLine()
+		if im.SmallButton("remove") then table.remove(scene.views, i) changed = true end
+		im.PopID()
+	end
+	if #scene.views < scenes.MAX_VIEWS and im.Button("Add a view from here") then
+		table.insert(scene.views, viewHere())
+		changed = true
+	end
 end
 
 local function carOptions(own)
@@ -319,6 +344,7 @@ local function drawStep(car, index, number, step)
 		for _, name in ipairs(scenes.BOOST_ORDER) do table.insert(boosts, {name, scenes.BOOSTS[name]}) end
 		set(step, "boost", choice("Boost", step.boost, boosts))
 		if step.boost == "near" and step["do"] ~= "straight" then set(step, "near", slider("Boost this close (m)", step.near, scenes.BOOST_NEAR[2], scenes.BOOST_NEAR[3], "%.0f")) end
+		if step.boost ~= "none" then set(step, "hold", slider("Boost for (s)", step.hold, scenes.BOOST_HOLD[2], 20)) end
 	end
 	im.PopItemWidth()
 	im.Unindent()
@@ -484,6 +510,7 @@ local function drawWindow()
 		if im.CollapsingHeader1("Scene") then drawSettings() end
 		if im.CollapsingHeader1("Cars (" .. #scene.cars .. ")###cars", im.TreeNodeFlags_DefaultOpen) then drawCars() end
 		im.EndDisabled()
+		if im.CollapsingHeader1("Camera views (" .. #scene.views .. ")###views") then drawViews() end
 		if im.CollapsingHeader1("Recordings and clips") then drawRecordings() end
 	end
 	im.End()

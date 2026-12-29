@@ -22,7 +22,12 @@ The keys are in the game's controls menu, under Sumo scene recorder.
 | --- | --- |
 | Boost crash | Two rows of three cars boost into each other |
 | Rush to the goal | Eight cars from four sides want the same goal |
-| Slammed by the bulldozer | Six cars cross the lane of the bulldozer in the Wrecking Yard |
+| Slammed by the bulldozer | Six cars boost across the lane of the bulldozer in the Wrecking Yard |
+| Boost into the wrecking ball | Eight cars boost at each other over a bridge, and the ball sweeps them off it |
+| Piston alley | Ten cars boost along the engine in four waves, every wave has a piston waiting for it |
+| Boxing glove | Six cars boost down a ramp, right past the boxing glove |
+| Leap into the goal | Eight cars jump off the roof of Big Ape to the goal in the street, two more boost in from the sides |
+| Arcade drop | Eight cars jump down two steps of the Neon Arcade and pile up in the goal |
 | Wrecking ball bridge | Three pairs of cars cross a bridge while the ball comes by |
 
 ## Your own scene
@@ -30,7 +35,7 @@ The keys are in the game's controls menu, under Sumo scene recorder.
 Press **New**, or change an example and save it under another name. Your scenes are files in `settings/sumoScenes` in the
 user folder of the game, so you can also give them to someone else.
 
-**Scene**: the arena, its goal, how long a take is, and how many seconds are recorded before the start.
+**Scene**: the arena, its goal (it looks like the safezone of a round), how long a take is, and how many seconds are recorded before the start.
 
 **Cars**: fly the free camera until the white dot in the middle of the screen is where the car has to stand, and press
 **Add a car where I aim**. It looks the way you look. It gets the model of the car you are in, so get in the car you want
@@ -46,7 +51,14 @@ first. **Add my car** puts one exactly where your car is now, which also works o
 | Ram another car | One you choose, or the nearest. It aims at where that car will be |
 | Full speed ahead, Drive in circles, Drive backwards, Brake to a stop | |
 
-Driving, ramming and full speed can boost: right away, or when it is close. The car needs a boost, like the holiday cars of the examples.
+Driving, ramming and full speed can boost: right away, or when it is close, for as many seconds as you like. The car needs a boost, like the holiday
+cars of the examples. *Unlimited boost for these cars*, under **Scene**, keeps their tanks full while the scene plays. It is on in a new scene, and
+the setting of the server comes back after it. A boosting car reaches 90 km/h in 2 seconds, so boost only for a moment (0.3 to 0.7 s) before a jump that has to end in a goal.
+
+### Camera views
+
+Put the free camera somewhere and press **Add a view from here** under **Camera views**. The camera goes to the first view when the scene starts, unless you
+switch that off, and the buttons **View 1**, **View 2** also work while a replay plays. Every example has at least one.
 
 ### Getting hit by a moving part
 

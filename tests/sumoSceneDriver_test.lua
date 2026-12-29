@@ -86,6 +86,10 @@ assert(log.closest < 5.5, "crossing, closest " .. log.closest)
 -- a boost right away starts in the first frame. The goal is that of the scene
 _, log = simulate({{0, 0, 0, {step("goal", {boost = "start"})}}}, 10, {0, 80, 0})
 assert(log[1].boostAt == 0 and log[1].doneAt, "goal")
+
+-- the boost lasts as long as the step says, also when the next step has begun
+_, log = simulate({{0, 0, 0, {step("straight", {boost = "start", hold = 4, time = 1}), step("straight", {time = 6})}}}, 10)
+assert(math.abs(log[1].boost - 4) < 0.1, "4 s of boost")
 _, log = simulate({{0, 0, 0, {step("goal")}}}, 1)
 assert(log[1].doneAt == 0, "no goal: goes on")
 

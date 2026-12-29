@@ -4,7 +4,7 @@
  "about": "Two rows of three cars boost into each other in the middle of the Concrete Grid.",
  "arena": "Grid",
  "goal": 0,
- "length": 10,
+ "length": 8,
  "leadIn": 1,
  "cars": [
   {
@@ -229,10 +229,11 @@
     {
      "do": "ram",
      "car": 4,
-     "speed": 140,
+     "speed": 200,
      "time": 8,
-     "boost": "near",
-     "near": 60
+     "boost": "start",
+     "near": 60,
+     "hold": 8
     }
    ]
   },
@@ -461,10 +462,11 @@
     {
      "do": "ram",
      "car": 5,
-     "speed": 140,
+     "speed": 200,
      "time": 8,
-     "boost": "near",
-     "near": 60
+     "boost": "start",
+     "near": 60,
+     "hold": 8
     }
    ]
   },
@@ -699,10 +701,11 @@
     {
      "do": "ram",
      "car": 6,
-     "speed": 140,
+     "speed": 200,
      "time": 8,
-     "boost": "near",
-     "near": 60
+     "boost": "start",
+     "near": 60,
+     "hold": 8
     }
    ]
   },
@@ -928,10 +931,11 @@
     {
      "do": "ram",
      "car": 1,
-     "speed": 140,
+     "speed": 200,
      "time": 8,
-     "boost": "near",
-     "near": 60
+     "boost": "start",
+     "near": 60,
+     "hold": 8
     }
    ]
   },
@@ -1160,10 +1164,11 @@
     {
      "do": "ram",
      "car": 2,
-     "speed": 140,
+     "speed": 200,
      "time": 8,
-     "boost": "near",
-     "near": 60
+     "boost": "start",
+     "near": 60,
+     "hold": 8
     }
    ]
   },
@@ -1398,12 +1403,28 @@
     {
      "do": "ram",
      "car": 3,
-     "speed": 140,
+     "speed": 200,
      "time": 8,
-     "boost": "near",
-     "near": 60
+     "boost": "start",
+     "near": 60,
+     "hold": 8
     }
    ]
+  }
+ ],
+ "views": [
+  {
+   "position": [
+    -108,
+    212,
+    411
+   ],
+   "forward": [
+    0.0,
+    0.9738,
+    -0.2272
+   ],
+   "fov": 60
   }
  ]
 }

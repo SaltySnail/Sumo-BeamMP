@@ -6,6 +6,7 @@ local M = {}
 M.FORMAT = 1
 M.MAX_CARS = 30
 M.MAX_STEPS = 20
+M.MAX_VIEWS = 9
 
 -- Every kind of step with its fields: {name, label, default, lowest, highest}. Speeds in km/h, times in s, distances in m
 local SPEED = {"speed", "Speed (km/h)", 80, 5, 300}
@@ -25,6 +26,7 @@ M.STEP_ORDER = {"wait", "drive", "goal", "ram", "straight", "circle", "reverse",
 M.BOOSTS = {none = "No boost", start = "Boost right away", near = "Boost when close"}
 M.BOOST_ORDER = {"none", "start", "near"}
 M.BOOST_NEAR = {25, 3, 150}
+M.BOOST_HOLD = {1.5, 0.2, 60} -- s the button is held. Longer than a tank lasts only helps with unlimited boost
 
 local LIMITS = { -- of the scene: default, lowest, highest
 	length = {12, 1, 300}, -- s that are recorded after the start
@@ -76,7 +78,7 @@ function M.newStep(kind)
 	if not info then return nil end
 	local step = {["do"] = kind}
 	for _, field in ipairs(info.fields) do step[field[1]] = field[3] end
-	if info.boost then step.boost, step.near = "none", M.BOOST_NEAR[1] end
+	if info.boost then step.boost, step.near, step.hold = "none", M.BOOST_NEAR[1], M.BOOST_HOLD[1] end
 	if info.car then step.car = 0 end -- the nearest one
 	return step
 end
@@ -90,6 +92,7 @@ local function cleanStep(step, carCount, own)
 	if info.boost then
 		clean.boost = M.BOOSTS[step.boost] and step.boost or "none"
 		clean.near = number(step.near, M.BOOST_NEAR[1], M.BOOST_NEAR[2], M.BOOST_NEAR[3])
+		clean.hold = number(step.hold, M.BOOST_HOLD[1], M.BOOST_HOLD[2], M.BOOST_HOLD[3])
 	end
 	if info.car then
 		clean.car = math.floor(number(step.car, 0, 0, M.MAX_CARS))
@@ -139,6 +142,15 @@ function M.clean(scene)
 	for field, limits in pairs(LIMITS) do clean[field] = number(scene[field], limits[1], limits[2], limits[3]) end
 	clean.goal = math.floor(clean.goal)
 	clean.openReplay = scene.openReplay ~= false
+	clean.unlimitedBoost = scene.unlimitedBoost ~= false -- of its own cars, until the scene ends
+	clean.startView = scene.startView ~= false -- the camera goes to the first view when the scene starts
+	clean.views = {} -- places for the camera
+	for _, view in ipairs(type(scene.views) == "table" and scene.views or {}) do
+		local position = type(view) == "table" and vector(view.position)
+		if position and #clean.views < M.MAX_VIEWS then
+			table.insert(clean.views, {position = position, forward = direction(view.forward, {0, 1, 0}), fov = number(view.fov, 60, 10, 120)})
+		end
+	end
 	local cars = type(scene.cars) == "table" and scene.cars or {}
 	if #cars > M.MAX_CARS then return nil, "The scene has more than " .. M.MAX_CARS .. " cars." end
 	for i, car in ipairs(cars) do

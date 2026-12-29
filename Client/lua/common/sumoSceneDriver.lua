@@ -9,7 +9,6 @@ local PASSED = 12 -- m, a point this close that is behind the car was missed: go
 local TOUCHING = 1 -- m more than both cars' half lengths is a hit
 local PUSH = 1 -- s it keeps pushing after a hit
 local STANDS = 0.5 -- m/s
-local BOOST_TIME = 1.5 -- s the button is held. A flame boost of the holiday cars overheats when it is held much longer
 local SLOWEST, FASTEST = 2, 60 -- m/s, for a car that has to arrive at a certain time
 local LONGEST_DRIVE = 60 -- s to reach a point, a car that is stuck goes on with its next step then
 
@@ -148,7 +147,7 @@ function M.update(driver, dt, now, cars, index)
 		local done, distance
 		out, done, distance = ACTIONS[step["do"]](driver, step, controls(), own, speed, now, cars, index)
 		if step.boost and step.boost ~= "none" and not driver.boosted and distance and (step.boost == "start" or distance <= step.near) then
-			driver.boosted, driver.boostUntil = true, now + BOOST_TIME
+			driver.boosted, driver.boostUntil = true, now + step.hold
 		end
 		if not done then break end
 		next(driver)

@@ -6,7 +6,7 @@
  "goal": 0,
  "length": 9,
  "leadIn": 1,
- "partsTime": 0.9,
+ "partsTime": 1.2,
  "cars": [
   {
    "name": "Car 1",
@@ -212,8 +212,8 @@
     0.08
    ],
    "position": [
-    -72,
-    212,
+    -63,
+    206,
     435.0
    ],
    "forward": [
@@ -230,14 +230,15 @@
     {
      "do": "drive",
      "to": [
-      -72,
-      252,
+      -63,
+      262,
       435.0
      ],
-     "speed": 60,
+     "speed": 120,
      "arrive": 0,
-     "boost": "none",
-     "near": 25
+     "boost": "start",
+     "near": 25,
+     "hold": 4
     }
    ]
   },
@@ -448,8 +449,8 @@
     0.95
    ],
    "position": [
-    -68,
-    212,
+    -60,
+    206,
     435.0
    ],
    "forward": [
@@ -466,14 +467,15 @@
     {
      "do": "drive",
      "to": [
-      -68,
-      252,
+      -60,
+      262,
       435.0
      ],
-     "speed": 60,
+     "speed": 120,
      "arrive": 0,
-     "boost": "none",
-     "near": 25
+     "boost": "start",
+     "near": 25,
+     "hold": 4
     }
    ]
   },
@@ -690,8 +692,8 @@
     0.05
    ],
    "position": [
-    -64,
-    212,
+    -57,
+    206,
     435.0
    ],
    "forward": [
@@ -708,14 +710,15 @@
     {
      "do": "drive",
      "to": [
-      -64,
-      252,
+      -57,
+      262,
       435.0
      ],
-     "speed": 60,
+     "speed": 120,
      "arrive": 0,
-     "boost": "none",
-     "near": 25
+     "boost": "start",
+     "near": 25,
+     "hold": 4
     }
    ]
   },
@@ -923,8 +926,8 @@
     0.25
    ],
    "position": [
-    -70,
-    204,
+    -63,
+    198,
     435.0
    ],
    "forward": [
@@ -941,14 +944,15 @@
     {
      "do": "drive",
      "to": [
-      -70,
-      252,
+      -63,
+      262,
       435.0
      ],
-     "speed": 60,
+     "speed": 120,
      "arrive": 0,
-     "boost": "none",
-     "near": 25
+     "boost": "start",
+     "near": 25,
+     "hold": 4
     }
    ]
   },
@@ -1159,8 +1163,8 @@
     0.85
    ],
    "position": [
-    -66,
-    204,
+    -60,
+    198,
     435.0
    ],
    "forward": [
@@ -1177,14 +1181,15 @@
     {
      "do": "drive",
      "to": [
-      -66,
-      252,
+      -60,
+      262,
       435.0
      ],
-     "speed": 60,
+     "speed": 120,
      "arrive": 0,
-     "boost": "none",
-     "near": 25
+     "boost": "start",
+     "near": 25,
+     "hold": 4
     }
    ]
   },
@@ -1401,8 +1406,8 @@
     0.05
    ],
    "position": [
-    -62,
-    204,
+    -57,
+    198,
     435.0
    ],
    "forward": [
@@ -1419,16 +1424,32 @@
     {
      "do": "drive",
      "to": [
-      -62,
-      252,
+      -57,
+      262,
       435.0
      ],
-     "speed": 60,
+     "speed": 120,
      "arrive": 0,
-     "boost": "none",
-     "near": 25
+     "boost": "start",
+     "near": 25,
+     "hold": 4
     }
    ]
+  }
+ ],
+ "views": [
+  {
+   "position": [
+    -49,
+    238,
+    440
+   ],
+   "forward": [
+    -0.666,
+    -0.7172,
+    -0.2049
+   ],
+   "fov": 60
   }
  ]
 }
