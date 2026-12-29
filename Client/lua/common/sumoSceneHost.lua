@@ -1,0 +1,145 @@
+-- What the scene recorder (lua/ge/extensions/SumoScenes.lua) needs from the Sumo it runs in: who is an admin, which arenas
+-- there are, showing one, its goal and the clock of its moving parts. There are two: the standalone Sumo (Sumo.lua and
+-- SumoMovers.lua) and Sumo as a mode of the game mode controller (a session with the modules arenas and movers).
+-- Without a server there is no arena, scenes on the level itself still work. Tests: tests/sumoSceneHost_test.lua
+local M = {}
+
+local function has(name) return rawget(_G, name) end -- naming an extension that isn't there makes the game look for it
+
+local function isMultiplayer()
+	local network = has("MPCoreNetwork")
+	return network ~= nil and network.isMPSession() == true
+end
+M.isMultiplayer = isMultiplayer
+
+-- The standalone Sumo -----------------------------------------------------------------------------
+
+local standalone = {name = "Sumo"}
+
+local function context() return Sumo.getSumoPictureContext() end
+
+function standalone.isAdmin() return context().admin == true end
+function standalone.isRoundActive() return context().roundActive == true end
+function standalone.arenas() return context().arenaData end
+function standalone.shownArena() return context().obstaclesArena end
+function standalone.showArena(name) Sumo.sumoAdminCommand("show arena " .. name) end
+
+function standalone.showGoal(arena, number)
+	Sumo.removeSumoPrefabs("goal")
+	if number == 0 then return end
+	Sumo.setSumoCurrentArena(arena)
+	Sumo.spawnSumoGoal("art/goal" .. number .. ".prefab.json")
+end
+
+function standalone.parts()
+	local movers = has("SumoMovers")
+	local shown = movers and movers.getShown()
+	return shown and {parts = shown.parts, start = shown.start} or nil
+end
+
+function standalone.serverTime()
+	local movers = has("SumoMovers")
+	return movers and movers.getServerTime()
+end
+function standalone.showParts(parts) SumoMovers.show(parts) end
+function standalone.setReplayTime(getTime)
+	local movers = has("SumoMovers")
+	if movers then movers.setReplayTime(getTime) end
+end
+
+function standalone.isPart(id)
+	local movers = has("SumoMovers")
+	return movers ~= nil and movers.isPart(id)
+end
+
+-- Sumo as a mode of the game mode controller ------------------------------------------------------
+
+local framework = {name = "Sumo game mode"}
+
+local function findGame()
+	local sessions = has("gmsession")
+	for _, session in pairs(sessions and sessions.sessions or {}) do
+		local game = session.currentGameOBJ
+		if game and game.modules and game.modules["sumo/admin"] and game.modules.arenas then return game end
+	end
+end
+
+local function module(name)
+	local game = findGame()
+	return game and game.modules[name]
+end
+
+function framework.isAdmin() return module("sumo/admin").isAdmin == true end
+function framework.isRoundActive() return findGame():isPlaying() == true end
+
+function framework.arenas()
+	local arenas, shown = {}, module("arenas").arena
+	for _, arena in ipairs(module("sumo/admin").arenaList or {}) do arenas[arena.name] = {name = arena.title, goalCount = tonumber(arena.goals) or 0} end
+	if shown then arenas[shown.name] = shown.data end -- only of the one that is shown we know where the goals are
+	return arenas
+end
+
+function framework.requestArenas() findGame():sendEvent("adminState") end
+
+function framework.shownArena()
+	local arena = module("arenas").arena
+	return arena and arena.name
+end
+
+function framework.showArena(name) findGame():sendEvent("adminCommand", "show arena " .. name) end
+
+function framework.showGoal(arena, number)
+	local arenas = module("arenas")
+	local goal = number > 0 and arenas.arena and (arenas.arena.data.goals or {})[number]
+	arenas:setZone("scene", goal and {x = goal.x, y = goal.y, z = goal.z, radius = 7, height = 12, color = {1, 0.75, 0.1}, number = number} or nil)
+end
+
+function framework.parts()
+	local movers = module("movers")
+	local shown = movers and movers.shown
+	return shown and {parts = shown.parts, start = shown.start} or nil
+end
+
+function framework.serverTime() -- its movers only tell how long the parts have been moving
+	local movers = module("movers")
+	local time = movers and movers.start and movers:time()
+	return time and time + movers.start
+end
+
+function framework.showParts(parts) module("movers"):show(parts) end
+
+function framework.setReplayTime(getTime) -- on the object of this game, its class keeps its own functions
+	local movers = module("movers")
+	if not movers then return end
+	movers.time = getTime and function() return getTime() end or nil
+	movers.crush = getTime and function() end or nil
+end
+
+function framework.isPart(id)
+	local movers = module("movers")
+	return movers ~= nil and movers:isPart(id)
+end
+
+-- No Sumo server ----------------------------------------------------------------------------------
+
+local alone = {name = "single player"}
+function alone.isAdmin() return true end
+function alone.isRoundActive() return false end
+function alone.arenas() return {} end
+function alone.shownArena() return nil end
+function alone.showArena() end
+function alone.showGoal() end
+function alone.parts() return nil end
+function alone.serverTime() return nil end
+function alone.showParts() end
+function alone.setReplayTime() end
+function alone.isPart() return false end
+
+function M.get()
+	if findGame() then return framework end
+	if has("Sumo") and Sumo.getSumoPictureContext and has("MPVehicleGE") and (isMultiplayer() or M.offlineArenas) then return standalone end
+	if isMultiplayer() then return nil end -- a server without Sumo, or it isn't loaded yet
+	return alone
+end
+
+return M

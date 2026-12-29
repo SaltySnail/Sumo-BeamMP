@@ -16,6 +16,8 @@ local names = {
 	'SumoScores',
 	'SumoGamepad',
 	'SumoMemeBoost',
+	'SumoScenes', -- the scene recorder for admins, does nothing until its window is opened
+	'SumoSceneEditor', -- and its window
 	'SumoClientReload', -- gets a new version after a local deploy
 }
 
@@ -31,6 +33,7 @@ end
 local addEventHandler = AddEventHandler
 if reloading then
 	package.loaded.sumoMoverPath = nil -- lua/common, used by SumoMovers
+	for _, name in ipairs({'sumoScene', 'sumoSceneDriver', 'sumoSceneHost'}) do package.loaded[name] = nil end -- used by SumoScenes
 	if addEventHandler and RemoveEventHandler then
 		-- BeamMP keeps an event's only handler when the same file adds it again, so both versions would answer
 		AddEventHandler = function(event, func, name)
