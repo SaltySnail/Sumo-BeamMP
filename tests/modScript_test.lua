@@ -55,7 +55,7 @@ version = 2
 package.loaded.sumoMoverPath = "old"
 join()
 assert(#unloaded == count and loads == 2 * count, "every extension is replaced")
-assert(unloaded[1] == "SumoClientReload" and unloaded[#unloaded] == "SumoUpsideDown", "those that are used by others go last")
+assert(unloaded[1] == "SumoClientReload" and unloaded[#unloaded] == "SumoModelCache", "those that are used by others go last")
 assert(package.loaded.sumoMoverPath == nil, "the shared module is read again")
 for event, calls in pairs(handlers) do
 	assert(#calls == 1, event .. " has " .. #calls .. " handlers")

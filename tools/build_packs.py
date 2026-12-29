@@ -30,6 +30,7 @@ CONFIG = Path(__file__).resolve().parent / "assetPacks.json"
 STATE_FILE = ".assetPacks-state.json"
 IMAGE_EXT = re.compile(r"\.(png|dds|jpg|jpeg|tga)$", re.I)
 ZIP_DATE = (2020, 1, 1, 0, 0, 0)
+MODELS_FILE = "art/sumoModels.json"  # made here, in the core zip: SumoModelCache.lua finds out with it which models changed
 
 
 def load_config(path=CONFIG):
@@ -202,24 +203,33 @@ class Plan:
         return unused_models, unused_textures
 
 
-def content_hash(client, files):
+def model_list(client, files):
+    """The text of MODELS_FILE: a fingerprint of every model in any of the zips."""
+    models = {f: hashlib.sha1((client / f).read_bytes()).hexdigest()[:12] for f in sorted(files) if f.lower().endswith(".dae")}
+    return json.dumps(models, indent=0)
+
+
+def content_hash(client, files, made=None):
     h = hashlib.sha1()
+    for f, text in sorted((made or {}).items()):
+        h.update(f.encode("utf-8") + b"\0" + text.encode("utf-8"))
     for f in files:
         h.update(f.encode("utf-8") + b"\0")
         h.update(hashlib.sha1((client / f).read_bytes()).digest())
     return h.hexdigest()
 
 
-def write_zip(client, files, target):
-    """Same files in, same bytes out: sorted entries, fixed dates, so an unchanged pack keeps its hash."""
+def write_zip(client, files, target, made=None):
+    """made: path -> text of files that are not in the client folder. Same files in, same bytes out: sorted entries, fixed dates, so an unchanged pack keeps its hash."""
     tmp = target.with_name(target.name + ".building")
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-        for f in sorted(files):
+        made = {f: text.encode("utf-8") for f, text in (made or {}).items()}
+        for f in sorted([*files, *made]):
             info = zipfile.ZipInfo(f, ZIP_DATE)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             info.create_system = 0
-            z.writestr(info, (client / f).read_bytes(), compresslevel=6)
+            z.writestr(info, made[f] if f in made else (client / f).read_bytes(), compresslevel=6)
     os.replace(tmp, target)
 
 
@@ -236,12 +246,13 @@ def build(out_dir, plan=None, force=False, log=print):
     zips = plan.zips()
     new_state = {}
     for name, files in zips.items():
-        digest = content_hash(plan.client, files)
+        made = {MODELS_FILE: model_list(plan.client, plan.files)} if name == plan.core else None
+        digest = content_hash(plan.client, files, made)
         target = out_dir / name
         if not force and state.get(name) == digest and target.exists():
             log(f"  {name}: unchanged")
         else:
-            write_zip(plan.client, files, target)
+            write_zip(plan.client, files, target, made)
             log(f"  {name}: built")
         new_state[name] = digest
     for old in out_dir.glob("*.zip"):

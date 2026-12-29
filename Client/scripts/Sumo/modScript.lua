@@ -2,6 +2,7 @@
 extensions.core_input_categories.PAafterburner = { order = 0, icon = "directions_car", title = "Project Academy Afterburner", desc = "Project Academy Afterburner Controls" }
 
 local names = {
+	'SumoModelCache', -- first: before anything needs a model
 	'SumoUpsideDown', -- used by Sumo
 	'SumoEnvironment', -- used by Sumo
 	'SumoMovers', -- used by Sumo

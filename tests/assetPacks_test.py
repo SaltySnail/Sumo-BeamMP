@@ -99,6 +99,17 @@ class CheckCatchesProblems(unittest.TestCase):
         self.assertEqual(build_packs.build(self.out, self.plan(), log=quiet), [])
         self.assertEqual(sorted(p.name for p in self.out.glob("*.zip")), ["Core.zip", "SumoAssets_A.zip"])
 
+    def test_list_of_models_follows_their_contents(self):
+        def models():
+            self.assertEqual(build_packs.build(self.out, self.plan(), log=quiet), [])
+            with zipfile.ZipFile(self.out / "Core.zip") as z:
+                return json.loads(z.read(build_packs.MODELS_FILE))
+        before = models()
+        self.assertEqual(list(before), ["art/PackA/a.dae"])
+        self.assertEqual(models(), before)
+        (self.client / "art" / "PackA" / "a.dae").write_text("<material id='m-material' name='m'/><!-- higher -->")
+        self.assertNotEqual(models(), before)  # the core zip has to be built again, although none of its own files changed
+
     def test_too_big(self):
         (self.client / "art" / "PackA" / "big.bin").write_bytes(os.urandom(2 * 1024 * 1024))  # random: does not pack smaller
         self.config["limitMB"] = 1
