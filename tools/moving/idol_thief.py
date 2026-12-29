@@ -333,7 +333,7 @@ def stage():
         for f in net.faces:
             whole.add(*(net.points[i] for i in f))
         for line in lines:
-            sweep(v, line, [(-0.45, 0.012), (0.04, 0.012), (0.04, -0.32), (-0.45, -0.32)], trim)
+            sweep(v, line, [(-0.45, 0.03), (0.04, 0.03), (0.04, -0.32), (-0.45, -0.32)], trim)
             sweep(v, line, [(-1.2, -0.3), (0.02, -0.3), (0.02, -0.75), (0.28, -0.85), (0.28, -1.25), (-0.1, -1.45), (-0.5, -2.1), (-1.2, -2.3)], dark)
     whole.solid(c, stone, 2.2)
     print(f"floor: {len(whole.faces)} triangles")

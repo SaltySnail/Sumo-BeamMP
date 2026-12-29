@@ -37,6 +37,7 @@ local hiding, hiddenID = false, nil -- while one of our parts spawns
 local decor = {} -- {part, id, state, placed} of every decor part: a TSStatic without collision
 local DECOR_NAME, MOST_DECOR = "sumoDecor", 64 -- its scene object names, and how many to look for when clearing up
 local shown, blind = nil, false -- the parts we show, and whether they were spawned before we knew the server's time
+local replayTime = nil -- while a replay plays: function that says how long the parts had been moving in the recording
 local conjugate = nil -- whether the game turns a TSStatic the other way for a quaternion, found out with the first decor
 
 -- BeamMP announces every new vehicle with an "Os" packet. Only the one of our own part is dropped.
@@ -147,11 +148,17 @@ local function spawnDecor(part)
 	placeDecor(d)
 end
 
-local function moveDecor(dt)
+local function partsTime() -- how long the parts have been moving, nil while they stand still
+	if replayTime then return replayTime() end
 	local now = serverTime()
+	return now and start and now - start
+end
+
+local function moveDecor(dt)
+	local time = partsTime()
 	for _, d in ipairs(decor) do
-		local target, speed = path.at(d.part, now and start and now - start)
-		d.state = path.follow(d.part, d.state, target, speed, dt)
+		local target, speed = path.at(d.part, time)
+		d.state = replayTime and target or path.follow(d.part, d.state, target, speed, dt) -- a replay jumps through time
 		if d.state ~= d.placed then placeDecor(d) end
 	end
 end
@@ -543,19 +550,19 @@ local function crush(box) -- everyone does this for their own car, like falling 
 end
 
 local function beats() -- the sounds of punches and snaps, and the cars between them
-	local now = serverTime()
-	if not start or not now or now < start then return end
+	local time = partsTime()
+	if not time or time < 0 then return end
 	local all = {}
 	for id, part in pairs(spawned) do all[id] = part end
 	for _, d in ipairs(decor) do all[d.id] = d.part end
 	for id, part in pairs(all) do
 		if part.out then
-			local stage, since, length = path.stage(part, now - start)
+			local stage, since, length = path.stage(part, time)
 			if stage ~= stages[id] then
 				if stages[id] then play(stage == "warn" and part.warnSound or stage == "out" and part.hitSound or nil, part.position) end
 				stages[id] = stage
 			end
-			if part.crush and (stage == "out" and length - since < BITE_EARLY or stage == "hold" and since < BITE_LATE) then crush(part.crush) end
+			if part.crush and not replayTime and (stage == "out" and length - since < BITE_EARLY or stage == "hold" and since < BITE_LATE) then crush(part.crush) end
 		end
 	end
 end
@@ -590,6 +597,10 @@ function M.saveMotion(arena, motion)
 end
 
 M.getServerTime = serverTime -- nil until the server answered
+M.getTime = partsTime -- nil while the parts stand still
+function M.getShown() return shown end -- what M.show was given last, nil when there are no parts
+-- For the scene recorder: a replay has the parts that are vehicles in it, but not the decor. nil: back to the server's time
+function M.setReplayTime(getTime) replayTime = getTime end
 M.sumoMoversStart = sumoMoversStart
 M.sumoMoverPong = sumoMoverPong
 

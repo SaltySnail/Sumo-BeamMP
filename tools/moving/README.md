@@ -72,6 +72,7 @@ striped poles, and textures. Everything made is overwritten, so change the scrip
 
 ```
 blender -b --factory-startup --python tools/moving/<arena>.py                          make it
+blender -b --factory-startup --python tools/moving/smooth.py -- <arena>                hidden walls at the joints go, the generator does this too
 blender -b --factory-startup --python tools/moving/check.py -- <arena>                 collisions, room, and whether every goal can be reached
 blender -b --factory-startup --python tools/moving/joins.py -- <arena> --approve       steps and gaps where pieces join, and drums
 blender -b --factory-startup --python tools/moving/render.py -- <arena>:250:5 --out <folder> --size 1280x720    look at it
@@ -86,6 +87,10 @@ since. A joint that is meant to be like that goes in `joins_allowed.json` with t
 
 - No step above 1 cm and no gap above 6 cm where cars drive from one piece onto another, over the full width. A piece that overlaps
   another lies 0.8 cm higher (0.5 to 1 cm): less flickers, more is felt.
+- Two solid pieces against or on each other have a wall between them, hidden under the road. A tyre sinks a little into the floor, hits
+  that wall and bursts, also when both pieces are perfectly level. `smooth.py` takes the upper 12 cm of those walls away and makes a
+  slope where one piece ends on another. `kit.save` calls it, `joins.py` fails without it. In the game, 4 cars at 40 and 55 m/s, 24 drives
+  each, done twice: 16 and 14 burst a tyre on boxes with a lip of 5 mm, 12 and 0 on two level boxes, none after `smooth.py`, none on one floor.
 - What cars drive onto when it rests (lift, slide, swing) stops 3 to 5.5 cm from the floor. Its end is no deeper than it can swing in there.
 - A drum that cars drive along lies `kit.drum_rise(radius)` above the floor, with `kit.cradle(...)` on the floor at both ends, collision
   from `kit.drum(...)` and `rolls=True` on `prop`. It may have 200 nodes (`MAX_ROLL`), at 0.4 rad/s or slower.

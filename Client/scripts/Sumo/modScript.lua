@@ -2,6 +2,7 @@
 extensions.core_input_categories.PAafterburner = { order = 0, icon = "directions_car", title = "Project Academy Afterburner", desc = "Project Academy Afterburner Controls" }
 
 local names = {
+	'SumoModelCache', -- first: before anything needs a model
 	'SumoUpsideDown', -- used by Sumo
 	'SumoEnvironment', -- used by Sumo
 	'SumoMovers', -- used by Sumo
@@ -15,6 +16,9 @@ local names = {
 	'SumoScores',
 	'SumoGamepad',
 	'SumoMemeBoost',
+	'SumoScenes', -- the scene recorder for admins, does nothing until its window is opened
+	'SumoSceneClip', -- makes pictures of its replays
+	'SumoSceneEditor', -- its window
 	'SumoClientReload', -- gets a new version after a local deploy
 }
 
@@ -30,6 +34,7 @@ end
 local addEventHandler = AddEventHandler
 if reloading then
 	package.loaded.sumoMoverPath = nil -- lua/common, used by SumoMovers
+	for _, name in ipairs({'sumoScene', 'sumoSceneDriver', 'sumoSceneHost'}) do package.loaded[name] = nil end -- used by SumoScenes
 	if addEventHandler and RemoveEventHandler then
 		-- BeamMP keeps an event's only handler when the same file adds it again, so both versions would answer
 		AddEventHandler = function(event, func, name)

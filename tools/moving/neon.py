@@ -26,7 +26,8 @@ import numpy as np  # noqa: E402
 from kit import M, Mesh, R, T, Vector  # noqa: E402
 from looks import S, X, Y, cloud, groove, mix, noise, tint  # noqa: E402
 
-LAP = 0.008  # m that a piece lies over another: no flicker, and no wheel feels it
+LAP = 0.008  # m that a piece lies over another: no wheel feels it
+TOP = 0.022  # m that it looks higher: less flickers from far away. What is painted on a road goes on this
 DOCK = 0.045  # m between a floor and a part that rests against it
 COLORS = {"cyan": (0.05, 0.75, 1.0), "amber": (1.0, 0.55, 0.04), "red": (1.0, 0.07, 0.05), "green": (0.12, 1.0, 0.3), "magenta": (1.0, 0.08, 0.6),
           "violet": (0.5, 0.18, 1.0), "white": (0.95, 0.95, 1.0), "blue": (0.1, 0.25, 1.0)}
@@ -153,7 +154,7 @@ def road(c, v, s, a, b, width, floor="tile", edge="cyan", side="dark", lap=0.7, 
     way = flat_ / long
     across = Vector((-way.y, way.x, 0))
     if abs(rise) < 1e-6:
-        along = [-lap[0], long + lap[1]]
+        along = [-lap[0], 0.0, long, long + lap[1]]
     else:
         run = long - ends[0] - ends[1]
         along = [-lap[0], 0.0] + [ends[0] + run * i / steps for i in range(steps + 1)] + [long, long + lap[1]]
@@ -186,9 +187,30 @@ def road(c, v, s, a, b, width, floor="tile", edge="cyan", side="dark", lap=0.7, 
         faces.append(corners)
         mats.append(c.m[side])
         uvs.append([(0, 0)] * n)
-    v.add(verts, faces, mats, uvs=uvs)
+    slim_ = (half - 0.45) / half  # both ends look narrower at the back, so they stay on a floor with cut corners
+    seen = [Vector((x, y, z + TOP - LAP)) for x, y, z in verts]
+    for row in (0, len(along) - 1):
+        p = a + way * along[row]
+        for q in seen[row * n:(row + 1) * n]:
+            q.xy = p.xy + (q.xy - p.xy) * slim_
+    v.add([tuple(q) for q in seen], faces, mats, uvs=uvs)
     if s:
         s.add(verts, faces, c.m[floor])
+    # both ends lie under a steel plate with bolts that slopes down to the floor. The shining edges stop there, on the edge of the floor
+    for d, out in ((0.0, -1), (long, 1)):
+        reach = lap[0] if out < 0 else lap[1]
+        base = height(d) - LAP
+        rings = []
+        for q, z in ((reach + 0.18, -0.012), (reach, TOP + 0.018), (-0.1, TOP + 0.018), (-0.28, TOP - 0.012)):
+            p = a + way * (d + out * q)
+            w = half + 0.03 - 0.45 * max(0.0, min(1.0, q / reach))
+            rings.append([(*(p + across * y).xy, base + h) for y, h in ((-w, z), (w, z), (w, -0.12), (-w, -0.12))])
+        v.loft(rings, c.m["steel"], uv=3.0)
+        n = max(2, round(width / 1.4))
+        for i in range(n):
+            p = a + way * (d + out * reach / 2) + across * (-half + (i + 0.5) * width / n) * (slim_ + 0.03)
+            z = base + TOP + 0.018
+            v.lathe([(0.17, z - 0.03), (0.17, z + 0.012), (0.12, z + 0.02)], c.m["chrome"], n=6, matrix=T((p.x, p.y, 0)))
     for y in (-half + 0.8, half - 0.8):  # girders under it
         v.tube([a + way * (d if 0 < d < long else (0.6 if d <= 0 else long - 0.6)) + across * y + Vector((0, 0, height(d) - a.z - deep - 0.1)) for d in along], 0.28, c.m[side], n=6)
     steep = abs(rise) / max(0.1, long - ends[0] - ends[1]) / 0.8 if rise else 0

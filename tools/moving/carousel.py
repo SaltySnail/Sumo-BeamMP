@@ -883,7 +883,7 @@ def jack_box():
     for s in (-1, 1):
         rbox(v, (long / 2 + 1, s * 1.9, -1.1), (long - 1, .4, .9), beam, r=.08)
         v.tube([(2.5, s * 1.9, -5.2), (long - .6, s * 1.9, -1.2)], .2, beam, n=8)
-    k.static("Carousel_JackBox", v, c)
+    k.static("Carousel_JackBox", v, c, sink=-0.01)
 
 
 # ---------------------------------------------------------------- stalls. Origin on the floor's edge, they face -x
@@ -924,7 +924,7 @@ def floss_stall():
         v.ball((*q, 1.85), .28, (floss, bulb_blue, floss)[i], n=8)
     v.lathe([(.7, 1.2), (.8, 1.5), (.75, 1.55)], gold, n=16, matrix=T((x, 0, 0)))
     c.lathe([(1.9, 0), (1.9, 3.0), (2.6, 3.05), (.5, 4.6), (1.3, 6.4), (.7, 8.5)], red, n=10, matrix=T((x, 0, 0)))
-    k.static("Carousel_FlossStall", v, c)
+    k.static("Carousel_FlossStall", v, c, sink=0.015)
 
 
 def ticket_booth():
@@ -945,7 +945,7 @@ def ticket_booth():
     words(v, "TICKETS", .55, bulb, T((-.5, 0, 4.35)), .1)
     c.lathe([(1.6, 0), (1.6, 3.6), (2.2, 3.7), (1.5, 4.9), (.3, 6.2)], red, n=8, matrix=T((x, 0, 0)))
     c.box((-.35, 0, 4.35), (.2, 3.7, .95), red)
-    k.static("Carousel_TicketBooth", v, c)
+    k.static("Carousel_TicketBooth", v, c, sink=0.015)
 
 
 def popcorn_cart():
@@ -978,7 +978,7 @@ def popcorn_cart():
         v.ball((x, s * 1.75, .85), .17, gold, n=8)
     c.box((x, 0, 1.7), (2.0, 3.6, 3.4), red)
     c.box((x, 0, 4.2), (1.9, 3.2, 1.6), red)
-    k.static("Carousel_PopcornCart", v, c)
+    k.static("Carousel_PopcornCart", v, c, sink=0.015)
 
 
 def balloon_stall():
@@ -991,7 +991,7 @@ def balloon_stall():
         v.lathe([(.04, -.78), (.09, -.72), (.03, -.66), (.36, -.4), (.58, 0), (.5, .36), (.27, .57), (.03, .64)], mat, n=8, matrix=T((x + a, b, z)))
         v.tube([(x, 0, 1.2), (x + a * .5, b * .5, 2.6), (x + a, b, z - .76)], .02, cream, n=3)
     c.lathe([(1.2, 0), (1.2, 1.3)], red, n=10, matrix=T((x, 0, 0)))
-    k.static("Carousel_Balloons", v, c)
+    k.static("Carousel_Balloons", v, c, sink=0.015)
 
 
 def round_floor(r, n, x, half, start=-1.0):
@@ -1030,7 +1030,7 @@ def big_top():
         rbox(v, (x + p[0], p[1], -1.8), (.4, .4, 2.6), beam, r=.06)
         v.tube([(x + p[0], p[1], -2.9), (x, 0, -5.6)], .2, beam, n=8)
     v.ball((x, 0, -5.8), .7, gold, n=14)
-    k.static("Carousel_BigTop", v, c)
+    k.static("Carousel_BigTop", v, c, sink=0.015)
 
 
 def helter_skelter():
@@ -1065,7 +1065,7 @@ def helter_skelter():
     for i, a, p in around(6, 4.2):
         v.tube([(x + p[0], p[1], -.6), (x + p[0] * .15, p[1] * .15, -4.6)], .2, beam, n=8)
     v.ball((x, 0, -4.9), .6, gold, n=14)
-    k.static("Carousel_HelterSkelter", v, c)
+    k.static("Carousel_HelterSkelter", v, c, sink=0.015)
 
 
 WHEEL_BIG, GONDOLAS = 13.0, 14
@@ -1215,7 +1215,7 @@ level, ramp = link(HALF_EW), link(HALF_NS)
 for name, mirror in (("Left", 1), ("Right", -1)):  # on both sides of a saucer the other way round
     for shape, (spot, heading, long), half, up, stripes in (("Bridge", level, HALF_EW, 0, (level[2] / 2,)), ("Ramp", ramp, HALF_NS, UP, (ramp[2] / 2 - 1, ramp[2] / 2 + 1))):
         floors = looks.circle(SAUCER, 48, x=SAUCER_AT), walk_outline(half, -45)
-        k.static(f"Carousel_{shape}{name}", *road(6.4, up, *(seen_from(o, spot, heading, mirror) for o in floors), long / 2, tuple(stripes)))
+        k.static(f"Carousel_{shape}{name}", *road(6.4, up, *(seen_from(o, spot, heading, mirror) for o in floors), long / 2, tuple(stripes)), apart=False)  # these are as the user wants them: leave their looks alone
 striker()
 jack_box()
 floss_stall()

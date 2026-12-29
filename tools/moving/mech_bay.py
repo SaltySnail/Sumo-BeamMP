@@ -31,7 +31,7 @@ import looks  # noqa: E402
 import neon  # noqa: E402
 from kit import Mesh, R, T, Vector  # noqa: E402
 from looks import rbox  # noqa: E402
-from neon import COLORS, DOCK, LAP, danger, deck, rect, road  # noqa: E402
+from neon import COLORS, DOCK, TOP, danger, deck, rect, road  # noqa: E402
 
 c = neon.City("MechBay")
 A = "MechBay_"
@@ -248,9 +248,9 @@ def joints():
         cables(v, (q * 8, -20.2, -1.2), (q * 8, -25, -1.2), 3, 0.7, 0.35, seed=2)
     cables(v, (-7.2, 0.8, -1.2), (-7.2, -9, -1.2), 4, 1.5, 0.4)
     cables(v, (7.2, 0.8, -3.4), (7.2, -9, -3.4), 3, 1.0, 0.4, seed=1)
-    danger(c, v, -4.95, 4.95, -6.5, -1.5, LAP)
+    danger(c, v, -4.55, 4.55, -6.5, -1.5, TOP)
     for y in (-7.3, -0.7):
-        neon.arrow(c, v, 0, y, LAP, 90 if y > -4 else -90, 0.9)
+        neon.arrow(c, v, 0, y, TOP, 90 if y > -4 else -90, 0.9)
     c.static(A + "Joints", v, s)
 
 

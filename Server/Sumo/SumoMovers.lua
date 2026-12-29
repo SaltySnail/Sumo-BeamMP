@@ -11,8 +11,9 @@ SumoMovers.MAX_PARTS = 8 -- that cars can touch: each is a physics object on eve
 SumoMovers.MAX_DECOR = 24 -- that only look like they move, see "decor" below
 SumoMovers.start = nil -- time on our clock at which the parts of this round start moving
 SumoMovers.motion = "always" -- of the arena of this round, see cleanMotion
--- Outside a round (arena editor, vote picture, between rounds, the countdown) parts that move "always" run on this clock time:
--- every client gets the same, so they agree without a round. A round starts them anew at GO, they catch up on their own.
+-- Outside a round (arena editor, vote picture, between rounds) parts that move "always" run on this clock time: every client
+-- gets the same, so they agree without a round. In a round they start when its arena is sent and keep that start, also at GO:
+-- with another one they would have to travel to other places first.
 SumoMovers.IDLE_START = 0
 SumoMovers.roundParts = nil -- of the arena that is being played
 SumoMovers.broken = false -- until the server restarts: arenas with moving parts are skipped and get no parts
@@ -136,7 +137,8 @@ local PUSHERS = {arm = true, slide = true, swing = true, turntable = true, punch
 local TILTS = {swing = true, snap = true, roll = true}
 
 function SumoMovers.newRound(parts, motion) -- of the arena that will be played, or nil
-	SumoMovers.start, SumoMovers.roundParts, SumoMovers.motion = nil, parts, SumoMovers.cleanMotion(motion)
+	SumoMovers.roundParts, SumoMovers.motion = parts, SumoMovers.cleanMotion(motion)
+	SumoMovers.start = parts and SumoMovers.motion == "always" and SumoMovers.now() or nil
 end
 
 -- Whether a part can be pushing something at this position: a wreck that moves there isn't driven by anyone
@@ -189,9 +191,9 @@ function SumoMovers.now()
 end
 
 -- The clients show GO at the end of the round's tick that begins at time 0. Called at every tick: the one before
--- that sends the start a second ahead, so it is there in time.
+-- that sends the start a second ahead, so it is there in time. Only for parts that stand still until GO.
 function SumoMovers.tick(time)
-	if time ~= -1 or not SumoMovers.roundParts or SumoMovers.motion == "off" then return end
+	if time ~= -1 or not SumoMovers.roundParts or SumoMovers.motion ~= "round" then return end
 	SumoMovers.start = SumoMovers.now() + 1
 	MP.TriggerClientEvent(-1, "sumoMoversStart", string.format("%.4f", SumoMovers.start))
 end

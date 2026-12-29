@@ -1104,6 +1104,36 @@
   "version": 1.5,
   "groundType": "ASPHALT"
  },
+ "clownbite_chewed": {
+  "name": "clownbite_chewed",
+  "mapTo": "clownbite_chewed",
+  "class": "Material",
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.3,
+     0.52,
+     1
+    ],
+    "roughnessFactor": 0.2,
+    "metallicFactor": 0.0,
+    "useAnisotropic": true,
+    "normalMap": "/art/SumoMaterials/mv_clownbite_flesh_nm.png",
+    "emissiveFactor": [
+     0.08,
+     0.012,
+     0.035
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "translucentBlendOp": "None",
+  "version": 1.5,
+  "groundType": "ASPHALT"
+ },
  "clownbite_steel": {
   "name": "clownbite_steel",
   "mapTo": "clownbite_steel",

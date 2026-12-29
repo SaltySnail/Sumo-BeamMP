@@ -5,6 +5,7 @@ blender -b --factory-startup --python tools/check_flicker.py -- <arena> [<arena>
 Arenas are independent, so run a few at the same time.
 """
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -16,10 +17,17 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[1]
 ARENAS = ROOT / "Server/Sumo/Data/arenas"
-CLOSE = 0.004  # meters between two surfaces that still flicker
+CLOSE = 0.0121  # meters between two surfaces that still flicker from far away
 PARALLEL = 0.9999  # within 0.8 degrees: where a ramp or bridge crosses the ground at an angle is no flicker
 ENOUGH = 30  # spots of a pair to look at closely, that is slow
+LOD = re.compile(r"_L(\d+)$")
 models = {}
+
+
+def far_away(o, others):
+    """A simpler level of detail of a model (name_L12 next to name_L120), which only shows when it is small on screen"""
+    size = LOD.search(o.name.split(".")[0])
+    return bool(size) and any(o is not p and LOD.search(p.name.split(".")[0]) and int(LOD.search(p.name.split(".")[0])[1]) > int(size[1]) for p in others)
 
 
 def load(shape):
@@ -30,7 +38,7 @@ def load(shape):
         bpy.context.view_layer.update()
         new, found = [o for o in bpy.data.objects if o not in before], []
         for o in new:
-            if o.type == "MESH" and not o.name.startswith("Colmesh"):
+            if o.type == "MESH" and not o.name.startswith("Colmesh") and not far_away(o, new):
                 mesh = o.data
                 mesh.calc_loop_triangles()
                 points = [o.matrix_world @ v.co for v in mesh.vertices]

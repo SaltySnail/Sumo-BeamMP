@@ -101,6 +101,11 @@ assert(not SumoMovers.check({parts = {vim.tbl_extend("force", wheel, {shape = fa
 for time = -10, 5 do SumoMovers.tick(time) end
 assert(#sent == 0, "an arena without parts sends nothing")
 SumoMovers.newRound(parts)
+assert(SumoMovers.start == 50 and SumoMovers.message(parts, true).start == 50, "they move from the moment the arena is there")
+for time = -10, 5 do SumoMovers.tick(time) end
+assert(#sent == 0 and SumoMovers.start == 50, "and GO changes nothing, or they would jump to other places")
+SumoMovers.newRound(parts, "round")
+assert(SumoMovers.start == nil and SumoMovers.message(parts, true, "round").start == nil, "or they wait for GO")
 for time = -10, 5 do SumoMovers.tick(time) end
 assert(#sent == 1 and sent[1][1] == -1 and sent[1][2] == "sumoMoversStart" and tonumber(sent[1][3]) == 51)
 assert(SumoMovers.message(parts, true).start == 51)
@@ -119,10 +124,8 @@ assert(#sent == 1)
 
 assert(SumoMovers.isPart('{"jbm":"sumo_arm","vcf":{}}') and SumoMovers.isPart('0:{"jbm": "sumo_lift"}'))
 assert(not SumoMovers.isPart('{"jbm":"covet","vcf":{}}') and not SumoMovers.isPart(nil))
-SumoMovers.newRound(parts)
+SumoMovers.newRound(parts, "round")
 assert(SumoMovers.start == nil, "the next round has not started yet")
-assert(SumoMovers.message(parts, true).start == 0, "they keep moving during the countdown")
-assert(SumoMovers.message(parts, true, "round").start == nil, "or wait for GO")
 sent = {}
 SumoMovers.newRound(parts, "off")
 for t = -10, 5 do SumoMovers.tick(t) end

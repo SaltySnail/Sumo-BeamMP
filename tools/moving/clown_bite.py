@@ -40,7 +40,8 @@ SOUTH, NORTH = (36.0, -31.0), (45.0, 38.0)  # the landings, on both sides
 SOUTH_R, NORTH_R = 7.5, 6.5
 STAGE, STAGE_AT = (30.0, 14.5), 49.5
 GAP = 0.35
-LIP = 0.005  # m a piece that overlaps another lies above it: no wheel feels it and it does not flicker
+LIP = 0.005  # m a piece that overlaps another lies above it: no wheel feels it
+SEEN = 0.028  # m that it looks higher than what is below it, so it does not flicker
 DOCK_IN, DOCK_OUT = 26.2, 35.3  # x where the drum and the mirror floor begin and end
 
 # ---------------------------------------------------------------- pictures
@@ -221,6 +222,7 @@ wood_dark = k.material("wood_dark", (0.24, 0.15, 0.22), texture=PLANK, normal=PL
 mirror = k.material("mirror", (0.4, 0.88, 0.95), rough=0.05, metal=0.9, glow=(0.03, 0.14, 0.17))
 ghost = k.material("ghost", texture=GHOST, rough=0.06, metal=0.35, glow=(0.22, 0.24, 0.26), glowmap=GHOST)
 mirror_violet = k.material("mirror_violet", (0.45, 0.2, 0.75), rough=0.08, metal=0.9, glow=(0.09, 0.02, 0.17))
+chewed = k.material("chewed", (1.0, 0.3, 0.52), normal=FLESH_NM, rough=0.2, glow=(0.08, 0.012, 0.035))
 steel = k.material("steel", (0.55, 0.56, 0.62), rough=0.3, metal=0.8)
 bulb = k.material("bulb", (1, 0.8, 0.4), glow=(1.0, 0.62, 0.2))
 bulb_red = k.material("bulb_red", (1, 0.15, 0.1), glow=(1.0, 0.08, 0.04))
@@ -543,7 +545,7 @@ def jaw():
         u0, u1 = i / 2, (i + 1) / 2
         way = [(u0, 0), (u0, 2.5), (u1, 2.5), (u1, 0)]
         v.add(low + top, [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], mat, uvs=[way[::-1], way, *[[(0, 0)] * 4] * 4])
-    L.revolve(v, [(RING - 0.42, -0.3), (RING, -0.32), (RING + 0.04, -0.05), (RING - 0.08, 0.02), (RING - 0.42, 0.02)], trim, n=96, matrix=T((0, MID, 0)))
+    L.revolve(v, [(RING - 0.42, -0.3), (RING, -0.32), (RING + 0.04, -0.05), (RING - 0.08, 0.0), (RING - 0.42, 0.0)], trim, n=96, matrix=T((0, MID, 0)))
     for layer, (z0, r0, r1, z1, mats) in enumerate(((-0.28, RING - 0.6, RING + 1.5, -1.9, (ruff_a, ruff_b)), (-1.6, RING - 3, RING + 0.4, -3.9, (ruff_c, ruff_c)), (-3.4, RING - 7, RING - 2.6, -5.8, (ruff_b, ruff_a)))):
         n = 96 if layer else 192
         rings = []
@@ -938,13 +940,14 @@ def bridge(name, long, wide, mats):
     for i in range(n):
         x = -long / 2 + (i + 0.5) * long / n
         if mats == "piano":
-            v.box((x, 0, -0.11), (long / n - 0.05, wide - 0.5, 0.22), cream)
+            v.box((x, 0, SEEN - 0.11), (long / n - 0.05, wide - 0.5, 0.22), cream)
             if i % 7 not in (2, 6) and i < n - 1:
-                v.box((x + long / n / 2, wide * 0.2, 0.005), (long / n * 0.55, wide * 0.5, 0.06), black)
+                v.box((x + long / n / 2, wide * 0.2, SEEN + 0.01), (long / n * 0.55, wide * 0.5, 0.06), black)
         else:
-            v.box((x, 0, -0.11 - 0.008 * (i % 2)), (long / n - 0.05, wide - 0.5 + dice.uniform(-0.05, 0.05), 0.22), mats[i % len(mats)], uv=3)
+            v.box((x, 0, SEEN - 0.11), (long / n - 0.05, wide - 0.5 + dice.uniform(-0.05, 0.05), 0.22), mats[i % len(mats)], uv=3)
+    v.box((0, 0, SEEN - 0.069), (long, wide - 0.6, 0.1), wood_dark)  # what one sees between the planks
     for s in (-1, 1):
-        rbox(v, (0, s * (wide / 2 - 0.13), -0.12), (long, 0.3, 0.36), trim, r=0.07)
+        rbox(v, (0, s * (wide / 2 - 0.13), -0.11), (long, 0.3, 0.36), trim, r=0.07)
         v.box((0, s * (wide / 2 - 0.9), -0.5), (long - 0.6, 0.35, 0.6), wood_dark, uv=3)
     for s in (-1, 1):  # a bow below it
         arc = [(-long / 2 + long * i / 10, s * (wide / 2 - 0.9), -0.7 - 0.13 * long * (i / 10) * (1 - i / 10) * 1.6) for i in range(11)]
@@ -960,18 +963,49 @@ def bridge(name, long, wide, mats):
     static(name, v, c)
 
 
+def chewing_gum(name, wide):
+    """What sticks the end of a bridge or dock to a platform: a chewed piece over the whole joint, that swallows the ends of the rails,
+    with threads below it. The end of the bridge is at x = 0 and the platform goes on to +x. Only its looks: 4 cm above the platform"""
+    v, dice = Mesh(), random.Random(len(name))
+    half, n = wide / 2 + 0.4, 26
+    rings = []
+    for i in range(n + 1):
+        y = -half + 2 * half * i / n
+        side = abs(y) / half
+        end = max(0.12, (1 - max(0.0, (side - 0.8) / 0.2) ** 2.2)) ** 0.5  # round at both ends
+        far = (0.62 + 0.13 * sin(2.1 * y + wide) + 0.07 * sin(5.3 * y)) * end
+        near = -(0.85 + 0.12 * sin(1.7 * y + 2) + 0.08 * sin(4.4 * y + 1)) * end
+        rail = 0.075 * np.exp(-((abs(y) - (wide / 2 - 0.13)) / 0.24) ** 2)
+        high = 0.042 + rail
+        rings.append([(near, y, SEEN - 0.03), (near + 0.03, y, SEEN + 0.008), (near + 0.2, y, high - 0.004), (0, y, high), (far - 0.2, y, high - 0.008), (far - 0.05, y, 0.016), (far, y, -0.03), (0, y, -0.1)])
+    v.loft(rings, chewed, uv=1.6)
+    for s in (-1, 1):
+        y = s * (wide / 2 + 0.12)
+        v.ball((-0.12, y, -0.12), 0.42, chewed, n=12, scale=(1.5, 0.75, 0.55))  # squeezed out beside the rail
+        v.ball((-0.75, y - 0.05 * s, -0.2), 0.27, chewed, n=10, scale=(1.4, 0.7, 0.8))
+        for x0, x1, sag in ((-1.5, -0.2, 0.5), (-2.3, -0.1, 1.0)):  # threads from the bridge to the platform
+            a, b = Vector((x0, y - 0.1 * s, -0.22)), Vector((x1, y, -0.3))
+            line = [a.lerp(b, i / 8) - Vector((0, 0, sag * 4 * i / 8 * (1 - i / 8))) for i in range(9)]
+            v.ball(tuple(a), 0.24, chewed, n=8, scale=(1.3, 0.7, 0.8))
+            v.tube(line, [0.17, 0.1, 0.07, 0.055, 0.05, 0.055, 0.07, 0.1, 0.17], chewed, n=6)
+    for i in range(5):  # drops below the joint
+        y, long = (i - 2) * wide / 5.5 + dice.uniform(-0.3, 0.3), dice.uniform(0.5, 1.3)
+        v.tube([(-0.95, y, -0.25), (-0.95, y, -0.45 - long * 0.5), (-0.95, y, -0.4 - long), (-0.95, y, -0.6 - long)], [0.16, 0.05, 0.1, 0.03], chewed, n=6)
+    static(name, v)
+
+
 def docks():
     """Where the drum and the mirror floor begin: x = 0 is the edge, the floor goes to -x"""
     v, c = Mesh(), Mesh()
     long, wide = 4.6, 9.4
-    L.plate(v, [(-long, -wide / 2), (0, -wide / 2), (0, wide / 2), (-long, wide / 2)], 0.0, 0.7, wood_violet, violet, trim=trim, width=0.3, band=0.3, uv=3)
+    L.plate(v, [(-long, -wide / 2), (0, -wide / 2), (0, wide / 2), (-long, wide / 2)], SEEN, 0.7, wood_violet, violet, trim=trim, width=0.3, band=0.3, uv=3)
     for i in range(8):
         v.box((0.01, -wide / 2 + (i + 0.5) * wide / 8, -0.5), (0.1, wide / 8 - 0.05, 0.36), red if i % 2 else cream)
     for y in (-3.2, 3.2):
         v.tube([(-1.9, y, -4.5), (-0.4, y, -0.7)], 0.3, gold, n=6)
     c.box((-long / 2, 0, -0.45), (long, wide, 0.9), wood)
     static("Dock", v, c)
-    static("Cradle", *kit.cradle(DRUM, GAP, wood_violet, trim, length=4.2, up=0.006))
+    static("Cradle", *kit.cradle(DRUM, GAP, wood_violet, trim, length=4.2, up=0.006, seen=0.045))
 
 
 # ---------------------------------------------------------------- dressing
@@ -1084,6 +1118,11 @@ def layout():
             lengths[name] = long
         assert abs(lengths[name] - long) < 0.05, name
         put(name, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z, turn=degrees(atan2(b[1] - a[1], b[0] - a[0])))
+        for p, q in ((a, b), (b, a)):
+            stick("Gum" if wide == 6.0 else "GumWide", p[0], p[1], degrees(atan2(p[1] - q[1], p[0] - q[0])), z=0.015 if "Short" in name else 0.0)
+
+    def stick(name, x, y, turn, z=0.0):
+        put(name, x, y, z, turn=turn, solid=False)
 
     def toward(a, b, far):
         d = Vector((b[0] - a[0], b[1] - a[1])).normalized()
@@ -1110,6 +1149,8 @@ def layout():
             link("ShortBridgeB", (x, TEETH_AT[1] - 8.75), (x, HAND[1] + TRAY - 0.7), 6.0, (wood_violet, wood_violet, wood_green))
         put("Dock", s * DOCK_IN, HAND[1], LIP, turn=0 if s > 0 else 180)
         put("Dock", s * DOCK_OUT, HAND[1], LIP, turn=180 if s > 0 else 0)
+        for x, turn in ((DOCK_IN - 4.6, 180 if s > 0 else 0), (DOCK_OUT + 4.6, 0 if s > 0 else 180)):  # the cradle of the drum lies higher
+            stick("GumDock", s * x, HAND[1], turn, z=0.0 if s > 0 else 0.035)
     put("Cradle", -DOCK_IN, HAND[1], LIP)
     put("Cradle", -DOCK_OUT, HAND[1], LIP, turn=180)
     link("NeckBridge", (0, MID + RING - 0.7), (0, STAGE_AT - STAGE[1] / 2 + 0.7), 7.0, (cream, wood_violet))
@@ -1175,6 +1216,8 @@ def main():
     landing("LandingNorth", NORTH_R, spiral, (orange, violet, cream))
     backstage()
     docks()
+    for name, wide in (("Gum", 6.0), ("GumWide", 7.0), ("GumDock", 9.4)):
+        chewing_gum(name, wide)
     dressing()
     layout()
 

@@ -193,7 +193,7 @@ def tight(file):
 
 def static(name, v, c=None):
     plain(v)
-    k.static("Turntables_" + name, v, c, sharp=47)
+    k.static("Turntables_" + name, v, c, sharp=47, sink=-0.012 if name.startswith(("Ramp", "Knife")) else 0.0)  # these lie on the dishes
     tight(kit.meshes.OUT / f"Turntables_{name}.dae")
 
 

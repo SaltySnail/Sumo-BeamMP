@@ -15,6 +15,8 @@ To build the zips yourself, run `python tools/build_packs.py`. They end up in `e
 ## Playing
 Press `ctrl+s` for the Sumo menu, where you can see how to join, the scores and your settings. Admins press `ctrl+shift+s` for the admin menu, which can also edit arenas and cars and test them.
 
+Admins can also record staged scenes with cars that drive themselves, for pictures and clips of an event: press `ctrl+shift+e`, see [docs/scene-recorder.md](docs/scene-recorder.md).
+
 There are also chat commands, mostly for admins:
   - `/sumo help` (lists the commands)
   - `/sumo start` / `/sumo stop`

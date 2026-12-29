@@ -506,7 +506,7 @@ def castle():
     v, c = Mesh(), Mesh()
     brick(v, (MID, ROW, NORTH - 0.6), (SIZE, SIZE, 1.2), stud_green, r=0.08, uv=8.8)
     for s in (-1, 1):  # a border of smooth plates
-        brick(v, (MID, ROW + s * (SIZE / 2 - 0.45), NORTH - 0.35), (SIZE + 0.02, 0.92, 0.76), yellow, r=0.06)
+        brick(v, (MID, ROW + s * (SIZE / 2 - 0.45), NORTH - 0.35), (SIZE + 0.04, 0.94, 0.76), yellow, r=0.06)
         brick(v, (MID + s * (SIZE / 2 - 0.45), ROW, NORTH - 0.35), (0.92, SIZE - 1.86, 0.76), yellow, r=0.06)
     for i in range(6):  # smooth tiles: a chequered way in, and a crest
         for j in range(2):
@@ -1154,7 +1154,7 @@ def track():
     for i in range(1, 9):  # where the pieces meet
         a = radians(a0 + (a1 - a0) * i / 9)
         brick(v, (TRACK * cos(a), TRACK * sin(a), RUG + 0.38), (0.16, 0.16, 0.74), brown, r=0.02)
-        sheet(v, [(-3.2, -0.07), (3.2, -0.07), (3.2, 0.07), (-3.2, 0.07)], flat(TRACK * cos(a), TRACK * sin(a), RUG + 0.7, degrees(a)), 0.05, brown)
+        sheet(v, [(-3.17, -0.07), (3.17, -0.07), (3.17, 0.07), (-3.17, 0.07)], flat(TRACK * cos(a), TRACK * sin(a), RUG + 0.7, degrees(a)), 0.05, brown)
     static("Track", v)
 
 
