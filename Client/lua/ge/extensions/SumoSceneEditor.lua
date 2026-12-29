@@ -236,10 +236,14 @@ end
 local function drawPlay()
 	local state, blocked = SumoScenes.getStatus(), SumoScenes.blocked()
 	if SumoScenes.isPlaying() then
-		if im.Button("Stop", im.ImVec2(180, 34)) then SumoScenes.stop() end
+		if im.Button(SumoScenes.isRecording() and "Stop recording" or "Stop", im.ImVec2(228, 34)) then SumoScenes.stop() end
 	else
 		im.BeginDisabled(blocked ~= nil)
-		if im.Button("Play and record", im.ImVec2(180, 34)) then SumoScenes.play(scene) end
+		if im.Button("Play", im.ImVec2(110, 34)) then SumoScenes.play(scene) end
+		hint("Try the scene as often as you like, nothing is saved.")
+		im.SameLine()
+		if im.Button("Record", im.ImVec2(110, 34)) then SumoScenes.play(scene, true) end
+		hint("Play the scene and save it as a replay.")
 		im.EndDisabled()
 	end
 	if SumoScenes.carCount() > 0 then
@@ -500,9 +504,9 @@ function M.toggle()
 	refresh()
 end
 
-function M.playPause() -- the key: records the scene that is in the window
+function M.playPause(record) -- the keys: play or record the scene that is in the window, or stop it
 	if SumoScenes.isPlaying() then return SumoScenes.stop() end
-	if scene then SumoScenes.play(scene) else M.toggle() end
+	if scene then SumoScenes.play(scene, record) else M.toggle() end
 end
 
 function M.isOpen() return open[0] end

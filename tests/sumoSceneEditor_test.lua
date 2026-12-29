@@ -68,6 +68,7 @@ core_replay = {getState = function() return replay end, getTotalSeconds = functi
 createVehiclePaint, validateVehiclePaint, stringToTable = function(c) return {baseColor = c} end, function() end, function() return {} end
 core_vehicle_manager = {getVehicleData = function() return {config = {partsTree = {}, vars = {a = 1}}} end}
 core_vehicle_partmgmt = {partsTreeToPartsMap = function() return {engine = "big"} end}
+local recorded = false
 local blocked, saved, clipped, opened, playing = nil, {}, nil, nil, false
 local host = {arenas = function() return {Grid = {name = "Grid", goals = {{x = 1, y = 2, z = 3}, {x = 5, y = 6, z = 7}}}, Yard = {name = "Yard"}} end, shownArena = function() return "Grid" end}
 SumoScenes = {
@@ -77,7 +78,7 @@ SumoScenes = {
 	save = function(scene) local clean, problem = scenes.clean(scene) if not clean then return nil, problem end table.insert(saved, clean) return "/settings/sumoScenes/" .. clean.name .. ".json" end,
 	exists = function(name) return name == "Mine" end, remove = function(file) table.insert(saved, "removed " .. file) end,
 	blocked = function() return blocked end, isPlaying = function() return playing end, carCount = function() return 2 end, clear = function() played = "clear" end,
-	getStatus = function() return {text = "busy", kind = "info", progress = 0.5} end, play = function(scene) played = scene return true end, stop = function() played = "stop" end,
+	getStatus = function() return {text = "busy", kind = "info", progress = 0.5} end, play = function(scene, record) played, recorded = scene, record == true return true end, isRecording = function() return recorded end, stop = function() played = "stop" end,
 	host = function() return host end, isOurCar = function() return false end, openReplay = function(file) opened = file end, watchedScene = function() return "Crash" end,
 	placeOf = function() return {7, 8, 9}, {1, 0, 0}, {0, 0, 1} end,
 }
@@ -174,8 +175,14 @@ frame("##load>Crash  (example)##2")
 assert(editor.getScene().name == "Crash" and editor.getScene().arena == "Yard")
 frame("##load>Mine##1")
 assert(editor.getScene().name == "Crash", "a broken file changes nothing")
-frame("Play and record")
-assert(played == editor.getScene())
+frame("Play")
+assert(played == editor.getScene() and not recorded)
+frame("Record")
+assert(played == editor.getScene() and recorded)
+playing, played = true, nil
+frame("Stop recording")
+assert(played == "stop")
+playing = false
 frame("Remove the cars")
 assert(played == "clear")
 frame("Open")
@@ -189,5 +196,7 @@ assert(clipped.from == 3 and clipped.to == 9 and clipped.width == 1280 and clipp
 frame("New##new") frame("Sure? Click again##new")
 assert(editor.getScene().name == "New scene")
 editor.playPause()
-assert(played == editor.getScene())
+assert(played == editor.getScene() and not recorded)
+editor.playPause(true)
+assert(recorded)
 print("sumoSceneEditor_test OK")

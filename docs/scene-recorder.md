@@ -1,7 +1,7 @@
 # Scene recorder
 
 Makes the pictures and clips for an event without a server full of people: you set up a scene, your cars drive themselves,
-and the game records it. Then you go through the timeline of the replay, put the camera anywhere and take your screenshot.
+and the game records it when you want. Then you go through the timeline of the replay, put the camera anywhere and take your screenshot.
 
 One player does it all. Only Sumo admins can use it, and not during a round. Other players on the server see your cars, but
 not the arena, so an empty server is best.
@@ -9,12 +9,12 @@ not the arena, so an empty server is best.
 ## The first recording
 
 1. Join your server as an admin and press `ctrl+shift+e`.
-2. Choose an example at the top, for example **Boost crash**, and press **Play and record**. The arena loads, the cars
-   spawn, they get ready for a few seconds, and the recording starts and stops by itself.
-3. The replay opens. Go to the free camera (`shift+c`), move it where you want, and use the timeline at the bottom of the screen.
+2. Choose an example at the top, for example **Boost crash**, and press **Play** (`ctrl+shift+p`). The arena loads, the cars
+   spawn, they get ready for a few seconds and do their thing. Nothing is saved, so change something and play it again as often as you like.
+3. Happy with it? Press **Record** (`ctrl+shift+c`). It plays the scene once more and saves it. The recording starts and stops by itself, and then the replay opens.
+4. Go to the free camera (`shift+c`), move it where you want, and use the timeline at the bottom of the screen.
    Take a picture with the game's own screenshot key or photo mode.
-4. Not good yet? Change something and press **Play and record** again (or `ctrl+shift+p`). The cars stay, so a new take
-   starts within seconds. **Remove the cars** cleans up when you are done.
+5. The cars stay, so another take starts within seconds. Both keys also stop a take, and a recording that you stop is kept until there. **Remove the cars** cleans up when you are done.
 
 The keys are in the game's controls menu, under Sumo scene recorder.
 
@@ -30,7 +30,7 @@ The keys are in the game's controls menu, under Sumo scene recorder.
 Press **New**, or change an example and save it under another name. Your scenes are files in `settings/sumoScenes` in the
 user folder of the game, so you can also give them to someone else.
 
-**Scene**: the arena, its goal, how long to record, and how many seconds before the start.
+**Scene**: the arena, its goal, how long a take is, and how many seconds are recorded before the start.
 
 **Cars**: fly the free camera until the white dot in the middle of the screen is where the car has to stand, and press
 **Add a car where I aim**. It looks the way you look. It gets the model of the car you are in, so get in the car you want

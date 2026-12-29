@@ -113,7 +113,7 @@ assert(not SumoScenes.play({name = "Empty"}) and toasts[#toasts]:find("Add a car
 assert(tableSize(vehicles) == 0 and #asked == 0, "nothing was done")
 
 -- a whole take: arena, goal, cars, moving parts at the same moment, recording, replay
-assert(SumoScenes.play(scene))
+assert(SumoScenes.play(scene, true))
 assert(run(20, phase("settle")), "gets ready")
 assert(asked[1] == "show arena Yard" and goal == "art/goal1.prefab.json" and tableSize(vehicles) == 3)
 assert(spawnOptions.autoEnterVehicle == false and spawnOptions.cling == false)
@@ -142,14 +142,34 @@ assert(replayTime == nil)
 MPGameNetwork.send("Os:0:{}")
 assert(#sentPackets == 2, "after it everything is as before")
 
+-- playing without recording: the same take at the same moments, but no replay and no file, however it ends
+local filesBefore, recordingsBefore, toastsBefore = tableSize(files), recordings, #toasts
+assert(SumoScenes.play(scene) and not SumoScenes.isRecording())
+assert(run(20, phase("settle")) and math.abs(parts.start + 2 - (clock + 2.5 + 1)) < 0.11, "the moving parts are the same as in a recording")
+assert(run(5, phase("leadIn")) and core_replay.getState() == "inactive" and run(3, phase("run")))
+run(0.2)
+assert(first.commands[#first.commands]:find("^sumoActor.drive"))
+assert(run(4, idle) and SumoScenes.getStatus().text:find("Nothing was recorded") and #toasts == toastsBefore)
+run(1)
+assert(core_replay.getState() == "inactive", "no replay opens")
+assert(SumoScenes.play(scene) and run(20, phase("run")))
+SumoScenes.stop()
+assert(SumoScenes.getStatus().text == "Stopped." and tableSize(files) == filesBefore and recordings == recordingsBefore)
+core_replay.startRecording() -- by the player, in the game's own menu
+assert(not SumoScenes.play(scene, true) and toasts[#toasts]:find("recording a replay already"))
+assert(SumoScenes.play(scene) and run(20, phase("run")) and run(4, idle) and core_replay.getState() == "recording", "and that one goes on")
+core_replay.stopRecording()
+files["/replays/" .. recordings .. ".rpl"] = nil
+recordings = recordings - 1
+
 -- the next take uses the same cars. Another look is another car, and one that is not in the scene goes
 local before = nextID
-assert(SumoScenes.play(scene) and run(20, phase("run")))
+assert(SumoScenes.play(scene, true) and run(20, phase("run")))
 assert(nextID == before and #asked == 1, "same cars, same arena")
 local red = scenes.copy(scene)
 table.remove(red.cars)
 red.cars[1].paint, red.cars[1].config = {1, 0, 0}, {parts = {}, paints = {1}}
-assert(SumoScenes.play(red) and run(20, phase("run")))
+assert(SumoScenes.play(red, true) and run(20, phase("run")))
 assert(nextID == before + 1 and tableSize(vehicles) == 2)
 assert(spawnOptions.config.paints[1].baseColor.x == 1 and red.cars[1].config.paints[1] == 1, "its own colour, the scene stays as it is")
 SumoScenes.stop()
@@ -172,14 +192,14 @@ core_vehicles.spawnNewVehicle = function(...)
 	if tableSize(vehicles) > 1 then v:delete() end
 	return v
 end
-assert(SumoScenes.play(scene) and run(30, idle))
+assert(SumoScenes.play(scene, true) and run(30, idle))
 assert(toasts[#toasts]:find("only let 1 of the 3 cars stay") and toasts[#toasts]:find("MaxCars") and toasts[#toasts]:find("at least 4"), toasts[#toasts])
 core_vehicles.spawnNewVehicle = function() return false end
 SumoScenes.clear()
-assert(SumoScenes.play(scene) and run(30, idle) and toasts[#toasts]:find("did not spawn"))
+assert(SumoScenes.play(scene, true) and run(30, idle) and toasts[#toasts]:find("did not spawn"))
 core_vehicles.spawnNewVehicle = spawn
 MPVehicleGE.getVehicleByGameID = function() return {} end -- no answer
-assert(SumoScenes.play(scene) and run(40, idle) and toasts[#toasts]:find("did not answer"))
+assert(SumoScenes.play(scene, true) and run(40, idle) and toasts[#toasts]:find("did not answer"))
 MPVehicleGE.getVehicleByGameID = function(id) return {serverVehicleString = "0-" .. id} end
 local unknown = scenes.copy(scene)
 unknown.cars[1].model = "unknown"
@@ -189,17 +209,17 @@ unknown.goal = 5
 assert(SumoScenes.play(unknown) and run(20, idle) and toasts[#toasts]:find("no goal 5"))
 
 -- a car that goes during a take, and a round that starts
-assert(SumoScenes.play(scene) and run(20, phase("run")))
+assert(SumoScenes.play(scene, true) and run(20, phase("run")))
 getAllVehicles()[1]:delete()
 assert(not SumoScenes.isPlaying() and core_replay.getState() == "inactive" and toasts[#toasts]:find("removed"))
-assert(SumoScenes.play(scene) and run(20, phase("run")))
+assert(SumoScenes.play(scene, true) and run(20, phase("run")))
 round = true
 run(0.1)
 assert(not SumoScenes.isPlaying() and tableSize(vehicles) == 0, "out of the way of the players")
 round = false
 
 -- a new version of the file knows the cars of the old one
-assert(SumoScenes.play(scene) and run(20, phase("run")))
+assert(SumoScenes.play(scene, true) and run(20, phase("run")))
 SumoScenes.onExtensionUnloaded()
 SumoScenes = dofile("Client/lua/ge/extensions/SumoScenes.lua")
 SumoScenes.onExtensionLoaded()

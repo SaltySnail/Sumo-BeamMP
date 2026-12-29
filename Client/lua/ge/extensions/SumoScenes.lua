@@ -1,5 +1,5 @@
--- The scene recorder: plays a scene (lua/common/sumoScene.lua) with cars that drive themselves and records it with the game's
--- own replay system, for pictures and clips of events. One player spawns all the cars. Only for admins, or without a server.
+-- The scene recorder: plays a scene (lua/common/sumoScene.lua) with cars that drive themselves, and records it when asked with
+-- the game's own replay system, for pictures and clips of events. One player spawns all the cars. Only for admins, or without a server.
 -- Its window is SumoSceneEditor.lua, which car does what every frame comes from lua/common/sumoSceneDriver.lua, and
 -- lua/vehicle/extensions/sumoActor.lua holds the pedals in the car. Does nothing until a scene is played or its replay opened.
 -- How to use it: docs/scene-recorder.md. Tests: tests/sumoScenes_test.lua
@@ -274,7 +274,7 @@ end
 local function fail(text) finish(text, "error") end
 
 function PHASES.replay() -- the last replay closes first
-	if replayState() == "inactive" then enter("arena")
+	if replayState() == "inactive" or not current.record and replayState() == "recording" then enter("arena") -- a recording the player started goes on
 	elseif current.time > 5 then fail("Close the replay that is open first.") end
 end
 
@@ -388,6 +388,11 @@ function PHASES.settle()
 		for _, id in ipairs(current.cars) do tell(id, "sumoActor.start()") end
 	end
 	if current.time < SETTLE_TIME then return end
+	if not current.record then
+		enter("leadIn") -- as long as in a recording, so everything happens at the same moment
+		say("Playing, nothing is recorded")
+		return
+	end
 	local result = core_replay.startRecording()
 	if not result.success then return fail("The recording did not start: " .. tostring(result.message)) end
 	current.recording = result.filename
@@ -415,6 +420,7 @@ end
 
 function PHASES.run(dt)
 	if current.time >= current.scene.length then
+		if not current.record then return finish("Played '" .. current.scene.name .. "'. Nothing was recorded.") end
 		return finish("Recorded '" .. current.scene.name .. "'." .. (current.scene.openReplay and " The replay opens now." or ""), "done")
 	end
 	local seen = {}
@@ -435,16 +441,16 @@ function M.blocked()
 	if host.isRoundActive() then return "A round is being played. Scenes can be recorded after it." end
 end
 
-function M.play(scene) -- records a new take. Returns whether it started
+function M.play(scene, record) -- plays a new take, and records it with record. Returns whether it started
 	if current then M.stop() end
 	pending = nil
 	local clean, problem = scenes.clean(scene)
 	problem = M.blocked() or problem or clean and scenes.problem(clean)
-	if not problem and replayState() == "recording" then problem = "The game is recording a replay already. Stop that one first." end
+	if not problem and record and replayState() == "recording" then problem = "The game is recording a replay already. Stop that one first." end
 	if problem then say(problem, "error") return false end
 	if replayState() == "playback" then core_replay.stop() end
 	intact = nil
-	current = {scene = clean, host = hosts.get(), phase = "replay", time = 0, cars = {}, drivers = {}, halves = {}}
+	current = {scene = clean, record = record == true, host = hosts.get(), phase = "replay", time = 0, cars = {}, drivers = {}, halves = {}}
 	return true
 end
 
@@ -466,6 +472,7 @@ function M.clear() -- removes our cars and gives the moving parts back to the se
 end
 
 function M.isPlaying() return current ~= nil end
+function M.isRecording() return current ~= nil and current.record end
 function M.isOurCar(id) return pool[id] ~= nil end
 function M.carCount() return tableSize(pool) end
 function M.getStatus() -- {text, kind, progress (0 to 1, nil when unknown), phase}
