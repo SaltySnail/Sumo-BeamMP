@@ -62,7 +62,7 @@ M.copy = copy
 
 local function text(value, longest)
 	if type(value) ~= "string" then return "" end
-	return (value:gsub("[%c]", " "):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, longest))
+	return (value:gsub("[%c%%]", " "):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, longest))
 end
 
 -- The file of a scene, without folder. Nil when nothing usable is left of the name

@@ -1,0 +1,4 @@
+{
+    "ToggleSumoSceneRecorder":{"cat":"gameplay","order":20,"ctx":"tlua","onDown":"if SumoSceneEditor then SumoSceneEditor.toggle() end", "isCentered":true, "title": "Sumo scene recorder", "desc": "Opens the window to make, play and record scenes with cars that drive themselves, only for Sumo admins" },
+    "PlaySumoScene":{"cat":"gameplay","order":21,"ctx":"tlua","onDown":"if SumoSceneEditor then SumoSceneEditor.playPause() end", "isCentered":true, "title": "Sumo scene recorder: play and record, or stop", "desc": "Records a new take of the scene that is in the scene recorder, or stops it" }
+}

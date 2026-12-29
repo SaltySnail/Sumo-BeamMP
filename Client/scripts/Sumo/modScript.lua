@@ -17,7 +17,8 @@ local names = {
 	'SumoGamepad',
 	'SumoMemeBoost',
 	'SumoScenes', -- the scene recorder for admins, does nothing until its window is opened
-	'SumoSceneEditor', -- and its window
+	'SumoSceneClip', -- makes pictures of its replays
+	'SumoSceneEditor', -- its window
 	'SumoClientReload', -- gets a new version after a local deploy
 }
 

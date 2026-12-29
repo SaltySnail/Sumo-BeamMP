@@ -1,0 +1,6 @@
+{
+  "bindings": [
+    {"action": "ToggleSumoSceneRecorder", "control": "ctrl shift e"},
+    {"action": "PlaySumoScene", "control": "ctrl shift p"}
+  ]
+}
