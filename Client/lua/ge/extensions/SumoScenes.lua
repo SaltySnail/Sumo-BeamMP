@@ -13,6 +13,7 @@ local logTag = "SumoScenes"
 local FOLDER, EXAMPLES = "/settings/sumoScenes/", "/sumoScenes/" -- of the user, and those that come with Sumo
 local SIDECAR = ".sumoScene.json" -- next to a replay: what the game's recording doesn't know
 local ARENA_TIME, ARENA_REST = 20, 1.5 -- s to wait for an arena, and after it is there
+local PARTS_REST = 1 -- s after a replay before the moving parts come back: the game still removes what was spawned for it
 local OPEN_REST = 0.3 -- s between the end of a recording and opening it
 local SPAWN_PAUSE = 0.3 -- s between cars: BeamMP and the game get time for each
 local CONFIRM_TIME = 20 -- s for the server to accept the cars
@@ -27,6 +28,8 @@ local spawning, spawnedID = false, nil
 local status = {text = "", kind = "info"}
 local lastReplay = nil -- file of the last recording
 local originalStart = nil -- {arena, start} of the moving parts before we changed their clock
+local intact = nil -- {file, parts}: the last recording, as long as its cars and moving parts are still in the world
+local hiddenParts = nil -- the moving parts that come back after a replay of an older take
 local watching = nil -- while a replay of ours is loaded: its sidecar
 local pending = nil -- {file, time, arena, host}: a replay that opens in a moment, or as soon as its arena is there
 local sinceCheck = 0
@@ -117,7 +120,11 @@ local function spawnCar(car) -- the game vehicle id, or nil and why not
 	if type(car.config) == "string" and not FS:fileExists("/" .. car.config) then return nil, "the file " .. car.config .. " is not in this game" end
 	local options = {config = scenes.copy(car.config), pos = toVector(car.position) + vec3(0, 0, 1), rot = quatFromDir(-toVector(car.forward), toVector(car.up)),
 		cling = false, safeSpawn = false, autoEnterVehicle = false}
-	if car.paint then options.paint = createVehiclePaint({x = car.paint[1], y = car.paint[2], z = car.paint[3], w = 1}) end
+	if car.paint then
+		local paint = createVehiclePaint({x = car.paint[1], y = car.paint[2], z = car.paint[3], w = 1})
+		options.paint = paint
+		if type(options.config) == "table" then options.config.paints = {paint, scenes.copy(paint), scenes.copy(paint)} end -- those of the configuration would win
+	end
 	local setGameCamera = commands.setGameCamera
 	commands.setGameCamera = function() end -- BeamMP leaves the free camera for every new vehicle
 	spawning, spawnedID = true, nil
@@ -127,12 +134,13 @@ local function spawnCar(car) -- the game vehicle id, or nil and why not
 	if not ok then return nil, tostring(result) end
 	if not spawnedID then return nil, "the game did not spawn it. The server may not allow more cars, or this car" end
 	pool[spawnedID] = {look = scenes.look(car)}
-	getObjectByID(spawnedID):setDynDataFieldbyName(MARK, 0, "1")
+	local vehicle = getObjectByID(spawnedID)
+	if vehicle then vehicle:setDynDataFieldbyName(MARK, 0, "1") end -- can be refused already
 	return spawnedID
 end
 
 local function removeCar(id)
-	pool[id] = nil
+	pool[id], intact = nil, nil
 	local vehicle = getObjectByID(id)
 	if vehicle then vehicle:delete() end
 end
@@ -146,6 +154,18 @@ end
 
 local function replayState() return core_replay and core_replay.getState() or "inactive" end
 
+-- The game spawns what is in a replay and no longer in the world, and removes it after it. To BeamMP those are new cars of
+-- this player: it would announce them to the server with an "Os" packet, and everyone would see them
+local function hideFromBeamMP()
+	if not MPGameNetwork or MPGameNetwork.sumoScenesWrapped then return end
+	local send = MPGameNetwork.send
+	MPGameNetwork.send = function(data, ...)
+		if SumoScenes and SumoScenes.watchedScene() and tostring(data):sub(1, 2) == "Os" then return end
+		return send(data, ...)
+	end
+	MPGameNetwork.sumoScenesWrapped = true
+end
+
 local function partsTimeInReplay() -- how long the moving parts had been moving in the recording that plays now
 	if not watching or not watching.partsAt then return nil end
 	local state = core_replay.state
@@ -156,8 +176,39 @@ local function watch(file) -- a replay was loaded, or none is any more
 	local data = file and FS:fileExists(file .. SIDECAR) and jsonReadFile(file .. SIDECAR) or nil
 	if not data and not watching then return end
 	watching = data
+	if data then hideFromBeamMP() end
 	local host = hosts.get()
-	if host then host.setReplayTime(data and data.partsAt and partsTimeInReplay or nil) end
+	if not host then return end
+	host.setReplayTime(data and data.partsAt and partsTimeInReplay or nil)
+	if data then return end
+	status = {text = "", kind = "info"}
+	if hiddenParts then hiddenParts.rest = PARTS_REST end
+end
+
+local function bringPartsBack()
+	local host, parts = hosts.get(), hiddenParts
+	hiddenParts = nil
+	local shown = host and host.parts()
+	if shown and shown.parts == parts.decor then host.showParts({parts = parts.parts, start = parts.start}) end -- not when another arena is shown by now
+end
+
+-- What is in the world and not in a replay stays visible while it plays: other cars of ours, and the moving parts next to
+-- those of the recording. Nothing has to go when it is the take that was just recorded
+local function tidyFor(file, host)
+	local parts = host and host.parts()
+	if intact and intact.file == file and intact.parts == (parts and parts.parts) then return end
+	for id in pairs(scenes.copy(pool)) do removeCar(id) end
+	if not parts then return end
+	if hiddenParts and hiddenParts.decor == parts.parts then -- straight from one old replay to another
+		hiddenParts.rest = nil
+		return
+	end
+	hiddenParts = {parts = parts.parts, start = originalStart and originalStart.parts == parts.parts and originalStart.start or parts.start}
+	local decor = {} -- not in a recording
+	for _, part in ipairs(parts.parts) do if part.decor then table.insert(decor, part) end end
+	hiddenParts.decor = decor
+	host.showParts({parts = decor, start = parts.start})
+	originalStart = nil
 end
 
 function M.recordings() -- {file, scene, arena, time} of the replays we made on this level, the newest first
@@ -171,8 +222,13 @@ function M.recordings() -- {file, scene, arena, time} of the replays we made on 
 end
 
 local function open(file)
+	tidyFor(file, hosts.get())
 	local result = core_replay.loadFile(file, true)
-	if type(result) == "table" and result.success == false then say("The replay did not open: " .. tostring(result.message), "error") return end
+	if type(result) == "table" and result.success == false then
+		if hiddenParts then hiddenParts.rest = 0 end
+		say("The replay did not open: " .. tostring(result.message), "error")
+		return
+	end
 	say("The replay is open. Move the camera anywhere, the timeline is at the bottom of the screen.")
 end
 
@@ -191,7 +247,7 @@ function M.openReplay(file)
 end
 
 function M.lastReplay() return lastReplay end
-function M.watchedScene() return watching and watching.scene end -- of the replay that is open
+function M.watchedScene() return watching and watching.scene end -- of the replay that is open, nil when it isn't one of ours
 
 -- Playing a scene ---------------------------------------------------------------------------------
 
@@ -223,6 +279,10 @@ function PHASES.replay() -- the last replay closes first
 end
 
 function PHASES.arena()
+	if hiddenParts then -- onUpdate brings them back first
+		hiddenParts.rest = hiddenParts.rest or 0
+		return
+	end
 	local scene, host = current.scene, current.host
 	if scene.arena ~= "" and host.shownArena() ~= scene.arena then
 		if not current.asked then
@@ -337,6 +397,7 @@ function PHASES.settle()
 		partsAt = parts and parts.start and now and now - parts.start or nil, leadIn = current.scene.leadIn,
 	}, true)
 	lastReplay = result.filename
+	intact = {file = result.filename, parts = parts and parts.parts}
 	enter("leadIn")
 	say("Recording")
 end
@@ -382,6 +443,7 @@ function M.play(scene) -- records a new take. Returns whether it started
 	if not problem and replayState() == "recording" then problem = "The game is recording a replay already. Stop that one first." end
 	if problem then say(problem, "error") return false end
 	if replayState() == "playback" then core_replay.stop() end
+	intact = nil
 	current = {scene = clean, host = hosts.get(), phase = "replay", time = 0, cars = {}, drivers = {}, halves = {}}
 	return true
 end
@@ -416,6 +478,10 @@ M.host = hosts.get
 -- Hooks -------------------------------------------------------------------------------------------
 
 function M.onUpdate(dtReal, dtSim)
+	if hiddenParts and hiddenParts.rest then
+		hiddenParts.rest = hiddenParts.rest - dtReal
+		if hiddenParts.rest <= 0 then bringPartsBack() end
+	end
 	if pending then
 		pending.time = pending.time + dtReal
 		if pending.arena and pending.host.shownArena() == pending.arena then pending.rest = (pending.rest or 0) + dtReal end
@@ -452,7 +518,7 @@ end
 
 function M.onVehicleDestroyed(id)
 	if not pool[id] then return end
-	pool[id] = nil
+	pool[id], intact = nil, nil
 	if not current then return end
 	for _, own in pairs(current.cars) do -- a car that the server refuses shows up in PHASES.confirm
 		if own == id and current.phase ~= "spawn" and current.phase ~= "confirm" then return fail("One of the cars was removed.") end
@@ -469,6 +535,7 @@ end
 
 function M.onClientEndMission()
 	current, pool, watching, pending, originalStart, M.watchedFile = nil, {}, nil, nil, nil, nil
+	intact, hiddenParts = nil, nil
 end
 
 function M.onExtensionUnloaded()

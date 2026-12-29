@@ -1,13 +1,14 @@
 -- Saves a piece of the replay that is open as numbered pictures, seen from where the camera is, without the UI in it.
 -- tools/make_clip.py makes a GIF (and an MP4 if ffmpeg is installed) of the folder. Part of the scene recorder:
--- docs/scene-recorder.md. Tests: tests/sumoScenes_test.lua
+-- docs/scene-recorder.md
 local M = {}
 
 local FOLDER = "/screenshots/sumoScenes/"
 local VIEW = "sumoSceneClip"
 local WARM_UP = 1.5 -- s, a new view starts dark and with blurry textures
 local MOST_FRAMES = 1800
-local FRAMES_AFTER_SEEK = 2 -- the game shows the new moment one frame later
+local FRAMES_AFTER_JUMP = 2 -- the game shows the new moment one frame later
+local MOST_JUMPS = 4 -- for one picture
 
 local making, stopped = nil, false -- {done, total, folder}
 
@@ -32,6 +33,17 @@ end
 
 local function wait(job, frames) for _ = 1, frames do job.sleep(0) end end
 
+-- core_replay.seek only finds moments that are a second or so apart, jumping from there is exact
+local function goTo(job, time, fps)
+	local near = math.min(0.02, 0.4 / fps)
+	for _ = 1, MOST_JUMPS do
+		local missing = time - (core_replay.getPositionSeconds() or 0)
+		if math.abs(missing) <= near then return end
+		core_replay.jumpTime(missing)
+		wait(job, FRAMES_AFTER_JUMP)
+	end
+end
+
 local function work(job)
 	local clip = job.args[1]
 	local view = RenderViewManagerInstance:getOrCreateView(VIEW)
@@ -50,9 +62,9 @@ local function work(job)
 	for i = 1, clip.total do
 		if stopped then problem = "Stopped after " .. making.done .. " pictures." break end
 		if core_replay.getState() ~= "playback" then problem = "The replay was closed." break end
-		core_replay.seek(math.min(1, (clip.from + (i - 1) / clip.fps) / clip.length))
+		goTo(job, math.min(clip.length, clip.from + (i - 1) / clip.fps), clip.fps)
 		aim(view, clip.width, clip.height)
-		wait(job, FRAMES_AFTER_SEEK)
+		wait(job, FRAMES_AFTER_JUMP) -- the camera may have moved as well
 		if not view:saveToDisk(string.format("%s%04d.png", clip.folder, i)) then problem = "Could not save picture " .. i .. "." break end
 		making.done = i
 	end

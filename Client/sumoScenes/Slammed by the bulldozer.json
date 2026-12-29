@@ -6,7 +6,7 @@
  "goal": 0,
  "length": 9,
  "leadIn": 1,
- "partsTime": 0,
+ "partsTime": 0.9,
  "cars": [
   {
    "name": "Car 1",

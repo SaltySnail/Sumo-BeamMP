@@ -1,7 +1,7 @@
 -- What the scene recorder (lua/ge/extensions/SumoScenes.lua) needs from the Sumo it runs in: who is an admin, which arenas
 -- there are, showing one, its goal and the clock of its moving parts. There are two: the standalone Sumo (Sumo.lua and
 -- SumoMovers.lua) and Sumo as a mode of the game mode controller (a session with the modules arenas and movers).
--- Without a server there is no arena, scenes on the level itself still work. Tests: tests/sumoSceneHost_test.lua
+-- Without a server there is no arena, scenes on the level itself still work. Tests: tests/sumoScenes_test.lua
 local M = {}
 
 local function has(name) return rawget(_G, name) end -- naming an extension that isn't there makes the game look for it

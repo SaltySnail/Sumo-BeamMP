@@ -1,6 +1,6 @@
 -- A car that plays in a scene of the scene recorder: holds the pedals and the wheel the way lua/ge/extensions/SumoScenes.lua
 -- says, every frame, and presses the boost of this car. Only loaded in those cars.
--- Tests: tests/sumoActor_test.lua
+-- Tests: tests/sumoScenes_test.lua
 local M = {}
 
 local SOURCE = "sumoScene"

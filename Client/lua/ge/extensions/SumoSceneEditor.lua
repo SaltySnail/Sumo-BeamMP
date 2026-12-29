@@ -464,7 +464,7 @@ local function drawRecordings()
 end
 
 local function drawWindow()
-	im.SetNextWindowSize(im.ImVec2(440, 640), im.Cond_FirstUseEver)
+	im.SetNextWindowSize(im.ImVec2(540, 640), im.Cond_FirstUseEver)
 	im.SetNextWindowPos(im.ImVec2(30, 120), im.Cond_FirstUseEver)
 	if im.Begin("Sumo scene recorder", open) then
 		drawFiles()
