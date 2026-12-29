@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check  # noqa: E402
 import joins_stamp  # noqa: E402
 import render  # noqa: E402
+import smooth  # noqa: E402
 
 ALONG_GAP = 0.015  # m, gaps are measured in steps of this, so up to one too wide
 STEP, GAP = 0.012, 0.06  # m: a wheel of 0.33 m sinks 1.4 mm into a gap of 6 cm
@@ -358,6 +359,9 @@ def run(arena, seen=False):
         report(arena, scene, found, ", what one sees")
         return
     report(arena, scene, joints(scene, lowest))
+    walls = smooth.run(arena, look=True)
+    if walls > 0.5:
+        problem(arena, f"{walls:.1f} m of hidden wall at the joints, tyres catch it and burst: run tools/moving/smooth.py -- {arena}")
     for part in parts:
         model, where, faces = body(part)
         if part["type"] == "roll":

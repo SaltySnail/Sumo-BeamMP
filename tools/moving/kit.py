@@ -26,6 +26,7 @@ import build_parts as props  # noqa: E402
 from layers import spread  # noqa: E402
 from dae import slim  # noqa: E402,F401  kit.slim, used by the generators
 import meshes  # noqa: E402
+import smooth  # noqa: E402
 import numpy as np  # noqa: E402
 from build_arenas import Arena, at  # noqa: E402,F401
 from mathutils import Matrix as M, Vector  # noqa: E402
@@ -283,6 +284,7 @@ class Kit:
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "obstacles.prefab.json").write_text("".join(json.dumps(l) + "\n" for l in arena.lines), encoding="utf-8", newline="\n")
         (folder / "moving.json").write_text(json.dumps({"parts": parts}, indent=1) + "\n", encoding="utf-8", newline="\n")
+        smooth.run(self.name)
         for level in sorted((ROOT / "Client/levels").iterdir()):  # the game only finds materials in a level's own folder
             if level.is_dir():
                 target = level / "main/MissionGroup" / ("moving_" + self.name)

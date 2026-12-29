@@ -965,7 +965,7 @@ def bridge(name, long, wide, mats):
 
 def chewing_gum(name, wide):
     """What sticks the end of a bridge or dock to a platform: a chewed piece over the whole joint, that swallows the ends of the rails,
-    with threads below it. The end of the bridge is at x = 0 and the platform goes on to +x. Only its looks: 6 cm above the platform"""
+    with threads below it. The end of the bridge is at x = 0 and the platform goes on to +x. Only its looks: 4 cm above the platform"""
     v, dice = Mesh(), random.Random(len(name))
     half, n = wide / 2 + 0.4, 26
     rings = []
@@ -976,8 +976,8 @@ def chewing_gum(name, wide):
         far = (0.62 + 0.13 * sin(2.1 * y + wide) + 0.07 * sin(5.3 * y)) * end
         near = -(0.85 + 0.12 * sin(1.7 * y + 2) + 0.08 * sin(4.4 * y + 1)) * end
         rail = 0.075 * np.exp(-((abs(y) - (wide / 2 - 0.13)) / 0.24) ** 2)
-        high = 0.06 + rail
-        rings.append([(near, y, SEEN - 0.03), (near + 0.03, y, SEEN + 0.024), (near + 0.2, y, high - 0.004), (0, y, high), (far - 0.2, y, high - 0.008), (far - 0.05, y, 0.016), (far, y, -0.03), (0, y, -0.1)])
+        high = 0.042 + rail
+        rings.append([(near, y, SEEN - 0.03), (near + 0.03, y, SEEN + 0.008), (near + 0.2, y, high - 0.004), (0, y, high), (far - 0.2, y, high - 0.008), (far - 0.05, y, 0.016), (far, y, -0.03), (0, y, -0.1)])
     v.loft(rings, chewed, uv=1.6)
     for s in (-1, 1):
         y = s * (wide / 2 + 0.12)
